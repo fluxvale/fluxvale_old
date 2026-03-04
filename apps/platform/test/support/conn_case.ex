@@ -19,15 +19,15 @@ defmodule FluxValeWeb.ConnCase do
 
   using do
     quote do
+      use FluxValeWeb, :verified_routes
+
+      import FluxValeWeb.ConnCase
+      import Phoenix.ConnTest
+      import Plug.Conn
       # The default endpoint for testing
       @endpoint FluxValeWeb.Endpoint
 
-      use FluxValeWeb, :verified_routes
-
       # Import conveniences for testing with connections
-      import Plug.Conn
-      import Phoenix.ConnTest
-      import FluxValeWeb.ConnCase
     end
   end
 
