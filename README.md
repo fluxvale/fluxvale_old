@@ -1,5 +1,7 @@
 # FluxVale
 
+[![CI](https://github.com/fluxvale/fluxvale/actions/workflows/ci.yml/badge.svg)](https://github.com/fluxvale/fluxvale/actions/workflows/ci.yml)
+
 Managed hosting for open source applications.
 
 ## License

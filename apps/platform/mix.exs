@@ -82,6 +82,8 @@ defmodule FluxVale.MixProject do
       ],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
+      lint: ["format"],
+      "lint.ci": ["format --check-formatted"],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
