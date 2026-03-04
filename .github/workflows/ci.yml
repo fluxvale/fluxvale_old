@@ -31,6 +31,8 @@ jobs:
     uses: ./.github/workflows/platform-ci.yml
     with:
       ref: ${{ github.sha }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   ci-complete:
     name: CI Complete
