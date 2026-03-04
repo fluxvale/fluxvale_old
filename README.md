@@ -1,6 +1,7 @@
 # FluxVale
 
 [![CI](https://github.com/fluxvale/fluxvale/actions/workflows/ci.yml/badge.svg)](https://github.com/fluxvale/fluxvale/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/fluxvale/fluxvale/graph/badge.svg?token=S7EXtPulYM)](https://codecov.io/gh/fluxvale/fluxvale)
 
 Managed hosting for open source applications.
 

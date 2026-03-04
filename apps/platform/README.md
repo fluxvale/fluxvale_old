@@ -1,6 +1,6 @@
 # FluxVale
 
-[![CI](https://github.com/fluxvale/fluxvale/actions/workflows/platform-ci.yml/badge.svg)](https://github.com/fluxvale/fluxvale/actions/workflows/platform-ci.yml)
+[![codecov](https://codecov.io/gh/fluxvale/fluxvale/graph/badge.svg?token=S7EXtPulYM&flag=platform)](https://codecov.io/gh/fluxvale/fluxvale)
 
 To start your Phoenix server:
 
