@@ -1,5 +1,7 @@
 # FluxVale
 
+[![CI](https://github.com/fluxvale/fluxvale/actions/workflows/platform-ci.yml/badge.svg)](https://github.com/fluxvale/fluxvale/actions/workflows/platform-ci.yml)
+
 To start your Phoenix server:
 
 * Run `mix setup` to install and setup dependencies
