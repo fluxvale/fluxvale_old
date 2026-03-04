@@ -4,8 +4,8 @@ defmodule FluxVale.MixProject do
   def project do
     [
       app: :flux_vale,
-      version: "0.1.0",
-      elixir: "~> 1.15",
+      version: "0.0.0",
+      elixir: "1.19.5",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
@@ -40,17 +40,11 @@ defmodule FluxVale.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:phoenix, "~> 1.8.3"},
-      {:phoenix_ecto, "~> 4.5"},
-      {:ecto_sql, "~> 3.13"},
-      {:postgrex, ">= 0.0.0"},
-      {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:phoenix_live_view, "~> 1.1.0"},
-      {:lazy_html, ">= 0.1.0", only: :test},
-      {:phoenix_live_dashboard, "~> 0.8.3"},
-      {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
-      {:tailwind, "~> 0.3", runtime: Mix.env() == :dev},
+      {:bandit, "1.10.3"},
+      {:dns_cluster, "0.2.0"},
+      {:ecto_sql, "3.13.5"},
+      {:esbuild, "0.10.0", runtime: Mix.env() == :dev},
+      {:gettext, "1.0.2"},
       {:heroicons,
        github: "tailwindlabs/heroicons",
        tag: "v2.2.0",
@@ -58,14 +52,20 @@ defmodule FluxVale.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:swoosh, "~> 1.16"},
-      {:req, "~> 0.5"},
-      {:telemetry_metrics, "~> 1.0"},
-      {:telemetry_poller, "~> 1.0"},
-      {:gettext, "~> 1.0"},
-      {:jason, "~> 1.2"},
-      {:dns_cluster, "~> 0.2.0"},
-      {:bandit, "~> 1.5"}
+      {:jason, "1.4.4"},
+      {:lazy_html, "0.1.10", only: :test},
+      {:phoenix, "1.8.4"},
+      {:phoenix_ecto, "4.7.0"},
+      {:phoenix_html, "4.3.0"},
+      {:phoenix_live_dashboard, "0.8.7"},
+      {:phoenix_live_reload, "1.6.2", only: :dev},
+      {:phoenix_live_view, "1.1.25"},
+      {:postgrex, "0.22.0"},
+      {:req, "0.5.17"},
+      {:swoosh, "1.22.1"},
+      {:tailwind, "0.4.1", runtime: Mix.env() == :dev},
+      {:telemetry_metrics, "1.1.0"},
+      {:telemetry_poller, "1.3.0"}
     ]
   end
 
@@ -77,10 +77,6 @@ defmodule FluxVale.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
-      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
-      "ecto.reset": ["ecto.drop", "ecto.setup"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind flux_vale", "esbuild flux_vale"],
       "assets.deploy": [
@@ -88,7 +84,11 @@ defmodule FluxVale.MixProject do
         "esbuild flux_vale --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
+      "ecto.reset": ["ecto.drop", "ecto.setup"],
+      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
+      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
+      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
     ]
   end
 end
