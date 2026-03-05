@@ -56,6 +56,7 @@ defmodule FluxVale.MixProject do
   defp deps do
     [
       {:bandit, "1.10.3"},
+      {:credo, "1.7.14", only: [:dev, :test], runtime: false},
       {:dns_cluster, "0.2.0"},
       {:ecto_sql, "3.13.5"},
       {:dialyxir, "1.4.7", only: [:dev, :test], runtime: false},
@@ -99,8 +100,8 @@ defmodule FluxVale.MixProject do
       ],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      lint: ["format"],
-      "lint.ci": ["format --check-formatted"],
+      lint: ["format", "credo"],
+      "lint.ci": ["format --check-formatted", "credo"],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
