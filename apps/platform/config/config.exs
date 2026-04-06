@@ -106,10 +106,9 @@ config :tailwind,
       --input=assets/css/app.css
       --output=priv/static/assets/css/app.css
     ),
-
-    # of this file so it overrides the configuration defined above.
-    # Import environment specific config. This must remain at the bottom
     cd: Path.expand("..", __DIR__)
   ]
 
+# Import environment specific config. This must remain at the bottom
+# of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
