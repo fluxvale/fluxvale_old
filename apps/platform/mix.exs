@@ -56,35 +56,49 @@ defmodule FluxVale.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
-      {:open_api_spex, "~> 3.0"},
-      {:ash_json_api, "~> 1.0"},
-      {:ash_postgres, "~> 2.0"},
-      {:ash_phoenix, "~> 2.0"},
-      {:sourceror, "~> 1.8", only: [:dev, :test]},
-      {:ash, "~> 3.0"},
+      # Ash Framework - pinned to exact versions from mix.lock
+      {:ash, "3.23.1"},
+      {:ash_phoenix, "2.3.20"},
+      {:ash_postgres, "2.8.0"},
+      {:ash_json_api, "1.6.4"},
+      {:open_api_spex, "3.22.2"},
+
+      # Phoenix and web stack
       {:bandit, "1.10.3"},
-      {:credo, "1.7.14", only: [:dev, :test], runtime: false},
-      {:dns_cluster, "0.2.0"},
-      {:ecto_sql, "3.13.5"},
-      {:dialyxir, "1.4.7", only: [:dev, :test], runtime: false},
-      {:esbuild, "0.10.0", runtime: Mix.env() == :dev},
-      {:excoveralls, "0.18.5", only: :test},
-      {:gettext, "1.0.2"},
-      {:heroicons,
-       github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
-      {:jason, "1.4.4"},
-      {:lazy_html, "0.1.10", only: :test},
       {:phoenix, "1.8.4"},
       {:phoenix_ecto, "4.7.0"},
       {:phoenix_html, "4.3.0"},
       {:phoenix_live_dashboard, "0.8.7"},
       {:phoenix_live_reload, "1.6.2", only: :dev},
       {:phoenix_live_view, "1.1.25"},
+
+      # Database
+      {:ecto_sql, "3.13.5"},
       {:postgrex, "0.22.0"},
+
+      # Development and testing
+      {:credo, "1.7.14", only: [:dev, :test], runtime: false},
+      {:dialyxir, "1.4.7", only: [:dev, :test], runtime: false},
+      {:esbuild, "0.10.0", runtime: Mix.env() == :dev},
+      {:excoveralls, "0.18.5", only: :test},
+      {:gettext, "1.0.2"},
+      {:heroicons,
+       github: "tailwindlabs/heroicons",
+       tag: "v2.2.0",
+       sparse: "optimized",
+       app: false,
+       compile: false,
+       depth: 1},
+      {:jason, "1.4.4"},
+      {:lazy_html, "0.1.10", only: :test},
       {:req, "0.5.17"},
+      {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:styler, "1.10.0", only: [:dev, :test], runtime: false},
       {:swoosh, "1.22.1"},
       {:tailwind, "0.4.1", runtime: Mix.env() == :dev},
+
+      # Infrastructure
+      {:dns_cluster, "0.2.0"},
       {:telemetry_metrics, "1.1.0"},
       {:telemetry_poller, "1.3.0"}
     ]
