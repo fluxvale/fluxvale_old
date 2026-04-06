@@ -1,5 +1,7 @@
 import Config
 
+config :ash, policies: [show_policy_breakdowns?: true]
+
 # In test we don't send emails
 config :flux_vale, FluxVale.Mailer, adapter: Swoosh.Adapters.Test
 

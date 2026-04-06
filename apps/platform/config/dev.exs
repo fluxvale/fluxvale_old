@@ -1,5 +1,7 @@
 import Config
 
+config :ash, policies: [show_policy_breakdowns?: true]
+
 # Configure your database
 config :flux_vale, FluxVale.Repo,
   username: "postgres",

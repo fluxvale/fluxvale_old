@@ -19,7 +19,8 @@ defmodule FluxVale.MixProject do
         ],
         plt_file: {:no_warn, "priv/plts/project.plt"},
         list_unused_filter: true
-      ]
+      ],
+      consolidate_protocols: Mix.env() != :dev
     ]
   end
 
@@ -55,6 +56,8 @@ defmodule FluxVale.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:sourceror, "~> 1.8", only: [:dev, :test]},
+      {:ash, "~> 3.0"},
       {:bandit, "1.10.3"},
       {:credo, "1.7.14", only: [:dev, :test], runtime: false},
       {:dns_cluster, "0.2.0"},
