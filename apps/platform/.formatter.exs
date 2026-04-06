@@ -1,7 +1,17 @@
 [
-  import_deps: [:ecto, :ecto_sql, :phoenix],
+  import_deps: [
+    :ash_json_api,
+    :ash_postgres,
+    :ash_phoenix,
+    :ash,
+    :reactor,
+    :ecto,
+    :ecto_sql,
+    :phoenix
+  ],
   subdirectories: ["priv/*/migrations"],
   plugins: [
+    Spark.Formatter,
     Phoenix.LiveView.HTMLFormatter,
     Styler
   ],

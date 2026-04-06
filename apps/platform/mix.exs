@@ -19,7 +19,8 @@ defmodule FluxVale.MixProject do
         ],
         plt_file: {:no_warn, "priv/plts/project.plt"},
         list_unused_filter: true
-      ]
+      ],
+      consolidate_protocols: Mix.env() != :dev
     ]
   end
 
@@ -55,11 +56,15 @@ defmodule FluxVale.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:ash, "3.23.1"},
+      {:ash_json_api, "1.6.4"},
+      {:ash_phoenix, "2.3.20"},
+      {:ash_postgres, "2.8.0"},
       {:bandit, "1.10.3"},
       {:credo, "1.7.14", only: [:dev, :test], runtime: false},
+      {:dialyxir, "1.4.7", only: [:dev, :test], runtime: false},
       {:dns_cluster, "0.2.0"},
       {:ecto_sql, "3.13.5"},
-      {:dialyxir, "1.4.7", only: [:dev, :test], runtime: false},
       {:esbuild, "0.10.0", runtime: Mix.env() == :dev},
       {:excoveralls, "0.18.5", only: :test},
       {:gettext, "1.0.2"},
@@ -67,6 +72,7 @@ defmodule FluxVale.MixProject do
        github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:jason, "1.4.4"},
       {:lazy_html, "0.1.10", only: :test},
+      {:open_api_spex, "3.22.2"},
       {:phoenix, "1.8.4"},
       {:phoenix_ecto, "4.7.0"},
       {:phoenix_html, "4.3.0"},
@@ -75,6 +81,7 @@ defmodule FluxVale.MixProject do
       {:phoenix_live_view, "1.1.25"},
       {:postgrex, "0.22.0"},
       {:req, "0.5.17"},
+      {:sourceror, "1.12.0", only: [:dev, :test]},
       {:styler, "1.10.0", only: [:dev, :test], runtime: false},
       {:swoosh, "1.22.1"},
       {:tailwind, "0.4.1", runtime: Mix.env() == :dev},
@@ -98,13 +105,13 @@ defmodule FluxVale.MixProject do
         "esbuild flux_vale --minify",
         "phx.digest"
       ],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
-      "ecto.reset": ["ecto.drop", "ecto.setup"],
+      "db.setup": ["ash.setup", "ash.migrate", "run priv/repo/seeds.exs"],
+      "db.reset": ["ash.tear_down", "db.setup"],
       lint: ["format", "credo"],
       "lint.ci": ["format --check-formatted", "credo"],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
-      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+      setup: ["deps.get", "db.setup", "assets.setup", "assets.build"],
+      test: ["db.setup --quiet", "test"]
     ]
   end
 end
