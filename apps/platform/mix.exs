@@ -56,6 +56,7 @@ defmodule FluxVale.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      {:ash_postgres, "~> 2.0"},
       {:ash_phoenix, "~> 2.0"},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:ash, "~> 3.0"},
@@ -107,8 +108,8 @@ defmodule FluxVale.MixProject do
       lint: ["format", "credo"],
       "lint.ci": ["format --check-formatted", "credo"],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
-      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+      setup: ["deps.get", "ash.setup", "assets.setup", "assets.build", "run priv/repo/seeds.exs"],
+      test: ["ash.setup --quiet", "test"]
     ]
   end
 end
