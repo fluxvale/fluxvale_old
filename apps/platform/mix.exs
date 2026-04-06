@@ -105,13 +105,13 @@ defmodule FluxVale.MixProject do
         "esbuild flux_vale --minify",
         "phx.digest"
       ],
-      "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
-      "ecto.reset": ["ecto.drop", "ecto.setup"],
+      "db.setup": ["ash.setup", "ash.migrate", "run priv/repo/seeds.exs"],
+      "db.reset": ["ash.tear_down", "db.setup"],
       lint: ["format", "credo"],
       "lint.ci": ["format --check-formatted", "credo"],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
-      setup: ["deps.get", "ash.setup", "assets.setup", "assets.build", "run priv/repo/seeds.exs"],
-      test: ["ash.setup --quiet", "test"]
+      setup: ["deps.get", "db.setup", "assets.setup", "assets.build"],
+      test: ["db.setup --quiet", "test"]
     ]
   end
 end
