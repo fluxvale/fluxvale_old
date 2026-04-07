@@ -101,6 +101,41 @@ custom classes must fully style the input
       assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
 
    - Instead of sleeping to synchronize before the next call, **always** use `_ = :sys.get_state/1` to ensure the process has handled prior messages
+
+### Session-based Authentication Testing
+
+When testing controllers that use session-based authentication:
+
+1. **Initialize test sessions in ConnCase setup**:
+
+        setup tags do
+          FluxVale.DataCase.setup_sandbox(tags)
+          conn = Phoenix.ConnTest.build_conn()
+          # Initialize session for authentication tests
+          conn = Phoenix.ConnTest.init_test_session(conn, %{})
+          {:ok, conn: conn}
+        end
+
+2. **Set session for authenticated requests**:
+
+        conn = Plug.Conn.put_session(conn, :user_id, user.id)
+
+3. **Extract tokens from emails using regex** (for magic link testing):
+
+        {:email, email} = assert_email_sent()
+        [_full_match, token] = Regex.run(~r{/auth/verify\?token=([^"&<>\s]+)}, email.html_body)
+
+### Coverage Patterns
+
+For defensive error handling that is difficult to trigger in tests, use `coveralls-ignore` comments:
+
+    # coveralls-ignore-start - defensive: would require complex mocking to trigger
+    {:error, _reason} ->
+      # Still return 200 to prevent email enumeration
+      json(conn, %{status: "ok", message: "If an account exists, a magic link has been sent"})
+    # coveralls-ignore-stop
+
+Use `coveralls-ignore-next-line` for single-line ignores.
 <!-- phoenix:elixir-end -->
 
 <!-- phoenix:phoenix-start -->
@@ -371,3 +406,66 @@ Where the server handled it via:
       document = LazyHTML.from_fragment(html)
       matches = LazyHTML.filter(document, "your-complex-selector")
       IO.inspect(matches, label: "Matches")
+
+<!-- phoenix:liveview-end -->
+
+## Migration Best Practices
+
+### PostgreSQL Extensions
+
+- **Use `citext` for case-insensitive fields** (e.g., email addresses):
+
+      def up do
+        execute("CREATE EXTENSION IF NOT EXISTS citext")
+        create table(:users, primary_key: false) do
+          add(:email, :citext, null: false)
+          ...
+        end
+      end
+
+      def down do
+        drop(table(:users))
+        execute("DROP EXTENSION IF EXISTS citext")
+      end
+
+### Indexing
+
+- **Always add indexes on foreign keys and lookup fields**:
+  - Token table subjects for revocation lookups: `create index(:tokens, [:subject])`
+  - User emails for authentication lookups: `create unique_index(:users, [:email])`
+
+### Resource Snapshots
+
+- When using `mix ash.codegen`, always commit both the migration file AND the resource snapshot files in `priv/resource_snapshots/`
+
+## Security Checklist
+
+### Session Security
+
+- **Always prevent session fixation attacks** by using `configure_session(renew: true)` when creating sessions:
+
+      conn =
+        conn
+        |> configure_session(renew: true)  # Prevents session fixation
+        |> put_session(:user_id, user.id)
+
+### Production Secrets
+
+- **Fail hard in production if required secrets are missing**:
+
+      case System.get_env("TOKEN_SIGNING_SECRET") do
+        secret when is_binary(secret) and secret != "" ->
+          {:ok, secret}
+
+        _nil_or_empty ->
+          if Application.get_env(:flux_vale, :env) == :prod do
+            raise "TOKEN_SIGNING_SECRET environment variable must be set in production"
+          end
+          # Development/test fallback
+          {:ok, Application.compile_env(:flux_vale, :token_signing_secret, "fallback")}
+      end
+
+### Email Enumeration Prevention
+
+- Always return the same response (e.g., 200 OK) for authentication requests regardless of whether the user exists
+- This prevents attackers from determining which emails are registered
