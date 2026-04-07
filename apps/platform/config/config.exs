@@ -18,7 +18,11 @@ config :ash,
   bulk_actions_default_to_errors?: true,
   transaction_rollback_on_error?: true,
   redact_sensitive_values_in_errors?: true,
-  known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec]
+  known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec],
+  validate_domain_config_inclusion?: false
+
+config :ash_authentication,
+  bypass_require_interaction_for_magic_link?: true
 
 config :ash_json_api,
   show_public_calculations_when_loaded?: false,
@@ -56,6 +60,7 @@ config :flux_vale, FluxValeWeb.Endpoint,
 
 config :flux_vale,
   ecto_repos: [FluxVale.Repo],
+  ash_domains: [FluxVale.Identity],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure Elixir's Logger
