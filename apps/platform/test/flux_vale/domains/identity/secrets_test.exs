@@ -4,7 +4,6 @@ defmodule FluxVale.Identity.SecretsTest do
   """
   use FluxVale.DataCase, async: true
 
-  alias AshAuthentication.TokenResource.Verifier
   alias FluxVale.Identity.Secrets
 
   describe "secret_for/4" do
@@ -14,7 +13,7 @@ defmodule FluxVale.Identity.SecretsTest do
 
       assert {:ok, "test-secret-from-env"} =
                Secrets.secret_for(
-                 Verifier,
+                 [:authentication, :tokens, :signing_secret],
                  nil,
                  [],
                  %{}
@@ -24,10 +23,10 @@ defmodule FluxVale.Identity.SecretsTest do
       System.delete_env("TOKEN_SIGNING_SECRET")
     end
 
-    test "returns token signing secret for TokenResource.Verifier" do
+    test "returns token signing secret for tokens signing_secret path" do
       assert {:ok, secret} =
                Secrets.secret_for(
-                 Verifier,
+                 [:authentication, :tokens, :signing_secret],
                  nil,
                  [],
                  %{}
@@ -38,9 +37,9 @@ defmodule FluxVale.Identity.SecretsTest do
       assert secret =~ "development"
     end
 
-    test "returns nil for other secret types" do
-      assert {:ok, nil} =
-               Secrets.secret_for(SomeOtherSecretType, nil, [], %{})
+    test "returns error for other secret types" do
+      assert :error =
+               Secrets.secret_for([:other, :secret], nil, [], %{})
     end
   end
 end
