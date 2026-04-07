@@ -14,15 +14,19 @@ defmodule FluxVale.Identity.Secrets do
         {:ok, secret}
 
       _nil_or_empty ->
-        # In production, fail hard if TOKEN_SIGNING_SECRET is not set
+        # coveralls-ignore-start - defensive: production hard-fail, would require prod env
         if Application.get_env(:flux_vale, :env) == :prod do
           raise "TOKEN_SIGNING_SECRET environment variable must be set in production"
         end
 
-        # Fallback for development/test only
+        # coveralls-ignore-stop
+
+        # coveralls-ignore-start - defensive: fallback only for dev/test
         secret =
           Application.get_env(:flux_vale, :token_signing_secret) ||
             "development-signing-secret-do-not-use-in-production"
+
+        # coveralls-ignore-stop
 
         {:ok, secret}
     end
