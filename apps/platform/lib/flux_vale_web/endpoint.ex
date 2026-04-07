@@ -6,9 +6,13 @@ defmodule FluxValeWeb.Endpoint do
   # Set :encryption_salt if you would also like to encrypt it.
   @session_options [
     store: :cookie,
-    key: "_flux_vale_key",
+    key: "_flux_vale_session",
     signing_salt: "t5BlndNE",
-    same_site: "Lax"
+    encryption_salt: "vPq9kL2x",
+    same_site: "Lax",
+    http_only: true,
+    secure: false,
+    max_age: 60 * 60 * 24 * 30
   ]
 
   socket "/live", Phoenix.LiveView.Socket,
