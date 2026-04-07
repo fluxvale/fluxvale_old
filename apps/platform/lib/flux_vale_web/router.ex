@@ -2,38 +2,48 @@ defmodule FluxValeWeb.Router do
   use FluxValeWeb, :router
 
   pipeline :browser do
-    plug :accepts, ["html"]
-    plug :fetch_session
-    plug :fetch_live_flash
-    plug :put_root_layout, html: {FluxValeWeb.Layouts, :root}
-    plug :protect_from_forgery
-    plug :put_secure_browser_headers
+    plug(:accepts, ["html"])
+    plug(:fetch_session)
+    plug(:fetch_live_flash)
+    plug(:put_root_layout, html: {FluxValeWeb.Layouts, :root})
+    plug(:protect_from_forgery)
+    plug(:put_secure_browser_headers)
   end
 
   pipeline :api do
-    plug :accepts, ["json"]
+    plug(:accepts, ["json"])
+    plug(:fetch_session)
+    plug(FluxValeWeb.Plugs.Authenticate)
   end
 
   scope "/api/json" do
-    pipe_through [:api]
+    pipe_through([:api])
 
-    forward "/swaggerui", OpenApiSpex.Plug.SwaggerUI,
+    forward("/swaggerui", OpenApiSpex.Plug.SwaggerUI,
       path: "/api/json/open_api",
       default_model_expand_depth: 4
+    )
 
-    forward "/", FluxValeWeb.AshJsonApiRouter
+    forward("/", FluxValeWeb.AshJsonApiRouter)
   end
 
   scope "/", FluxValeWeb do
-    pipe_through :browser
+    pipe_through(:browser)
 
-    get "/", PageController, :home
+    get("/", PageController, :home)
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", FluxValeWeb do
-  #   pipe_through :api
-  # end
+  scope "/api", FluxValeWeb do
+    pipe_through(:api)
+
+    # Public routes
+    post("/auth/magic-link", AuthController, :request_magic_link)
+    post("/auth/verify", AuthController, :verify_magic_link)
+
+    # Protected routes
+    get("/me", AuthController, :me)
+    post("/auth/logout", AuthController, :logout)
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:flux_vale, :dev_routes) do
@@ -45,10 +55,10 @@ defmodule FluxValeWeb.Router do
     import Phoenix.LiveDashboard.Router
 
     scope "/dev" do
-      pipe_through :browser
+      pipe_through(:browser)
 
-      live_dashboard "/dashboard", metrics: FluxValeWeb.Telemetry
-      forward "/mailbox", Plug.Swoosh.MailboxPreview
+      live_dashboard("/dashboard", metrics: FluxValeWeb.Telemetry)
+      forward("/mailbox", Plug.Swoosh.MailboxPreview)
     end
   end
 end
