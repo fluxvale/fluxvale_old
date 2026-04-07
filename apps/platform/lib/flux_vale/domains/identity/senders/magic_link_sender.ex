@@ -11,14 +11,9 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
 
   @impl AshAuthentication.Sender
   def send(user_or_email, token, _opts) do
-    # user_or_email is either a User struct (existing user) or an email string (new user)
     email_address = get_email(user_or_email)
-
-    # Build the magic link URL
     magic_url = build_magic_url(token)
 
-    # Build and send email via Swoosh
-    # In development, view emails at http://localhost:4000/dev/mailbox
     email =
       Swoosh.Email.new()
       |> Swoosh.Email.to(email_address)
@@ -39,18 +34,14 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
     end
   end
 
-  # Extract email address from user struct or use the string directly
   defp get_email(%{email: email}), do: to_string(email)
   defp get_email(email) when is_binary(email), do: email
 
-  # Build the magic link URL with the token
-  # The frontend will handle this route and extract the token
   defp build_magic_url(token) do
     base_url = Application.get_env(:flux_vale, :web_url, "http://localhost:3000")
     "#{base_url}/auth/verify?token=#{URI.encode_www_form(token)}"
   end
 
-  # HTML email body
   defp html_body(url) do
     """
     <!DOCTYPE html>
@@ -88,7 +79,6 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
     """
   end
 
-  # Plain text email body (fallback)
   defp text_body(url) do
     """
     Sign in to FluxVale

@@ -21,9 +21,6 @@ defmodule FluxValeWeb.AuthController do
   def request_magic_link(conn, %{"email" => email}) do
     strategy = AshAuthentication.Info.strategy!(Identity.User, :magic_link)
 
-    # Use the Strategy protocol to request a magic link
-    # This will create a user if they don't exist (registration_enabled: true)
-    # and send the magic link email
     case Strategy.action(strategy, :request, %{"email" => email}) do
       :ok ->
         json(conn, %{status: "ok", message: "If an account exists, a magic link has been sent"})
