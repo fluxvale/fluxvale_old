@@ -50,8 +50,11 @@ defmodule FluxValeWeb.AuthController do
 
     case Strategy.action(strategy, :sign_in, %{"token" => token}) do
       {:ok, user} ->
-        # Store user_id in session
-        conn = put_session(conn, :user_id, user.id)
+        # Prevent session fixation attacks by renewing session
+        conn =
+          conn
+          |> configure_session(renew: true)
+          |> put_session(:user_id, user.id)
 
         json(conn, %{
           user: %{

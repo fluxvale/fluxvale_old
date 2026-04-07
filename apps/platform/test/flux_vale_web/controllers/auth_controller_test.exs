@@ -97,11 +97,10 @@ defmodule FluxValeWeb.AuthControllerTest do
       conn2 = post(conn, "/api/auth/magic-link", %{"email" => "verify@example.com"})
       assert json_response(conn2, 200)
 
-      # Extract token from the sent email
+      # Extract token from the sent email using regex for robustness
       {:email, email} = assert_email_sent()
-      # Extract token from the email body - it should contain /auth/verify?token=<token>
-      [_prefix | [token_part | _rest]] = String.split(email.html_body, "/auth/verify?token=")
-      [token | _rest2] = String.split(token_part, ~r/["&<>]/)
+      # Token is a JWT - extract from /auth/verify?token=<token> pattern
+      [_full_match, token] = Regex.run(~r{/auth/verify\?token=([^"&<>\s]+)}, email.html_body)
 
       # Now verify the token
       conn3 = build_conn()

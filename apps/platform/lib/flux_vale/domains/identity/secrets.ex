@@ -9,14 +9,23 @@ defmodule FluxVale.Identity.Secrets do
 
   @impl AshAuthentication.Secret
   def secret_for([:authentication, :tokens, :signing_secret], _resource, _opts, _context) do
-    # Get token signing secret from env or config
-    # Fallback for development - should be set in production
-    secret =
-      System.get_env("TOKEN_SIGNING_SECRET") ||
-        Application.get_env(:flux_vale, :token_signing_secret) ||
-        "development-signing-secret-do-not-use-in-production"
+    case System.get_env("TOKEN_SIGNING_SECRET") do
+      secret when is_binary(secret) and secret != "" ->
+        {:ok, secret}
 
-    {:ok, secret}
+      _nil_or_empty ->
+        # In production, fail hard if TOKEN_SIGNING_SECRET is not set
+        if Application.get_env(:flux_vale, :env) == :prod do
+          raise "TOKEN_SIGNING_SECRET environment variable must be set in production"
+        end
+
+        # Fallback for development/test only
+        secret =
+          Application.get_env(:flux_vale, :token_signing_secret) ||
+            "development-signing-secret-do-not-use-in-production"
+
+        {:ok, secret}
+    end
   end
 
   @impl AshAuthentication.Secret

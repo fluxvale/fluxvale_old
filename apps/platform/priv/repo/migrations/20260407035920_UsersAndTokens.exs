@@ -47,6 +47,9 @@ defmodule FluxVale.Repo.Migrations.UsersAndTokens do
       add(:subject, :text, null: false)
       add(:jti, :text, null: false, primary_key: true)
     end
+
+    # Index for faster user-token lookups during revocation
+    create(index(:tokens, [:subject]))
   end
 
   def down do

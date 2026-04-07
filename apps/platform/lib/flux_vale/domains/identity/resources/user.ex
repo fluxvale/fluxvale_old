@@ -34,8 +34,8 @@ defmodule FluxVale.Identity.User do
         # Automatically create user on first sign-in
         registration_enabled?(true)
 
-        # Token expires in 15 minutes
-        token_lifetime({15, :minutes})
+        # Token lifetime from config (default: 15 minutes)
+        token_lifetime(Application.compile_env(:flux_vale, :magic_link_token_lifetime, {15, :minutes}))
 
         # Use our custom sender
         sender(MagicLinkSender)
