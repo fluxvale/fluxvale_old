@@ -33,10 +33,7 @@ defmodule FluxValeWeb.AuthControllerTest do
     end
 
     test "returns 200 for existing user", %{conn: conn} do
-      {:ok, _user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "existing@example.com"})
-        |> Ash.create()
+      _user = Ash.Seed.seed!(Identity.User, %{email: "existing@example.com"})
 
       conn = post(conn, "/api/auth/magic-link", %{"email" => "existing@example.com"})
 
@@ -78,10 +75,7 @@ defmodule FluxValeWeb.AuthControllerTest do
     end
 
     test "successfully verifies valid magic link token and creates session", %{conn: conn} do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "verify@example.com"})
-        |> Ash.create()
+      user = Ash.Seed.seed!(Identity.User, %{email: "verify@example.com"})
 
       conn2 = post(conn, "/api/auth/magic-link", %{"email" => "verify@example.com"})
       assert json_response(conn2, 200)
@@ -109,10 +103,7 @@ defmodule FluxValeWeb.AuthControllerTest do
     end
 
     test "returns current user when authenticated", %{conn: conn} do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "authenticated@example.com"})
-        |> Ash.create()
+      user = Ash.Seed.seed!(Identity.User, %{email: "authenticated@example.com"})
 
       conn2 = Plug.Conn.put_session(conn, :user_id, user.id)
 
@@ -126,10 +117,7 @@ defmodule FluxValeWeb.AuthControllerTest do
 
   describe "POST /api/auth/logout" do
     test "returns 204 and clears session", %{conn: conn} do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "logout@example.com"})
-        |> Ash.create()
+      user = Ash.Seed.seed!(Identity.User, %{email: "logout@example.com"})
 
       conn2 = Plug.Conn.put_session(conn, :user_id, user.id)
 
