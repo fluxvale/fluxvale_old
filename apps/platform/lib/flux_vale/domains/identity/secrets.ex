@@ -8,7 +8,7 @@ defmodule FluxVale.Identity.Secrets do
   use AshAuthentication.Secret
 
   @impl AshAuthentication.Secret
-  def secret_for(AshAuthentication.TokenResource.Verifier, _resource, _opts, _context) do
+  def secret_for([:authentication, :tokens, :signing_secret], _resource, _opts, _context) do
     # Get token signing secret from env or config
     # Fallback for development - should be set in production
     secret =
@@ -21,6 +21,6 @@ defmodule FluxVale.Identity.Secrets do
 
   @impl AshAuthentication.Secret
   def secret_for(_other, _resource, _opts, _context) do
-    {:ok, nil}
+    :error
   end
 end

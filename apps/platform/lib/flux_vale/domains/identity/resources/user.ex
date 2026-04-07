@@ -43,8 +43,19 @@ defmodule FluxVale.Identity.User do
     end
   end
 
+  code_interface do
+    domain FluxVale.Identity
+    define :get_by_id, args: [:id]
+  end
+
   actions do
     defaults [:read, :destroy, create: [:email], update: []]
+
+    read :get_by_id do
+      argument :id, :uuid, allow_nil?: false
+      get? true
+      filter expr(id == ^arg(:id))
+    end
   end
 
   attributes do
