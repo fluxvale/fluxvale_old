@@ -33,6 +33,9 @@ defmodule FluxValeWeb.ConnCase do
 
   setup tags do
     FluxVale.DataCase.setup_sandbox(tags)
-    {:ok, conn: Phoenix.ConnTest.build_conn()}
+    conn = Phoenix.ConnTest.build_conn()
+    # Initialize session for tests that need it
+    conn = Phoenix.ConnTest.init_test_session(conn, %{})
+    {:ok, conn: conn}
   end
 end
