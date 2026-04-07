@@ -4,6 +4,7 @@ defmodule FluxVale.Identity.Senders.MagicLinkSenderTest do
   """
   use FluxVale.DataCase, async: true
 
+  import ExUnit.CaptureLog
   import Mimic
   import Swoosh.TestAssertions
 
@@ -50,7 +51,10 @@ defmodule FluxVale.Identity.Senders.MagicLinkSenderTest do
         {:error, error_reason}
       end)
 
-      assert {:error, ^error_reason} = MagicLinkSender.send(user, token, [])
+      # Capture log to suppress error output during test
+      capture_log(fn ->
+        assert {:error, ^error_reason} = MagicLinkSender.send(user, token, [])
+      end)
     end
   end
 end
