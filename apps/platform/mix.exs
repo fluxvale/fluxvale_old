@@ -57,6 +57,7 @@ defmodule FluxVale.MixProject do
   defp deps do
     [
       {:ash, "3.23.1"},
+      {:ash_authentication, "~> 4.0"},
       {:ash_json_api, "1.6.4"},
       {:ash_phoenix, "2.3.20"},
       {:ash_postgres, "2.8.0"},
@@ -72,6 +73,7 @@ defmodule FluxVale.MixProject do
        github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:jason, "1.4.4"},
       {:lazy_html, "0.1.10", only: :test},
+      {:mimic, "~> 1.11", only: :test},
       {:open_api_spex, "3.22.2"},
       {:phoenix, "1.8.4"},
       {:phoenix_ecto, "4.7.0"},
