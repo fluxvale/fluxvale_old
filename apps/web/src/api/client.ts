@@ -3,9 +3,6 @@
 
 const API_BASE = "/api";
 
-/**
- * Generic error class for API failures.
- */
 export class ApiError extends Error {
   status: number;
   data: unknown;
@@ -18,10 +15,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Generic fetch wrapper for API calls.
- * Automatically includes credentials (cookies) for session auth.
- */
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
 
@@ -32,7 +25,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
       "Content-Type": "application/vnd.api+json",
       ...options.headers,
     },
-    credentials: "include", // Important: includes session cookies
+    credentials: "include", // Required for session cookie support
   });
 
   if (!response.ok) {
