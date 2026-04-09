@@ -46,6 +46,8 @@ jobs:
     uses: ./.github/workflows/web-ci.yml
     with:
       ref: ${{ github.sha }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   wait-for-codecov:
     name: Wait for Codecov
