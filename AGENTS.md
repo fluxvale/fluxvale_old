@@ -18,6 +18,7 @@ fluxvale/
 ## App Structure Overview
 
 ### `apps/platform/` — Phoenix Backend
+
 - **Framework**: Phoenix 1.8 with Ash Framework
 - **Language**: Elixir
 - **Purpose**: JSON API backend, authentication, database, business logic
@@ -29,6 +30,7 @@ fluxvale/
 - **AGENTS.md**: See `apps/platform/AGENTS.md` for detailed Phoenix/Elixir guidelines
 
 ### `apps/web/` — React Frontend
+
 - **Framework**: React 19 + Vite 6
 - **Language**: TypeScript 5.8
 - **Purpose**: User-facing SPA with magic link authentication
@@ -71,6 +73,7 @@ cd apps/web && npm run generate-types
 ## Development Commands
 
 ### Platform (Phoenix)
+
 ```bash
 cd apps/platform
 mix deps.get          # Install dependencies
@@ -81,6 +84,7 @@ mix lint.ci           # Run linting
 ```
 
 ### Web (React)
+
 ```bash
 cd apps/web
 npm install           # Install dependencies
@@ -133,17 +137,20 @@ The CI uses a hierarchical workflow pattern:
 ## Navigating the Codebase
 
 ### When Working on Backend Features
+
 - Start in `apps/platform/lib/flux_vale/` for domain logic
 - Check `apps/platform/lib/flux_vale_web/` for web interfaces
 - Reference `apps/platform/AGENTS.md` for Phoenix/Ash guidelines
 
 ### When Working on Frontend Features
+
 - API layer: `apps/web/src/api/`
 - Pages: `apps/web/src/pages/`
 - Shared UI: `apps/web/src/components/`
 - Reference `apps/web/AGENTS.md` for React/Vite guidelines
 
 ### When Adding Cross-Cutting Features
+
 - Start with backend API design
 - Update OpenAPI types for frontend
 - Implement frontend consumption
@@ -152,21 +159,22 @@ The CI uses a hierarchical workflow pattern:
 ## Architecture Decision Records
 
 Key architectural decisions are documented in `.agent_notes/docs/`:
+
 - `00_overview.md` — High-level architecture
 - `02_type_generation.md` — OpenAPI → TypeScript workflow
 - `03_authentication.md` — Magic link auth design
 
 ## Quick Reference
 
-| Task | Platform | Web |
-|------|----------|-----|
-| Install deps | `mix deps.get` | `npm install` |
-| Dev server | `mix phx.server` | `npm run dev` |
-| Tests | `mix test` | `npm run test` |
-| Coverage | `mix coveralls.json` | `npm run test:coverage` |
-| Linting | `mix lint.ci` | `npm run lint` |
-| Type check | Built into compiler | `npm run typecheck` |
-| Build | N/A (compiled) | `npm run build` |
+| Task         | Platform             | Web                     |
+| ------------ | -------------------- | ----------------------- |
+| Install deps | `mix deps.get`       | `npm install`           |
+| Dev server   | `mix phx.server`     | `npm run dev`           |
+| Tests        | `mix test`           | `npm run test`          |
+| Coverage     | `mix coveralls.json` | `npm run test:coverage` |
+| Linting      | `mix lint.ci`        | `npm run lint`          |
+| Type check   | Built into compiler  | `npm run typecheck`     |
+| Build        | N/A (compiled)       | `npm run build`         |
 
 ## Important Notes
 

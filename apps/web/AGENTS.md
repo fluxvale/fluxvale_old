@@ -62,6 +62,7 @@ The API client (`src/api/client.ts`) uses native `fetch` with these conventions:
 - All endpoints are prefixed with `/api` and proxied to the Phoenix backend
 
 Example:
+
 ```typescript
 import { apiFetch, ApiError } from "@/api/client";
 
@@ -84,8 +85,8 @@ const userWithCompany = withRelationships({
   id: "1",
   attributes: { name: "John" },
   relationships: {
-    company: { data: { id: "2", type: "companies" } }
-  }
+    company: { data: { id: "2", type: "companies" } },
+  },
 });
 // Result: { id: "1", name: "John", companyId: "2" }
 ```
@@ -119,6 +120,7 @@ import { cn } from "@/lib/utils";
 - Coverage reports are generated in JSON format for CodeCov
 
 Example test:
+
 ```typescript
 import { describe, it, expect } from "vitest";
 import { fromJsonApi } from "./jsonapi";
@@ -133,30 +135,32 @@ describe("fromJsonApi", () => {
 
 ### NPM Scripts Reference
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start Vite dev server + watch types |
-| `npm run build` | Production build |
-| `npm run preview` | Preview production build |
-| `npm run test` | Run tests in watch mode |
-| `npm run test:run` | Run tests once |
-| `npm run test:coverage` | Run tests with coverage |
-| `npm run typecheck` | TypeScript type checking |
-| `npm run lint` | ESLint check |
-| `npm run lint:fix` | ESLint auto-fix |
-| `npm run format` | Prettier format |
-| `npm run format:check` | Prettier check |
-| `npm run ci` | Full CI pipeline |
-| `npm run generate-types` | Generate types from OpenAPI |
+| Script                   | Description                         |
+| ------------------------ | ----------------------------------- |
+| `npm run dev`            | Start Vite dev server + watch types |
+| `npm run build`          | Production build                    |
+| `npm run preview`        | Preview production build            |
+| `npm run test`           | Run tests in watch mode             |
+| `npm run test:run`       | Run tests once                      |
+| `npm run test:coverage`  | Run tests with coverage             |
+| `npm run typecheck`      | TypeScript type checking            |
+| `npm run lint`           | ESLint check                        |
+| `npm run lint:fix`       | ESLint auto-fix                     |
+| `npm run format`         | Prettier format                     |
+| `npm run format:check`   | Prettier check                      |
+| `npm run ci`             | Full CI pipeline                    |
+| `npm run generate-types` | Generate types from OpenAPI         |
 
 ### Development Workflow
 
 1. **Start the Phoenix API first** (in another terminal):
+
    ```bash
    cd apps/platform && mix phx.server
    ```
 
 2. **Start the React dev server**:
+
    ```bash
    cd apps/web && npm run dev
    ```
@@ -164,6 +168,7 @@ describe("fromJsonApi", () => {
 3. **Open browser** to `http://localhost:3000`
 
 The dev server will:
+
 - Serve React app on port 3000
 - Proxy `/api/*` requests to `localhost:4000`
 - Auto-reload on file changes
@@ -200,6 +205,7 @@ Currently no environment variables are required for basic setup (API is proxied 
 ### Authentication
 
 The app uses magic link authentication:
+
 - `POST /api/auth/sign_in` — Request magic link
 - `POST /api/auth/verify` — Verify token and create session
 - `GET /api/me` — Get current user
