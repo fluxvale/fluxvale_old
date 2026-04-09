@@ -7,13 +7,14 @@ const API_BASE = "/api";
  * Generic error class for API failures.
  */
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-    public data: any
-  ) {
+  status: number;
+  data: unknown;
+
+  constructor(message: string, status: number, data: unknown) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.data = data;
   }
 }
 
