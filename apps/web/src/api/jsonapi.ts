@@ -20,16 +20,14 @@ export function fromJsonApi<T extends { id: string; attributes: Record<string, a
  * Flattens a JSON:API resource including relationships.
  * Converts relationships to `*Id` or `*Ids` fields.
  */
-export function withRelationships<
-  T extends { id: string; attributes: any; relationships?: any }
->(resource: T): { id: string } & T["attributes"] & Record<string, any> {
+export function withRelationships<T extends { id: string; attributes: any; relationships?: any }>(
+  resource: T
+): { id: string } & T["attributes"] & Record<string, any> {
   const flat = fromJsonApi(resource);
 
   const relations = Object.entries(resource.relationships || {}).map(
     ([key, val]: [string, any]) => {
-      const ids = Array.isArray(val.data)
-        ? val.data.map((d: any) => d.id)
-        : val.data?.id;
+      const ids = Array.isArray(val.data) ? val.data.map((d: any) => d.id) : val.data?.id;
       return [`${key}Id${Array.isArray(ids) ? "s" : ""}`, ids];
     }
   );
