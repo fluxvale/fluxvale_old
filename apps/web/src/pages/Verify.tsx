@@ -1,30 +1,42 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useVerifyMagicLink } from "../api/hooks";
+import { api } from "../api/client";
 import { AuthLayout } from "../components/layout/AuthLayout";
+
+type VerifyState = "idle" | "verifying" | "success" | "error";
 
 export function VerifyPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { mutate: verify, isPending, isSuccess, error } = useVerifyMagicLink();
+  const [status, setStatus] = useState<VerifyState>("idle");
+  const [errorMessage, setErrorMessage] = useState<string>("");
   const hasVerified = useRef(false);
 
   const token = searchParams.get("token");
 
   // Trigger verification when token is present
   useEffect(() => {
-    if (token && !hasVerified.current && !isPending && !isSuccess && !error) {
+    if (token && !hasVerified.current && status === "idle") {
       hasVerified.current = true;
-      verify(token);
+      setStatus("verifying");
+      
+      api.auth.verifyMagicLink(token)
+        .then(() => {
+          setStatus("success");
+        })
+        .catch((err: unknown) => {
+          setStatus("error");
+          setErrorMessage(err instanceof Error ? err.message : "Verification failed");
+        });
     }
-  }, [token, verify, isPending, isSuccess, error]);
+  }, [token, status]);
 
   // Handle redirect on success
   useEffect(() => {
-    if (isSuccess) {
+    if (status === "success") {
       navigate("/", { replace: true });
     }
-  }, [isSuccess, navigate]);
+  }, [status, navigate]);
 
   if (!token) {
     return (
@@ -42,7 +54,7 @@ export function VerifyPage() {
     );
   }
 
-  if (isPending) {
+  if (status === "verifying") {
     return (
       <AuthLayout title="Verifying...">
         <div className="flex flex-col items-center py-4">
@@ -53,11 +65,11 @@ export function VerifyPage() {
     );
   }
 
-  if (error) {
+  if (status === "error") {
     return (
       <AuthLayout title="Verification Failed">
         <p className="text-gray-600">
-          {error instanceof Error ? error.message : "This magic link has expired or is invalid."}
+          {errorMessage || "This magic link has expired or is invalid."}
         </p>
         <button
           onClick={() => navigate("/login")}
