@@ -34,7 +34,7 @@ export function DashboardPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
-              <span className="text-xl font-bold text-slate-900">FluxVale</span>
+              <span className="text-xl font-bold text-gray-900">FluxVale</span>
             </div>
 
             {/* Navigation */}
@@ -69,8 +69,8 @@ export function DashboardPage() {
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
                 <div className="text-right hidden sm:block">
-                  <p className="text-sm font-medium text-slate-900">{user.email}</p>
-                  <p className="text-xs text-slate-500">Free Plan</p>
+                  <p className="text-sm font-semibold text-gray-900">{user.email}</p>
+                  <p className="text-xs font-medium text-gray-500">Free Plan</p>
                 </div>
                 <div className="w-9 h-9 bg-indigo-100 rounded-full flex items-center justify-center">
                   <span className="text-sm font-medium text-indigo-700">
@@ -106,8 +106,8 @@ export function DashboardPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Welcome Section */}
         <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-slate-900">Welcome back!</h1>
-          <p className="text-slate-600 mt-1">
+          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Welcome back!</h1>
+          <p className="text-gray-600 mt-2 text-lg">
             Here&apos;s what&apos;s happening with your applications.
           </p>
         </div>
@@ -123,8 +123,8 @@ export function DashboardPage() {
               </div>
               <span className="text-sm font-medium text-green-600">+12%</span>
             </div>
-            <p className="text-2xl font-bold text-slate-900">0</p>
-            <p className="text-sm text-slate-500">Active Apps</p>
+            <p className="text-3xl font-bold text-gray-900">0</p>
+            <p className="text-sm font-medium text-gray-500">Active Apps</p>
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
@@ -136,8 +136,8 @@ export function DashboardPage() {
               </div>
               <span className="text-sm font-medium text-slate-400">-</span>
             </div>
-            <p className="text-2xl font-bold text-slate-900">0</p>
-            <p className="text-sm text-slate-500">Running Pods</p>
+            <p className="text-3xl font-bold text-gray-900">0</p>
+            <p className="text-sm font-medium text-gray-500">Running Pods</p>
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 p-6">
@@ -149,8 +149,8 @@ export function DashboardPage() {
               </div>
               <span className="text-sm font-medium text-slate-400">-</span>
             </div>
-            <p className="text-2xl font-bold text-slate-900">0h</p>
-            <p className="text-sm text-slate-500">Uptime (24h)</p>
+            <p className="text-3xl font-bold text-gray-900">0h</p>
+            <p className="text-sm font-medium text-gray-500">Uptime (24h)</p>
           </div>
         </div>
 
@@ -163,9 +163,9 @@ export function DashboardPage() {
               </svg>
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-semibold text-slate-900 mb-2">Get Started with FluxVale</h2>
-              <p className="text-slate-600 mb-4">
-                You&apos;re now signed in as <span className="font-medium text-slate-900">{user.email}</span>. 
+              <h2 className="text-xl font-bold text-gray-900 mb-3">Get Started with FluxVale</h2>
+              <p className="text-gray-600 mb-4 leading-relaxed">
+                You&apos;re now signed in as <span className="font-semibold text-gray-900">{user.email}</span>.{" "}
                 Your dashboard is ready for when you start deploying applications.
               </p>
               <div className="flex flex-wrap gap-3">
