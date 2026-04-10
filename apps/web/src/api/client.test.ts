@@ -1,5 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { apiFetch, ApiError } from "./client";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { apiFetch, ApiError, api } from "./client";
+
+// Store original fetch
+const originalFetch = global.fetch;
 
 describe("ApiError", () => {
   it("creates error with status and data", () => {
@@ -13,7 +16,194 @@ describe("ApiError", () => {
 });
 
 describe("apiFetch", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    global.fetch = mockFetch;
+    mockFetch.mockClear();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
   it("should be defined", () => {
     expect(apiFetch).toBeDefined();
+  });
+
+  it("makes request with correct headers and credentials", async () => {
+    const mockData = { data: { id: "1", email: "test@example.com" } };
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve(mockData),
+    });
+
+    const result = await apiFetch("/me");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/me",
+      expect.objectContaining({
+        headers: {
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+        },
+        credentials: "include",
+      })
+    );
+    expect(result).toEqual(mockData);
+  });
+
+  it("throws ApiError on non-ok response", async () => {
+    const errorData = { message: "Unauthorized" };
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve(errorData),
+    });
+
+    await expect(apiFetch("/me")).rejects.toThrow(ApiError);
+    
+    // Reset mock for second assertion
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: () => Promise.resolve(errorData),
+    });
+    await expect(apiFetch("/me")).rejects.toThrow("Unauthorized");
+  });
+
+  it("handles 204 No Content response", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 204,
+    });
+
+    const result = await apiFetch("/auth/logout");
+    expect(result).toBeUndefined();
+  });
+
+  it("handles JSON parse error on failed response", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.reject(new Error("Parse error")),
+    });
+
+    await expect(apiFetch("/test")).rejects.toThrow(ApiError);
+    
+    // Reset mock for second assertion
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: () => Promise.reject(new Error("Parse error")),
+    });
+    await expect(apiFetch("/test")).rejects.toThrow("API error: 500");
+  });
+});
+
+describe("api.auth", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    global.fetch = mockFetch;
+    mockFetch.mockClear();
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  describe("me", () => {
+    it("fetches current user", async () => {
+      const userData = {
+        data: {
+          id: "user-1",
+          email: "test@example.com",
+          confirmed_at: null,
+          last_sign_in_at: "2026-04-10T10:00:00Z",
+        },
+      };
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(userData),
+      });
+
+      const result = await api.auth.me();
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/me",
+        expect.objectContaining({
+          headers: expect.any(Object),
+          credentials: "include",
+        })
+      );
+      expect(result).toEqual(userData);
+    });
+  });
+
+  describe("requestMagicLink", () => {
+    it("sends POST request with email", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ status: "ok" }),
+      });
+
+      await api.auth.requestMagicLink("test@example.com");
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/auth/magic-link",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ email: "test@example.com" }),
+        })
+      );
+    });
+  });
+
+  describe("verifyMagicLink", () => {
+    it("sends POST request with token", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({
+            user: {
+              id: "user-1",
+              email: "test@example.com",
+            },
+          }),
+      });
+
+      await api.auth.verifyMagicLink("token123");
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/auth/verify",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ token: "token123" }),
+        })
+      );
+    });
+  });
+
+  describe("logout", () => {
+    it("sends POST request to logout endpoint", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 204,
+      });
+
+      await api.auth.logout();
+
+      expect(mockFetch).toHaveBeenCalledWith(
+        "/api/auth/logout",
+        expect.objectContaining({
+          method: "POST",
+        })
+      );
+    });
   });
 });
