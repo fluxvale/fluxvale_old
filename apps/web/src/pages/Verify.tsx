@@ -20,8 +20,9 @@ export function VerifyPage() {
       hasVerified.current = true;
       // Use microtask to avoid ESLint set-state-in-effect error
       queueMicrotask(() => setStatus("verifying"));
-      
-      api.auth.verifyMagicLink(token)
+
+      api.auth
+        .verifyMagicLink(token)
         .then(() => {
           setStatus("success");
         })
@@ -42,15 +43,22 @@ export function VerifyPage() {
   if (!token) {
     return (
       <AuthLayout title="Invalid Link">
-        <p className="text-gray-600">
-          This link appears to be invalid or expired. Please request a new magic link.
-        </p>
-        <button
-          onClick={() => navigate("/login")}
-          className="mt-4 w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
-        >
-          Go to Login
-        </button>
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </div>
+          <p className="text-slate-600 mb-6">
+            This link appears to be invalid or expired. Please request a new magic link.
+          </p>
+          <button
+            onClick={() => navigate("/login")}
+            className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+          >
+            Go to Login
+          </button>
+        </div>
       </AuthLayout>
     );
   }
@@ -58,9 +66,12 @@ export function VerifyPage() {
   if (status === "verifying") {
     return (
       <AuthLayout title="Verifying...">
-        <div className="flex flex-col items-center py-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4" />
-          <p className="text-gray-600">Verifying your magic link...</p>
+        <div className="text-center py-8">
+          <div className="relative w-16 h-16 mx-auto mb-6">
+            <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
+            <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin" />
+          </div>
+          <p className="text-slate-600">Verifying your magic link...</p>
         </div>
       </AuthLayout>
     );
@@ -69,15 +80,22 @@ export function VerifyPage() {
   if (status === "error") {
     return (
       <AuthLayout title="Verification Failed">
-        <p className="text-gray-600">
-          {errorMessage || "This magic link has expired or is invalid."}
-        </p>
-        <button
-          onClick={() => navigate("/login")}
-          className="mt-4 w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
-        >
-          Request New Link
-        </button>
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <p className="text-slate-600 mb-6">
+            {errorMessage || "This magic link has expired or is invalid."}
+          </p>
+          <button
+            onClick={() => navigate("/login")}
+            className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+          >
+            Request New Link
+          </button>
+        </div>
       </AuthLayout>
     );
   }

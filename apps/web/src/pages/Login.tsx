@@ -6,7 +6,7 @@ import { useRequestMagicLink } from "../api/hooks";
 import { AuthLayout } from "../components/layout/AuthLayout";
 
 const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email"),
+  email: z.string().email("Please enter a valid email address"),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -32,48 +32,96 @@ export function LoginPage() {
   if (submitted) {
     return (
       <AuthLayout title="Check your email">
-        <p className="text-gray-600">
-          We&apos;ve sent a magic link to your email. Click the link to sign in.
-        </p>
-        <p className="mt-4 text-sm text-gray-500">
-          (In development, check your Phoenix console for the magic link URL)
-        </p>
+        <div className="text-center">
+          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <p className="text-slate-600 mb-4">
+            We&apos;ve sent a magic link to your email. Click the link to sign in.
+          </p>
+          <p className="text-sm text-slate-400">
+            (In development, check your Phoenix console for the magic link URL)
+          </p>
+        </div>
       </AuthLayout>
     );
   }
 
   return (
-    <AuthLayout title="Sign in to FluxVale" subtitle="Enter your email to receive a magic link">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <AuthLayout title="Sign in" subtitle="Enter your email to continue">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-            Email
+          <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+            Email address
           </label>
           <input
             {...register("email")}
             type="email"
             id="email"
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-            placeholder="you@example.com"
+            autoComplete="email"
+            placeholder="you@company.com"
             disabled={isPending}
+            className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           />
-          {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>}
+          {errors.email && (
+            <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {errors.email.message}
+            </p>
+          )}
         </div>
 
         {error && (
-          <p className="text-sm text-red-600">
-            {error instanceof Error ? error.message : "An error occurred"}
-          </p>
+          <div className="p-4 bg-red-50 border border-red-100 rounded-lg">
+            <p className="text-sm text-red-600 flex items-center gap-2">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {error instanceof Error ? error.message : "An error occurred"}
+            </p>
+          </div>
         )}
 
         <button
           type="submit"
           disabled={isPending}
-          className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
+          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isPending ? "Sending..." : "Send Magic Link"}
+          {isPending ? (
+            <>
+              <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+              </svg>
+              Sending...
+            </>
+          ) : (
+            <>
+              Continue
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </>
+          )}
         </button>
       </form>
+
+      <div className="mt-6 text-center">
+        <p className="text-sm text-slate-500">
+          By signing in, you agree to our{" "}
+          <a href="#" className="text-indigo-600 hover:text-indigo-700 font-medium">
+            Terms of Service
+          </a>{" "}
+          and{" "}
+          <a href="#" className="text-indigo-600 hover:text-indigo-700 font-medium">
+            Privacy Policy
+          </a>
+        </p>
+      </div>
     </AuthLayout>
   );
 }
