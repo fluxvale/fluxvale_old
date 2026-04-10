@@ -1,0 +1,259 @@
+# FluxVale Web Frontend — AI Navigation Guide
+
+This is a React SPA built with Vite, TypeScript, and TanStack Query for the FluxVale platform frontend.
+
+## Project Overview
+
+- **Framework**: React 19
+- **Build Tool**: Vite 6
+- **Language**: TypeScript 5.8
+- **Styling**: Tailwind CSS v4
+- **Data Fetching**: TanStack Query (React Query)
+- **Routing**: React Router v7
+- **Testing**: Vitest with v8 coverage
+
+## Project Structure
+
+```
+apps/web/
+├── src/
+│   ├── api/              # API layer
+│   │   ├── client.ts     # Fetch wrapper with credentials
+│   │   ├── jsonapi.ts    # JSON:API transformation helpers
+│   │   └── types.ts      # OpenAPI-generated types (auto-generated)
+│   ├── components/       # Reusable UI components
+│   │   └── ui/          # Base components (Button, Input, etc.)
+│   ├── lib/             # Utilities and configurations
+│   │   ├── query-client.ts  # TanStack Query client config
+│   │   └── utils.ts     # cn() helper for Tailwind
+│   ├── pages/           # Page components (route targets)
+│   └── main.tsx         # React entry point
+├── public/              # Static assets
+├── vitest.config.ts     # Vitest + coverage config
+├── vite.config.ts       # Vite dev server + proxy config
+└── package.json         # Scripts and dependencies
+```
+
+## Key Guidelines
+
+### TypeScript Guidelines
+
+- **Always** use explicit types for function parameters and return types where inference is unclear
+- **Never** use `any` — use `unknown` with type guards or proper generic types
+- **Always** use proper generic constraints for reusable utilities
+- Prefer `interface` over `type` for object shapes that may be extended
+- Use mapped types and conditional types for advanced type transformations
+
+### React Guidelines
+
+- **Always** use functional components with hooks
+- Component files should be named in PascalCase (e.g., `HomePage.tsx`)
+- Use React hooks following the rules of hooks (only call at top level, only in React functions)
+- Custom hooks should be named with `use` prefix and placed in `src/hooks/` (when created)
+- **Never** use class components
+
+### API Client Guidelines
+
+The API client (`src/api/client.ts`) uses native `fetch` with these conventions:
+
+- Always include `credentials: "include"` for session cookie support
+- Use `apiFetch<T>()` for type-safe API calls
+- Handle errors using the `ApiError` class with status codes
+- All endpoints are prefixed with `/api` and proxied to the Phoenix backend
+
+Example:
+
+```typescript
+import { apiFetch, ApiError } from "@/api/client";
+
+const data = await apiFetch<User>("/me");
+```
+
+### JSON:API Transformation
+
+Use the helpers in `src/api/jsonapi.ts` to flatten JSON:API responses:
+
+```typescript
+import { fromJsonApi, withRelationships } from "@/api/jsonapi";
+
+// Simple resource
+const user = fromJsonApi({ id: "1", attributes: { name: "John" } });
+// Result: { id: "1", name: "John" }
+
+// With relationships
+const userWithCompany = withRelationships({
+  id: "1",
+  attributes: { name: "John" },
+  relationships: {
+    company: { data: { id: "2", type: "companies" } },
+  },
+});
+// Result: { id: "1", name: "John", companyId: "2" }
+```
+
+### TanStack Query Guidelines
+
+- **Always** use the `queryClient` from `src/lib/query-client.ts`
+- Define query keys as constants for cache invalidation
+- Use proper error handling with error boundaries or error states
+- Add `staleTime` and `gcTime` configurations for caching strategies
+- Query hooks should be co-located with features (e.g., `src/hooks/useUser.ts`)
+
+### Tailwind CSS Guidelines
+
+- Tailwind v4 uses `@import "tailwindcss"` syntax in CSS
+- **Never** use `@apply` — prefer utility classes directly in JSX
+- Use the `cn()` utility from `src/lib/utils.ts` for conditional class merging:
+
+```typescript
+import { cn } from "@/lib/utils";
+
+<button className={cn("base-class", isActive && "active-class", className)}>
+```
+
+### Testing Guidelines
+
+- **Always** write tests for utilities and complex logic
+- Test files should be named with `.test.ts` or `.test.tsx` suffix
+- Place tests next to the files they test (colocation)
+- Use Vitest's `describe` and `it` for test structure
+- Coverage reports are generated in JSON format for CodeCov
+
+Example test:
+
+```typescript
+import { describe, it, expect } from "vitest";
+import { fromJsonApi } from "./jsonapi";
+
+describe("fromJsonApi", () => {
+  it("flattens resource with id and attributes", () => {
+    const result = fromJsonApi({ id: "1", attributes: { name: "John" } });
+    expect(result).toEqual({ id: "1", name: "John" });
+  });
+});
+```
+
+### NPM Scripts Reference
+
+| Script                   | Description                         |
+| ------------------------ | ----------------------------------- |
+| `npm run dev`            | Start Vite dev server + watch types |
+| `npm run build`          | Production build                    |
+| `npm run preview`        | Preview production build            |
+| `npm run test`           | Run tests in watch mode             |
+| `npm run test:run`       | Run tests once                      |
+| `npm run test:coverage`  | Run tests with coverage             |
+| `npm run typecheck`      | TypeScript type checking            |
+| `npm run lint`           | ESLint check                        |
+| `npm run lint:fix`       | ESLint auto-fix                     |
+| `npm run format`         | Prettier format                     |
+| `npm run format:check`   | Prettier check                      |
+| `npm run ci`             | Full CI pipeline                    |
+| `npm run generate-types` | Generate types from OpenAPI         |
+
+### Development Workflow
+
+1. **Start the Phoenix API first** (in another terminal):
+
+   ```bash
+   cd apps/platform && mix phx.server
+   ```
+
+2. **Start the React dev server**:
+
+   ```bash
+   cd apps/web && npm run dev
+   ```
+
+3. **Open browser** to `http://localhost:3000`
+
+The dev server will:
+
+- Serve React app on port 3000
+- Proxy `/api/*` requests to `localhost:4000`
+- Auto-reload on file changes
+- Watch and regenerate types when backend changes
+
+### Path Aliases
+
+Use the `@/` alias for imports from `src/`:
+
+```typescript
+import { apiFetch } from "@/api/client";
+import { cn } from "@/lib/utils";
+import { HomePage } from "@/pages/Home";
+```
+
+### Environment Variables
+
+- `.env.example` — Template for environment variables
+- `.env` — Local environment (gitignored)
+- `.env.local` — Local overrides (gitignored)
+
+Currently no environment variables are required for basic setup (API is proxied through Vite).
+
+### Common Pitfalls
+
+1. **Type Generation**: The backend must be running to generate types from OpenAPI
+2. **Proxy Configuration**: API calls use `/api` prefix — don't include full URLs
+3. **Credentials**: `credentials: "include"` is required for session cookies
+4. **Tailwind v4**: Uses different PostCSS plugin (`@tailwindcss/postcss`) than v3
+5. **ESLint**: The `coverage/` directory is ignored — don't lint generated files
+
+## Cross-Cutting Concerns
+
+### Authentication
+
+The app uses magic link authentication:
+
+- `POST /api/auth/sign_in` — Request magic link
+- `POST /api/auth/verify` — Verify token and create session
+- `GET /api/me` — Get current user
+- `DELETE /api/auth/sign_out` — Logout
+
+Session is managed via HTTP-only cookies.
+
+### Error Handling
+
+Use `ApiError` for API-specific errors:
+
+```typescript
+import { apiFetch, ApiError } from "@/api/client";
+
+try {
+  const data = await apiFetch("/me");
+} catch (error) {
+  if (error instanceof ApiError) {
+    // Handle specific HTTP error
+    if (error.status === 401) {
+      // Redirect to login
+    }
+  }
+}
+```
+
+### Type Safety with OpenAPI
+
+Types are auto-generated from the backend's OpenAPI spec:
+
+```bash
+# Generate from running API
+cd apps/web && npm run generate-types
+
+# Or from static file
+npm run generate-types:static
+```
+
+After generation, import types from `@/api/types`:
+
+```typescript
+import type { paths } from "@/api/types";
+type User = paths["/api/me"]["get"]["responses"]["200"]["content"]["application/json"];
+```
+
+## Important Notes
+
+- **Never** install packages at the monorepo root — always in `apps/web/`
+- **Always** run linting and type checking before committing
+- Test files should be co-located with source files
+- Coverage reports are uploaded to CodeCov with the `web` flag

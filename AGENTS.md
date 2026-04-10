@@ -1,0 +1,184 @@
+# FluxVale Monorepo — AI Navigation Guide
+
+This is a monorepo containing the FluxVale platform — a PaaS (Platform as a Service) for running containerized applications. The project consists of a Phoenix backend API and a React frontend.
+
+## Monorepo Structure
+
+```
+fluxvale/
+├── apps/
+│   ├── platform/          # Phoenix backend API (Elixir/Ash)
+│   └── web/              # React frontend SPA (TypeScript/Vite)
+├── .github/workflows/     # CI/CD configurations
+├── .agent_notes/          # Project planning docs (symlinked)
+├── CLAUDE.local.md        # Claude-specific notes (symlinked)
+└── AGENTS.md              # This file — AI navigation guide
+```
+
+## App Structure Overview
+
+### `apps/platform/` — Phoenix Backend
+
+- **Framework**: Phoenix 1.8 with Ash Framework
+- **Language**: Elixir
+- **Purpose**: JSON API backend, authentication, database, business logic
+- **Key Directories**:
+  - `lib/flux_vale/` — Domain logic (Users, Tokens, Apps, etc.)
+  - `lib/flux_vale_web/` — Web layer (controllers, LiveView, routers)
+  - `priv/` — Database migrations, static assets, resource snapshots
+- **Entry Point**: `mix phx.server` (port 4000)
+- **AGENTS.md**: See `apps/platform/AGENTS.md` for detailed Phoenix/Elixir guidelines
+
+### `apps/web/` — React Frontend
+
+- **Framework**: React 19 + Vite 6
+- **Language**: TypeScript 5.8
+- **Purpose**: User-facing SPA with magic link authentication
+- **Key Directories**:
+  - `src/api/` — API client, types, JSON:API helpers
+  - `src/pages/` — Page components (Home, Login, Dashboard, etc.)
+  - `src/components/` — Reusable UI components
+  - `src/lib/` — Utilities (cn, query-client)
+- **Entry Point**: `npm run dev` (port 3000)
+- **AGENTS.md**: See `apps/web/AGENTS.md` for detailed React/Vite guidelines
+
+## Cross-App Communication
+
+### API Communication Flow
+
+```
+Browser → apps/web (React, :3000) → Vite proxy → apps/platform (Phoenix, :4000)
+                              ↓
+                    /api/* requests forwarded
+```
+
+- Web app runs on `localhost:3000`
+- Phoenix API runs on `localhost:4000`
+- Vite dev server proxies `/api/*` requests to Phoenix
+- Production: Separate deployments with CORS or same-domain routing
+
+### Type Generation Workflow
+
+The frontend uses auto-generated types from the backend's OpenAPI spec:
+
+```bash
+# Start Phoenix API first
+cd apps/platform && mix phx.server
+
+# Generate TypeScript types from OpenAPI
+cd apps/web && npm run generate-types
+# Creates: src/api/types.ts
+```
+
+## Development Commands
+
+### Platform (Phoenix)
+
+```bash
+cd apps/platform
+mix deps.get          # Install dependencies
+mix phx.server        # Start dev server (port 4000)
+mix test              # Run tests
+mix coveralls.json    # Run tests with coverage
+mix lint.ci           # Run linting
+```
+
+### Web (React)
+
+```bash
+cd apps/web
+npm install           # Install dependencies
+npm run dev           # Start dev server (port 3000)
+npm run test          # Run tests
+npm run test:coverage # Run tests with coverage
+npm run ci            # Full CI check (lint + format + typecheck + test + build)
+npm run generate-types # Generate types from OpenAPI
+```
+
+## CI/CD Structure
+
+The CI uses a hierarchical workflow pattern:
+
+```
+.github/workflows/
+├── ci.yml              # Main orchestrator (detects changes, triggers jobs)
+├── platform-ci.yml     # Platform-specific checks (test, coverage, dialyzer)
+└── web-ci.yml          # Web-specific checks (lint, test, coverage, build)
+```
+
+- **Change Detection**: `dorny/paths-filter` detects which apps changed
+- **Conditional Jobs**: CI only runs for apps with changes
+- **CodeCov Integration**: Both apps upload coverage with flags (`platform`, `web`)
+
+## Common Cross-App Patterns
+
+### Adding a New API Endpoint
+
+1. **Backend** (`apps/platform/`):
+   - Add Ash resource action or controller
+   - Update router if needed
+   - Regenerate OpenAPI spec automatically
+
+2. **Frontend** (`apps/web/`):
+   - Run `npm run generate-types` to update types
+   - Add API hook in appropriate feature directory
+   - Create/update page components
+
+### Authentication Flow (Magic Link)
+
+1. User enters email on Login page (`web`)
+2. Frontend POSTs to `/api/auth/sign_in` (`platform`)
+3. Backend sends magic link email
+4. User clicks link → `/auth/verify?token=...` (`web`)
+5. Frontend POSTs token to `/api/auth/verify` (`platform`)
+6. Backend creates session, returns user data
+7. Frontend stores session (HTTP-only cookie), redirects to Dashboard
+
+## Navigating the Codebase
+
+### When Working on Backend Features
+
+- Start in `apps/platform/lib/flux_vale/` for domain logic
+- Check `apps/platform/lib/flux_vale_web/` for web interfaces
+- Reference `apps/platform/AGENTS.md` for Phoenix/Ash guidelines
+
+### When Working on Frontend Features
+
+- API layer: `apps/web/src/api/`
+- Pages: `apps/web/src/pages/`
+- Shared UI: `apps/web/src/components/`
+- Reference `apps/web/AGENTS.md` for React/Vite guidelines
+
+### When Adding Cross-Cutting Features
+
+- Start with backend API design
+- Update OpenAPI types for frontend
+- Implement frontend consumption
+- Add tests in both apps
+
+## Architecture Decision Records
+
+Key architectural decisions are documented in `.agent_notes/docs/`:
+
+- `00_overview.md` — High-level architecture
+- `02_type_generation.md` — OpenAPI → TypeScript workflow
+- `03_authentication.md` — Magic link auth design
+
+## Quick Reference
+
+| Task         | Platform             | Web                     |
+| ------------ | -------------------- | ----------------------- |
+| Install deps | `mix deps.get`       | `npm install`           |
+| Dev server   | `mix phx.server`     | `npm run dev`           |
+| Tests        | `mix test`           | `npm run test`          |
+| Coverage     | `mix coveralls.json` | `npm run test:coverage` |
+| Linting      | `mix lint.ci`        | `npm run lint`          |
+| Type check   | Built into compiler  | `npm run typecheck`     |
+| Build        | N/A (compiled)       | `npm run build`         |
+
+## Important Notes
+
+- **Always** run commands from the appropriate app directory (`apps/platform/` or `apps/web/`)
+- **Never** install dependencies at the monorepo root level
+- The backend must be running to generate types for the frontend
+- Both apps have their own `.gitignore`, linting configs, and CI workflows

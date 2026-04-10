@@ -1,0 +1,137 @@
+# FluxVale Monorepo - Development Makefile
+# Provides convenient shortcuts for common development tasks
+
+.PHONY: help install dev dev-platform dev-web test test-platform test-web ci ci-platform ci-web lint format generate-types clean
+
+# Default target - show help
+help:
+	@echo "FluxVale Monorepo - Development Commands"
+	@echo "=========================================="
+	@echo ""
+	@echo "Setup:"
+	@echo "  make install         Install dependencies in both apps"
+	@echo ""
+	@echo "Development:"
+	@echo "  make dev             Start both platform and web dev servers"
+	@echo "  make dev-platform    Start Phoenix dev server (port 4000)"
+	@echo "  make dev-web         Start React dev server (port 3000)"
+	@echo ""
+	@echo "Testing:"
+	@echo "  make test            Run all tests"
+	@echo "  make test-platform   Run platform tests only"
+	@echo "  make test-web        Run web tests only"
+	@echo "  make test-coverage   Run all tests with coverage"
+	@echo ""
+	@echo "CI/Quality:"
+	@echo "  make ci              Run full CI checks for both apps"
+	@echo "  make ci-platform     Run platform CI checks"
+	@echo "  make ci-web          Run web CI checks"
+	@echo "  make lint            Run linting for both apps"
+	@echo "  make format          Format code in both apps"
+	@echo ""
+	@echo "Type Generation:"
+	@echo "  make generate-types  Generate TypeScript types from OpenAPI"
+	@echo ""
+	@echo "Maintenance:"
+	@echo "  make clean           Clean build artifacts and deps"
+	@echo "  make clean-platform  Clean platform build artifacts"
+	@echo "  make clean-web       Clean web build artifacts"
+
+# ============================================================================
+# Setup
+# ============================================================================
+
+install:
+	@echo "Installing platform dependencies..."
+	cd apps/platform && mix deps.get
+	@echo "Installing web dependencies..."
+	cd apps/web && npm install
+
+# ============================================================================
+# Development
+# ============================================================================
+
+dev:
+	@echo "Starting both dev servers..."
+	@echo "Platform will be available at http://localhost:4000"
+	@echo "Web will be available at http://localhost:3000"
+	@make -j2 dev-platform dev-web
+
+dev-platform:
+	cd apps/platform && mix phx.server
+
+dev-web:
+	cd apps/web && npm run dev
+
+# ============================================================================
+# Testing
+# ============================================================================
+
+test:
+	@make test-platform
+	@make test-web
+
+test-platform:
+	@echo "Running platform tests..."
+	cd apps/platform && mix test
+
+test-web:
+	@echo "Running web tests..."
+	cd apps/web && npm run test:run
+
+test-coverage:
+	@echo "Running platform tests with coverage..."
+	cd apps/platform && mix coveralls.json
+	@echo "Running web tests with coverage..."
+	cd apps/web && npm run test:coverage
+
+# ============================================================================
+# CI / Quality Checks
+# ============================================================================
+
+ci:
+	@make ci-platform
+	@make ci-web
+
+ci-platform:
+	@echo "Running platform CI..."
+	cd apps/platform && mix lint.ci && mix test
+
+ci-web:
+	@echo "Running web CI..."
+	cd apps/web && npm run ci
+
+lint:
+	@echo "Linting platform..."
+	cd apps/platform && mix lint.ci
+	@echo "Linting web..."
+	cd apps/web && npm run lint
+
+format:
+	@echo "Formatting platform..."
+	cd apps/platform && mix format
+	@echo "Formatting web..."
+	cd apps/web && npm run format
+
+# ============================================================================
+# Type Generation
+# ============================================================================
+
+generate-types:
+	@echo "Generating TypeScript types from OpenAPI..."
+	@echo "Note: Platform must be running on port 4000"
+	cd apps/web && npm run generate-types
+
+# ============================================================================
+# Cleaning
+# ============================================================================
+
+clean: clean-platform clean-web
+
+clean-platform:
+	@echo "Cleaning platform build artifacts..."
+	cd apps/platform && rm -rf _build deps
+
+clean-web:
+	@echo "Cleaning web build artifacts..."
+	cd apps/web && rm -rf node_modules dist coverage
