@@ -43,7 +43,7 @@ describe("LoginPage", () => {
       reset: vi.fn(),
       mutateAsync: vi.fn(),
       status: "idle",
-    } as ReturnType<typeof hooks.useRequestMagicLink>);
+    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
   });
 
   it("renders login form with title and subtitle", () => {
@@ -89,7 +89,7 @@ describe("LoginPage", () => {
       reset: vi.fn(),
       mutateAsync: vi.fn(),
       status: "pending",
-    } as ReturnType<typeof hooks.useRequestMagicLink>);
+    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
 
     const wrapper = createWrapper();
     render(<LoginPage />, { wrapper });
@@ -107,7 +107,7 @@ describe("LoginPage", () => {
       reset: vi.fn(),
       mutateAsync: vi.fn(),
       status: "success",
-    } as ReturnType<typeof hooks.useRequestMagicLink>);
+    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
 
     const wrapper = createWrapper();
     render(<LoginPage />, { wrapper });
@@ -128,7 +128,7 @@ describe("LoginPage", () => {
       reset: vi.fn(),
       mutateAsync: vi.fn(),
       status: "error",
-    } as ReturnType<typeof hooks.useRequestMagicLink>);
+    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
 
     const wrapper = createWrapper();
     render(<LoginPage />, { wrapper });

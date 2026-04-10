@@ -59,7 +59,7 @@ describe("DashboardPage", () => {
       reset: vi.fn(),
       mutateAsync: vi.fn(),
       status: "idle",
-    } as ReturnType<typeof hooks.useLogout>);
+    } as unknown as ReturnType<typeof hooks.useLogout>);
   });
 
   it("shows loading state", () => {

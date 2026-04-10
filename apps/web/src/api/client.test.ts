@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { apiFetch, ApiError, api } from "./client";
 
 // Store original fetch
-const originalFetch = global.fetch;
+const originalFetch = (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch;
 
 describe("ApiError", () => {
   it("creates error with status and data", () => {
@@ -19,12 +19,12 @@ describe("apiFetch", () => {
   const mockFetch = vi.fn();
 
   beforeEach(() => {
-    global.fetch = mockFetch;
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = mockFetch as typeof fetch;
     mockFetch.mockClear();
   });
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = originalFetch;
   });
 
   it("should be defined", () => {
@@ -106,12 +106,12 @@ describe("api.auth", () => {
   const mockFetch = vi.fn();
 
   beforeEach(() => {
-    global.fetch = mockFetch;
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = mockFetch as typeof fetch;
     mockFetch.mockClear();
   });
 
   afterEach(() => {
-    global.fetch = originalFetch;
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = originalFetch;
   });
 
   describe("me", () => {
