@@ -16,11 +16,24 @@ vi.mock("../api/client", () => ({
 
 const renderWithRouter = (initialRoute: string) => {
   return render(
-    React.createElement(MemoryRouter, { initialEntries: [initialRoute] },
-      React.createElement(Routes, null,
-        React.createElement(Route, { path: "/auth/verify", element: React.createElement(VerifyPage) }),
-        React.createElement(Route, { path: "/", element: React.createElement("div", null, "Dashboard") }),
-        React.createElement(Route, { path: "/login", element: React.createElement("div", null, "Login") })
+    React.createElement(
+      MemoryRouter,
+      { initialEntries: [initialRoute] },
+      React.createElement(
+        Routes,
+        null,
+        React.createElement(Route, {
+          path: "/auth/verify",
+          element: React.createElement(VerifyPage),
+        }),
+        React.createElement(Route, {
+          path: "/",
+          element: React.createElement("div", null, "Dashboard"),
+        }),
+        React.createElement(Route, {
+          path: "/login",
+          element: React.createElement("div", null, "Login"),
+        })
       )
     )
   );
@@ -56,9 +69,7 @@ describe("VerifyPage", () => {
   });
 
   it("shows error state on verification failure", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockRejectedValueOnce(
-      new Error("Invalid token")
-    );
+    vi.mocked(client.api.auth.verifyMagicLink).mockRejectedValueOnce(new Error("Invalid token"));
 
     renderWithRouter("/auth/verify?token=invalid-token");
 
@@ -78,9 +89,7 @@ describe("VerifyPage", () => {
   });
 
   it("navigates to login from error state", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockRejectedValueOnce(
-      new Error("Expired token")
-    );
+    vi.mocked(client.api.auth.verifyMagicLink).mockRejectedValueOnce(new Error("Expired token"));
 
     renderWithRouter("/auth/verify?token=expired-token");
 

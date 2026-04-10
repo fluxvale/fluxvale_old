@@ -63,7 +63,7 @@ describe("apiFetch", () => {
     });
 
     await expect(apiFetch("/me")).rejects.toThrow(ApiError);
-    
+
     // Reset mock for second assertion
     mockFetch.mockResolvedValueOnce({
       ok: false,
@@ -91,7 +91,7 @@ describe("apiFetch", () => {
     });
 
     await expect(apiFetch("/test")).rejects.toThrow(ApiError);
-    
+
     // Reset mock for second assertion
     mockFetch.mockResolvedValueOnce({
       ok: false,
