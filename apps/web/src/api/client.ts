@@ -30,6 +30,11 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     throw new ApiError(error.message || `API error: ${response.status}`, response.status, error);
   }
 
+  // Handle 204 No Content (logout endpoint)
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return response.json();
 }
 
@@ -42,6 +47,6 @@ export const api = {
       apiFetch("/auth/magic-link", { method: "POST", body: JSON.stringify({ email }) }),
     verifyMagicLink: (token: string) =>
       apiFetch("/auth/verify", { method: "POST", body: JSON.stringify({ token }) }),
-    logout: () => apiFetch("/auth/logout", { method: "POST" }),
+    logout: () => apiFetch<void>("/auth/logout", { method: "POST" }),
   },
 };
