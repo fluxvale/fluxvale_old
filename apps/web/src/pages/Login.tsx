@@ -38,10 +38,10 @@ export function LoginPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <p className="text-slate-600 mb-4">
+          <p className="text-gray-700 mb-4">
             We&apos;ve sent a magic link to your email. Click the link to sign in.
           </p>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-gray-500">
             (In development, check your Phoenix console for the magic link URL)
           </p>
         </div>
@@ -53,7 +53,7 @@ export function LoginPage() {
     <AuthLayout title="Sign in" subtitle="Enter your email to continue">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
+          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
             Email address
           </label>
           <input
@@ -63,7 +63,7 @@ export function LoginPage() {
             autoComplete="email"
             placeholder="you@company.com"
             disabled={isPending}
-            className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           />
           {errors.email && (
             <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
@@ -111,7 +111,7 @@ export function LoginPage() {
       </form>
 
       <div className="mt-6 text-center">
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-gray-600">
           By signing in, you agree to our{" "}
           <a href="#" className="text-indigo-600 hover:text-indigo-700 font-medium">
             Terms of Service
