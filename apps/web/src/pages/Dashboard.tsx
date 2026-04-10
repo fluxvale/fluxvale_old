@@ -9,7 +9,7 @@ export function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="relative w-12 h-12">
           <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
           <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin" />
@@ -22,9 +22,9 @@ export function DashboardPage() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             {/* Logo */}
@@ -41,25 +41,25 @@ export function DashboardPage() {
             <nav className="hidden md:flex items-center gap-1">
               <Link
                 to="/"
-                className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 Dashboard
               </Link>
               <Link
                 to="/apps"
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 Apps
               </Link>
               <Link
                 to="/pods"
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 Pods
               </Link>
               <Link
                 to="/settings"
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
               >
                 Settings
               </Link>
@@ -67,10 +67,10 @@ export function DashboardPage() {
 
             {/* User Menu */}
             <div className="flex items-center gap-4">
-              <div className="flex items-center gap-3 pl-4 border-l border-slate-200">
+              <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
                 <div className="text-right hidden sm:block">
                   <p className="text-sm font-semibold text-gray-900">{user.email}</p>
-                  <p className="text-xs font-medium text-gray-500">Free Plan</p>
+                  <p className="text-xs font-medium text-gray-600">Free Plan</p>
                 </div>
                 <div className="w-9 h-9 bg-indigo-100 rounded-full flex items-center justify-center">
                   <span className="text-sm font-medium text-indigo-700">
@@ -84,7 +84,7 @@ export function DashboardPage() {
                     })
                   }
                   disabled={isLoggingOut}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+                  className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
                   title="Sign out"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -107,14 +107,14 @@ export function DashboardPage() {
         {/* Welcome Section */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Welcome back!</h1>
-          <p className="text-gray-600 mt-2 text-lg">
+          <p className="text-gray-700 mt-2 text-lg">
             Here&apos;s what&apos;s happening with your applications.
           </p>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="p-2 bg-green-100 rounded-lg">
                 <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -124,38 +124,38 @@ export function DashboardPage() {
               <span className="text-sm font-medium text-green-600">+12%</span>
             </div>
             <p className="text-3xl font-bold text-gray-900">0</p>
-            <p className="text-sm font-medium text-gray-500">Active Apps</p>
+            <p className="text-sm font-medium text-gray-600">Active Apps</p>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="p-2 bg-blue-100 rounded-lg">
                 <svg className="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
-              <span className="text-sm font-medium text-slate-400">-</span>
+              <span className="text-sm font-medium text-gray-500">-</span>
             </div>
             <p className="text-3xl font-bold text-gray-900">0</p>
-            <p className="text-sm font-medium text-gray-500">Running Pods</p>
+            <p className="text-sm font-medium text-gray-600">Running Pods</p>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="p-2 bg-purple-100 rounded-lg">
                 <svg className="w-5 h-5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
-              <span className="text-sm font-medium text-slate-400">-</span>
+              <span className="text-sm font-medium text-gray-500">-</span>
             </div>
             <p className="text-3xl font-bold text-gray-900">0h</p>
-            <p className="text-sm font-medium text-gray-500">Uptime (24h)</p>
+            <p className="text-sm font-medium text-gray-600">Uptime (24h)</p>
           </div>
         </div>
 
         {/* Getting Started Card */}
-        <div className="bg-white rounded-xl border border-slate-200 p-8">
+        <div className="bg-white rounded-xl border border-gray-200 p-8">
           <div className="flex items-start gap-4">
             <div className="p-3 bg-indigo-100 rounded-xl">
               <svg className="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -164,7 +164,7 @@ export function DashboardPage() {
             </div>
             <div className="flex-1">
               <h2 className="text-xl font-bold text-gray-900 mb-3">Get Started with FluxVale</h2>
-              <p className="text-gray-600 mb-4 leading-relaxed">
+              <p className="text-gray-700 mb-4 leading-relaxed">
                 You&apos;re now signed in as <span className="font-semibold text-gray-900">{user.email}</span>.{" "}
                 Your dashboard is ready for when you start deploying applications.
               </p>
@@ -177,7 +177,7 @@ export function DashboardPage() {
                 </button>
                 <a
                   href="#"
-                  className="inline-flex items-center gap-2 px-4 py-2 border border-slate-200 hover:border-slate-300 text-slate-700 font-medium rounded-lg transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 hover:border-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
