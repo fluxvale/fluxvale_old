@@ -6,22 +6,25 @@ import { AuthLayout } from "../components/layout/AuthLayout";
 export function VerifyPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { mutate: verify, isPending, error } = useVerifyMagicLink();
+  const { mutate: verify, isPending, isSuccess, error } = useVerifyMagicLink();
   const hasVerified = useRef(false);
 
   const token = searchParams.get("token");
 
+  // Trigger verification when token is present
   useEffect(() => {
-    if (token && !hasVerified.current) {
+    if (token && !hasVerified.current && !isPending && !isSuccess && !error) {
       hasVerified.current = true;
-      verify(token, {
-        onSuccess: () => {
-          // Redirect to dashboard on successful verification
-          navigate("/", { replace: true });
-        },
-      });
+      verify(token);
     }
-  }, [token, verify, navigate]);
+  }, [token, verify, isPending, isSuccess, error]);
+
+  // Handle redirect on success
+  useEffect(() => {
+    if (isSuccess) {
+      navigate("/", { replace: true });
+    }
+  }, [isSuccess, navigate]);
 
   if (!token) {
     return (
@@ -66,5 +69,5 @@ export function VerifyPage() {
     );
   }
 
-  return null; // Success case redirects in useEffect
+  return null; // Success case redirects via useEffect
 }
