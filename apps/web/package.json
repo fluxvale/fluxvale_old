@@ -12,7 +12,7 @@
     "test:coverage": "vitest run --coverage",
     "generate-types": "openapi-typescript http://localhost:4000/api/open-api -o src/api/types.ts",
     "generate-types:static": "openapi-typescript ../platform/priv/static/openapi.json -o src/api/types.ts",
-    "watch-types": "watch 'npm run generate-types' ../platform/lib --wait=5",
+    "watch-types": "watch 'npm run generate-types:static' ../platform/lib --wait=5",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
