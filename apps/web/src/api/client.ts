@@ -1,6 +1,3 @@
-// Types will be imported from generated types file
-// import type { paths } from "./types";
-
 const API_BASE = "/api";
 
 export class ApiError extends Error {
@@ -35,3 +32,25 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
 
   return response.json();
 }
+
+// User resource type from /api/me response
+interface UserResource {
+  id: string;
+  attributes: {
+    email: string;
+    confirmed_at: string | null;
+    last_sign_in_at: string | null;
+  };
+}
+
+// Auth API methods
+export const api = {
+  auth: {
+    me: () => apiFetch<{ data: UserResource }>("/me"),
+    requestMagicLink: (email: string) =>
+      apiFetch("/auth/magic-link", { method: "POST", body: JSON.stringify({ email }) }),
+    verifyMagicLink: (token: string) =>
+      apiFetch("/auth/verify", { method: "POST", body: JSON.stringify({ token }) }),
+    logout: () => apiFetch("/auth/logout", { method: "POST" }),
+  },
+};
