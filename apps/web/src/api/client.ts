@@ -42,7 +42,15 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
 export const api = {
   auth: {
     // /api/me returns flat object { id, email, confirmed_at, last_sign_in_at } - NOT JSON:API
-    me: () => apiFetch<{ data: { id: string; email: string; confirmed_at: string | null; last_sign_in_at: string | null } }>("/me"),
+    me: () =>
+      apiFetch<{
+        data: {
+          id: string;
+          email: string;
+          confirmed_at: string | null;
+          last_sign_in_at: string | null;
+        };
+      }>("/me"),
     requestMagicLink: (email: string) =>
       apiFetch("/auth/magic-link", { method: "POST", body: JSON.stringify({ email }) }),
     verifyMagicLink: (token: string) =>
