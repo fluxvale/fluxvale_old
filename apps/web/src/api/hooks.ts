@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "./client";
-import { fromJsonApi } from "./jsonapi";
 
 // Query keys for cache management
 export const queryKeys = {
@@ -9,7 +8,7 @@ export const queryKeys = {
   },
 };
 
-// User type derived from the API response
+// User type from /api/me response - backend returns flat structure, not JSON:API
 export interface User {
   id: string;
   email: string;
@@ -27,8 +26,9 @@ export function useMe() {
     queryFn: async (): Promise<User | null> => {
       try {
         const response = await api.auth.me();
-        // Backend returns { data: {...} } - extract the resource for fromJsonApi
-        return response.data ? (fromJsonApi(response.data) as User) : null;
+        // Backend returns { data: { id, email, confirmed_at, last_sign_in_at } }
+        // Note: This is NOT JSON:API format - it's a flat object
+        return response.data ?? null;
       } catch (error: unknown) {
         // Handle 401 as "not authenticated" - return null instead of throwing
         if (error instanceof ApiError && error.status === 401) {

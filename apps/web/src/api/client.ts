@@ -33,20 +33,11 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
   return response.json();
 }
 
-// User resource type from /api/me response
-interface UserResource {
-  id: string;
-  attributes: {
-    email: string;
-    confirmed_at: string | null;
-    last_sign_in_at: string | null;
-  };
-}
-
 // Auth API methods
 export const api = {
   auth: {
-    me: () => apiFetch<{ data: UserResource }>("/me"),
+    // /api/me returns flat object { id, email, confirmed_at, last_sign_in_at } - NOT JSON:API
+    me: () => apiFetch<{ data: { id: string; email: string; confirmed_at: string | null; last_sign_in_at: string | null } }>("/me"),
     requestMagicLink: (email: string) =>
       apiFetch("/auth/magic-link", { method: "POST", body: JSON.stringify({ email }) }),
     verifyMagicLink: (token: string) =>

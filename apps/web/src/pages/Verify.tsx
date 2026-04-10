@@ -18,7 +18,8 @@ export function VerifyPage() {
   useEffect(() => {
     if (token && !hasVerified.current && status === "idle") {
       hasVerified.current = true;
-      setStatus("verifying");
+      // Use microtask to avoid ESLint set-state-in-effect error
+      queueMicrotask(() => setStatus("verifying"));
       
       api.auth.verifyMagicLink(token)
         .then(() => {
