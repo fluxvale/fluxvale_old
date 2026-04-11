@@ -4,12 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import * as React from "react";
-import { LoginPage } from "./Login";
-import * as hooks from "../api/hooks";
+import { LoginPage } from "./login";
+import * as hooks from "@/api/hooks";
 
 // Mock the hooks module
-vi.mock("../api/hooks", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../api/hooks")>();
+vi.mock("@/api/hooks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/hooks")>();
   return {
     ...actual,
     useRequestMagicLink: vi.fn(),

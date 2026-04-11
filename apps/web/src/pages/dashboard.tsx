@@ -1,6 +1,6 @@
 import { useNavigate, Link } from "react-router-dom";
-import { useRequireAuth } from "../hooks/useRequireAuth";
-import { useLogout } from "../api/hooks";
+import { useLogout } from "@/api/hooks";
+import { useRequireAuth } from "@/features/auth";
 
 export function DashboardPage() {
   const { user, isLoading } = useRequireAuth();

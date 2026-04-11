@@ -4,22 +4,26 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
 import * as React from "react";
-import { DashboardPage } from "./Dashboard";
-import * as hooks from "../api/hooks";
-import * as useRequireAuth from "../hooks/useRequireAuth";
+import { DashboardPage } from "./dashboard";
+import * as hooks from "@/api/hooks";
+import * as useRequireAuth from "@/features/auth";
 
 // Mock the hooks
-vi.mock("../api/hooks", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../api/hooks")>();
+vi.mock("@/api/hooks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/hooks")>();
   return {
     ...actual,
     useLogout: vi.fn(),
   };
 });
 
-vi.mock("../hooks/useRequireAuth", () => ({
-  useRequireAuth: vi.fn(),
-}));
+vi.mock("@/features/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/auth")>();
+  return {
+    ...actual,
+    useRequireAuth: vi.fn(),
+  };
+});
 
 const createWrapper = () => {
   const queryClient = new QueryClient({

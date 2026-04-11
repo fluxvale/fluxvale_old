@@ -4,10 +4,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { queryClient } from "./lib/query-client";
 
 // Pages
-import { LoginPage } from "./pages/Login";
-import { VerifyPage } from "./pages/Verify";
-import { DashboardPage } from "./pages/Dashboard";
-import { NotFoundPage } from "./pages/NotFound";
+import { LoginPage } from "./pages/login";
+import { VerifyPage } from "./pages/auth/verify";
+import { DashboardPage } from "./pages/dashboard";
+import { NotFoundPage } from "./pages/404";
 
 function App() {
   return (

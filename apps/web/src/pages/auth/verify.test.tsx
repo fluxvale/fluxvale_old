@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import * as React from "react";
-import { VerifyPage } from "./Verify";
-import * as client from "../api/client";
+import { VerifyPage } from "./verify";
+import * as client from "@/api/client";
 
 // Mock the API client
-vi.mock("../api/client", () => ({
+vi.mock("@/api/client", () => ({
   api: {
     auth: {
       verifyMagicLink: vi.fn(),
