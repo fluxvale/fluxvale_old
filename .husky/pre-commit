@@ -1,0 +1,8 @@
+#!/bin/sh
+# Only run lint-staged if there are changes in apps/web
+if git diff --cached --name-only | grep -q "^apps/web/"; then
+  echo "Changes detected in apps/web - running linters..."
+  cd apps/web && npx lint-staged --config ../../.lintstagedrc.json
+else
+  echo "No changes in apps/web - skipping web linters"
+fi
