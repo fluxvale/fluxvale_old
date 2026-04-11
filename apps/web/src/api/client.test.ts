@@ -47,6 +47,7 @@ describe("apiFetch", () => {
         headers: {
           Accept: "application/vnd.api+json",
           "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
         },
         credentials: "include",
       })

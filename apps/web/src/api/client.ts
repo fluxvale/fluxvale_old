@@ -20,6 +20,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     headers: {
       Accept: "application/vnd.api+json",
       "Content-Type": "application/vnd.api+json",
+      "X-Requested-With": "XMLHttpRequest", // CSRF protection header
       ...options.headers,
     },
     credentials: "include", // Required for session cookie support
