@@ -1,44 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { AuthLayout } from "../components/layout/AuthLayout";
 
-type VerifyState = "idle" | "verifying" | "success" | "error";
+type VerifyStatus = "verifying" | "error";
 
 export function VerifyPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<VerifyState>("idle");
+  // Start as "verifying" since we trigger verification immediately
+  const [status, setStatus] = useState<VerifyStatus>("verifying");
   const [errorMessage, setErrorMessage] = useState<string>("");
-  const hasVerified = useRef(false);
 
   const token = searchParams.get("token");
 
-  // Trigger verification when token is present
   useEffect(() => {
-    if (token && !hasVerified.current && status === "idle") {
-      hasVerified.current = true;
-      // Use microtask to avoid ESLint set-state-in-effect error
-      queueMicrotask(() => setStatus("verifying"));
+    if (!token) return;
 
-      api.auth
-        .verifyMagicLink(token)
-        .then(() => {
-          setStatus("success");
-        })
-        .catch((err: unknown) => {
+    let cancelled = false;
+
+    api.auth
+      .verifyMagicLink(token)
+      .then(() => {
+        if (!cancelled) {
+          navigate("/", { replace: true });
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
           setStatus("error");
           setErrorMessage(err instanceof Error ? err.message : "Verification failed");
-        });
-    }
-  }, [token, status]);
+        }
+      });
 
-  // Handle redirect on success
-  useEffect(() => {
-    if (status === "success") {
-      navigate("/", { replace: true });
-    }
-  }, [status, navigate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [token, navigate]);
 
   if (!token) {
     return (
@@ -87,38 +85,35 @@ export function VerifyPage() {
     );
   }
 
-  if (status === "error") {
-    return (
-      <AuthLayout title="Verification Failed">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg
-              className="w-8 h-8 text-red-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-          <p className="text-slate-600 mb-6">
-            {errorMessage || "This magic link has expired or is invalid."}
-          </p>
-          <button
-            onClick={() => navigate("/login")}
-            className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+  // status === "error"
+  return (
+    <AuthLayout title="Verification Failed">
+      <div className="text-center">
+        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <svg
+            className="w-8 h-8 text-red-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
           >
-            Request New Link
-          </button>
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
         </div>
-      </AuthLayout>
-    );
-  }
-
-  return null; // Success case redirects via useEffect
+        <p className="text-slate-600 mb-6">
+          {errorMessage || "This magic link has expired or is invalid."}
+        </p>
+        <button
+          onClick={() => navigate("/login")}
+          className="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+        >
+          Request New Link
+        </button>
+      </div>
+    </AuthLayout>
+  );
 }
