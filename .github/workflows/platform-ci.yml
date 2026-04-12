@@ -71,9 +71,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: apps/platform/priv/plts
-          key: ${{ runner.os }}-dialyzer-v2-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-${{ hashFiles('apps/platform/mix.lock') }}
+          key: ${{ runner.os }}-dialyzer-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-${{ hashFiles('apps/platform/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-dialyzer-v2-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-
+            ${{ runner.os }}-dialyzer-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-
 
       - name: Run dialyzer
         run: mix dialyzer
