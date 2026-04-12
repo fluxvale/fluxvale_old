@@ -10,4 +10,3 @@ export function LoginPage() {
 
   return <LoginForm onSuccess={() => setSubmitted(true)} />;
 }
-// Test comment

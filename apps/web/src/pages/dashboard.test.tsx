@@ -70,6 +70,8 @@ describe("DashboardPage", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: undefined,
       isLoading: true,
+      isAuthenticated: false,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -82,6 +84,8 @@ describe("DashboardPage", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isLoading: false,
+      isAuthenticated: true,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -96,6 +100,8 @@ describe("DashboardPage", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isLoading: false,
+      isAuthenticated: true,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -104,10 +110,12 @@ describe("DashboardPage", () => {
     expect(screen.getByText("T")).toBeInTheDocument();
   });
 
-  it("calls logout when clicking sign out button", async () => {
+  it("calls logout with correct arguments when clicking sign out button", async () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isLoading: false,
+      isAuthenticated: true,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -117,7 +125,10 @@ describe("DashboardPage", () => {
     fireEvent.click(logoutButton);
 
     await waitFor(() => {
-      expect(mockLogoutMutate).toHaveBeenCalled();
+      expect(mockLogoutMutate).toHaveBeenCalledWith(
+        undefined,
+        expect.objectContaining({ onSuccess: expect.any(Function) })
+      );
     });
   });
 
@@ -125,6 +136,8 @@ describe("DashboardPage", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isLoading: false,
+      isAuthenticated: true,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -140,6 +153,8 @@ describe("DashboardPage", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isLoading: false,
+      isAuthenticated: true,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -154,6 +169,8 @@ describe("DashboardPage", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isLoading: false,
+      isAuthenticated: true,
+      isRedirecting: false,
     });
 
     const wrapper = createWrapper();

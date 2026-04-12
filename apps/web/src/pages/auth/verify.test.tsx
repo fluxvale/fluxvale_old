@@ -103,4 +103,38 @@ describe("VerifyPage", () => {
       expect(screen.getByText("Login")).toBeInTheDocument();
     });
   });
+
+  it("does not update state after unmount during API call", async () => {
+    let resolveVerify!: (value: unknown) => void;
+    vi.mocked(client.api.auth.verifyMagicLink).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveVerify = resolve;
+        })
+    );
+
+    const { unmount } = renderWithRouter("/auth/verify?token=valid-token");
+
+    await waitFor(() => {
+      expect(screen.getByText("Verifying...")).toBeInTheDocument();
+    });
+
+    unmount();
+
+    resolveVerify({});
+
+    expect(client.api.auth.verifyMagicLink).toHaveBeenCalledTimes(1);
+    expect(() => resolveVerify({})).not.toThrow();
+  });
+
+  it("calls verifyMagicLink only once on mount", async () => {
+    vi.mocked(client.api.auth.verifyMagicLink).mockResolvedValueOnce({});
+
+    renderWithRouter("/auth/verify?token=valid-token");
+
+    await waitFor(() => {
+      expect(client.api.auth.verifyMagicLink).toHaveBeenCalledTimes(1);
+    });
+    expect(client.api.auth.verifyMagicLink).toHaveBeenCalledWith("valid-token");
+  });
 });

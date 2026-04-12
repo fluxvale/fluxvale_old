@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useId } from "react";
 import { useRequestMagicLink } from "@/api/hooks";
 import { AuthLayout } from "./AuthLayout";
 
@@ -16,6 +17,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const { mutate: requestMagicLink, isPending, error } = useRequestMagicLink();
+  const emailId = useId();
 
   const {
     register,
@@ -35,13 +37,13 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     <AuthLayout title="Sign in" subtitle="Enter your email to continue">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor={emailId} className="block text-sm font-medium text-gray-700 mb-2">
             Email address
           </label>
           <input
             {...register("email")}
             type="email"
-            id="email"
+            id={emailId}
             autoComplete="email"
             placeholder="you@company.com"
             disabled={isPending}
@@ -120,14 +122,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
       <div className="mt-6 text-center">
         <p className="text-sm text-gray-600">
-          By signing in, you agree to our{" "}
-          <a href="#" className="text-indigo-600 hover:text-indigo-700 font-medium">
-            Terms of Service
-          </a>{" "}
-          and{" "}
-          <a href="#" className="text-indigo-600 hover:text-indigo-700 font-medium">
-            Privacy Policy
-          </a>
+          By signing in, you agree to our Terms of Service and Privacy Policy
         </p>
       </div>
     </AuthLayout>

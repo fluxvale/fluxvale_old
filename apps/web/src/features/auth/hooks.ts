@@ -5,25 +5,26 @@ import { useMe, type User } from "@/api/hooks";
 interface UseRequireAuthReturn {
   user: User | null | undefined;
   isLoading: boolean;
+  isAuthenticated: boolean;
+  isRedirecting: boolean;
 }
 
 /**
  * Hook that redirects to login if user is not authenticated.
- * Returns the user data when authenticated.
- * Treats "needs redirect" as loading to prevent flash of protected content.
+ * Returns explicit states for loading, authentication, and redirect.
  */
 export function useRequireAuth(): UseRequireAuthReturn {
   const { data: user, isLoading } = useMe();
   const navigate = useNavigate();
 
+  const isAuthenticated = !!user;
+  const isRedirecting = !isLoading && !user;
+
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (isRedirecting) {
       navigate("/login", { replace: true });
     }
-  }, [user, isLoading, navigate]);
+  }, [isRedirecting, navigate]);
 
-  // Return isLoading=true when we need to redirect to prevent flash
-  const needsRedirect = !isLoading && !user;
-
-  return { user, isLoading: isLoading || needsRedirect };
+  return { user, isLoading, isAuthenticated, isRedirecting };
 }

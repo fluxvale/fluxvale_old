@@ -42,7 +42,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
 // Auth API methods
 export const api = {
   auth: {
-    // /api/me returns flat object { id, email, confirmed_at, last_sign_in_at } - NOT JSON:API
+    // /api/me returns { data: { id, email, confirmed_at, last_sign_in_at } }
     me: () =>
       apiFetch<{
         data: {

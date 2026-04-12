@@ -26,8 +26,6 @@ export function useMe() {
     queryFn: async (): Promise<User | null> => {
       try {
         const response = await api.auth.me();
-        // Backend returns { data: { id, email, confirmed_at, last_sign_in_at } }
-        // Note: This is NOT JSON:API format - it's a flat object
         return response.data ?? null;
       } catch (error: unknown) {
         // Handle 401 as "not authenticated" - return null instead of throwing

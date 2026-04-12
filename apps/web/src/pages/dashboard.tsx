@@ -3,11 +3,11 @@ import { useLogout } from "@/api/hooks";
 import { useRequireAuth } from "@/features/auth";
 
 export function DashboardPage() {
-  const { user, isLoading } = useRequireAuth();
+  const { user, isLoading, isRedirecting } = useRequireAuth();
   const navigate = useNavigate();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
-  if (isLoading) {
+  if (isLoading || isRedirecting) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="relative w-12 h-12">
@@ -19,7 +19,7 @@ export function DashboardPage() {
   }
 
   // User will be redirected by useRequireAuth if not authenticated
-  if (!user) return null;
+  if (!user || isRedirecting) return null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -141,7 +141,6 @@ export function DashboardPage() {
                   />
                 </svg>
               </div>
-              <span className="text-sm font-medium text-green-600">+12%</span>
             </div>
             <p className="text-3xl font-bold text-gray-900">0</p>
             <p className="text-sm font-medium text-gray-600">Active Apps</p>
@@ -164,7 +163,6 @@ export function DashboardPage() {
                   />
                 </svg>
               </div>
-              <span className="text-sm font-medium text-gray-500">-</span>
             </div>
             <p className="text-3xl font-bold text-gray-900">0</p>
             <p className="text-sm font-medium text-gray-600">Running Pods</p>
@@ -187,7 +185,6 @@ export function DashboardPage() {
                   />
                 </svg>
               </div>
-              <span className="text-sm font-medium text-gray-500">-</span>
             </div>
             <p className="text-3xl font-bold text-gray-900">0h</p>
             <p className="text-sm font-medium text-gray-600">Uptime (24h)</p>
@@ -231,20 +228,6 @@ export function DashboardPage() {
                   </svg>
                   Deploy Your First App
                 </button>
-                <a
-                  href="#"
-                  className="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 hover:border-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
-                >
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                    />
-                  </svg>
-                  Read Documentation
-                </a>
               </div>
             </div>
           </div>

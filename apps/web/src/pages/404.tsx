@@ -48,12 +48,7 @@ export function NotFoundPage() {
           </Link>
         </div>
 
-        <p className="mt-8 text-sm text-slate-400">
-          Need help?{" "}
-          <a href="#" className="text-indigo-600 hover:text-indigo-700 font-medium">
-            Contact Support
-          </a>
-        </p>
+        <p className="mt-8 text-sm text-slate-400">Need help? Contact Support</p>
       </div>
     </div>
   );
