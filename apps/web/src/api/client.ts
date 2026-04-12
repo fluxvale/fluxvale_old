@@ -17,12 +17,13 @@ export async function apiFetch<T>(
   options: RequestInit = {}
 ): Promise<T | undefined> {
   const url = `${API_BASE}${endpoint}`;
+  const hasBody = options.body != null;
 
   const response = await fetch(url, {
     ...options,
     headers: {
       Accept: "application/json",
-      "Content-Type": "application/json",
+      ...(hasBody ? { "Content-Type": "application/json" } : {}),
       "X-Requested-With": "XMLHttpRequest",
       ...options.headers,
     },
@@ -44,9 +45,20 @@ export async function apiFetch<T>(
 // NOTE: Response types are manually maintained (not generated from OpenAPI spec).
 // The backend's OpenAPI spec does not currently expose complete path schemas.
 // Update these when the spec is improved or when backend contracts change.
+export interface MagicLinkResponse {
+  status: string;
+  message: string;
+}
+
+export interface VerifyResponse {
+  user: {
+    id: string;
+    email: string;
+  };
+}
+
 export const api = {
   auth: {
-    // /api/me returns { data: { id, email, confirmed_at, last_sign_in_at } }
     me: () =>
       apiFetch<{
         data: {
@@ -57,9 +69,15 @@ export const api = {
         };
       }>("/me"),
     requestMagicLink: (email: string) =>
-      apiFetch("/auth/magic-link", { method: "POST", body: JSON.stringify({ email }) }),
+      apiFetch<MagicLinkResponse>("/auth/magic-link", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      }),
     verifyMagicLink: (token: string) =>
-      apiFetch("/auth/verify", { method: "POST", body: JSON.stringify({ token }) }),
+      apiFetch<VerifyResponse>("/auth/verify", {
+        method: "POST",
+        body: JSON.stringify({ token }),
+      }),
     logout: () => apiFetch<void>("/auth/logout", { method: "POST" }),
   },
 };

@@ -46,13 +46,36 @@ describe("apiFetch", () => {
       expect.objectContaining({
         headers: {
           Accept: "application/json",
-          "Content-Type": "application/json",
           "X-Requested-With": "XMLHttpRequest",
         },
         credentials: "include",
       })
     );
     expect(result).toEqual(mockData);
+  });
+
+  it("includes Content-Type header when request has a body", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ status: "ok" }),
+    });
+
+    await apiFetch("/auth/magic-link", {
+      method: "POST",
+      body: JSON.stringify({ email: "test@example.com" }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/auth/magic-link",
+      expect.objectContaining({
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+      })
+    );
   });
 
   it("throws ApiError on non-ok response", async () => {

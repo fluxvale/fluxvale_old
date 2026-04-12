@@ -101,7 +101,7 @@ describe("useRequestMagicLink", () => {
   });
 
   it("sends magic link request", async () => {
-    vi.mocked(api.auth.requestMagicLink).mockResolvedValueOnce({ status: "ok" });
+    vi.mocked(api.auth.requestMagicLink).mockResolvedValueOnce({ status: "ok", message: "Sent" });
 
     const wrapper = createWrapper();
     const { result } = renderHook(() => useRequestMagicLink(), { wrapper });
