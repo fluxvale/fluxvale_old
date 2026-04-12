@@ -45,8 +45,8 @@ describe("apiFetch", () => {
       "/api/me",
       expect.objectContaining({
         headers: {
-          Accept: "application/vnd.api+json",
-          "Content-Type": "application/vnd.api+json",
+          Accept: "application/json",
+          "Content-Type": "application/json",
           "X-Requested-With": "XMLHttpRequest",
         },
         credentials: "include",

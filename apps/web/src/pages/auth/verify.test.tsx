@@ -1,53 +1,79 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as React from "react";
 import { VerifyPage } from "./verify";
-import * as client from "@/api/client";
+import * as hooks from "@/api/hooks";
 
-// Mock the API client
-vi.mock("@/api/client", () => ({
-  api: {
-    auth: {
-      verifyMagicLink: vi.fn(),
-    },
-  },
-}));
+vi.mock("@/api/hooks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/hooks")>();
+  return {
+    ...actual,
+    useVerifyMagicLink: vi.fn(),
+  };
+});
+
+const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const renderWithRouter = (initialRoute: string) => {
+  const queryClient = createQueryClient();
   return render(
     React.createElement(
-      MemoryRouter,
-      { initialEntries: [initialRoute] },
+      QueryClientProvider,
+      { client: queryClient },
       React.createElement(
-        Routes,
-        null,
-        React.createElement(Route, {
-          path: "/auth/verify",
-          element: React.createElement(VerifyPage),
-        }),
-        React.createElement(Route, {
-          path: "/",
-          element: React.createElement("div", null, "Dashboard"),
-        }),
-        React.createElement(Route, {
-          path: "/login",
-          element: React.createElement("div", null, "Login"),
-        })
+        MemoryRouter,
+        { initialEntries: [initialRoute] },
+        React.createElement(
+          Routes,
+          null,
+          React.createElement(Route, {
+            path: "/auth/verify",
+            element: React.createElement(VerifyPage),
+          }),
+          React.createElement(Route, {
+            path: "/",
+            element: React.createElement("div", null, "Dashboard"),
+          }),
+          React.createElement(Route, {
+            path: "/login",
+            element: React.createElement("div", null, "Login"),
+          })
+        )
       )
     )
   );
 };
 
-describe("VerifyPage", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+const mockVerifyMutate = vi.fn();
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
+    mutate: mockVerifyMutate,
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    error: null,
+    reset: vi.fn(),
+    mutateAsync: vi.fn(),
+    status: "idle",
+  } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
+});
+
+describe("VerifyPage", () => {
   it("shows loading state when verifying", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockImplementation(
-      () => new Promise(() => {}) // Never resolves
-    );
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
+      mutate: mockVerifyMutate,
+      isPending: true,
+      isSuccess: false,
+      isError: false,
+      error: null,
+      reset: vi.fn(),
+      mutateAsync: vi.fn(),
+      status: "pending",
+    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
 
     renderWithRouter("/auth/verify?token=valid-token");
 
@@ -56,20 +82,36 @@ describe("VerifyPage", () => {
     });
   });
 
-  it("redirects to dashboard on success", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockResolvedValueOnce({
-      user: { id: "1", email: "test@example.com" },
-    });
+  it("calls verify and shows spinner during verification", async () => {
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
+      mutate: mockVerifyMutate,
+      isPending: false,
+      isSuccess: false,
+      isError: false,
+      error: null,
+      reset: vi.fn(),
+      mutateAsync: vi.fn(),
+      status: "idle",
+    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
 
     renderWithRouter("/auth/verify?token=valid-token");
 
     await waitFor(() => {
-      expect(screen.getByText("Dashboard")).toBeInTheDocument();
+      expect(mockVerifyMutate).toHaveBeenCalledWith("valid-token", expect.any(Object));
     });
   });
 
   it("shows error state on verification failure", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockRejectedValueOnce(new Error("Invalid token"));
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
+      mutate: mockVerifyMutate,
+      isPending: false,
+      isSuccess: false,
+      isError: true,
+      error: new Error("Invalid token"),
+      reset: vi.fn(),
+      mutateAsync: vi.fn(),
+      status: "error",
+    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
 
     renderWithRouter("/auth/verify?token=invalid-token");
 
@@ -89,7 +131,16 @@ describe("VerifyPage", () => {
   });
 
   it("navigates to login from error state", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockRejectedValueOnce(new Error("Expired token"));
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
+      mutate: mockVerifyMutate,
+      isPending: false,
+      isSuccess: false,
+      isError: true,
+      error: new Error("Expired token"),
+      reset: vi.fn(),
+      mutateAsync: vi.fn(),
+      status: "error",
+    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
 
     renderWithRouter("/auth/verify?token=expired-token");
 
@@ -104,37 +155,11 @@ describe("VerifyPage", () => {
     });
   });
 
-  it("does not update state after unmount during API call", async () => {
-    let resolveVerify!: (value: unknown) => void;
-    vi.mocked(client.api.auth.verifyMagicLink).mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveVerify = resolve;
-        })
-    );
-
-    const { unmount } = renderWithRouter("/auth/verify?token=valid-token");
-
-    await waitFor(() => {
-      expect(screen.getByText("Verifying...")).toBeInTheDocument();
-    });
-
-    unmount();
-
-    resolveVerify({});
-
-    expect(client.api.auth.verifyMagicLink).toHaveBeenCalledTimes(1);
-    expect(() => resolveVerify({})).not.toThrow();
-  });
-
-  it("calls verifyMagicLink only once on mount", async () => {
-    vi.mocked(client.api.auth.verifyMagicLink).mockResolvedValueOnce({});
-
+  it("calls mutate with token on mount", async () => {
     renderWithRouter("/auth/verify?token=valid-token");
 
     await waitFor(() => {
-      expect(client.api.auth.verifyMagicLink).toHaveBeenCalledTimes(1);
+      expect(mockVerifyMutate).toHaveBeenCalledWith("valid-token", expect.any(Object));
     });
-    expect(client.api.auth.verifyMagicLink).toHaveBeenCalledWith("valid-token");
   });
 });

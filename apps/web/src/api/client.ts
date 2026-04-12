@@ -12,18 +12,21 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+export async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T | undefined> {
   const url = `${API_BASE}${endpoint}`;
 
   const response = await fetch(url, {
     ...options,
     headers: {
-      Accept: "application/vnd.api+json",
-      "Content-Type": "application/vnd.api+json",
-      "X-Requested-With": "XMLHttpRequest", // CSRF protection header
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-Requested-With": "XMLHttpRequest",
       ...options.headers,
     },
-    credentials: "include", // Required for session cookie support
+    credentials: "include",
   });
 
   if (!response.ok) {
@@ -31,15 +34,16 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     throw new ApiError(error.message || `API error: ${response.status}`, response.status, error);
   }
 
-  // Handle 204 No Content (logout endpoint)
   if (response.status === 204) {
-    return undefined as T;
+    return undefined;
   }
 
   return response.json();
 }
 
-// Auth API methods
+// NOTE: Response types are manually maintained (not generated from OpenAPI spec).
+// The backend's OpenAPI spec does not currently expose complete path schemas.
+// Update these when the spec is improved or when backend contracts change.
 export const api = {
   auth: {
     // /api/me returns { data: { id, email, confirmed_at, last_sign_in_at } }
