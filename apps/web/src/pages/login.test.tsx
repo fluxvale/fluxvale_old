@@ -2,17 +2,18 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
 import type { ReactNode } from "react";
 import * as React from "react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
 
-// Mock the hooks module
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
   return {
     ...actual,
     useRequestMagicLink: vi.fn(),
+    useMe: vi.fn(),
   };
 });
 
@@ -26,7 +27,23 @@ const createWrapper = () => {
   });
 
   return function Wrapper({ children }: { children: ReactNode }) {
-    return React.createElement(QueryClientProvider, { client: queryClient }, children);
+    return React.createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      React.createElement(
+        MemoryRouter,
+        { initialEntries: ["/login"] },
+        React.createElement(
+          Routes,
+          null,
+          React.createElement(Route, { path: "/login", element: children }),
+          React.createElement(Route, {
+            path: "/",
+            element: React.createElement("div", null, "Dashboard"),
+          })
+        )
+      )
+    );
   };
 };
 
@@ -35,6 +52,18 @@ describe("LoginPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isError: false,
+      error: null,
+      isPending: false,
+      isSuccess: false,
+      status: "success",
+      fetchStatus: "idle",
+      isFetching: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof hooks.useMe>);
     vi.mocked(hooks.useRequestMagicLink).mockReturnValue({
       mutate: mockMutate,
       isPending: false,
@@ -167,16 +196,11 @@ describe("LoginPage", () => {
     render(<LoginPage />, { wrapper });
 
     const emailInput = screen.getByPlaceholderText("you@company.com");
-    await user.type(emailInput, "invalid-email");
+    await user.type(emailInput, "no-at-sign");
 
-    // Try to submit
     const submitButton = screen.getByRole("button", { name: /continue/i });
     await user.click(submitButton);
 
-    // Wait briefly for any potential validation/submission
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    // Mutation should not be called with invalid email (form validation prevents it)
     expect(mockMutate).not.toHaveBeenCalled();
   });
 });

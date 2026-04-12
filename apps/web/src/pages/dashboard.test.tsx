@@ -92,7 +92,7 @@ describe("DashboardPage", () => {
     render(<DashboardPage />, { wrapper });
 
     expect(screen.getByText("FluxVale")).toBeInTheDocument();
-    expect(screen.getAllByText("test@example.com").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("test@example.com")).toHaveLength(2);
     expect(screen.getByText("Welcome back!")).toBeInTheDocument();
   });
 
