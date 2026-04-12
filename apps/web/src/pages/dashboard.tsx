@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useLogout } from "@/api/hooks";
 import { useRequireAuth } from "@/features/auth";
+import { Spinner } from "@/components/ui/Spinner";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
 import { StatsGrid } from "@/features/dashboard/StatsGrid";
 import { GettingStartedCard } from "@/features/dashboard/GettingStartedCard";
@@ -13,10 +14,7 @@ export function DashboardPage() {
   if (isLoading || isRedirecting) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="relative w-12 h-12">
-          <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
-          <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin" />
-        </div>
+        <Spinner />
       </div>
     );
   }
