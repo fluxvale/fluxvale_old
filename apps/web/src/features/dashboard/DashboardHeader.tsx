@@ -27,24 +27,6 @@ export function DashboardHeader({ user, isLoggingOut, onLogout }: DashboardHeade
             >
               Dashboard
             </Link>
-            <Link
-              to="/apps"
-              className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              Apps
-            </Link>
-            <Link
-              to="/pods"
-              className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              Pods
-            </Link>
-            <Link
-              to="/settings"
-              className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              Settings
-            </Link>
           </nav>
 
           <div className="flex items-center gap-4">

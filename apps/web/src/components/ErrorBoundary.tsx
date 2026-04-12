@@ -37,6 +37,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.hasError) {
+      const isDev = import.meta.env.DEV;
+
       return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
           <div className="text-center max-w-md">
@@ -47,7 +49,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <p className="text-slate-600 mb-6">
               An unexpected error occurred. Please try refreshing the page.
             </p>
-            {this.state.error && (
+            {isDev && this.state.error && (
               <pre className="text-left text-sm text-red-600 bg-red-50 p-4 rounded-lg mb-6 overflow-auto max-h-32">
                 {this.state.error.message}
               </pre>

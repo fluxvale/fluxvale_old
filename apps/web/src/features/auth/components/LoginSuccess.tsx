@@ -11,9 +11,11 @@ export function LoginSuccess() {
         <p className="text-gray-700 mb-4">
           We&apos;ve sent a magic link to your email. Click the link to sign in.
         </p>
-        <p className="text-sm text-gray-500">
-          (In development, check your Phoenix console for the magic link URL)
-        </p>
+        {import.meta.env.DEV && (
+          <p className="text-sm text-gray-500">
+            (In development, check your Phoenix console for the magic link URL)
+          </p>
+        )}
       </div>
     </AuthLayout>
   );

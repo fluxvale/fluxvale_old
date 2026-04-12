@@ -1,19 +1,22 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useVerifyMagicLink } from "@/api/hooks";
 import { Icon } from "@/components/ui/Icon";
+import { Spinner } from "@/components/ui/Spinner";
 import { AuthLayout } from "./AuthLayout";
 
 export function VerifyHandler() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { mutate: verify, isPending, isSuccess, error } = useVerifyMagicLink();
+  const hasMutated = useRef(false);
 
   const token = searchParams.get("token");
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || hasMutated.current) return;
 
+    hasMutated.current = true;
     verify(token, {
       onSuccess: () => {
         navigate("/", { replace: true });
@@ -46,10 +49,7 @@ export function VerifyHandler() {
     return (
       <AuthLayout title="Verifying...">
         <div className="text-center py-8">
-          <div className="relative w-16 h-16 mx-auto mb-6">
-            <div className="absolute inset-0 border-4 border-indigo-100 rounded-full" />
-            <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin" />
-          </div>
+          <Spinner size="lg" className="mx-auto mb-6" />
           <p className="text-slate-600">Verifying your magic link...</p>
         </div>
       </AuthLayout>

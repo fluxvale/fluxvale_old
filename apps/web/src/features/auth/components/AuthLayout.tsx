@@ -45,7 +45,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
 
         {/* Footer */}
         <p className="text-center text-sm text-slate-400 mt-8">
-          © {new Date().getFullYear()} FluxVale. All rights reserved.
+          © 2026 FluxVale. All rights reserved.
         </p>
       </div>
     </div>
