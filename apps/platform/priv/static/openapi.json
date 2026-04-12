@@ -74,14 +74,15 @@
       }
     },
     "securitySchemes": {
-      "bearerAuth": {
-        "bearerFormat": "JWT",
-        "description": "JWT for bearer authentication",
-        "scheme": "bearer",
-        "type": "http"
+      "cookieAuth": {
+        "description": "Session-based authentication via HTTP-only cookies",
+        "in": "cookie",
+        "name": "_flux_vale_session",
+        "type": "apiKey"
       }
     }
   },
+  "description": "Path schemas are not yet populated. Type generation from this spec is deferred — frontend types are maintained manually in apps/web/src/api/client.ts.",
   "info": {
     "title": "Open API Specification",
     "version": "1.1"
@@ -90,7 +91,7 @@
   "paths": {},
   "security": [
     {
-      "bearerAuth": []
+      "cookieAuth": []
     }
   ],
   "servers": [
