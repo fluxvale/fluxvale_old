@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useId } from "react";
+import { useId, useState, useEffect } from "react";
 import { useRequestMagicLink } from "@/api/hooks";
 import { Icon } from "@/components/ui/Icon";
 import { AuthLayout } from "./AuthLayout";
@@ -9,6 +9,8 @@ import { AuthLayout } from "./AuthLayout";
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
 });
+
+const COOLDOWN_SECONDS = 30;
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
@@ -18,6 +20,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const { mutate: requestMagicLink, isPending, error } = useRequestMagicLink();
+  const [cooldownRemaining, setCooldownRemaining] = useState(0);
   const emailId = useId();
 
   const {
@@ -28,9 +31,23 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     resolver: zodResolver(loginSchema),
   });
 
+  // Countdown timer for cooldown
+  useEffect(() => {
+    if (cooldownRemaining <= 0) return;
+
+    const timer = setInterval(() => {
+      setCooldownRemaining((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [cooldownRemaining]);
+
   const onSubmit = (data: LoginFormData) => {
     requestMagicLink(data.email, {
-      onSuccess: () => onSuccess?.(),
+      onSuccess: () => {
+        setCooldownRemaining(COOLDOWN_SECONDS);
+        onSuccess?.();
+      },
     });
   };
 
@@ -47,7 +64,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             id={emailId}
             autoComplete="email"
             placeholder="you@company.com"
-            disabled={isPending}
+            disabled={isPending || cooldownRemaining > 0}
             className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           />
           {errors.email && (
@@ -69,13 +86,18 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || cooldownRemaining > 0}
           className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isPending ? (
             <>
               <Icon name="spinner" className="animate-spin h-5 w-5" />
               Sending...
+            </>
+          ) : cooldownRemaining > 0 ? (
+            <>
+              <Icon name="time" className="h-5 w-5" />
+              Resend in {cooldownRemaining}s
             </>
           ) : (
             <>
