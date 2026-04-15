@@ -51,7 +51,7 @@ export function Icon({
         fill="none"
         viewBox="0 0 24 24"
         aria-hidden={isHidden}
-        aria-label={ariaLabel}
+        {...(!isHidden && ariaLabel ? { "aria-label": ariaLabel } : {})}
       >
         <circle
           className="opacity-25"
@@ -73,7 +73,7 @@ export function Icon({
       viewBox="0 0 24 24"
       stroke="currentColor"
       aria-hidden={isHidden}
-      aria-label={ariaLabel}
+      {...(!isHidden && ariaLabel ? { "aria-label": ariaLabel } : {})}
     >
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={paths[name]} />
     </svg>

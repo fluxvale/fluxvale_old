@@ -76,8 +76,12 @@ export function createWrapper(options: CreateWrapperOptions = {}): WrapperResult
               {routes.map((route) => (
                 <Route key={route.path} path={route.path} element={route.element} />
               ))}
-              {/* Catch-all route to render children when no explicit route matches */}
-              <Route path="*" element={element} />
+              {/*
+                Catch-all route only added when no explicit routes provided.
+                When routes are provided, the component under test should be
+                rendered via one of those routes, not through the catch-all.
+              */}
+              {!routes && <Route path="*" element={element} />}
             </Routes>
           ) : (
             element

@@ -41,9 +41,16 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
 /**
  * Execute an HTTP request for endpoints that return 204 No Content.
  * Returns void - use for logout, delete operations, etc.
+ * Validates that the response status is in the 2xx range.
  */
 export async function apiFetchVoid(endpoint: string, options: RequestInit = {}): Promise<void> {
-  await executeRequest(endpoint, options);
+  const response = await executeRequest(endpoint, options);
+
+  // Additional validation: ensure status is in 2xx range for void operations
+  // This catches cases where the server returns an unexpected status code
+  if (!response.ok) {
+    throw new ApiError(`Unexpected response status: ${response.status}`, response.status, {});
+  }
 }
 
 /**

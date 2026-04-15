@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/ui/Logo";
 
+// Extract year once at module level to avoid re-computation in render
+const CURRENT_YEAR = new Date().getFullYear();
+
 interface AuthLayoutProps {
   children: ReactNode;
   title: string;
@@ -29,7 +32,7 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
 
         {/* Footer */}
         <p className="text-center text-sm text-gray-400 mt-8">
-          © {new Date().getFullYear()} FluxVale. All rights reserved.
+          © {CURRENT_YEAR} FluxVale. All rights reserved.
         </p>
       </div>
     </div>
