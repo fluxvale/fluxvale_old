@@ -8,7 +8,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex justify-center mb-8">
@@ -28,24 +28,24 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
                 />
               </svg>
             </div>
-            <span className="text-xl font-bold text-slate-900">FluxVale</span>
+            <span className="text-xl font-bold text-gray-900">FluxVale</span>
           </div>
         </div>
 
         {/* Card */}
-        <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 border border-gray-100 overflow-hidden">
           <div className="p-8">
             <div className="text-center mb-8">
-              <h1 className="text-2xl font-semibold text-slate-900 mb-2">{title}</h1>
-              {subtitle && <p className="text-slate-500">{subtitle}</p>}
+              <h1 className="text-2xl font-semibold text-gray-900 mb-2">{title}</h1>
+              {subtitle && <p className="text-gray-500">{subtitle}</p>}
             </div>
             {children}
           </div>
         </div>
 
         {/* Footer */}
-        <p className="text-center text-sm text-slate-400 mt-8">
-          © 2026 FluxVale. All rights reserved.
+        <p className="text-center text-sm text-gray-400 mt-8">
+          © {new Date().getFullYear()} FluxVale. All rights reserved.
         </p>
       </div>
     </div>
