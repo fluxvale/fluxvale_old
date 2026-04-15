@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
 import * as React from "react";
 import { DashboardPage } from "./dashboard";
 import * as hooks from "@/api/hooks";
 import * as useRequireAuth from "@/features/auth";
+import { createTestQueryClient } from "@/test/utils";
 
 // Mock the hooks
 vi.mock("@/api/hooks", async (importOriginal) => {
@@ -26,19 +27,13 @@ vi.mock("@/features/auth", async (importOriginal) => {
 });
 
 const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-    },
-  });
+  const queryClient = createTestQueryClient();
 
   return function Wrapper({ children }: { children: ReactNode }) {
-    return React.createElement(
-      MemoryRouter,
-      null,
-      React.createElement(QueryClientProvider, { client: queryClient }, children)
+    return (
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </MemoryRouter>
     );
   };
 };
@@ -69,9 +64,8 @@ describe("DashboardPage", () => {
   it("shows loading state", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: undefined,
-      isLoading: true,
+      isBlocked: true,
       isAuthenticated: false,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -83,9 +77,8 @@ describe("DashboardPage", () => {
   it("renders dashboard with user info", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
-      isLoading: false,
+      isBlocked: false,
       isAuthenticated: true,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -99,9 +92,8 @@ describe("DashboardPage", () => {
   it("shows user avatar with initial", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
-      isLoading: false,
+      isBlocked: false,
       isAuthenticated: true,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -113,9 +105,8 @@ describe("DashboardPage", () => {
   it("calls logout with correct arguments when clicking sign out button", async () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
-      isLoading: false,
+      isBlocked: false,
       isAuthenticated: true,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -135,9 +126,8 @@ describe("DashboardPage", () => {
   it("shows stats cards with zero values", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
-      isLoading: false,
+      isBlocked: false,
       isAuthenticated: true,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -152,9 +142,8 @@ describe("DashboardPage", () => {
   it("shows get started section for new users", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
-      isLoading: false,
+      isBlocked: false,
       isAuthenticated: true,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();
@@ -168,9 +157,8 @@ describe("DashboardPage", () => {
   it("shows free plan label", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
-      isLoading: false,
+      isBlocked: false,
       isAuthenticated: true,
-      isRedirecting: false,
     });
 
     const wrapper = createWrapper();

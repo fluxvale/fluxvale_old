@@ -7,11 +7,11 @@ import { StatsGrid } from "@/features/dashboard/StatsGrid";
 import { GettingStartedCard } from "@/features/dashboard/GettingStartedCard";
 
 export function DashboardPage() {
-  const { user, isLoading, isRedirecting } = useRequireAuth();
+  const { user, isBlocked } = useRequireAuth();
   const navigate = useNavigate();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
-  if (isLoading || isRedirecting) {
+  if (isBlocked) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <Spinner />
@@ -19,7 +19,7 @@ export function DashboardPage() {
     );
   }
 
-  if (!user || isRedirecting) return null;
+  if (!user) return null;
 
   const handleLogout = () => {
     logout(undefined, { onSuccess: () => navigate("/login") });
