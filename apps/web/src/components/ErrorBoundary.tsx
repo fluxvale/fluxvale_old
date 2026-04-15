@@ -40,13 +40,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const isDev = import.meta.env.DEV;
 
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
           <div className="text-center max-w-md">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <WarningIcon />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">Something went wrong</h1>
-            <p className="text-slate-600 mb-6">
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h1>
+            <p className="text-gray-600 mb-6">
               An unexpected error occurred. Please try refreshing the page.
             </p>
             {isDev && this.state.error && (
@@ -62,10 +62,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 Reload Page
               </button>
               <Link
-                to="/"
-                className="inline-flex items-center justify-center px-6 py-3 border border-slate-200 hover:border-slate-300 text-slate-700 font-medium rounded-lg transition-colors"
+                to="/login"
+                className="inline-flex items-center justify-center px-6 py-3 border border-gray-200 hover:border-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
               >
-                Go Home
+                Go to Login
               </Link>
             </div>
           </div>
