@@ -31,14 +31,24 @@ export async function apiFetch<T>(
     : timeoutController.signal;
 
   try {
+    // Protect critical headers from being overridden by caller
+    // Caller headers are merged AFTER critical headers to ensure they can't override
+    const callerHeaders = options.headers ?? {};
+    const criticalHeaders: Record<string, string> = {
+      Accept: "application/json",
+      ...(hasBody ? { "Content-Type": "application/json" } : {}),
+      "X-Requested-With": "XMLHttpRequest",
+    };
+
+    // Explicitly merge: critical headers take precedence over caller headers
+    const mergedHeaders: Record<string, string> = {
+      ...(callerHeaders as Record<string, string>),
+      ...criticalHeaders, // These overwrite any caller-provided values
+    };
+
     const response = await fetch(url, {
       ...options,
-      headers: {
-        Accept: "application/json",
-        ...(hasBody ? { "Content-Type": "application/json" } : {}),
-        "X-Requested-With": "XMLHttpRequest",
-        ...options.headers,
-      },
+      headers: mergedHeaders,
       credentials: "include",
       signal,
     });
@@ -92,23 +102,12 @@ export async function apiFetch<T>(
 
 /**
  * Merge two AbortSignals into one that aborts when either aborts.
+ * Uses native AbortSignal.any() for automatic cleanup (available in Node 20+ and modern browsers).
  */
 function mergeAbortSignals(signal1: AbortSignal, signal2: AbortSignal): AbortSignal {
-  const controller = new AbortController();
-
-  const onAbort = () => controller.abort();
-  signal1.addEventListener("abort", onAbort);
-  signal2.addEventListener("abort", onAbort);
-
-  // Clean up listeners when either signal aborts
-  const cleanup = () => {
-    signal1.removeEventListener("abort", onAbort);
-    signal2.removeEventListener("abort", onAbort);
-  };
-  signal1.addEventListener("abort", cleanup);
-  signal2.addEventListener("abort", cleanup);
-
-  return controller.signal;
+  // AbortSignal.any() is the native, memory-safe way to merge signals
+  // It handles cleanup automatically when signals abort
+  return AbortSignal.any([signal1, signal2]);
 }
 
 // NOTE: Response types are manually maintained (not generated from OpenAPI spec).
