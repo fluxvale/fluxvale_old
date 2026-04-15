@@ -63,19 +63,21 @@ export function createWrapper(options: CreateWrapperOptions = {}): WrapperResult
     options.withRouter ?? (options.router !== undefined || options.routes !== undefined);
 
   const Wrapper: React.FC<{ children: ReactNode }> = ({ children }) => {
-    let element: ReactElement = (
+    const element: ReactElement = (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
 
     if (withRouter) {
       const routes = options.routes;
-      element = (
+      return (
         <MemoryRouter {...options.router}>
           {routes ? (
             <Routes>
               {routes.map((route) => (
                 <Route key={route.path} path={route.path} element={route.element} />
               ))}
+              {/* Catch-all route to render children when no explicit route matches */}
+              <Route path="*" element={element} />
             </Routes>
           ) : (
             element
