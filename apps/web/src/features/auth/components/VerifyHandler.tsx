@@ -16,6 +16,10 @@ export function VerifyHandler() {
   useEffect(() => {
     if (!token || hasMutated.current) return;
 
+    // Strip token from URL to prevent it from appearing in browser history
+    // This is a security measure - the token is single-use and short-lived anyway
+    window.history.replaceState({}, "", "/auth/verify");
+
     hasMutated.current = true;
     verify(token, {
       onSuccess: () => {
