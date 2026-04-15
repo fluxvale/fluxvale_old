@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
-import * as React from "react";
 import { VerifyPage } from "./verify";
 import * as hooks from "@/api/hooks";
 import { createTestQueryClient } from "@/test/utils";

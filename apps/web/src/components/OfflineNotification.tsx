@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { Icon } from "@/components/ui/Icon";
 
@@ -6,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
  * when the browser detects it's offline.
  * Auto-hides when connection is restored.
  */
-export function OfflineNotification(): JSX.Element | null {
+export function OfflineNotification(): ReactElement | null {
   const isOnline = useOnlineStatus();
 
   if (isOnline) {

@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
-import * as React from "react";
 import { DashboardPage } from "./dashboard";
 import * as hooks from "@/api/hooks";
 import * as useRequireAuth from "@/features/auth";

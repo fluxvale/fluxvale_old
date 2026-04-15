@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import type { ReactNode } from "react";
-import * as React from "react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
 import { createTestQueryClient } from "@/test/utils";
