@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import type { ReactNode } from "react";
 import * as React from "react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
+import { createTestQueryClient } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
@@ -18,31 +19,18 @@ vi.mock("@/api/hooks", async (importOriginal) => {
 });
 
 const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-    },
-  });
+  const queryClient = createTestQueryClient();
 
   return function Wrapper({ children }: { children: ReactNode }) {
-    return React.createElement(
-      QueryClientProvider,
-      { client: queryClient },
-      React.createElement(
-        MemoryRouter,
-        { initialEntries: ["/login"] },
-        React.createElement(
-          Routes,
-          null,
-          React.createElement(Route, { path: "/login", element: children }),
-          React.createElement(Route, {
-            path: "/",
-            element: React.createElement("div", null, "Dashboard"),
-          })
-        )
-      )
+    return (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/login"]}>
+          <Routes>
+            <Route path="/login" element={children} />
+            <Route path="/" element={<div>Dashboard</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
   };
 };

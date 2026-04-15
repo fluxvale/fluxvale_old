@@ -1,10 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import * as React from "react";
 import { useMe, useRequestMagicLink, useVerifyMagicLink, useLogout, queryKeys } from "./hooks";
 import { api, ApiError } from "./client";
+import { createWrapper } from "@/test/utils";
 
 // Mock the API client
 vi.mock("./client", () => ({
@@ -27,20 +25,6 @@ vi.mock("./client", () => ({
   },
 }));
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-      },
-    },
-  });
-
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return React.createElement(QueryClientProvider, { client: queryClient }, children);
-  };
-};
-
 describe("queryKeys", () => {
   it("has correct auth keys", () => {
     expect(queryKeys.auth.me).toEqual(["auth", "me"]);
@@ -62,7 +46,7 @@ describe("useMe", () => {
 
     vi.mocked(api.auth.me).mockResolvedValueOnce({ data: mockUser });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useMe(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -74,7 +58,7 @@ describe("useMe", () => {
     const error = new ApiError("Unauthorized", 401, {});
     vi.mocked(api.auth.me).mockRejectedValueOnce(error);
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useMe(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -86,7 +70,7 @@ describe("useMe", () => {
     const error = new ApiError("Server Error", 500, {});
     vi.mocked(api.auth.me).mockRejectedValueOnce(error);
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useMe(), { wrapper });
 
     await waitFor(() => expect(result.current.isError).toBe(true));
@@ -103,7 +87,7 @@ describe("useRequestMagicLink", () => {
   it("sends magic link request", async () => {
     vi.mocked(api.auth.requestMagicLink).mockResolvedValueOnce({ status: "ok", message: "Sent" });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useRequestMagicLink(), { wrapper });
 
     result.current.mutate("test@example.com");
@@ -117,7 +101,7 @@ describe("useRequestMagicLink", () => {
     const error = new ApiError("Failed", 500, {});
     vi.mocked(api.auth.requestMagicLink).mockRejectedValueOnce(error);
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useRequestMagicLink(), { wrapper });
 
     result.current.mutate("test@example.com");
@@ -138,7 +122,7 @@ describe("useVerifyMagicLink", () => {
       user: { id: "1", email: "test@example.com" },
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useVerifyMagicLink(), { wrapper });
 
     result.current.mutate("token123");
@@ -157,7 +141,7 @@ describe("useLogout", () => {
   it("calls logout endpoint", async () => {
     vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper();
     const { result } = renderHook(() => useLogout(), { wrapper });
 
     result.current.mutate();

@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import * as React from "react";
 import { VerifyPage } from "./verify";
 import * as hooks from "@/api/hooks";
+import { createTestQueryClient } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
@@ -14,35 +15,18 @@ vi.mock("@/api/hooks", async (importOriginal) => {
   };
 });
 
-const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-
 const renderWithRouter = (initialRoute: string) => {
-  const queryClient = createQueryClient();
+  const queryClient = createTestQueryClient();
   return render(
-    React.createElement(
-      QueryClientProvider,
-      { client: queryClient },
-      React.createElement(
-        MemoryRouter,
-        { initialEntries: [initialRoute] },
-        React.createElement(
-          Routes,
-          null,
-          React.createElement(Route, {
-            path: "/auth/verify",
-            element: React.createElement(VerifyPage),
-          }),
-          React.createElement(Route, {
-            path: "/",
-            element: React.createElement("div", null, "Dashboard"),
-          }),
-          React.createElement(Route, {
-            path: "/login",
-            element: React.createElement("div", null, "Login"),
-          })
-        )
-      )
-    )
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialRoute]}>
+        <Routes>
+          <Route path="/auth/verify" element={<VerifyPage />} />
+          <Route path="/" element={<div>Dashboard</div>} />
+          <Route path="/login" element={<div>Login</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 };
 
