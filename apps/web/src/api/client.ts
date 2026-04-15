@@ -1,4 +1,5 @@
 const API_BASE = "/api";
+const REQUEST_TIMEOUT_MS = 30000; // 30 seconds
 
 export class ApiError extends Error {
   status: number;
@@ -19,27 +20,45 @@ export async function apiFetch<T>(
   const url = `${API_BASE}${endpoint}`;
   const hasBody = options.body != null;
 
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      Accept: "application/json",
-      ...(hasBody ? { "Content-Type": "application/json" } : {}),
-      "X-Requested-With": "XMLHttpRequest",
-      ...options.headers,
-    },
-    credentials: "include",
-  });
+  // Set up request timeout using AbortController
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new ApiError(error.message || `API error: ${response.status}`, response.status, error);
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        Accept: "application/json",
+        ...(hasBody ? { "Content-Type": "application/json" } : {}),
+        "X-Requested-With": "XMLHttpRequest",
+        ...options.headers,
+      },
+      credentials: "include",
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new ApiError(error.message || `API error: ${response.status}`, response.status, error);
+    }
+
+    if (response.status === 204) {
+      return undefined;
+    }
+
+    return response.json();
+  } catch (error) {
+    clearTimeout(timeoutId);
+
+    // Handle request timeout
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new ApiError("Request timed out. Please check your connection and try again.", 408, {});
+    }
+
+    throw error;
   }
-
-  if (response.status === 204) {
-    return undefined;
-  }
-
-  return response.json();
 }
 
 // NOTE: Response types are manually maintained (not generated from OpenAPI spec).
