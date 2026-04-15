@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Routes, Route, type MemoryRouterProps } from "react-router-dom";
 import type { ReactNode, ReactElement } from "react";
+import type { UseQueryResult, UseMutationResult } from "@tanstack/react-query";
+import type { User } from "@/api/client";
 
 interface RouteConfig {
   path: string;
@@ -98,5 +100,150 @@ export function createTestQueryClient(): QueryClient {
         retry: false,
       },
     },
+  });
+}
+
+// =============================================================================
+// Mock Factory Functions
+// =============================================================================
+// These factories provide sensible defaults for TanStack Query hook mocks,
+// reducing boilerplate in test files and making tests more maintainable.
+// Uses type assertions because TanStack Query's discriminated union types
+// are too strict for simple mock objects.
+// =============================================================================
+
+/**
+ * Creates a mock UseQueryResult with sensible defaults.
+ * Override specific fields as needed for your test case.
+ */
+export function createMockQuery<T>(
+  overrides: Partial<UseQueryResult<T, Error>> = {}
+): UseQueryResult<T, Error> {
+  const defaultQuery = {
+    data: undefined as T,
+    dataUpdatedAt: Date.now(),
+    error: null,
+    errorUpdateCount: 0,
+    errorUpdatedAt: 0,
+    failureCount: 0,
+    failureReason: null,
+    fetchStatus: "idle",
+    isError: false,
+    isFetched: true,
+    isFetchedAfterMount: true,
+    isFetching: false,
+    isLoading: false,
+    isLoadingError: false,
+    isInitialLoading: false,
+    isPending: false,
+    isPaused: false,
+    isPlaceholderData: false,
+    isRefetchError: false,
+    isRefetching: false,
+    isStale: false,
+    isSuccess: true,
+    refetch: vi.fn(),
+    status: "success",
+  };
+
+  return { ...defaultQuery, ...overrides } as UseQueryResult<T, Error>;
+}
+
+/**
+ * Creates a mock UseMutationResult with sensible defaults.
+ * Override specific fields as needed for your test case.
+ */
+export function createMockMutation<TData = unknown, TError = Error, TVariables = string>(
+  overrides: Partial<UseMutationResult<TData, TError, TVariables, unknown>> = {}
+): UseMutationResult<TData, TError, TVariables, unknown> {
+  const defaultMutation = {
+    data: undefined,
+    dataUpdatedAt: 0,
+    error: null,
+    errorUpdateCount: 0,
+    errorUpdatedAt: 0,
+    failureCount: 0,
+    failureReason: null,
+    isError: false,
+    isIdle: true,
+    isPaused: false,
+    isPending: false,
+    isSuccess: false,
+    mutate: vi.fn(),
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    status: "idle",
+    submittedAt: 0,
+    variables: undefined,
+  };
+
+  return { ...defaultMutation, ...overrides } as UseMutationResult<
+    TData,
+    TError,
+    TVariables,
+    unknown
+  >;
+}
+
+/**
+ * Pre-built mock for useMe hook (returns User | null).
+ */
+export function createMockMe(
+  overrides: Partial<UseQueryResult<User | null, Error>> = {}
+): UseQueryResult<User | null, Error> {
+  return createMockQuery<User | null>({
+    data: null,
+    isSuccess: true,
+    status: "success",
+    ...overrides,
+  });
+}
+
+/**
+ * Pre-built mock for useRequestMagicLink hook.
+ */
+export function createMockRequestMagicLink(
+  overrides: Partial<
+    UseMutationResult<{ status: string; message: string }, Error, string, unknown>
+  > = {}
+): UseMutationResult<{ status: string; message: string }, Error, string, unknown> {
+  return createMockMutation({
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    status: "idle",
+    ...overrides,
+  });
+}
+
+/**
+ * Pre-built mock for useVerifyMagicLink hook.
+ */
+export function createMockVerifyMagicLink(
+  overrides: Partial<
+    UseMutationResult<{ user: { id: string; email: string } }, Error, string, unknown>
+  > = {}
+): UseMutationResult<{ user: { id: string; email: string } }, Error, string, unknown> {
+  return createMockMutation({
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    status: "idle",
+    ...overrides,
+  });
+}
+
+/**
+ * Pre-built mock for useLogout hook.
+ */
+export function createMockLogout(
+  overrides: Partial<UseMutationResult<void, Error, void, unknown>> = {}
+): UseMutationResult<void, Error, void, unknown> {
+  return createMockMutation({
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    status: "idle",
+    ...overrides,
   });
 }
