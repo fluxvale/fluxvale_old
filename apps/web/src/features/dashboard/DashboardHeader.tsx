@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import type { User } from "@/api/hooks";
 import { Icon } from "@/components/ui/Icon";
 
@@ -19,15 +18,6 @@ export function DashboardHeader({ user, isLoggingOut, onLogout }: DashboardHeade
             </div>
             <span className="text-xl font-bold text-gray-900">FluxVale</span>
           </div>
-
-          <nav className="hidden md:flex items-center gap-1">
-            <Link
-              to="/"
-              className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              Dashboard
-            </Link>
-          </nav>
 
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
