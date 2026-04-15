@@ -1,6 +1,0 @@
-{
-  "apps/web/src/**/*.{ts,tsx}": [
-    "eslint --fix",
-    "prettier --check"
-  ]
-}
