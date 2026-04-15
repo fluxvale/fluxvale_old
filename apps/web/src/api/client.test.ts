@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { apiFetch, ApiError, api } from "./client";
+import { apiFetch, apiFetchVoid, ApiError, api } from "./client";
 
 // Store original fetch
 const originalFetch = (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch;
@@ -108,15 +108,35 @@ describe("apiFetch", () => {
     await expect(apiFetch("/me")).rejects.toThrow("Unauthorized");
   });
 
-  it("handles 204 No Content response", async () => {
+  it("throws ApiError on unexpected 204 response", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 204,
       headers: createMockHeaders(),
     });
 
-    const result = await apiFetch("/auth/logout");
-    expect(result).toBeUndefined();
+    await expect(apiFetch("/me")).rejects.toThrow(ApiError);
+
+    // Reset mock for second assertion
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 204,
+      headers: createMockHeaders(),
+    });
+    await expect(apiFetch("/me")).rejects.toThrow("Unexpected empty response from server");
+  });
+
+  describe("apiFetchVoid", () => {
+    it("handles 204 No Content response without throwing", async () => {
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        status: 204,
+        headers: createMockHeaders(),
+      });
+
+      const result = await apiFetchVoid("/auth/logout");
+      expect(result).toBeUndefined();
+    });
   });
 
   it("handles JSON parse error on failed response", async () => {

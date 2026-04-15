@@ -13,10 +13,43 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T | undefined> {
+/**
+ * Execute an HTTP request and return the response body.
+ * For endpoints that expect a 204 No Content response, use `apiFetchVoid` instead.
+ */
+export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const response = await executeRequest(endpoint, options);
+
+  if (response.status === 204) {
+    throw new ApiError("Unexpected empty response from server", 204, {});
+  }
+
+  const contentType = response.headers.get("content-type");
+  const isJson = contentType?.includes("application/json");
+
+  if (!isJson) {
+    throw new ApiError(
+      `Unexpected response format: expected JSON, got ${contentType || "unknown"}`,
+      response.status,
+      {}
+    );
+  }
+
+  return response.json();
+}
+
+/**
+ * Execute an HTTP request for endpoints that return 204 No Content.
+ * Returns void - use for logout, delete operations, etc.
+ */
+export async function apiFetchVoid(endpoint: string, options: RequestInit = {}): Promise<void> {
+  await executeRequest(endpoint, options);
+}
+
+/**
+ * Core request execution with timeout, header management, and error handling.
+ */
+async function executeRequest(endpoint: string, options: RequestInit): Promise<Response> {
   const url = `${API_BASE}${endpoint}`;
   const hasBody = options.body != null;
 
@@ -71,19 +104,7 @@ export async function apiFetch<T>(
       throw new ApiError(detail, response.status, body);
     }
 
-    if (response.status === 204) {
-      return undefined;
-    }
-
-    if (!isJson) {
-      throw new ApiError(
-        `Unexpected response format: expected JSON, got ${contentType || "unknown"}`,
-        response.status,
-        {}
-      );
-    }
-
-    return response.json();
+    return response;
   } catch (error) {
     clearTimeout(timeoutId);
 
@@ -150,6 +171,6 @@ export const api = {
         method: "POST",
         body: JSON.stringify({ token }),
       }),
-    logout: () => apiFetch<void>("/auth/logout", { method: "POST" }),
+    logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
   },
 };
