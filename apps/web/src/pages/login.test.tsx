@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
-import { createWrapper } from "@/test/utils";
+import { createWrapper, createMockMe, createMockRequestMagicLink } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
@@ -19,28 +19,10 @@ describe("LoginPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(hooks.useMe).mockReturnValue({
-      data: null,
-      isLoading: false,
-      isError: false,
-      error: null,
-      isPending: false,
-      isSuccess: false,
-      status: "success",
-      fetchStatus: "idle",
-      isFetching: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof hooks.useMe>);
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue({
-      mutate: mockMutate,
-      isPending: false,
-      isSuccess: false,
-      isError: false,
-      error: null,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "idle",
-    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
+    vi.mocked(hooks.useMe).mockReturnValue(createMockMe());
+    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
+      createMockRequestMagicLink({ mutate: mockMutate })
+    );
   });
 
   it("renders login form with title and subtitle", () => {
@@ -93,16 +75,14 @@ describe("LoginPage", () => {
   });
 
   it("shows loading state while submitting", () => {
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue({
-      mutate: mockMutate,
-      isPending: true,
-      isSuccess: false,
-      isError: false,
-      error: null,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "pending",
-    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
+    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
+      createMockRequestMagicLink({
+        mutate: mockMutate,
+        isPending: true,
+        isIdle: false,
+        status: "pending",
+      })
+    );
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/login"] },
@@ -116,18 +96,13 @@ describe("LoginPage", () => {
   it("shows success message after submitting", async () => {
     // Setup mock to capture the onSuccess callback
     let capturedOnSuccess: (() => void) | undefined;
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue({
-      mutate: vi.fn((_email: string, options?: { onSuccess?: () => void }) => {
-        capturedOnSuccess = options?.onSuccess;
-      }),
-      isPending: false,
-      isSuccess: false,
-      isError: false,
-      error: null,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "idle",
-    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
+    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
+      createMockRequestMagicLink({
+        mutate: vi.fn((_email: string, options?: { onSuccess?: () => void }) => {
+          capturedOnSuccess = options?.onSuccess;
+        }),
+      })
+    );
 
     const user = userEvent.setup();
     const { wrapper } = createWrapper({
@@ -161,16 +136,15 @@ describe("LoginPage", () => {
 
   it("shows error message on failure", () => {
     const error = new Error("Network error");
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue({
-      mutate: mockMutate,
-      isPending: false,
-      isSuccess: false,
-      isError: true,
-      error: error,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "error",
-    } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
+    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
+      createMockRequestMagicLink({
+        mutate: mockMutate,
+        isError: true,
+        error,
+        isIdle: false,
+        status: "error",
+      })
+    );
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/login"] },

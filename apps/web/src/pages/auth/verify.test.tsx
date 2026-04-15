@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { VerifyPage } from "./verify";
 import * as hooks from "@/api/hooks";
-import { createWrapper } from "@/test/utils";
+import { createWrapper, createMockVerifyMagicLink } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
@@ -16,30 +16,21 @@ const mockVerifyMutate = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
-    mutate: mockVerifyMutate,
-    isPending: false,
-    isSuccess: false,
-    isError: false,
-    error: null,
-    reset: vi.fn(),
-    mutateAsync: vi.fn(),
-    status: "idle",
-  } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
+  vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+    createMockVerifyMagicLink({ mutate: mockVerifyMutate })
+  );
 });
 
 describe("VerifyPage", () => {
   it("shows loading state when verifying", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
-      mutate: mockVerifyMutate,
-      isPending: true,
-      isSuccess: false,
-      isError: false,
-      error: null,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "pending",
-    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({
+        mutate: mockVerifyMutate,
+        isPending: true,
+        isIdle: false,
+        status: "pending",
+      })
+    );
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=valid-token"] },
@@ -57,16 +48,9 @@ describe("VerifyPage", () => {
   });
 
   it("calls verify and shows spinner during verification", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
-      mutate: mockVerifyMutate,
-      isPending: false,
-      isSuccess: false,
-      isError: false,
-      error: null,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "idle",
-    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({ mutate: mockVerifyMutate })
+    );
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=valid-token"] },
@@ -84,16 +68,15 @@ describe("VerifyPage", () => {
   });
 
   it("shows error state on verification failure", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
-      mutate: mockVerifyMutate,
-      isPending: false,
-      isSuccess: false,
-      isError: true,
-      error: new Error("Invalid token"),
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "error",
-    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({
+        mutate: mockVerifyMutate,
+        isError: true,
+        error: new Error("Invalid token"),
+        isIdle: false,
+        status: "error",
+      })
+    );
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=invalid-token"] },
@@ -129,16 +112,15 @@ describe("VerifyPage", () => {
   });
 
   it("navigates to login from error state", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue({
-      mutate: mockVerifyMutate,
-      isPending: false,
-      isSuccess: false,
-      isError: true,
-      error: new Error("Expired token"),
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "error",
-    } as unknown as ReturnType<typeof hooks.useVerifyMagicLink>);
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({
+        mutate: mockVerifyMutate,
+        isError: true,
+        error: new Error("Expired token"),
+        isIdle: false,
+        status: "error",
+      })
+    );
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=expired-token"] },

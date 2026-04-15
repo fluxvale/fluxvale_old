@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DashboardPage } from "./dashboard";
 import * as hooks from "@/api/hooks";
 import * as useRequireAuth from "@/features/auth";
-import { createWrapper } from "@/test/utils";
+import { createWrapper, createMockLogout } from "@/test/utils";
 
 // Mock the hooks
 vi.mock("@/api/hooks", async (importOriginal) => {
@@ -34,16 +34,7 @@ describe("DashboardPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(hooks.useLogout).mockReturnValue({
-      mutate: mockLogoutMutate,
-      isPending: false,
-      isSuccess: false,
-      isError: false,
-      error: null,
-      reset: vi.fn(),
-      mutateAsync: vi.fn(),
-      status: "idle",
-    } as unknown as ReturnType<typeof hooks.useLogout>);
+    vi.mocked(hooks.useLogout).mockReturnValue(createMockLogout({ mutate: mockLogoutMutate }));
   });
 
   it("shows loading state", () => {
