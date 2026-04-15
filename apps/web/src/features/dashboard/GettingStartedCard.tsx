@@ -18,10 +18,15 @@ export function GettingStartedCard({ email }: GettingStartedCardProps) {
             <span className="font-semibold text-gray-900">{email}</span>. Your dashboard is ready
             for when you start deploying applications.
           </p>
-          <button className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors">
+          <button
+            disabled
+            title="App deployment coming soon"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-400 text-white font-medium rounded-lg cursor-not-allowed opacity-70"
+          >
             <Icon name="plus" />
             Deploy Your First App
           </button>
+          <p className="text-sm text-gray-500 mt-2">App deployment coming soon.</p>
         </div>
       </div>
     </div>
