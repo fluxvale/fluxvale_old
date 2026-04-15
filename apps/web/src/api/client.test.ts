@@ -4,6 +4,13 @@ import { apiFetch, ApiError, api } from "./client";
 // Store original fetch
 const originalFetch = (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch;
 
+// Helper to create mock headers
+function createMockHeaders(contentType = "application/json") {
+  return {
+    get: (name: string) => (name.toLowerCase() === "content-type" ? contentType : null),
+  };
+}
+
 describe("ApiError", () => {
   it("creates error with status and data", () => {
     const error = new ApiError("Not found", 404, { message: "Resource not found" });
@@ -36,6 +43,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
+      headers: createMockHeaders(),
       json: () => Promise.resolve(mockData),
     });
 
@@ -58,6 +66,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 200,
+      headers: createMockHeaders(),
       json: () => Promise.resolve({ status: "ok" }),
     });
 
@@ -83,6 +92,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 401,
+      headers: createMockHeaders(),
       json: () => Promise.resolve(errorData),
     });
 
@@ -92,6 +102,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 401,
+      headers: createMockHeaders(),
       json: () => Promise.resolve(errorData),
     });
     await expect(apiFetch("/me")).rejects.toThrow("Unauthorized");
@@ -101,6 +112,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       status: 204,
+      headers: createMockHeaders(),
     });
 
     const result = await apiFetch("/auth/logout");
@@ -111,6 +123,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 500,
+      headers: createMockHeaders(),
       json: () => Promise.reject(new Error("Parse error")),
     });
 
@@ -120,6 +133,7 @@ describe("apiFetch", () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,
       status: 500,
+      headers: createMockHeaders(),
       json: () => Promise.reject(new Error("Parse error")),
     });
     await expect(apiFetch("/test")).rejects.toThrow("API error: 500");
@@ -151,6 +165,7 @@ describe("api.auth", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
+        headers: createMockHeaders(),
         json: () => Promise.resolve(userData),
       });
 
@@ -172,6 +187,7 @@ describe("api.auth", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
+        headers: createMockHeaders(),
         json: () => Promise.resolve({ status: "ok" }),
       });
 
@@ -192,6 +208,7 @@ describe("api.auth", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 200,
+        headers: createMockHeaders(),
         json: () =>
           Promise.resolve({
             user: {
@@ -218,6 +235,7 @@ describe("api.auth", () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
         status: 204,
+        headers: createMockHeaders(),
       });
 
       await api.auth.logout();

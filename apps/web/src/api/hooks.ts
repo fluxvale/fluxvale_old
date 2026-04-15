@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "./client";
+import { api, ApiError, type User } from "./client";
 
 // Query keys for cache management
 export const queryKeys = {
@@ -8,13 +8,8 @@ export const queryKeys = {
   },
 };
 
-// User type from /api/me response - backend returns flat structure, not JSON:API
-export interface User {
-  id: string;
-  email: string;
-  confirmed_at: string | null;
-  last_sign_in_at: string | null;
-}
+// Re-export User type for convenience
+export type { User };
 
 /**
  * Hook to fetch current user session.
@@ -36,7 +31,8 @@ export function useMe() {
       }
     },
     retry: false, // Don't retry on auth failures
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 30 * 1000, // 30 seconds - detect session expiry quickly
+    refetchOnWindowFocus: true, // Re-check auth when user returns to tab
   });
 }
 
@@ -75,8 +71,8 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api.auth.logout(),
     onSuccess: () => {
-      // Clear all cached data on logout
-      queryClient.clear();
+      // Remove auth data from cache, preserving other data
+      queryClient.removeQueries({ queryKey: queryKeys.auth.me });
     },
   });
 }
