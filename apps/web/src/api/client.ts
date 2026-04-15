@@ -1,5 +1,5 @@
 const API_BASE = "/api";
-const REQUEST_TIMEOUT_MS = 30000; // 30 seconds
+const REQUEST_TIMEOUT_MS = 10000; // 10 seconds - standard for API calls
 
 export class ApiError extends Error {
   status: number;
@@ -60,12 +60,11 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
   // Merge timeout signal with caller's signal if provided
   const callerSignal = options.signal;
   const signal = callerSignal
-    ? mergeAbortSignals(timeoutController.signal, callerSignal)
+    ? AbortSignal.any([timeoutController.signal, callerSignal])
     : timeoutController.signal;
 
   try {
-    // Protect critical headers from being overridden by caller
-    // Caller headers are merged AFTER critical headers to ensure they can't override
+    // Critical headers override any caller-provided values
     const callerHeaders = options.headers ?? {};
     const criticalHeaders: Record<string, string> = {
       Accept: "application/json",
@@ -73,10 +72,9 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
       "X-Requested-With": "XMLHttpRequest",
     };
 
-    // Explicitly merge: critical headers take precedence over caller headers
     const mergedHeaders: Record<string, string> = {
       ...(callerHeaders as Record<string, string>),
-      ...criticalHeaders, // These overwrite any caller-provided values
+      ...criticalHeaders,
     };
 
     const response = await fetch(url, {
@@ -119,16 +117,6 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
 
     throw error;
   }
-}
-
-/**
- * Merge two AbortSignals into one that aborts when either aborts.
- * Uses native AbortSignal.any() for automatic cleanup (available in Node 20+ and modern browsers).
- */
-function mergeAbortSignals(signal1: AbortSignal, signal2: AbortSignal): AbortSignal {
-  // AbortSignal.any() is the native, memory-safe way to merge signals
-  // It handles cleanup automatically when signals abort
-  return AbortSignal.any([signal1, signal2]);
 }
 
 // NOTE: Response types are manually maintained (not generated from OpenAPI spec).
