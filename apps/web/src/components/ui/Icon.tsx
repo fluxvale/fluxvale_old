@@ -28,12 +28,31 @@ export type IconName = keyof typeof paths;
 interface IconProps {
   name: IconName;
   className?: string;
+  /** Accessibility label - when provided, icon is treated as meaningful (not decorative) */
+  "aria-label"?: string;
+  /** Set to true for decorative icons that should be hidden from screen readers */
+  "aria-hidden"?: boolean | "true" | "false";
 }
 
-export function Icon({ name, className = "w-5 h-5" }: IconProps) {
+export function Icon({
+  name,
+  className = "w-5 h-5",
+  "aria-label": ariaLabel,
+  "aria-hidden": ariaHidden,
+}: IconProps) {
+  // Determine aria-hidden: explicit prop takes precedence, otherwise hide if no label
+  const isHidden =
+    ariaHidden !== undefined ? ariaHidden === true || ariaHidden === "true" : !ariaLabel;
+
   if (name === "spinner") {
     return (
-      <svg className={className} fill="none" viewBox="0 0 24 24">
+      <svg
+        className={className}
+        fill="none"
+        viewBox="0 0 24 24"
+        aria-hidden={isHidden}
+        aria-label={ariaLabel}
+      >
         <circle
           className="opacity-25"
           cx="12"
@@ -48,7 +67,14 @@ export function Icon({ name, className = "w-5 h-5" }: IconProps) {
   }
 
   return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg
+      className={className}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      aria-hidden={isHidden}
+      aria-label={ariaLabel}
+    >
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={paths[name]} />
     </svg>
   );
