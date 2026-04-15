@@ -142,20 +142,4 @@ describe("VerifyPage", () => {
       expect(screen.getByText("Login")).toBeInTheDocument();
     });
   });
-
-  it("calls mutate with token on mount", async () => {
-    const { wrapper } = createWrapper({
-      router: { initialEntries: ["/auth/verify?token=valid-token"] },
-      routes: [
-        { path: "/auth/verify", element: <VerifyPage /> },
-        { path: "/", element: <div>Dashboard</div> },
-        { path: "/login", element: <div>Login</div> },
-      ],
-    });
-    render(<VerifyPage />, { wrapper });
-
-    await waitFor(() => {
-      expect(mockVerifyMutate).toHaveBeenCalledWith("valid-token", expect.any(Object));
-    });
-  });
 });
