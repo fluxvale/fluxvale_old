@@ -15,8 +15,8 @@ export function OfflineNotification(): ReactElement | null {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-2 fade-in duration-300">
-      <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 max-w-sm">
+    <div className="fixed bottom-4 right-4 z-50 transition-all duration-300 ease-out">
+      <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 max-w-sm translate-y-0 opacity-100">
         <Icon name="wifi-off" className="w-5 h-5 text-amber-600 flex-shrink-0" />
         <div className="flex-1">
           <p className="font-medium text-sm">Connection lost</p>
