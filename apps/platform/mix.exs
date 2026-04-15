@@ -111,7 +111,13 @@ defmodule FluxVale.MixProject do
       "db.reset": ["ash.tear_down", "db.setup"],
       lint: ["format", "credo"],
       "lint.ci": ["format --check-formatted", "credo"],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"],
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "lint",
+        "dialyzer",
+        "test"
+      ],
       setup: ["deps.get", "db.setup", "assets.setup", "assets.build"],
       test: ["db.setup --quiet", "test"]
     ]

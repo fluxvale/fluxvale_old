@@ -1,8 +1,16 @@
 #!/bin/sh
-# Only run lint-staged if there are changes in apps/web
+# Run lint-staged for apps/web if there are changes
 if git diff --cached --name-only | grep -q "^apps/web/"; then
   echo "Changes detected in apps/web - running linters..."
   npx lint-staged --config apps/web/.lintstagedrc.json
 else
   echo "No changes in apps/web - skipping web linters"
+fi
+
+# Run mix precommit for apps/platform if there are changes
+if git diff --cached --name-only | grep -q "^apps/platform/"; then
+  echo "Changes detected in apps/platform - running mix precommit..."
+  cd apps/platform && mix precommit
+else
+  echo "No changes in apps/platform - skipping platform linters"
 fi
