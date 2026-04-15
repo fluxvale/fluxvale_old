@@ -62,10 +62,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 Reload Page
               </button>
               <Link
-                to="/login"
+                to="/"
                 className="inline-flex items-center justify-center px-6 py-3 border border-gray-200 hover:border-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
               >
-                Go to Login
+                Go Home
               </Link>
             </div>
           </div>
