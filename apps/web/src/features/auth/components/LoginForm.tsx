@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useId, useState, useEffect } from "react";
+import { useId, useState, useEffect, useCallback } from "react";
 import { useRequestMagicLink } from "@/api/hooks";
 import { Icon } from "@/components/ui/Icon";
 import { AuthLayout } from "./AuthLayout";
@@ -20,6 +20,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
   const { mutate: requestMagicLink, isPending, error } = useRequestMagicLink();
+  const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
   const emailId = useId();
 
@@ -31,25 +32,39 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     resolver: zodResolver(loginSchema),
   });
 
-  // Countdown timer for cooldown
+  // Countdown timer for cooldown - single interval that calculates from end time
   useEffect(() => {
-    if (cooldownRemaining <= 0) return;
+    if (!cooldownEndTime) return;
 
-    const timer = setInterval(() => {
-      setCooldownRemaining((prev) => prev - 1);
-    }, 1000);
+    // Calculate initial remaining time
+    const updateRemaining = () => {
+      const remaining = Math.ceil((cooldownEndTime - Date.now()) / 1000);
+      if (remaining <= 0) {
+        setCooldownRemaining(0);
+        setCooldownEndTime(null);
+      } else {
+        setCooldownRemaining(remaining);
+      }
+    };
+
+    // Update immediately and then every second
+    updateRemaining();
+    const timer = setInterval(updateRemaining, 1000);
 
     return () => clearInterval(timer);
-  }, [cooldownRemaining]);
+  }, [cooldownEndTime]);
 
-  const onSubmit = (data: LoginFormData) => {
-    requestMagicLink(data.email, {
-      onSuccess: () => {
-        setCooldownRemaining(COOLDOWN_SECONDS);
-        onSuccess?.();
-      },
-    });
-  };
+  const onSubmit = useCallback(
+    (data: LoginFormData) => {
+      requestMagicLink(data.email, {
+        onSuccess: () => {
+          setCooldownEndTime(Date.now() + COOLDOWN_SECONDS * 1000);
+          onSuccess?.();
+        },
+      });
+    },
+    [requestMagicLink, onSuccess]
+  );
 
   return (
     <AuthLayout title="Sign in" subtitle="Enter your email to continue">
