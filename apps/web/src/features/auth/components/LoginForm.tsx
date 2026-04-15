@@ -64,6 +64,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
             id={emailId}
             autoComplete="email"
             placeholder="you@company.com"
+            maxLength={254}
             disabled={isPending || cooldownRemaining > 0}
             className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           />
@@ -107,12 +108,6 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           )}
         </button>
       </form>
-
-      <div className="mt-6 text-center">
-        <p className="text-sm text-gray-600">
-          By signing in, you agree to our Terms of Service and Privacy Policy
-        </p>
-      </div>
     </AuthLayout>
   );
 }
