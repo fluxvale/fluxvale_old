@@ -1,0 +1,7 @@
+# Root level gitignore
+/node_modules
+/.elixir_ls
+.DS_Store
+*.log
+.env
+.env.local

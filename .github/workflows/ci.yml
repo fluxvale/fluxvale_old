@@ -87,7 +87,8 @@ jobs:
               console.log('Statuses:', statuses.data.map(s => `${s.context} (${s.state})`));
 
               const codecovCheck = checks.data.check_runs.find(check =>
-                check.name.toLowerCase().includes('codecov') || check.app?.slug === 'codecov'
+                (check.name.toLowerCase().includes('codecov') || check.app?.slug === 'codecov') &&
+                check.name !== 'Wait for Codecov' // Exclude this job itself
               );
 
               if (codecovCheck) {

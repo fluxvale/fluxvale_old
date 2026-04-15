@@ -1,0 +1,145 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { VerifyPage } from "./verify";
+import * as hooks from "@/api/hooks";
+import { createWrapper, createMockVerifyMagicLink } from "@/test/utils";
+
+vi.mock("@/api/hooks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/hooks")>();
+  return {
+    ...actual,
+    useVerifyMagicLink: vi.fn(),
+  };
+});
+
+const mockVerifyMutate = vi.fn();
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+    createMockVerifyMagicLink({ mutate: mockVerifyMutate })
+  );
+});
+
+describe("VerifyPage", () => {
+  it("shows loading state when verifying", async () => {
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({
+        mutate: mockVerifyMutate,
+        isPending: true,
+        isIdle: false,
+        status: "pending",
+      })
+    );
+
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/auth/verify?token=valid-token"] },
+      routes: [
+        { path: "/auth/verify", element: <VerifyPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+        { path: "/login", element: <div>Login</div> },
+      ],
+    });
+    render(<VerifyPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText("Verifying...")).toBeInTheDocument();
+    });
+  });
+
+  it("calls verify and shows spinner during verification", async () => {
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({ mutate: mockVerifyMutate })
+    );
+
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/auth/verify?token=valid-token"] },
+      routes: [
+        { path: "/auth/verify", element: <VerifyPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+        { path: "/login", element: <div>Login</div> },
+      ],
+    });
+    render(<VerifyPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(mockVerifyMutate).toHaveBeenCalledWith("valid-token", expect.any(Object));
+    });
+  });
+
+  it("shows error state on verification failure", async () => {
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({
+        mutate: mockVerifyMutate,
+        isError: true,
+        error: new Error("Invalid token"),
+        isIdle: false,
+        status: "error",
+      })
+    );
+
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/auth/verify?token=invalid-token"] },
+      routes: [
+        { path: "/auth/verify", element: <VerifyPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+        { path: "/login", element: <div>Login</div> },
+      ],
+    });
+    render(<VerifyPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText("Verification Failed")).toBeInTheDocument();
+      expect(screen.getByText("Invalid token")).toBeInTheDocument();
+    });
+  });
+
+  it("shows invalid link state when no token provided", async () => {
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/auth/verify"] },
+      routes: [
+        { path: "/auth/verify", element: <VerifyPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+        { path: "/login", element: <div>Login</div> },
+      ],
+    });
+    render(<VerifyPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText("Invalid Link")).toBeInTheDocument();
+      expect(screen.getByText(/This link appears to be invalid/i)).toBeInTheDocument();
+    });
+  });
+
+  it("navigates to login from error state", async () => {
+    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
+      createMockVerifyMagicLink({
+        mutate: mockVerifyMutate,
+        isError: true,
+        error: new Error("Expired token"),
+        isIdle: false,
+        status: "error",
+      })
+    );
+
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/auth/verify?token=expired-token"] },
+      routes: [
+        { path: "/auth/verify", element: <VerifyPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+        { path: "/login", element: <div>Login</div> },
+      ],
+    });
+    render(<VerifyPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText("Request New Link")).toBeInTheDocument();
+    });
+
+    screen.getByText("Request New Link").click();
+
+    await waitFor(() => {
+      expect(screen.getByText("Login")).toBeInTheDocument();
+    });
+  });
+});
