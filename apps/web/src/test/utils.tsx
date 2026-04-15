@@ -1,6 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, type MemoryRouterProps } from "react-router-dom";
+import { MemoryRouter, Routes, Route, type MemoryRouterProps } from "react-router-dom";
 import type { ReactNode, ReactElement } from "react";
+
+interface RouteConfig {
+  path: string;
+  element: ReactElement;
+}
 
 interface CreateWrapperOptions {
   /** QueryClient configuration options */
@@ -9,6 +14,8 @@ interface CreateWrapperOptions {
   router?: MemoryRouterProps;
   /** Whether to wrap with router */
   withRouter?: boolean;
+  /** Route configurations - when provided, children will be rendered at the first route's path */
+  routes?: RouteConfig[];
 }
 
 interface WrapperResult {
@@ -34,13 +41,24 @@ interface WrapperResult {
  * render(<LoginPage />, { wrapper });
  *
  * @example
+ * // With routes for navigation testing
+ * const { wrapper } = createWrapper({
+ *   router: { initialEntries: ["/login"] },
+ *   routes: [
+ *     { path: "/login", element: <div>Login</div> },
+ *     { path: "/", element: <div>Dashboard</div> }
+ *   ]
+ * });
+ *
+ * @example
  * // With custom QueryClient
  * const queryClient = new QueryClient({...});
  * const { wrapper } = createWrapper({ queryClient });
  */
 export function createWrapper(options: CreateWrapperOptions = {}): WrapperResult {
   const queryClient = options.queryClient ?? createTestQueryClient();
-  const withRouter = options.withRouter ?? options.router !== undefined;
+  const withRouter =
+    options.withRouter ?? (options.router !== undefined || options.routes !== undefined);
 
   const Wrapper: React.FC<{ children: ReactNode }> = ({ children }) => {
     let element: ReactElement = (
@@ -48,7 +66,20 @@ export function createWrapper(options: CreateWrapperOptions = {}): WrapperResult
     );
 
     if (withRouter) {
-      element = <MemoryRouter {...options.router}>{element}</MemoryRouter>;
+      const routes = options.routes;
+      element = (
+        <MemoryRouter {...options.router}>
+          {routes ? (
+            <Routes>
+              {routes.map((route) => (
+                <Route key={route.path} path={route.path} element={route.element} />
+              ))}
+            </Routes>
+          ) : (
+            element
+          )}
+        </MemoryRouter>
+      );
     }
 
     return element;

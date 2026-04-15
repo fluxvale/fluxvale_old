@@ -1,12 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Routes, Route } from "react-router-dom";
-import type { ReactNode } from "react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
-import { createTestQueryClient } from "@/test/utils";
+import { createWrapper } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
@@ -16,23 +13,6 @@ vi.mock("@/api/hooks", async (importOriginal) => {
     useMe: vi.fn(),
   };
 });
-
-const createWrapper = () => {
-  const queryClient = createTestQueryClient();
-
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={["/login"]}>
-          <Routes>
-            <Route path="/login" element={children} />
-            <Route path="/" element={<div>Dashboard</div>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>
-    );
-  };
-};
 
 describe("LoginPage", () => {
   const mockMutate = vi.fn();
@@ -64,7 +44,13 @@ describe("LoginPage", () => {
   });
 
   it("renders login form with title and subtitle", () => {
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
     render(<LoginPage />, { wrapper });
 
     expect(screen.getByText("FluxVale")).toBeInTheDocument();
@@ -73,7 +59,13 @@ describe("LoginPage", () => {
   });
 
   it("renders email input with placeholder", () => {
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
     render(<LoginPage />, { wrapper });
 
     const emailInput = screen.getByPlaceholderText("you@company.com");
@@ -83,7 +75,10 @@ describe("LoginPage", () => {
 
   it("submits form with email when clicking continue", async () => {
     const user = userEvent.setup();
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [{ path: "/login", element: <LoginPage /> }],
+    });
     render(<LoginPage />, { wrapper });
 
     const emailInput = screen.getByPlaceholderText("you@company.com");
@@ -109,7 +104,10 @@ describe("LoginPage", () => {
       status: "pending",
     } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [{ path: "/login", element: <LoginPage /> }],
+    });
     render(<LoginPage />, { wrapper });
 
     expect(screen.getByText("Sending...")).toBeInTheDocument();
@@ -132,7 +130,10 @@ describe("LoginPage", () => {
     } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
 
     const user = userEvent.setup();
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [{ path: "/login", element: <LoginPage /> }],
+    });
     render(<LoginPage />, { wrapper });
 
     const emailInput = screen.getByPlaceholderText("you@company.com");
@@ -171,7 +172,10 @@ describe("LoginPage", () => {
       status: "error",
     } as unknown as ReturnType<typeof hooks.useRequestMagicLink>);
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [{ path: "/login", element: <LoginPage /> }],
+    });
     render(<LoginPage />, { wrapper });
 
     expect(screen.getByText("Network error")).toBeInTheDocument();
@@ -179,7 +183,10 @@ describe("LoginPage", () => {
 
   it("does not submit with invalid email format", async () => {
     const user = userEvent.setup();
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [{ path: "/login", element: <LoginPage /> }],
+    });
     render(<LoginPage />, { wrapper });
 
     const emailInput = screen.getByPlaceholderText("you@company.com");

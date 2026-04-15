@@ -1,12 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
-import type { ReactNode } from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { DashboardPage } from "./dashboard";
 import * as hooks from "@/api/hooks";
 import * as useRequireAuth from "@/features/auth";
-import { createTestQueryClient } from "@/test/utils";
+import { createWrapper } from "@/test/utils";
 
 // Mock the hooks
 vi.mock("@/api/hooks", async (importOriginal) => {
@@ -24,18 +22,6 @@ vi.mock("@/features/auth", async (importOriginal) => {
     useRequireAuth: vi.fn(),
   };
 });
-
-const createWrapper = () => {
-  const queryClient = createTestQueryClient();
-
-  return function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <MemoryRouter>
-        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-      </MemoryRouter>
-    );
-  };
-};
 
 describe("DashboardPage", () => {
   const mockLogoutMutate = vi.fn();
@@ -67,7 +53,7 @@ describe("DashboardPage", () => {
       isAuthenticated: false,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     expect(document.querySelector(".animate-spin")).toBeInTheDocument();
@@ -80,7 +66,7 @@ describe("DashboardPage", () => {
       isAuthenticated: true,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     expect(screen.getByText("FluxVale")).toBeInTheDocument();
@@ -95,24 +81,25 @@ describe("DashboardPage", () => {
       isAuthenticated: true,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     expect(screen.getByText("T")).toBeInTheDocument();
   });
 
   it("calls logout with correct arguments when clicking sign out button", async () => {
+    const user = userEvent.setup();
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     const logoutButton = screen.getByTitle("Sign out");
-    fireEvent.click(logoutButton);
+    await user.click(logoutButton);
 
     await waitFor(() => {
       expect(mockLogoutMutate).toHaveBeenCalledWith(
@@ -129,7 +116,7 @@ describe("DashboardPage", () => {
       isAuthenticated: true,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     expect(screen.getAllByText("0").length).toBeGreaterThan(0);
@@ -145,7 +132,7 @@ describe("DashboardPage", () => {
       isAuthenticated: true,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     expect(screen.getByText("Get Started with FluxVale")).toBeInTheDocument();
@@ -160,7 +147,7 @@ describe("DashboardPage", () => {
       isAuthenticated: true,
     });
 
-    const wrapper = createWrapper();
+    const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
     expect(screen.getByText("Free Plan")).toBeInTheDocument();
