@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useVerifyMagicLink } from "@/api/hooks";
+import { api } from "@/api/client";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthLayout } from "./AuthLayout";
@@ -8,25 +8,43 @@ import { AuthLayout } from "./AuthLayout";
 export function VerifyHandler() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { mutate: verify, isPending, isSuccess, error } = useVerifyMagicLink();
-  const hasMutated = useRef(false);
+  const tokenRef = useRef<string | null>(null);
+  const hasStarted = useRef(false);
 
-  const token = searchParams.get("token");
+  const [status, setStatus] = useState<"idle" | "pending" | "success" | "error">("idle");
+  const [error, setError] = useState<Error | null>(null);
+
+  // Capture token from URL on first render, then strip it for security
+  const urlToken = searchParams.get("token");
+  if (urlToken && !tokenRef.current) {
+    tokenRef.current = urlToken;
+    window.history.replaceState({}, "", "/auth/verify");
+  }
+
+  const token = tokenRef.current;
 
   useEffect(() => {
-    if (!token || hasMutated.current) return;
+    if (!token || hasStarted.current) return;
 
-    // Strip token from URL to prevent it from appearing in browser history
-    // This is a security measure - the token is single-use and short-lived anyway
-    window.history.replaceState({}, "", "/auth/verify");
+    hasStarted.current = true;
+    setStatus("pending");
 
-    hasMutated.current = true;
-    verify(token, {
-      onSuccess: () => {
-        navigate("/", { replace: true });
-      },
-    });
-  }, [token, verify, navigate]);
+    api.auth
+      .verifyMagicLink(token)
+      .then(() => {
+        setStatus("success");
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err : new Error("Verification failed"));
+        setStatus("error");
+      });
+  }, [token]);
+
+  useEffect(() => {
+    if (status === "success") {
+      navigate("/", { replace: true });
+    }
+  }, [status, navigate]);
 
   if (!token) {
     return (
@@ -49,7 +67,7 @@ export function VerifyHandler() {
     );
   }
 
-  if (isPending || isSuccess) {
+  if (status === "pending" || status === "success") {
     return (
       <AuthLayout title="Verifying...">
         <div className="text-center py-8">
@@ -60,7 +78,7 @@ export function VerifyHandler() {
     );
   }
 
-  if (error) {
+  if (status === "error" && error) {
     return (
       <AuthLayout title="Verification Failed">
         <div className="text-center">

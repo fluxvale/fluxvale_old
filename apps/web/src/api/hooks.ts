@@ -1,14 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
 
-// Query keys for cache management
 export const queryKeys = {
   auth: {
     me: ["auth", "me"] as const,
   },
 };
 
-// Re-export User type for convenience
 export type { User };
 
 /**
@@ -36,10 +34,6 @@ export function useMe() {
   });
 }
 
-/**
- * Hook to request a magic link.
- * Backend expects: { "email": "user@example.com" }
- */
 export function useRequestMagicLink() {
   return useMutation({
     mutationFn: (email: string) => api.auth.requestMagicLink(email),
@@ -48,30 +42,27 @@ export function useRequestMagicLink() {
 
 /**
  * Hook to verify a magic link token.
- * Backend expects: { "token": "TOKEN_VALUE" }
+ * Note: VerifyHandler component calls API directly instead of using this hook
+ * to avoid React Query v5 state synchronization issues that caused stuck UI.
  */
 export function useVerifyMagicLink() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (token: string) => api.auth.verifyMagicLink(token),
-    onSuccess: () => {
-      // Invalidate and refetch user session
-      queryClient.invalidateQueries({ queryKey: queryKeys.auth.me });
+    onSuccess: (data) => {
+      // Pre-populate cache to prevent race condition where dashboard sees stale null
+      queryClient.setQueryData(queryKeys.auth.me, data.user);
     },
   });
 }
 
-/**
- * Hook to logout.
- */
 export function useLogout() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => api.auth.logout(),
     onSuccess: () => {
-      // Remove auth data from cache, preserving other data
       queryClient.removeQueries({ queryKey: queryKeys.auth.me });
     },
   });
