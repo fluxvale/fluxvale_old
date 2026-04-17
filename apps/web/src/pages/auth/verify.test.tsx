@@ -1,36 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { VerifyPage } from "./verify";
-import * as hooks from "@/api/hooks";
-import { createWrapper, createMockVerifyMagicLink } from "@/test/utils";
+import * as client from "@/api/client";
+import { createWrapper } from "@/test/utils";
 
-vi.mock("@/api/hooks", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/api/hooks")>();
+vi.mock("@/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/client")>();
   return {
     ...actual,
-    useVerifyMagicLink: vi.fn(),
+    api: {
+      ...actual.api,
+      auth: {
+        ...actual.api.auth,
+        verifyMagicLink: vi.fn(),
+      },
+    },
   };
 });
 
-const mockVerifyMutate = vi.fn();
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
-    createMockVerifyMagicLink({ mutate: mockVerifyMutate })
-  );
-});
+const mockVerify = vi.mocked(client.api.auth.verifyMagicLink);
 
 describe("VerifyPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("shows loading state when verifying", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
-      createMockVerifyMagicLink({
-        mutate: mockVerifyMutate,
-        isPending: true,
-        isIdle: false,
-        status: "pending",
-      })
-    );
+    // Keep pending forever
+    mockVerify.mockImplementation(() => new Promise(() => {}));
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=valid-token"] },
@@ -48,9 +45,7 @@ describe("VerifyPage", () => {
   });
 
   it("calls verify and shows spinner during verification", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
-      createMockVerifyMagicLink({ mutate: mockVerifyMutate })
-    );
+    mockVerify.mockImplementation(() => new Promise(() => {}));
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=valid-token"] },
@@ -63,20 +58,12 @@ describe("VerifyPage", () => {
     render(<VerifyPage />, { wrapper });
 
     await waitFor(() => {
-      expect(mockVerifyMutate).toHaveBeenCalledWith("valid-token", expect.any(Object));
+      expect(mockVerify).toHaveBeenCalledWith("valid-token");
     });
   });
 
   it("shows error state on verification failure", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
-      createMockVerifyMagicLink({
-        mutate: mockVerifyMutate,
-        isError: true,
-        error: new Error("Invalid token"),
-        isIdle: false,
-        status: "error",
-      })
-    );
+    mockVerify.mockRejectedValue(new Error("Invalid token"));
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=invalid-token"] },
@@ -112,15 +99,7 @@ describe("VerifyPage", () => {
   });
 
   it("navigates to login from error state", async () => {
-    vi.mocked(hooks.useVerifyMagicLink).mockReturnValue(
-      createMockVerifyMagicLink({
-        mutate: mockVerifyMutate,
-        isError: true,
-        error: new Error("Expired token"),
-        isIdle: false,
-        status: "error",
-      })
-    );
+    mockVerify.mockRejectedValue(new Error("Expired token"));
 
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/auth/verify?token=expired-token"] },
@@ -140,6 +119,32 @@ describe("VerifyPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Login")).toBeInTheDocument();
+    });
+  });
+
+  it("navigates to dashboard on successful verification", async () => {
+    mockVerify.mockResolvedValue({
+      user: {
+        id: "user-123",
+        email: "test@example.com",
+        confirmed_at: null,
+        last_sign_in_at: null,
+      },
+    });
+
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/auth/verify?token=valid-token"] },
+      routes: [
+        { path: "/auth/verify", element: <VerifyPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+        { path: "/login", element: <div>Login</div> },
+      ],
+    });
+    render(<VerifyPage />, { wrapper });
+
+    // Should navigate to dashboard after successful verification
+    await waitFor(() => {
+      expect(screen.getByText("Dashboard")).toBeInTheDocument();
     });
   });
 });

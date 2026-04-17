@@ -140,10 +140,7 @@ export interface MagicLinkResponse {
 }
 
 export interface VerifyResponse {
-  user: {
-    id: string;
-    email: string;
-  };
+  user: User;
 }
 
 export const api = {

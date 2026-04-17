@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useVerifyMagicLink } from "@/api/hooks";
+import { api } from "@/api/client";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthLayout } from "./AuthLayout";
@@ -8,25 +8,39 @@ import { AuthLayout } from "./AuthLayout";
 export function VerifyHandler() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { mutate: verify, isPending, isSuccess, error } = useVerifyMagicLink();
-  const hasMutated = useRef(false);
 
-  const token = searchParams.get("token");
+  const [status, setStatus] = useState<"pending" | "success" | "error">("pending");
+  const [error, setError] = useState<Error | null>(null);
+
+  // Capture token from URL on first render, then strip it for security
+  const [token] = useState(() => {
+    const urlToken = searchParams.get("token");
+    if (urlToken) {
+      window.history.replaceState({}, "", "/auth/verify");
+    }
+    return urlToken;
+  });
 
   useEffect(() => {
-    if (!token || hasMutated.current) return;
+    if (!token) return;
 
-    // Strip token from URL to prevent it from appearing in browser history
-    // This is a security measure - the token is single-use and short-lived anyway
-    window.history.replaceState({}, "", "/auth/verify");
+    // Start verification immediately, skip the idle state
+    api.auth
+      .verifyMagicLink(token)
+      .then(() => {
+        setStatus("success");
+      })
+      .catch((err) => {
+        setError(err instanceof Error ? err : new Error("Verification failed"));
+        setStatus("error");
+      });
+  }, [token]);
 
-    hasMutated.current = true;
-    verify(token, {
-      onSuccess: () => {
-        navigate("/", { replace: true });
-      },
-    });
-  }, [token, verify, navigate]);
+  useEffect(() => {
+    if (status === "success") {
+      navigate("/", { replace: true });
+    }
+  }, [status, navigate]);
 
   if (!token) {
     return (
@@ -49,7 +63,7 @@ export function VerifyHandler() {
     );
   }
 
-  if (isPending || isSuccess) {
+  if (status === "pending" || status === "success") {
     return (
       <AuthLayout title="Verifying...">
         <div className="text-center py-8">
@@ -60,7 +74,7 @@ export function VerifyHandler() {
     );
   }
 
-  if (error) {
+  if (status === "error" && error) {
     return (
       <AuthLayout title="Verification Failed">
         <div className="text-center">
