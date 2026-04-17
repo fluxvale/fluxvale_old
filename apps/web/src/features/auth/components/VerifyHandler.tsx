@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import { Icon } from "@/components/ui/Icon";
@@ -8,27 +8,23 @@ import { AuthLayout } from "./AuthLayout";
 export function VerifyHandler() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const tokenRef = useRef<string | null>(null);
-  const hasStarted = useRef(false);
 
-  const [status, setStatus] = useState<"idle" | "pending" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"pending" | "success" | "error">("pending");
   const [error, setError] = useState<Error | null>(null);
 
   // Capture token from URL on first render, then strip it for security
-  const urlToken = searchParams.get("token");
-  if (urlToken && !tokenRef.current) {
-    tokenRef.current = urlToken;
-    window.history.replaceState({}, "", "/auth/verify");
-  }
-
-  const token = tokenRef.current;
+  const [token] = useState(() => {
+    const urlToken = searchParams.get("token");
+    if (urlToken) {
+      window.history.replaceState({}, "", "/auth/verify");
+    }
+    return urlToken;
+  });
 
   useEffect(() => {
-    if (!token || hasStarted.current) return;
+    if (!token) return;
 
-    hasStarted.current = true;
-    setStatus("pending");
-
+    // Start verification immediately, skip the idle state
     api.auth
       .verifyMagicLink(token)
       .then(() => {

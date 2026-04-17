@@ -69,14 +69,14 @@ config :flux_vale, FluxValeWeb.Endpoint,
     ]
   ]
 
-# Enable dev routes for dashboard and mailbox
-config :flux_vale, dev_routes: true
-
 # Configure session cookie for cross-port development (frontend :3000 -> backend :4000)
 config :flux_vale, FluxValeWeb.Endpoint,
   session_options: [
     domain: "localhost"
   ]
+
+# Enable dev routes for dashboard and mailbox
+config :flux_vale, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
