@@ -53,9 +53,9 @@ resources:
     cpu: 500m
     memory: 256Mi
 
-# Enable dashboard via port-forward for debugging
+# Enable dashboard for debugging
+# Access via dashboard.fluxvale.local (requires /etc/hosts entry)
 ingressRoute:
   dashboard:
     enabled: true
-    # Match rule for dashboard (use port-forward to access)
-    matchRule: Host(`localhost`)
+    matchRule: Host(`dashboard.fluxvale.local`)

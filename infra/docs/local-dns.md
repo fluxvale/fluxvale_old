@@ -1,12 +1,39 @@
 # Local Development DNS
 
+## Required /etc/hosts Entries
+
 Add these entries to `/etc/hosts` for local development:
 
 ```
 127.0.0.1 fluxvale.local
+127.0.0.1 dashboard.fluxvale.local
 127.0.0.1 app.fluxvale.local
 127.0.0.1 my-forgejo.fluxvale.local
 ```
+
+**Note:** Traffic to `localhost` (without a Host header of `fluxvale.local`) will receive a 404 from Traefik. Only requests with the proper domain name will be routed to your apps.
+
+## Port Reservation
+
+When `make dev-cluster` is running, **ports 80 and 443 are bound by Traefik**. This is necessary for realistic ingress testing.
+
+If you need to run other services on ports 80/443, you have two options:
+
+### Option 1: Stop the cluster
+```bash
+make destroy-cluster
+# Ports 80/443 are now free
+```
+
+### Option 2: Use alternative ports (customize tfvars)
+Edit `infra/clusters/customer-apps/local/terraform.tfvars`:
+
+```hcl
+http_port  = 8080  # Instead of 80
+https_port = 8443  # Instead of 443
+```
+
+Then update your `/etc/hosts` and access apps via `http://fluxvale.local:8080`.
 
 ## Wildcard DNS Alternative
 
