@@ -54,8 +54,8 @@ resources:
     memory: 256Mi
 
 # Enable dashboard for debugging
-# Access via dashboard.fluxvale.local (requires /etc/hosts entry)
+# Access via traefik.fluxvale.local (requires /etc/hosts entry)
 ingressRoute:
   dashboard:
     enabled: true
-    matchRule: Host(`dashboard.fluxvale.local`)
+    matchRule: Host(`traefik.fluxvale.local`)

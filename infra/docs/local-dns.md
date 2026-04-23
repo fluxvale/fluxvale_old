@@ -6,7 +6,7 @@ Add these entries to `/etc/hosts` for local development:
 
 ```
 127.0.0.1 fluxvale.local
-127.0.0.1 dashboard.fluxvale.local
+127.0.0.1 traefik.fluxvale.local
 127.0.0.1 app.fluxvale.local
 127.0.0.1 my-forgejo.fluxvale.local
 ```
