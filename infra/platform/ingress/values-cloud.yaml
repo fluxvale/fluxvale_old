@@ -1,0 +1,83 @@
+# Traefik values for cloud environments (staging/production)
+# See: https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
+
+# Use LoadBalancer to get an external IP from the cloud provider
+service:
+  type: LoadBalancer
+  annotations:
+    # Enable DigitalOcean proxy protocol for real client IPs
+    service.beta.kubernetes.io/do-loadbalancer-enable-proxy-protocol: "true"
+
+ports:
+  web:
+    # HTTP port - redirects to HTTPS
+    port: 80
+    expose:
+      default: true
+    exposedPort: 80
+    protocol: TCP
+    # Redirect HTTP to HTTPS
+    redirectTo:
+      port: websecure
+
+  websecure:
+    # HTTPS port
+    port: 443
+    expose:
+      default: true
+    exposedPort: 443
+    protocol: TCP
+    tls:
+      enabled: true
+      certResolver: letsencrypt
+
+  traefik:
+    # Dashboard port - internal only (use port-forward)
+    port: 9000
+    expose:
+      default: false
+    exposedPort: 9000
+
+# Enable TLS with cert-manager
+tls:
+  enabled: true
+  certResolver: letsencrypt
+  # HSTS headers for security
+  options:
+    default:
+      sniStrict: true
+
+# HSTS middleware for all routes
+# This is applied via IngressRoute annotations
+
+# Production-ready resource limits
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+
+# Access logging
+logs:
+  general:
+    level: WARN
+  access:
+    enabled: true
+
+# Enable Prometheus metrics for monitoring
+metrics:
+  prometheus:
+    service:
+      enabled: true
+    disableAPICheck: false
+
+# Pod disruption budget for high availability
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+# Replicas for high availability (production only)
+deployment:
+  replicas: 2

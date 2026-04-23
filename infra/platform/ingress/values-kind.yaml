@@ -1,0 +1,61 @@
+# Traefik values for local kind development
+# See: https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
+
+# Use NodePort since kind doesn't support LoadBalancer
+service:
+  type: NodePort
+
+ports:
+  web:
+    # HTTP port - mapped to host 80
+    port: 80
+    expose:
+      default: true
+    exposedPort: 80
+    protocol: TCP
+    nodePort: 32080
+
+  websecure:
+    # HTTPS port - mapped to host 443
+    port: 443
+    expose:
+      default: true
+    exposedPort: 443
+    protocol: TCP
+    nodePort: 32443
+    tls:
+      enabled: false  # TLS disabled for local dev
+
+  traefik:
+    # Dashboard port - internal only
+    port: 9000
+    expose:
+      default: false
+    exposedPort: 9000
+
+# Disable TLS for local development (HTTP only)
+tls:
+  enabled: false
+
+# Enable access logging for debugging
+logs:
+  general:
+    level: INFO
+  access:
+    enabled: true
+
+# Resource limits for local development (minimal)
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# Enable dashboard via port-forward for debugging
+ingressRoute:
+  dashboard:
+    enabled: true
+    # Match rule for dashboard (use port-forward to access)
+    matchRule: Host(`localhost`)
