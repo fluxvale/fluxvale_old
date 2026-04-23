@@ -1,0 +1,57 @@
+# Base Deployment template for customer applications
+# These placeholders are replaced by the FluxVale Deployer at runtime
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{APP_NAME}}
+  namespace: {{NAMESPACE}}
+  labels:
+    app: {{APP_NAME}}
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/app-id: {{APP_ID}}
+spec:
+  replicas: {{REPLICAS}}
+  selector:
+    matchLabels:
+      app: {{APP_NAME}}
+  template:
+    metadata:
+      labels:
+        app: {{APP_NAME}}
+        app.kubernetes.io/managed-by: fluxvale
+        fluxvale.io/app-id: {{APP_ID}}
+    spec:
+      containers:
+        - name: {{APP_NAME}}
+          image: {{IMAGE}}
+          ports:
+            - containerPort: {{PORT}}
+          env: {{ENV_VARS}}
+          resources:
+            requests:
+              cpu: {{CPU_REQUEST}}
+              memory: {{MEMORY_REQUEST}}
+            limits:
+              cpu: {{CPU_LIMIT}}
+              memory: {{MEMORY_LIMIT}}
+          volumeMounts:
+            - name: data
+              mountPath: {{DATA_PATH}}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{APP_NAME}}-data
+      # Ensure pods are spread across nodes for availability
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - {{APP_NAME}}
+                topologyKey: kubernetes.io/hostname
