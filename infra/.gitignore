@@ -1,0 +1,9 @@
+# OpenTofu state and lock files
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# SOPS-encrypted secret files (decrypted files should never be committed)
+*secrets*.tfvars.dec
+*.sops.yaml
