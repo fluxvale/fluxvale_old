@@ -17,10 +17,19 @@ Add these entries to `/etc/hosts` for local development (or configure DNS rewrit
 The Traefik dashboard is exposed on the internal metrics port (9000). Use port-forward to access it:
 
 ```bash
-# Port-forward to access the dashboard
+# Port-forward to access the dashboard (Terminal 1)
 kubectl port-forward -n traefik deployment/traefik 9000:9000
 
 # Then open http://localhost:9000/dashboard/ in your browser
+```
+
+**Note:** If port 9000 is already in use (e.g., by MinIO), use a different local port:
+
+```bash
+# Use port 9090 instead
+kubectl port-forward -n traefik deployment/traefik 9090:9000
+
+# Then open http://localhost:9090/dashboard/
 ```
 
 You can also view Traefik's current routes and configuration via the API:
