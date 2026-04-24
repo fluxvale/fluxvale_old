@@ -4,6 +4,10 @@
 .terraform/
 .terraform.lock.hcl
 
+# Generated kubeconfig files
+*kubeconfig*
+.kube/
+
 # SOPS-encrypted secret files (decrypted files should never be committed)
 *secrets*.tfvars.dec
 *.sops.yaml
