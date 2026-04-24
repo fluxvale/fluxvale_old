@@ -1,6 +1,18 @@
 # Traefik values for local kind development
 # See: https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
 
+# Run as root to bind to privileged ports 80/443 inside container
+# This is acceptable for local development only
+securityContext:
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - NET_BIND_SERVICE
+  runAsNonRoot: false
+  allowPrivilegeEscalation: true
+  readOnlyRootFilesystem: true
+
 # Use NodePort since kind doesn't support LoadBalancer
 service:
   type: NodePort
