@@ -10,26 +10,20 @@ service:
 
 ports:
   web:
-    # HTTP port - redirects to HTTPS
+    # HTTP port - redirects to HTTPS via middleware
     port: 80
     expose:
       default: true
     exposedPort: 80
     protocol: TCP
-    # Redirect HTTP to HTTPS
-    redirectTo:
-      port: websecure
 
   websecure:
-    # HTTPS port
+    # HTTPS port - TLS termination via cert-manager
     port: 443
     expose:
       default: true
     exposedPort: 443
     protocol: TCP
-    tls:
-      enabled: true
-      certResolver: letsencrypt
 
   traefik:
     # Dashboard port - internal only (use port-forward)
@@ -37,15 +31,6 @@ ports:
     expose:
       default: false
     exposedPort: 9000
-
-# Enable TLS with cert-manager
-tls:
-  enabled: true
-  certResolver: letsencrypt
-  # HSTS headers for security
-  options:
-    default:
-      sniStrict: true
 
 # HSTS middleware for all routes
 # This is applied via IngressRoute annotations
