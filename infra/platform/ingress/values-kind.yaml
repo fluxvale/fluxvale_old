@@ -3,6 +3,11 @@
 
 # Run as root to bind to privileged ports 80/443 inside container
 # This is acceptable for local development only
+podSecurityContext:
+  runAsUser: 0
+  runAsGroup: 0
+  runAsNonRoot: false
+
 securityContext:
   capabilities:
     drop:
