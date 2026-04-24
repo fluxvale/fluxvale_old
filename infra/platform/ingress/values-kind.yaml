@@ -16,15 +16,14 @@ ports:
     nodePort: 32080
 
   websecure:
-    # HTTPS port - mapped to host 443
+    # HTTPS port - mapped to host 443 (no TLS termination in local dev)
     port: 443
     expose:
       default: true
     exposedPort: 443
     protocol: TCP
     nodePort: 32443
-    tls:
-      enabled: false  # TLS disabled for local dev
+    # Note: No tls: true here since we don't need TLS in local dev
 
   traefik:
     # Dashboard port - internal only
@@ -32,10 +31,6 @@ ports:
     expose:
       default: false
     exposedPort: 9000
-
-# Disable TLS for local development (HTTP only)
-tls:
-  enabled: false
 
 # Enable access logging for debugging
 logs:
