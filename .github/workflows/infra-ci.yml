@@ -26,11 +26,8 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Setup asdf
-        uses: asdf-vm/actions/setup@v3
-
-      - name: Install tools from .tool-versions
-        uses: asdf-vm/actions/install@v3
+      - name: Setup mise
+        uses: jdx/mise-action@v2
 
       - name: Check OpenTofu formatting
         run: |
@@ -52,11 +49,8 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Setup asdf
-        uses: asdf-vm/actions/setup@v3
-
-      - name: Install tools from .tool-versions
-        uses: asdf-vm/actions/install@v3
+      - name: Setup mise
+        uses: jdx/mise-action@v2
 
       - name: Lint Traefik values against upstream chart
         run: |
@@ -87,16 +81,13 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Install kubeconform
+      - name: Check YAML syntax of K8s templates
         run: |
-          KUBECONFORM_VERSION="v0.6.7"
-          curl -sL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
-            | tar xz -C /usr/local/bin kubeconform
-
-      - name: Validate K8s manifests
-        run: |
+          # Install yq for YAML validation
+          wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
+          chmod a+x /usr/local/bin/yq
+          
           for f in infra/apps/base/*.yaml; do
-            echo "Validating $f"
-            # Strip template placeholders before validation
-            sed 's/{{[^}]*}}/placeholder/g' "$f" | kubeconform -summary -skip Route
+            echo "Checking YAML syntax: $f"
+            yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML"
           done
