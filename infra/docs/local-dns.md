@@ -2,7 +2,7 @@
 
 ## Required /etc/hosts Entries
 
-Add these entries to `/etc/hosts` for local development:
+Add these entries to `/etc/hosts` for local development (or configure DNS rewrite in AdGuard/pi-hole):
 
 ```
 127.0.0.1 fluxvale.local
@@ -14,7 +14,7 @@ Add these entries to `/etc/hosts` for local development:
 
 ## Accessing the Traefik Dashboard
 
-The Traefik dashboard is exposed on the internal `traefik` port (9000) and requires port-forwarding to access:
+The Traefik dashboard is exposed on the internal metrics port (9000). Use port-forward to access it:
 
 ```bash
 # Port-forward to access the dashboard
@@ -23,16 +23,12 @@ kubectl port-forward -n traefik deployment/traefik 9000:9000
 # Then open http://localhost:9000/dashboard/ in your browser
 ```
 
-**Note:** The dashboard returns 403 by default (requires authentication). For local development, you may need to disable auth or use basic auth. See Traefik documentation for securing the dashboard.
-
-Alternatively, you can use `kubectl` to view Traefik's current routes and configuration:
+You can also view Traefik's current routes and configuration via the API:
 
 ```bash
-# View Traefik routes
-curl http://localhost:9000/api/http/routers -s | jq .
-
-# View Traefik services
-curl http://localhost:9000/api/http/services -s | jq .
+# In another terminal with port-forward running:
+curl http://localhost:9000/api/http/routers | jq .
+curl http://localhost:9000/api/http/services | jq .
 ```
 
 ## Port Reservation

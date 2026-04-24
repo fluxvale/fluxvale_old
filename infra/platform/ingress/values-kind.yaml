@@ -64,3 +64,8 @@ resources:
   limits:
     cpu: 500m
     memory: 256Mi
+
+# Additional arguments for Traefik
+additionalArguments:
+  # Allow insecure API access for local development (no auth required)
+  - --api.insecure=true
