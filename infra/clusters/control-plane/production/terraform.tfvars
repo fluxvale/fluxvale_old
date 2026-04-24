@@ -1,5 +1,5 @@
 cluster_name       = "fluxvale-cp-production"
-provider           = "digitalocean"
+cloud_provider     = "digitalocean"
 region             = "ams3"
 node_size          = "s-4vcpu-8gb"
 node_count         = 2

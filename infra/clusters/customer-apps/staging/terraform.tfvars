@@ -1,5 +1,5 @@
 cluster_name       = "fluxvale-apps-staging"
-provider           = "digitalocean"
+cloud_provider     = "digitalocean"
 region             = "ams3"
 node_size          = "s-2vcpu-4gb"
 node_count         = 1

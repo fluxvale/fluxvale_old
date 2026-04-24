@@ -6,7 +6,7 @@ module "clusters" {
   for_each = var.clusters
 
   cluster_name       = "fluxvale-apps-${each.key}"
-  provider           = each.value.provider
+  cloud_provider     = each.value.cloud_provider
   region             = each.value.region
   node_size          = each.value.size
   node_count         = each.value.count

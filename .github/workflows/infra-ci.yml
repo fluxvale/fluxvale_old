@@ -56,10 +56,11 @@ jobs:
         run: |
           helm repo add traefik https://traefik.github.io/charts
           helm repo update
+          helm pull traefik/traefik --untar
           for values_file in infra/platform/ingress/values-*.yaml; do
             if [ -f "$values_file" ]; then
               echo "Linting $values_file against traefik/traefik chart"
-              helm lint traefik/traefik -f "$values_file"
+              helm lint traefik -f "$values_file"
             fi
           done
 
@@ -67,9 +68,10 @@ jobs:
         run: |
           helm repo add cert-manager https://charts.jetstack.io
           helm repo update
+          helm pull cert-manager/cert-manager --untar
           if [ -f "infra/platform/cert-manager/values.yaml" ]; then
             echo "Linting cert-manager values against jetstack/cert-manager chart"
-            helm lint cert-manager/cert-manager -f infra/platform/cert-manager/values.yaml
+            helm lint cert-manager -f infra/platform/cert-manager/values.yaml
           fi
 
   lint-k8s:

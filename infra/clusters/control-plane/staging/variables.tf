@@ -3,7 +3,7 @@ variable "cluster_name" {
   type        = string
 }
 
-variable "provider" {
+variable "cloud_provider" {
   description = "Cloud provider (digitalocean, hetzner)"
   type        = string
 }

@@ -3,10 +3,10 @@
 
 clusters = {
   do-ams3 = {
-    provider = "digitalocean"
-    region   = "ams3"
-    size     = "s-4vcpu-8gb"
-    count    = 2
+    cloud_provider = "digitalocean"
+    region         = "ams3"
+    size           = "s-4vcpu-8gb"
+    count          = 2
   }
 }
 

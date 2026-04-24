@@ -1,10 +1,10 @@
 variable "clusters" {
   description = "Map of production clusters to create"
   type = map(object({
-    provider = string
-    region   = string
-    size     = string
-    count    = number
+    cloud_provider = string
+    region         = string
+    size           = string
+    count          = number
   }))
 }
 
