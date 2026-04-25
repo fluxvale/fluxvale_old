@@ -137,7 +137,8 @@ module "clusters" {
 ### Local (kind)
 
 ```
-Browser (:80) ──► kind extra_port_mapping ──► NodePort :32080 ──► Traefik ──► Service ──► Pod
+HTTP:  Browser (:80)  ──► kind extra_port_mapping ──► NodePort :32080 ──► Traefik ──► Service ──► Pod
+HTTPS: Browser (:443) ──► kind extra_port_mapping ──► NodePort :32443 ──► Traefik ──► Service ──► Pod
 ```
 
 kind doesn't support `LoadBalancer` services, so Traefik uses `NodePort`. The kind config maps host ports to the NodePort values.
@@ -166,18 +167,19 @@ These are not applied directly — they serve as the base for the deployment pip
 
 ## CI Pipeline
 
-Infrastructure changes are validated by `.github/workflows/infra-ci.yml`, triggered on changes to `infra/**`:
+Infrastructure changes are validated by `.github/workflows/infra-ci.yml`. Three lint jobs run independently based on which files changed:
 
-```
-infra-ci.yml
-├── lint-opentofu    # tofu fmt -check + tofu validate per config
-├── lint-helm        # Pull upstream charts, helm lint with values files
-└── lint-k8s         # yq YAML syntax validation on templates
-```
+| Job | Triggers |
+|-----|----------|
+| `lint-opentofu` | `**/*.tf`, `**/*.tfvars`, `.tool-versions` |
+| `lint-helm` | `infra/platform/ingress/**`, `infra/platform/cert-manager/**`, `.tool-versions` |
+| `lint-k8s` | `infra/apps/base/**`, `.tool-versions` |
+
+Change detection uses `dorny/paths-filter` in `.github/workflows/ci.yml`, so only the relevant lint jobs run for a given change.
 
 ### OpenTofu Validation
 
-Runs `tofu fmt -check -recursive` for formatting, then `tofu init && tofu validate` in each environment directory that contains `.tf` files.
+Runs `tofu fmt -check` on every `.tf` file (via `find`), then `tofu init -backend=false && tofu validate` in each directory that contains `.tf` files.
 
 ### Helm Validation
 

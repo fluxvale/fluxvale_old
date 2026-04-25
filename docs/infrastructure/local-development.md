@@ -123,6 +123,12 @@ Minimum `/etc/hosts` entries:
 127.0.0.1 app.fluxvale.local
 ```
 
+> **Note:** Infrastructure documentation lives in two locations:
+> - `docs/infrastructure/` — architecture and development guides (this directory)
+> - `infra/docs/` — operational runbooks collocated with infra code
+>
+> Future infra docs should follow this split: architecture/guides in `docs/`, operational/reference material in `infra/docs/`.
+
 ## Customizing the Cluster
 
 Edit `infra/clusters/customer-apps/local/terraform.tfvars`:

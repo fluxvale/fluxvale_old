@@ -1,5 +1,7 @@
 # Local Development DNS
 
+> This guide covers DNS setup for the local dev cluster. For the full development guide, see [Local Development](../../docs/infrastructure/local-development.md).
+
 ## Required /etc/hosts Entries
 
 Add these entries to `/etc/hosts` for local development (or configure DNS rewrite in AdGuard/pi-hole):
