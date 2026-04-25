@@ -1,3 +1,10 @@
 erlang 27.3
 elixir 1.19.5-otp-27
 node 24.14.1
+
+# Infrastructure tools
+opentofu 1.9.1
+kubectl 1.31.0
+kind 0.26.0
+helm 3.17.0
+flux2 2.5.1

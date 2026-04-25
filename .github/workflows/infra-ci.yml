@@ -1,0 +1,95 @@
+name: Infra CI
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
+      lint-opentofu:
+        required: true
+        type: boolean
+      lint-helm:
+        required: true
+        type: boolean
+      lint-k8s:
+        required: true
+        type: boolean
+
+jobs:
+  lint-opentofu:
+    if: inputs.lint-opentofu
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Setup mise
+        uses: jdx/mise-action@v2
+
+      - name: Check OpenTofu formatting
+        run: |
+          find infra -name "*.tf" -exec tofu fmt -check {} \;
+
+      - name: Validate all OpenTofu modules and configs
+        run: |
+          for dir in $(find infra -name "*.tf" -exec dirname {} \; | sort -u); do
+            echo "Validating $dir"
+            cd "$dir" && tofu init -backend=false && tofu validate && cd "$GITHUB_WORKSPACE"
+          done
+
+  lint-helm:
+    if: inputs.lint-helm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Setup mise
+        uses: jdx/mise-action@v2
+
+      - name: Lint Traefik values against upstream chart
+        run: |
+          helm repo add traefik https://traefik.github.io/charts
+          helm repo update
+          helm pull traefik/traefik --untar
+          for values_file in infra/platform/ingress/values-*.yaml; do
+            if [ -f "$values_file" ]; then
+              echo "Linting $values_file against traefik/traefik chart"
+              helm lint traefik -f "$values_file"
+            fi
+          done
+
+      - name: Lint cert-manager values against upstream chart
+        run: |
+          helm repo add cert-manager https://charts.jetstack.io
+          helm repo update
+          helm pull cert-manager/cert-manager --untar
+          if [ -f "infra/platform/cert-manager/values.yaml" ]; then
+            echo "Linting cert-manager values against jetstack/cert-manager chart"
+            helm lint cert-manager -f infra/platform/cert-manager/values.yaml
+          fi
+
+  lint-k8s:
+    if: inputs.lint-k8s
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Check YAML syntax of K8s templates
+        run: |
+          # Install yq for YAML validation
+          wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
+          chmod a+x /usr/local/bin/yq
+          
+          for f in infra/apps/base/*.yaml; do
+            echo "Checking YAML syntax: $f"
+            yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML"
+          done

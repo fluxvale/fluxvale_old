@@ -9,6 +9,10 @@ fluxvale/
 ├── apps/
 │   ├── platform/          # Phoenix backend API (Elixir/Ash)
 │   └── web/              # React frontend SPA (TypeScript/Vite)
+├── infra/                 # Infrastructure (OpenTofu, Kubernetes, Helm)
+│   ├── clusters/         # K8s cluster configs (kind, DigitalOcean)
+│   ├── platform/         # Platform services (Traefik, cert-manager, FluxCD)
+│   └── apps/             # App manifest templates for Deployer
 ├── .github/workflows/     # CI/CD configurations
 ├── .agent_notes/          # Project planning docs (symlinked)
 ├── CLAUDE.local.md        # Claude-specific notes (symlinked)
@@ -41,6 +45,20 @@ fluxvale/
   - `src/lib/` — Utilities (cn, query-client)
 - **Entry Point**: `npm run dev` (port 3000)
 - **AGENTS.md**: See `apps/web/AGENTS.md` for detailed React/Vite guidelines
+
+### `infra/` — Infrastructure Layer
+
+- **Tools**: OpenTofu, kubectl, Helm, FluxCD
+- **Purpose**: K8s cluster provisioning, platform services, app deployment templates
+- **Key Directories**:
+  - `clusters/` — Cluster configs: `modules/` (reusable), `control-plane/`, `customer-apps/`
+  - `platform/` — Shared services: `ingress/` (Traefik), `cert-manager/`, `flux/`
+  - `apps/base/` — K8s manifest templates (Deployment, Service, Ingress, etc.)
+- **Entry Points**:
+  - `make dev-cluster` — Create local kind cluster
+  - `make destroy-cluster` — Tear down local cluster
+  - `tofu apply` in `infra/clusters/customer-apps/local/` — Direct cluster management
+- **Tool Versions**: Managed via root `.tool-versions` (opentofu, kubectl, kind, helm, flux2)
 
 ## Cross-App Communication
 
@@ -156,25 +174,40 @@ The CI uses a hierarchical workflow pattern:
 - Implement frontend consumption
 - Add tests in both apps
 
+### When Working on Infrastructure
+
+- Cluster configs: `infra/clusters/` — Each environment is self-contained with its own state
+- Modules: `infra/clusters/modules/` — Reusable building blocks (local-cluster, k8s-cluster)
+- Platform services: `infra/platform/` — Helm values and FluxCD configuration
+- App templates: `infra/apps/base/` — K8s manifests the Deployer parameterizes
+- Documentation: `infra/docs/` — Local DNS setup, troubleshooting guides
+- Tool versions: Update root `.tool-versions` for all infra CLI tools
+- CI: Changes to `**/*.tf` or `**/*.tfvars` trigger the `infra-ci` workflow
+
 ## Architecture Decision Records
 
 Key architectural decisions are documented in `.agent_notes/docs/`:
 
-- `00_overview.md` — High-level architecture
-- `02_type_generation.md` — OpenAPI → TypeScript workflow
-- `03_authentication.md` — Magic link auth design
+- `02_k8s_integration.md` — Kubernetes integration epic (cluster provisioning, GitOps, deployment pipeline)
+- `04_job_queue.md` — Job queue design for background processing
+
+Other docs:
+- `00_scratchpad.md` — Design notes and scratchpad
+- `01_ticket_overview.md` — Ticket tracking and planning
+- `03_deployment.md` — Deployment strategies and considerations
 
 ## Quick Reference
 
-| Task         | Platform             | Web                     |
-| ------------ | -------------------- | ----------------------- |
-| Install deps | `mix deps.get`       | `npm install`           |
-| Dev server   | `mix phx.server`     | `npm run dev`           |
-| Tests        | `mix test`           | `npm run test`          |
-| Coverage     | `mix coveralls.json` | `npm run test:coverage` |
-| Linting      | `mix lint.ci`        | `npm run lint`          |
-| Type check   | Built into compiler  | `npm run typecheck`     |
-| Build        | N/A (compiled)       | `npm run build`         |
+| Task                | Platform             | Web                     | Infrastructure                        |
+| ------------------- | -------------------- | ----------------------- | ------------------------------------- |
+| Install deps        | `mix deps.get`       | `npm install`           | `asdf install` / `mise install`     |
+| Dev server          | `mix phx.server`     | `npm run dev`           | `make dev-cluster`                    |
+| Destroy dev stack   | —                    | —                       | `make destroy-cluster`                |
+| Tests               | `mix test`           | `npm run test`          | `tofu validate`                       |
+| Coverage            | `mix coveralls.json` | `npm run test:coverage` | —                                     |
+| Linting             | `mix lint.ci`        | `npm run lint`          | `tofu fmt -check` / `helm lint`       |
+| Type check          | Built into compiler  | `npm run typecheck`     | —                                     |
+| Build               | N/A (compiled)       | `npm run build`         | —                                     |
 
 ## Important Notes
 

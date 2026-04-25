@@ -1,7 +1,7 @@
 # FluxVale Monorepo - Development Makefile
 # Provides convenient shortcuts for common development tasks
 
-.PHONY: help install dev dev-platform dev-web test test-platform test-web ci ci-platform ci-web lint format generate-types clean
+.PHONY: help install dev dev-platform dev-web test test-platform test-web ci ci-platform ci-web lint format generate-types clean dev-cluster destroy-cluster
 
 # Default target - show help
 help:
@@ -36,6 +36,10 @@ help:
 	@echo "  make clean           Clean build artifacts and deps"
 	@echo "  make clean-platform  Clean platform build artifacts"
 	@echo "  make clean-web       Clean web build artifacts"
+	@echo ""
+	@echo "Infrastructure:"
+	@echo "  make dev-cluster     Create local kind cluster with Traefik"
+	@echo "  make destroy-cluster Destroy local kind cluster"
 
 # ============================================================================
 # Setup
@@ -135,3 +139,55 @@ clean-platform:
 clean-web:
 	@echo "Cleaning web build artifacts..."
 	cd apps/web && rm -rf node_modules dist coverage
+
+# ============================================================================
+# Infrastructure
+# ============================================================================
+
+LOCAL_CLUSTER_DIR := infra/clusters/customer-apps/local
+KUBECONFIG_FILE   := .kube/fluxvale-dev-kubeconfig.yaml
+
+dev-cluster:
+	@echo "=== FluxVale Dev Cluster Setup ==="
+	@echo ""
+	@echo "--- Creating kind cluster ---"
+	tofu -chdir=$(LOCAL_CLUSTER_DIR) init
+	tofu -chdir=$(LOCAL_CLUSTER_DIR) apply -auto-approve
+	@echo ""
+	@echo "--- Writing kubeconfig ---"
+	@mkdir -p .kube
+	tofu -chdir=$(LOCAL_CLUSTER_DIR) output -raw kubeconfig > $(KUBECONFIG_FILE)
+	@echo "Kubeconfig written to $(KUBECONFIG_FILE)"
+	@echo ""
+	@echo "--- Waiting for nodes ---"
+	KUBECONFIG=$(KUBECONFIG_FILE) kubectl wait --for=condition=Ready nodes --all --timeout=120s
+	@echo ""
+	@echo "--- Installing Traefik ---"
+	KUBECONFIG=$(KUBECONFIG_FILE) helm repo add traefik https://traefik.github.io/charts
+	KUBECONFIG=$(KUBECONFIG_FILE) helm repo update
+	KUBECONFIG=$(KUBECONFIG_FILE) helm upgrade --install traefik traefik/traefik \
+		--namespace traefik --create-namespace \
+		-f $(CURDIR)/infra/platform/ingress/values-kind.yaml
+	@echo ""
+	@echo "=== Setup Complete ==="
+	@echo ""
+	@echo "Cluster status:"
+	KUBECONFIG=$(KUBECONFIG_FILE) kubectl get nodes
+	@echo ""
+	@echo "Platform services:"
+	KUBECONFIG=$(KUBECONFIG_FILE) kubectl get pods -A
+	@echo ""
+	@echo "Next steps:"
+	@echo "  export KUBECONFIG=$(KUBECONFIG_FILE)"
+	@echo "  kubectl get pods -A"
+	@echo ""
+	@echo "To tear down: make destroy-cluster"
+
+destroy-cluster:
+	@echo "=== Destroying FluxVale Dev Cluster ==="
+	tofu -chdir=$(LOCAL_CLUSTER_DIR) destroy -auto-approve
+	@echo ""
+	@echo "Cleaning up kubeconfig file..."
+	@rm -f $(KUBECONFIG_FILE)
+	@echo ""
+	@echo "Cluster destroyed. To recreate: make dev-cluster"

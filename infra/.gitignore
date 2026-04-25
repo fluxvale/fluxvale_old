@@ -1,0 +1,16 @@
+# OpenTofu state and lock files
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Generated kubeconfig files and directories
+# Matches: fluxvale-dev-kubeconfig.yaml, fluxvale-dev-config, etc.
+*kubeconfig*
+*-kubeconfig*
+*-config
+.kube/
+
+# SOPS-encrypted secret files (decrypted files should never be committed)
+*secrets*.tfvars.dec
+*.sops.yaml
