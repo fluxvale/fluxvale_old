@@ -5,17 +5,11 @@
 .terraform.lock.hcl
 
 # Generated kubeconfig files and directories
+# Matches: fluxvale-dev-kubeconfig.yaml, fluxvale-dev-config, etc.
 *kubeconfig*
+*-kubeconfig*
+*-config
 .kube/
-*config
-# But keep Terraform config files
-!*.tf
-!*.tfvars
-!*.tfvars.json
-!versions.tf
-!main.tf
-!variables.tf
-!outputs.tf
 
 # SOPS-encrypted secret files (decrypted files should never be committed)
 *secrets*.tfvars.dec
