@@ -4,9 +4,18 @@
 .terraform/
 .terraform.lock.hcl
 
-# Generated kubeconfig files
+# Generated kubeconfig files and directories
 *kubeconfig*
 .kube/
+*config
+# But keep Terraform config files
+!*.tf
+!*.tfvars
+!*.tfvars.json
+!versions.tf
+!main.tf
+!variables.tf
+!outputs.tf
 
 # SOPS-encrypted secret files (decrypted files should never be committed)
 *secrets*.tfvars.dec

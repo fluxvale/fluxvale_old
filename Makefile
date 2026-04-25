@@ -136,7 +136,7 @@ clean-platform:
 	@echo "Cleaning platform build artifacts..."
 	cd apps/platform && rm -rf _build deps
 
-	clean-web:
+clean-web:
 	@echo "Cleaning web build artifacts..."
 	cd apps/web && rm -rf node_modules dist coverage
 
@@ -186,5 +186,8 @@ dev-cluster:
 destroy-cluster:
 	@echo "=== Destroying FluxVale Dev Cluster ==="
 	tofu -chdir=$(LOCAL_CLUSTER_DIR) destroy -auto-approve
+	@echo ""
+	@echo "Cleaning up kubeconfig file..."
+	@rm -f $(KUBECONFIG_FILE)
 	@echo ""
 	@echo "Cluster destroyed. To recreate: make dev-cluster"

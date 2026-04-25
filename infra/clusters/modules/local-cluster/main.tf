@@ -10,19 +10,21 @@ resource "kind_cluster" "this" {
     api_version = "kind.x-k8s.io/v1alpha4"
 
     node {
-      role = "control-plane"
+      role  = "control-plane"
+      image = "kindest/node:${var.kubernetes_version}"
 
       # Port mappings for ingress
-      # Host port 80 -> node port 80 for HTTP
+      # Must match Traefik NodePorts (32080/32443) defined in values-kind.yaml
+      # Host port 80 -> node port 32080 for HTTP
       extra_port_mappings {
-        container_port = 80
+        container_port = 32080
         host_port      = var.http_port
         protocol       = "TCP"
       }
 
-      # Host port 443 -> node port 443 for HTTPS
+      # Host port 443 -> node port 32443 for HTTPS
       extra_port_mappings {
-        container_port = 443
+        container_port = 32443
         host_port      = var.https_port
         protocol       = "TCP"
       }
@@ -32,7 +34,8 @@ resource "kind_cluster" "this" {
     dynamic "node" {
       for_each = range(var.node_count)
       content {
-        role = "worker"
+        role  = "worker"
+        image = "kindest/node:${var.kubernetes_version}"
       }
     }
   }
