@@ -96,6 +96,14 @@ defmodule FluxVale.K8s.Resources.PersistentVolumeClaimTest do
       assert :ok = PersistentVolumeClaim.delete(kubeconfig, ns, "my-pvc")
     end
 
+    test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "terminating-pvc" ->
+        {:ok, %{status: 202}}
+      end)
+
+      assert :ok = PersistentVolumeClaim.delete(kubeconfig, ns, "terminating-pvc")
+    end
+
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
       expect(Kubereq, :delete, fn _req, "missing-pvc" ->
         {:ok, %{status: 404}}
@@ -103,6 +111,15 @@ defmodule FluxVale.K8s.Resources.PersistentVolumeClaimTest do
 
       assert {:error, %Error{reason: :not_found}} =
                PersistentVolumeClaim.delete(kubeconfig, ns, "missing-pvc")
+    end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "error-pvc" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               PersistentVolumeClaim.delete(kubeconfig, ns, "error-pvc")
     end
   end
 

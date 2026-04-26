@@ -85,6 +85,24 @@ defmodule FluxVale.K8s.Resources.SecretTest do
 
       assert {:error, %Error{reason: :not_found}} = Secret.get(kubeconfig, ns, "missing-secret")
     end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "error-secret" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Secret.get(kubeconfig, ns, "error-secret")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "unreachable-secret" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Secret.get(kubeconfig, ns, "unreachable-secret")
+    end
   end
 
   describe "update/4" do
@@ -109,6 +127,14 @@ defmodule FluxVale.K8s.Resources.SecretTest do
       assert :ok = Secret.delete(kubeconfig, ns, "my-secret")
     end
 
+    test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "terminating-secret" ->
+        {:ok, %{status: 202}}
+      end)
+
+      assert :ok = Secret.delete(kubeconfig, ns, "terminating-secret")
+    end
+
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
       expect(Kubereq, :delete, fn _req, "missing-secret" ->
         {:ok, %{status: 404}}
@@ -116,6 +142,24 @@ defmodule FluxVale.K8s.Resources.SecretTest do
 
       assert {:error, %Error{reason: :not_found}} =
                Secret.delete(kubeconfig, ns, "missing-secret")
+    end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "error-secret" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Secret.delete(kubeconfig, ns, "error-secret")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "unreachable-secret" ->
+        {:error, %{reason: :timeout}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Secret.delete(kubeconfig, ns, "unreachable-secret")
     end
   end
 

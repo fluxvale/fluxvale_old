@@ -79,6 +79,15 @@ defmodule FluxVale.K8s.Resources.NamespaceTest do
       assert {:error, %Error{reason: :api_error, status_code: 500}} =
                Namespace.get(kubeconfig, "error-ns")
     end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig} do
+      expect(Kubereq, :get, fn _req, "unreachable-ns" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Namespace.get(kubeconfig, "unreachable-ns")
+    end
   end
 
   describe "create/3" do
@@ -167,6 +176,14 @@ defmodule FluxVale.K8s.Resources.NamespaceTest do
       end)
 
       assert Namespace.exists?(kubeconfig, "missing-ns") == false
+    end
+
+    test "returns false on connection errors", %{kubeconfig: kubeconfig} do
+      expect(Kubereq, :get, fn _req, "error-ns" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert Namespace.exists?(kubeconfig, "error-ns") == false
     end
 
     test "returns false on other errors", %{kubeconfig: kubeconfig} do

@@ -90,6 +90,24 @@ defmodule FluxVale.K8s.Resources.ServiceTest do
 
       assert {:error, %Error{reason: :not_found}} = Service.get(kubeconfig, ns, "missing-svc")
     end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "error-svc" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Service.get(kubeconfig, ns, "error-svc")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "unreachable-svc" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Service.get(kubeconfig, ns, "unreachable-svc")
+    end
   end
 
   describe "update/4" do
@@ -132,6 +150,24 @@ defmodule FluxVale.K8s.Resources.ServiceTest do
       end)
 
       assert {:error, %Error{reason: :not_found}} = Service.delete(kubeconfig, ns, "missing-svc")
+    end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "error-svc" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Service.delete(kubeconfig, ns, "error-svc")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "unreachable-svc" ->
+        {:error, %{reason: :timeout}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Service.delete(kubeconfig, ns, "unreachable-svc")
     end
   end
 

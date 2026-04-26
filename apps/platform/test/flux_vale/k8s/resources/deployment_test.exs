@@ -138,6 +138,24 @@ defmodule FluxVale.K8s.Resources.DeploymentTest do
 
       assert {:error, %Error{reason: :not_found}} = Deployment.get(kubeconfig, ns, "missing-app")
     end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "error-app" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Deployment.get(kubeconfig, ns, "error-app")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "unreachable-app" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Deployment.get(kubeconfig, ns, "unreachable-app")
+    end
   end
 
   describe "update/4" do
@@ -179,6 +197,24 @@ defmodule FluxVale.K8s.Resources.DeploymentTest do
 
       assert {:error, %Error{reason: :not_found}} =
                Deployment.delete(kubeconfig, ns, "missing-app")
+    end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "error-app" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Deployment.delete(kubeconfig, ns, "error-app")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "unreachable-app" ->
+        {:error, %{reason: :timeout}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Deployment.delete(kubeconfig, ns, "unreachable-app")
     end
   end
 
@@ -261,6 +297,15 @@ defmodule FluxVale.K8s.Resources.DeploymentTest do
       assert {:error, %Error{reason: :not_found}} =
                Deployment.scale(kubeconfig, ns, "missing-app", 3)
     end
+
+    test "returns connection_error on get failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "error-app" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Deployment.scale(kubeconfig, ns, "error-app", 3)
+    end
   end
 
   describe "restart/3" do
@@ -309,6 +354,24 @@ defmodule FluxVale.K8s.Resources.DeploymentTest do
       end)
 
       assert {:ok, _result} = Deployment.restart(kubeconfig, ns, "no-ann-app")
+    end
+
+    test "returns error when get fails", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "error-app" ->
+        {:ok, %{status: 404}}
+      end)
+
+      assert {:error, %Error{reason: :not_found}} =
+               Deployment.restart(kubeconfig, ns, "error-app")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "unreachable-app" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Deployment.restart(kubeconfig, ns, "unreachable-app")
     end
   end
 

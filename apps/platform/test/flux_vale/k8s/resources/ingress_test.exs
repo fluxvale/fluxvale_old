@@ -85,6 +85,17 @@ defmodule FluxVale.K8s.Resources.IngressTest do
       assert {:error, %Error{reason: :forbidden}} =
                Ingress.create(kubeconfig, ns, "forbidden-ingress", spec)
     end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :apply, fn _req, _manifest ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      spec = %{subdomain: "test", service_name: "svc", service_port: 80, tls: false}
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Ingress.create(kubeconfig, ns, "unreachable-ingress", spec)
+    end
   end
 
   describe "get/3" do
@@ -108,6 +119,24 @@ defmodule FluxVale.K8s.Resources.IngressTest do
       end)
 
       assert {:error, %Error{reason: :not_found}} = Ingress.get(kubeconfig, ns, "missing-ingress")
+    end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "error-ingress" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Ingress.get(kubeconfig, ns, "error-ingress")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, "unreachable-ingress" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Ingress.get(kubeconfig, ns, "unreachable-ingress")
     end
   end
 
@@ -136,6 +165,14 @@ defmodule FluxVale.K8s.Resources.IngressTest do
       assert :ok = Ingress.delete(kubeconfig, ns, "my-ingress")
     end
 
+    test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "terminating-ingress" ->
+        {:ok, %{status: 202}}
+      end)
+
+      assert :ok = Ingress.delete(kubeconfig, ns, "terminating-ingress")
+    end
+
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
       expect(Kubereq, :delete, fn _req, "missing-ingress" ->
         {:ok, %{status: 404}}
@@ -143,6 +180,24 @@ defmodule FluxVale.K8s.Resources.IngressTest do
 
       assert {:error, %Error{reason: :not_found}} =
                Ingress.delete(kubeconfig, ns, "missing-ingress")
+    end
+
+    test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "error-ingress" ->
+        {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
+      end)
+
+      assert {:error, %Error{reason: :api_error, status_code: 500}} =
+               Ingress.delete(kubeconfig, ns, "error-ingress")
+    end
+
+    test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :delete, fn _req, "unreachable-ingress" ->
+        {:error, %{reason: :timeout}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               Ingress.delete(kubeconfig, ns, "unreachable-ingress")
     end
   end
 
