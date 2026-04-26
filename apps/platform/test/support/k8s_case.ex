@@ -79,8 +79,9 @@ defmodule FluxVale.K8sCase do
         Kubeconfig.CurrentContext
       ])
 
-    if kubeconfig.halted do
-      raise "K8s integration tests: Failed to load kubeconfig from #{kubeconfig_path} (halted: true, assigns: #{inspect(kubeconfig.assigns)})"
+<<<<<<< HEAD
+    if is_nil(kubeconfig.current_context) || kubeconfig.clusters == [] do
+      raise "K8s integration tests: Failed to load kubeconfig from #{kubeconfig_path}"
     end
 
     # Generate unique test namespace
