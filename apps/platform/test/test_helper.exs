@@ -1,4 +1,5 @@
 Mimic.copy(FluxVale.Mailer)
+Mimic.copy(Kubereq)
 
 # Exclude K8s integration tests by default (run with --include k8s_integration)
 ExUnit.start(exclude: [:k8s_integration])

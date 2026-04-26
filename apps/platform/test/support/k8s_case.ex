@@ -79,7 +79,6 @@ defmodule FluxVale.K8sCase do
         Kubeconfig.CurrentContext
       ])
 
-<<<<<<< HEAD
     if is_nil(kubeconfig.current_context) || kubeconfig.clusters == [] do
       raise "K8s integration tests: Failed to load kubeconfig from #{kubeconfig_path}"
     end
