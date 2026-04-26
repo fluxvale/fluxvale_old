@@ -1,49 +1,44 @@
-defmodule FluxVale.K8s.IntegrationTest do
+defmodule FluxVale.K8s.FullStackIntegrationTest do
   @moduledoc """
-  End-to-end integration test against the local kind cluster.
+  Full application stack integration test.
 
-  This test creates a full application stack:
-  1. Namespace
-  2. Secret (env vars)
-  3. PVC (storage)
-  4. Deployment (nginx with resources)
-  5. Service (ClusterIP)
-  6. IngressRoute (Traefik)
+  Creates a complete application with all resource types:
+  - Namespace
+  - Secret (env vars)
+  - PVC (storage)
+  - Deployment (app with resources)
+  - Service (ClusterIP)
+  - IngressRoute (external access)
 
-  Run with: `mix test --include k8s_integration`
+  Run with: `mix test --include k8s_integration test/flux_vale/k8s/full_stack_integration_test.exs`
   """
 
   use FluxVale.K8sCase, async: false
 
+  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Resources.Deployment
   alias FluxVale.K8s.Resources.Ingress
-  alias FluxVale.K8s.Resources.Namespace
   alias FluxVale.K8s.Resources.PersistentVolumeClaim
   alias FluxVale.K8s.Resources.Secret
   alias FluxVale.K8s.Resources.Service
 
   @tag :k8s_integration
-  test "full application lifecycle on kind cluster", %{conn: conn} do
-    # Use a unique prefix for this test run
-    prefix = "integration-#{System.monotonic_time(:millisecond)}"
-    ns = "#{prefix}-ns"
+  test "deploys full application stack on kind cluster", %{namespace: ns} do
+    {:ok, conn} = Client.kubeconfig()
+
+    # Use the provided test namespace from setup
+    prefix = String.replace(ns, "test-", "")
 
     # Clean up function for test completion
     on_exit(fn ->
-      # Cleanup in reverse order
       Ingress.delete(conn, ns, "#{prefix}-ingress")
       Service.delete(conn, ns, "#{prefix}-service")
       Deployment.delete(conn, ns, "#{prefix}-app")
       Secret.delete(conn, ns, "#{prefix}-secret")
       PersistentVolumeClaim.delete(conn, ns, "#{prefix}-pvc")
-      Namespace.delete(conn, ns)
     end)
 
-    # Step 1: Create namespace
-    {:ok, namespace} = Namespace.create(conn, ns)
-    assert namespace["metadata"]["name"] == ns
-
-    # Step 2: Create Secret with environment variables
+    # Step 1: Create Secret with environment variables
     {:ok, secret} =
       Secret.create(conn, ns, "#{prefix}-secret", %{
         "DATABASE_URL" => "postgres://user:pass@localhost/db",
@@ -52,7 +47,7 @@ defmodule FluxVale.K8s.IntegrationTest do
 
     assert secret["metadata"]["name"] == "#{prefix}-secret"
 
-    # Step 3: Create PVC for storage
+    # Step 2: Create PVC for storage
     {:ok, pvc} =
       PersistentVolumeClaim.create(conn, ns, "#{prefix}-pvc", %{
         size: "1Gi",
@@ -61,10 +56,10 @@ defmodule FluxVale.K8s.IntegrationTest do
 
     assert pvc["metadata"]["name"] == "#{prefix}-pvc"
 
-    # Wait for PVC to be bound (may take a moment in kind)
+    # Wait for PVC to be bound
     :ok = PersistentVolumeClaim.wait_for_bound(conn, ns, "#{prefix}-pvc", timeout_ms: 30_000)
 
-    # Step 4: Create Deployment
+    # Step 3: Create Deployment with storage mount
     {:ok, deployment} =
       Deployment.create(conn, ns, "#{prefix}-app", %{
         image: "nginx:alpine",
@@ -72,6 +67,10 @@ defmodule FluxVale.K8s.IntegrationTest do
         replicas: 1,
         cpu: 0.25,
         memory: 128,
+        env: %{
+          "API_KEY" => "test-secret-key",
+          "APP_NAME" => "test-app"
+        },
         pvc_name: "#{prefix}-pvc",
         storage_mount: "/usr/share/nginx/html/data"
       })
@@ -86,7 +85,7 @@ defmodule FluxVale.K8s.IntegrationTest do
     assert status.replicas == 1
     assert status.ready >= 1
 
-    # Step 5: Create Service
+    # Step 4: Create Service
     {:ok, service} =
       Service.create(conn, ns, "#{prefix}-service", %{
         port: 80,
@@ -95,8 +94,9 @@ defmodule FluxVale.K8s.IntegrationTest do
       })
 
     assert service["metadata"]["name"] == "#{prefix}-service"
+    assert service["spec"]["type"] == "ClusterIP"
 
-    # Step 6: Create IngressRoute
+    # Step 5: Create IngressRoute
     {:ok, ingress} =
       Ingress.create(conn, ns, "#{prefix}-ingress", %{
         subdomain: "#{prefix}-test",
@@ -108,11 +108,10 @@ defmodule FluxVale.K8s.IntegrationTest do
     assert ingress["metadata"]["name"] == "#{prefix}-ingress"
 
     # Verify all resources exist
-    assert Namespace.exists?(conn, ns)
     assert Secret.exists?(conn, ns, "#{prefix}-secret")
     assert {:ok, "Bound"} = PersistentVolumeClaim.status(conn, ns, "#{prefix}-pvc")
 
-    # Scale the deployment
+    # Scale test
     {:ok, _scaled} = Deployment.scale(conn, ns, "#{prefix}-app", 2)
     :ok = Deployment.wait_for_ready(conn, ns, "#{prefix}-app", timeout_ms: 60_000)
 
@@ -120,7 +119,7 @@ defmodule FluxVale.K8s.IntegrationTest do
     assert scaled_status.replicas == 2
     assert scaled_status.ready == 2
 
-    # Perform rolling restart
+    # Restart test
     {:ok, _restarted} = Deployment.restart(conn, ns, "#{prefix}-app")
 
     # Cleanup handled by on_exit
