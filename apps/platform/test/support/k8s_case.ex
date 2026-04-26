@@ -23,11 +23,12 @@ defmodule FluxVale.K8sCase do
         assert result["metadata"]["name"] == ns
       end
   """
-
   use ExUnit.CaseTemplate
 
-  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Error
+  alias Kubereq.Kubeconfig
+  # Dialyzer suppressions for kubereq typespec mismatches
+  @dialyzer [{:nowarn_function, setup_integration_test: 1}]
 
   using do
     quote do
@@ -60,13 +61,27 @@ defmodule FluxVale.K8sCase do
 
   # Integration test setup - connects to real kind cluster
   defp setup_integration_test(_tags) do
-    # Check if K8s is available
-    if !Client.enabled?() do
-      raise "K8s integration tests require enabled: true in config or KUBECONFIG_PATH set"
+    # Check if KUBECONFIG_PATH is set for integration tests
+    kubeconfig_path = System.get_env("KUBECONFIG_PATH")
+
+    if !kubeconfig_path do
+      raise "K8s integration tests require KUBECONFIG_PATH environment variable to be set"
     end
 
-    # Get kubeconfig
-    {:ok, kubeconfig} = Client.kubeconfig()
+    if !File.exists?(kubeconfig_path) do
+      raise "K8s integration tests: KUBECONFIG_PATH points to non-existent file: #{kubeconfig_path}"
+    end
+
+    # Load kubeconfig directly (bypassing Client GenServer which is disabled in test)
+    kubeconfig =
+      Kubeconfig.load([
+        {Kubeconfig.File, path: kubeconfig_path},
+        Kubeconfig.CurrentContext
+      ])
+
+    if kubeconfig.halted do
+      raise "K8s integration tests: Failed to load kubeconfig from #{kubeconfig_path} (halted: true, assigns: #{inspect(kubeconfig.assigns)})"
+    end
 
     # Generate unique test namespace
     test_ns = "test-#{:rand.uniform(999_999)}-#{System.monotonic_time(:millisecond)}"
