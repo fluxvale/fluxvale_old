@@ -67,6 +67,13 @@ if config_env() == :prod do
 
   config :flux_vale, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
+  # Kubernetes configuration for production
+  # Supports file-based kubeconfig or base64-encoded kubeconfig from env var
+  config :flux_vale, :k8s,
+    kubeconfig_path: System.get_env("KUBECONFIG_PATH"),
+    kubeconfig_base64: System.get_env("KUBECONFIG_BASE64"),
+    cluster_name: System.get_env("K8S_CLUSTER_NAME", "fluxvale-prod")
+
   # ## SSL Support
   #
   # To get SSL working, you will need to add the `https` key

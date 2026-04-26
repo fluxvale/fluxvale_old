@@ -25,6 +25,9 @@ config :flux_vale, FluxValeWeb.Endpoint,
   secret_key_base: "mTS9VkARkTdP1M1FKTTAeqyDjMR7w8T4sgZNDiHcVSfV+sehZxyF3EmQNQ2C0U4V",
   server: false
 
+# Kubernetes client disabled in test environment (enabled only for integration tests)
+config :flux_vale, :k8s, enabled: false
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 
