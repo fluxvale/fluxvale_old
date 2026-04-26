@@ -7,26 +7,16 @@ defmodule FluxVale.K8s.ConnectionTest do
 
   use FluxVale.K8sCase, async: false
 
-  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Resources.Namespace
 
   @tag :k8s_integration
-  test "client connects to cluster and returns kubeconfig" do
-    assert {:ok, kubeconfig} = Client.kubeconfig()
+  test "client connects to cluster and returns kubeconfig", %{conn: kubeconfig} do
     assert kubeconfig.current_context
-    assert kubeconfig.halted == false
+    assert kubeconfig.clusters != []
   end
 
   @tag :k8s_integration
-  test "client reports enabled and connected status" do
-    assert Client.enabled?() == true
-    assert Client.connected?() == true
-  end
-
-  @tag :k8s_integration
-  test "can list namespaces" do
-    {:ok, kubeconfig} = Client.kubeconfig()
-
+  test "can list namespaces", %{conn: kubeconfig} do
     assert {:ok, namespaces} = Namespace.list(kubeconfig)
     assert is_list(namespaces)
 

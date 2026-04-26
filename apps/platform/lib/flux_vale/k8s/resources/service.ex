@@ -112,12 +112,11 @@ defmodule FluxVale.K8s.Resources.Service do
 
   # Private helpers
 
-  defp create_req(kubeconfig, namespace) do
+  defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "v1",
-      kind: "Service",
-      namespace: namespace
+      kind: "Service"
     )
   end
 

@@ -7,13 +7,10 @@ defmodule FluxVale.K8s.NamespaceIntegrationTest do
 
   use FluxVale.K8sCase, async: false
 
-  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Resources.Namespace
 
   @tag :k8s_integration
-  test "creates, gets, and deletes a namespace" do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "creates, gets, and deletes a namespace", %{conn: conn} do
     ns_name = "test-ns-#{System.monotonic_time(:millisecond)}"
 
     # Create namespace
@@ -47,9 +44,7 @@ defmodule FluxVale.K8s.NamespaceIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "returns not_found error for non-existent namespace" do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "returns not_found error for non-existent namespace", %{conn: conn} do
     assert {:error, error} =
              Namespace.get(conn, "definitely-does-not-exist-#{:rand.uniform(999_999)}")
 
@@ -57,9 +52,7 @@ defmodule FluxVale.K8s.NamespaceIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "create is idempotent - returns ok for existing namespace", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "create is idempotent - returns ok for existing namespace", %{conn: conn, namespace: ns} do
     # Namespace already exists from setup
     assert {:ok, _existing} = Namespace.create(conn, ns)
   end

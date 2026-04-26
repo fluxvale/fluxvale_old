@@ -183,12 +183,11 @@ defmodule FluxVale.K8s.Resources.PersistentVolumeClaim do
 
   # Private helpers
 
-  defp create_req(kubeconfig, namespace) do
+  defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "v1",
-      kind: "PersistentVolumeClaim",
-      namespace: namespace
+      kind: "PersistentVolumeClaim"
     )
   end
 

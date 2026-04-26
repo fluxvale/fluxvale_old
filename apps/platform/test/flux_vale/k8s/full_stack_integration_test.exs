@@ -15,7 +15,6 @@ defmodule FluxVale.K8s.FullStackIntegrationTest do
 
   use FluxVale.K8sCase, async: false
 
-  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Resources.Deployment
   alias FluxVale.K8s.Resources.Ingress
   alias FluxVale.K8s.Resources.PersistentVolumeClaim
@@ -23,9 +22,7 @@ defmodule FluxVale.K8s.FullStackIntegrationTest do
   alias FluxVale.K8s.Resources.Service
 
   @tag :k8s_integration
-  test "deploys full application stack on kind cluster", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "deploys full application stack on kind cluster", %{conn: conn, namespace: ns} do
     # Use the provided test namespace from setup
     prefix = String.replace(ns, "test-", "")
 

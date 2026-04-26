@@ -116,12 +116,11 @@ defmodule FluxVale.K8s.Resources.Ingress do
 
   # Private helpers
 
-  defp create_req(kubeconfig, namespace) do
+  defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "traefik.io/v1alpha1",
-      kind: "IngressRoute",
-      namespace: namespace
+      kind: "IngressRoute"
     )
   end
 

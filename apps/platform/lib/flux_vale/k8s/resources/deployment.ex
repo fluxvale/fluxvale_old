@@ -274,12 +274,11 @@ defmodule FluxVale.K8s.Resources.Deployment do
 
   # Private helpers
 
-  defp create_req(kubeconfig, namespace) do
+  defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "apps/v1",
-      kind: "Deployment",
-      namespace: namespace
+      kind: "Deployment"
     )
   end
 

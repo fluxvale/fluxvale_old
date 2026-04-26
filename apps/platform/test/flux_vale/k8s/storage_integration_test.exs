@@ -7,14 +7,11 @@ defmodule FluxVale.K8s.StorageIntegrationTest do
 
   use FluxVale.K8sCase, async: false
 
-  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Resources.PersistentVolumeClaim
   alias FluxVale.K8s.Resources.Secret
 
   @tag :k8s_integration
-  test "creates PVC and waits for binding", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "creates PVC and waits for binding", %{conn: conn, namespace: ns} do
     pvc_name = "test-storage"
 
     # Create PVC
@@ -40,9 +37,7 @@ defmodule FluxVale.K8s.StorageIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "creates, gets, and deletes secret with data", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "creates, gets, and deletes secret with data", %{conn: conn, namespace: ns} do
     secret_name = "test-credentials"
 
     data = %{
@@ -81,9 +76,7 @@ defmodule FluxVale.K8s.StorageIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "PVC can be resized (grow only)", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "PVC can be resized (grow only)", %{conn: conn, namespace: ns} do
     pvc_name = "resize-test"
 
     # Create 500Mi PVC

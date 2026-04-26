@@ -7,14 +7,11 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
 
   use FluxVale.K8sCase, async: false
 
-  alias FluxVale.K8s.Client
   alias FluxVale.K8s.Resources.Deployment
   alias FluxVale.K8s.Resources.Secret
 
   @tag :k8s_integration
-  test "creates deployment and waits for readiness", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "creates deployment and waits for readiness", %{conn: conn, namespace: ns} do
     deployment_name = "nginx-test"
 
     # Create deployment
@@ -42,9 +39,7 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "scales deployment replica count", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "scales deployment replica count", %{conn: conn, namespace: ns} do
     deployment_name = "scale-test"
 
     # Create initial deployment
@@ -76,9 +71,7 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "performs rolling restart", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "performs rolling restart", %{conn: conn, namespace: ns} do
     deployment_name = "restart-test"
 
     # Create deployment
@@ -124,9 +117,7 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
   end
 
   @tag :k8s_integration
-  test "deployment with environment variables from secret", %{namespace: ns} do
-    {:ok, conn} = Client.kubeconfig()
-
+  test "deployment with environment variables from secret", %{conn: conn, namespace: ns} do
     secret_name = "app-secret"
     deployment_name = "env-test"
 
