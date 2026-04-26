@@ -142,4 +142,62 @@ defmodule FluxVale.K8s.Resources.PersistentVolumeClaimTest do
                PersistentVolumeClaim.status(kubeconfig, ns, "missing-pvc")
     end
   end
+
+  describe "update/4" do
+    test "updates PVC by calling create", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :apply, fn _req, manifest ->
+        assert manifest["metadata"]["name"] == "my-pvc"
+        assert manifest["spec"]["resources"]["requests"]["storage"] == "5Gi"
+        {:ok, %{status: 200, body: manifest}}
+      end)
+
+      spec = %{size: "5Gi"}
+      assert {:ok, _result} = PersistentVolumeClaim.update(kubeconfig, ns, "my-pvc", spec)
+    end
+  end
+
+  describe "wait_for_bound/4" do
+    test "returns ok when PVC is already bound", %{kubeconfig: kubeconfig, namespace: ns} do
+      pvc = %{
+        "metadata" => %{"name" => "my-pvc"},
+        "status" => %{"phase" => "Bound"}
+      }
+
+      expect(Kubereq, :get, fn _req, "my-pvc" ->
+        {:ok, %{status: 200, body: pvc}}
+      end)
+
+      assert :ok =
+               PersistentVolumeClaim.wait_for_bound(kubeconfig, ns, "my-pvc", poll_interval_ms: 10)
+    end
+
+    test "returns timeout when PVC doesn't become bound", %{kubeconfig: kubeconfig, namespace: ns} do
+      pvc = %{
+        "metadata" => %{"name" => "my-pvc"},
+        "status" => %{"phase" => "Pending"}
+      }
+
+      stub(Kubereq, :get, fn _req, "my-pvc" ->
+        {:ok, %{status: 200, body: pvc}}
+      end)
+
+      assert {:error, %Error{reason: :timeout}} =
+               PersistentVolumeClaim.wait_for_bound(kubeconfig, ns, "my-pvc",
+                 timeout_ms: 50,
+                 poll_interval_ms: 10
+               )
+    end
+
+    test "returns error when status check fails", %{kubeconfig: kubeconfig, namespace: ns} do
+      stub(Kubereq, :get, fn _req, "error-pvc" ->
+        {:error, %{reason: :econnrefused}}
+      end)
+
+      assert {:error, %Error{reason: :connection_error}} =
+               PersistentVolumeClaim.wait_for_bound(kubeconfig, ns, "error-pvc",
+                 timeout_ms: 50,
+                 poll_interval_ms: 10
+               )
+    end
+  end
 end
