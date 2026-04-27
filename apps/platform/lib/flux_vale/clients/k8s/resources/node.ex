@@ -127,10 +127,15 @@ defmodule FluxVale.Clients.K8s.Resources.Node do
   - `"8192Mi"` → `8192` (mebibytes)
   - `"8Gi"` → `8192` (gibibytes → mebibytes)
   - `"1024Ki"` → `1` (kibibytes → mebibytes)
+  - `"1Ti"` → `1_048_576` (tebibytes → mebibytes)
+
+  Sub-MiB values are truncated via integer division — e.g. 512Ki → 0 MiB.
+  This matches the integer MiB return type. Use `Decimal` if sub-MiB
+  precision is needed in the future.
 
   Bare numbers without suffix are treated as MiB. In practice, K8s node
-  allocatable always uses suffixed notation (Ki/Mi/Gi), so this fallback
-  is purely defensive.
+  allocatable always uses suffixed notation, so this fallback is purely
+  defensive.
   """
   @spec parse_memory(String.t() | nil) :: non_neg_integer()
   def parse_memory(nil), do: 0
@@ -153,6 +158,24 @@ defmodule FluxVale.Clients.K8s.Resources.Node do
         |> String.trim_trailing("Gi")
         |> parse_integer()
         |> Kernel.*(1024)
+
+      String.ends_with?(string, "Ti") ->
+        string
+        |> String.trim_trailing("Ti")
+        |> parse_integer()
+        |> Kernel.*(1024 * 1024)
+
+      String.ends_with?(string, "Pi") ->
+        string
+        |> String.trim_trailing("Pi")
+        |> parse_integer()
+        |> Kernel.*(1024 * 1024 * 1024)
+
+      String.ends_with?(string, "Ei") ->
+        string
+        |> String.trim_trailing("Ei")
+        |> parse_integer()
+        |> Kernel.*(1024 * 1024 * 1024 * 1024)
 
       true ->
         parse_integer(string)

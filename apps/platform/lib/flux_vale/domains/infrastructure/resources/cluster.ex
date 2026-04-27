@@ -56,6 +56,13 @@ defmodule FluxVale.Infrastructure.Cluster do
     end
 
     action :health_check, :struct do
+      description """
+      Queries the cluster's K8s API for node capacity and updates the record.
+
+      This is a state-mutating action — it writes to status, capacity_cpu,
+      capacity_memory, status_message, and last_checked_at.
+      """
+
       argument :cluster_id, :uuid, allow_nil?: false
       constraints instance_of: __MODULE__
 

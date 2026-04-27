@@ -165,6 +165,24 @@ defmodule FluxVale.Clients.K8s.Resources.NodeTest do
       assert Node.parse_memory("1048576Ki") == 1024
     end
 
+    test "parses TiB to MiB" do
+      assert Node.parse_memory("1Ti") == 1_048_576
+      assert Node.parse_memory("2Ti") == 2_097_152
+    end
+
+    test "parses PiB to MiB" do
+      assert Node.parse_memory("1Pi") == 1_073_741_824
+    end
+
+    test "parses EiB to MiB" do
+      assert Node.parse_memory("1Ei") == 1_099_511_627_776
+    end
+
+    test "truncates sub-MiB KiB values to 0" do
+      assert Node.parse_memory("512Ki") == 0
+      assert Node.parse_memory("1Ki") == 0
+    end
+
     test "returns 0 for nil" do
       assert Node.parse_memory(nil) == 0
     end
