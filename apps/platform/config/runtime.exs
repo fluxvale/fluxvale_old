@@ -69,10 +69,11 @@ if config_env() == :prod do
 
   # Kubernetes configuration for production
   # Supports file-based kubeconfig or base64-encoded kubeconfig from env var
+  # Set K8S_ENABLED=false to disable K8s client entirely
   config :flux_vale, :k8s,
+    enabled: System.get_env("K8S_ENABLED", "true") == "true",
     kubeconfig_path: System.get_env("KUBECONFIG_PATH"),
-    kubeconfig_base64: System.get_env("KUBECONFIG_BASE64"),
-    cluster_name: System.get_env("K8S_CLUSTER_NAME", "fluxvale-prod")
+    kubeconfig_base64: System.get_env("KUBECONFIG_BASE64")
 
   # ## SSL Support
   #

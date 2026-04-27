@@ -39,9 +39,12 @@ defmodule FluxVale.Clients.K8s.Client do
 
   require Logger
 
+  # Only suppress warnings for kubereq functions with typespec mismatches.
+  # Kubereq typespecs cause cascading dialyzer warnings in callbacks that use load_kubeconfig.
   @dialyzer [
     {:nowarn_function, load_from_file: 1},
     {:nowarn_function, load_in_cluster: 0},
+    {:nowarn_function, load_kubeconfig: 1},
     {:nowarn_function, init: 1},
     {:nowarn_function, handle_call: 3}
   ]
@@ -80,13 +83,7 @@ defmodule FluxVale.Clients.K8s.Client do
   def kubeconfig do
     case Process.whereis(__MODULE__) do
       nil ->
-        {:error,
-         %Error{
-           reason: :connection_error,
-           message: "K8s client not running (disabled in this environment)",
-           status_code: nil,
-           details: nil
-         }}
+        {:error, Error.connection_error("K8s client not running (disabled in this environment)")}
 
       _pid ->
         GenServer.call(__MODULE__, :kubeconfig)
@@ -132,13 +129,7 @@ defmodule FluxVale.Clients.K8s.Client do
   def reload do
     case Process.whereis(__MODULE__) do
       nil ->
-        {:error,
-         %Error{
-           reason: :connection_error,
-           message: "K8s client not running (disabled in this environment)",
-           status_code: nil,
-           details: nil
-         }}
+        {:error, Error.connection_error("K8s client not running (disabled in this environment)")}
 
       _pid ->
         GenServer.call(__MODULE__, :reload)
@@ -158,8 +149,8 @@ defmodule FluxVale.Clients.K8s.Client do
 
       {:error, reason} ->
         Logger.warning("K8s Client failed to connect: #{inspect(reason)}")
-        # Don't crash the supervisor - return error state
-        {:ok, %__MODULE__{kubeconfig: nil, enabled: true}}
+        # Stop the GenServer so the supervisor can retry with backoff
+        {:stop, {:connection_error, reason}}
     end
   end
 
@@ -168,14 +159,7 @@ defmodule FluxVale.Clients.K8s.Client do
     if state.kubeconfig do
       {:reply, {:ok, state.kubeconfig}, state}
     else
-      error = %Error{
-        reason: :connection_error,
-        message: "K8s client not connected",
-        status_code: nil,
-        details: nil
-      }
-
-      {:reply, {:error, error}, state}
+      {:reply, {:error, Error.connection_error("K8s client not connected")}, state}
     end
   end
 
@@ -215,13 +199,7 @@ defmodule FluxVale.Clients.K8s.Client do
         load_in_cluster()
 
       true ->
-        {:error,
-         %Error{
-           reason: :connection_error,
-           message: "No kubeconfig configured. Set KUBECONFIG_PATH or KUBECONFIG_BASE64.",
-           status_code: nil,
-           details: nil
-         }}
+        {:error, Error.connection_error("No kubeconfig configured. Set KUBECONFIG_PATH or KUBECONFIG_BASE64.")}
     end
   end
 
@@ -236,25 +214,13 @@ defmodule FluxVale.Clients.K8s.Client do
     # -- this is normal behavior for the pipeline architecture.
     # We check for valid data instead of relying solely on the halted flag.
     if is_nil(kubeconfig.current_context) || kubeconfig.clusters == [] do
-      {:error,
-       %Error{
-         reason: :connection_error,
-         message: "Failed to load kubeconfig from #{path}",
-         status_code: nil,
-         details: nil
-       }}
+      {:error, Error.connection_error("Failed to load kubeconfig from #{path}")}
     else
       {:ok, kubeconfig}
     end
   rescue
     e ->
-      {:error,
-       %Error{
-         reason: :connection_error,
-         message: "Exception loading kubeconfig: #{Exception.message(e)}",
-         status_code: nil,
-         details: nil
-       }}
+      {:error, Error.connection_error("Exception loading kubeconfig: #{Exception.message(e)}")}
   end
 
   defp load_from_base64(base64_string) do
@@ -276,13 +242,7 @@ defmodule FluxVale.Clients.K8s.Client do
     end
   rescue
     e ->
-      {:error,
-       %Error{
-         reason: :connection_error,
-         message: "Failed to decode base64 kubeconfig: #{Exception.message(e)}",
-         status_code: nil,
-         details: nil
-       }}
+      {:error, Error.connection_error("Failed to decode base64 kubeconfig: #{Exception.message(e)}")}
   end
 
   defp generate_secure_random do
@@ -296,25 +256,13 @@ defmodule FluxVale.Clients.K8s.Client do
     kubeconfig = Kubeconfig.load([Kubeconfig.InCluster])
 
     if kubeconfig.halted do
-      {:error,
-       %Error{
-         reason: :connection_error,
-         message: "Failed to load in-cluster kubeconfig",
-         status_code: nil,
-         details: nil
-       }}
+      {:error, Error.connection_error("Failed to load in-cluster kubeconfig")}
     else
       {:ok, kubeconfig}
     end
   rescue
     e ->
-      {:error,
-       %Error{
-         reason: :connection_error,
-         message: "Exception loading in-cluster kubeconfig: #{Exception.message(e)}",
-         status_code: nil,
-         details: nil
-       }}
+      {:error, Error.connection_error("Exception loading in-cluster kubeconfig: #{Exception.message(e)}")}
   end
 
   defp in_cluster? do

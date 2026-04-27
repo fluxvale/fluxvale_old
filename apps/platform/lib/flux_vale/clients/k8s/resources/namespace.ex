@@ -7,7 +7,6 @@ defmodule FluxVale.Clients.K8s.Resources.Namespace do
 
   Standard labels applied to all namespaces created by FluxVale:
   - `app.kubernetes.io/managed-by: fluxvale`
-  - `fluxvale.io/app-id: <uuid>`
   """
 
   alias FluxVale.Clients.K8s.Error

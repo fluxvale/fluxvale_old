@@ -65,6 +65,13 @@ defmodule FluxVale.Clients.K8s.Error do
     }
   end
 
+  # Catch 2xx responses - these shouldn't be passed to from_response/1
+  def from_response({:ok, %{status: status}}) when status < 300 do
+    raise ArgumentError,
+          "from_response/1 should not be called with successful (2xx) responses. " <>
+            "Status: #{status}. Check the response status before calling this function."
+  end
+
   def from_response({:error, %Mint.TransportError{reason: reason}}) do
     %__MODULE__{
       status_code: nil,
@@ -126,6 +133,32 @@ defmodule FluxVale.Clients.K8s.Error do
     %__MODULE__{
       status_code: nil,
       reason: :timeout,
+      message: message,
+      details: nil
+    }
+  end
+
+  @doc """
+  Creates a connection error.
+  """
+  @spec connection_error(String.t()) :: t()
+  def connection_error(message) do
+    %__MODULE__{
+      status_code: nil,
+      reason: :connection_error,
+      message: message,
+      details: nil
+    }
+  end
+
+  @doc """
+  Creates an API error with optional status code.
+  """
+  @spec api_error(String.t(), pos_integer() | nil) :: t()
+  def api_error(message, status_code \\ nil) do
+    %__MODULE__{
+      status_code: status_code,
+      reason: :api_error,
       message: message,
       details: nil
     }

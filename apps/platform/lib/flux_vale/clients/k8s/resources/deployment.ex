@@ -21,6 +21,14 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
         storage_mount: "/data"          # Optional: PVC mount path
       }
 
+  ## Resource Limits
+
+  Resource limits are automatically calculated as 2x the request values:
+  - CPU limit: `cpu * 2` cores
+  - Memory limit: `memory * 2` MB
+
+  This provides headroom for bursts while keeping costs predictable.
+
   The module internally builds the full K8s Deployment manifest.
   """
 

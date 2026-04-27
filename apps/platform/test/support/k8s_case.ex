@@ -186,7 +186,7 @@ defmodule FluxVale.Clients.K8sCase do
         eventually(fun, retries - 1, delay_ms)
 
       false ->
-        raise "eventually timeout: condition was not met"
+        flunk("eventually/3 timeout: condition was not met after all retries")
     end
   end
 

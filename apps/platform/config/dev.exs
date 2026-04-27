@@ -76,9 +76,7 @@ config :flux_vale, FluxValeWeb.Endpoint,
   ]
 
 # Kubernetes configuration for local development with kind cluster
-config :flux_vale, :k8s,
-  kubeconfig_path: Path.expand("../../../.kube/fluxvale-dev-kubeconfig.yaml", __DIR__),
-  cluster_name: "fluxvale-dev"
+config :flux_vale, :k8s, kubeconfig_path: Path.expand("../../../.kube/fluxvale-dev-kubeconfig.yaml", __DIR__)
 
 # Enable dev routes for dashboard and mailbox
 config :flux_vale, dev_routes: true

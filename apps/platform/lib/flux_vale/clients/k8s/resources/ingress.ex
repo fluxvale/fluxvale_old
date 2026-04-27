@@ -11,7 +11,8 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
         subdomain: "my-app",          # Required: subdomain for routing
         service_name: "my-app",       # Required: target service name
         service_port: 80,             # Required: target service port
-        tls: true                     # Optional: enable TLS (default: false)
+        tls: true,                    # Optional: enable TLS (default: false)
+        cert_resolver: "letsencrypt" # Optional: cert-manager resolver (default: "letsencrypt")
       }
 
   In local dev, entryPoint is `web` (HTTP). In production, entryPoint is
@@ -28,8 +29,11 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
           required(:service_name) => String.t(),
           required(:service_port) => integer(),
           optional(:tls) => boolean(),
-          optional(:domain) => String.t()
+          optional(:domain) => String.t(),
+          optional(:cert_resolver) => String.t()
         }
+
+  @default_cert_resolver "letsencrypt"
 
   @doc """
   Creates an IngressRoute.
@@ -133,6 +137,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     service_name = spec.service_name
     service_port = spec.service_port
     tls_enabled = Map.get(spec, :tls, false)
+    cert_resolver = Map.get(spec, :cert_resolver, @default_cert_resolver)
     # Default to "localhost" for local dev, but allow custom domain for production
     domain = Map.get(spec, :domain, "localhost")
 
@@ -162,7 +167,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     # Add TLS config if enabled
     spec_with_tls =
       if tls_enabled do
-        Map.put(base_spec, "tls", %{"certResolver" => "letsencrypt"})
+        Map.put(base_spec, "tls", %{"certResolver" => cert_resolver})
       else
         base_spec
       end
