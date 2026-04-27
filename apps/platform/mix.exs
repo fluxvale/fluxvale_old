@@ -72,6 +72,7 @@ defmodule FluxVale.MixProject do
       {:heroicons,
        github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:jason, "1.4.4"},
+      {:kubereq, "~> 0.4.0"},
       {:lazy_html, "0.1.10", only: :test},
       {:mimic, "~> 1.11", only: :test},
       {:open_api_spex, "3.22.2"},

@@ -12,8 +12,8 @@ defmodule FluxVale.Application do
       FluxVale.Repo,
       {DNSCluster, query: Application.get_env(:flux_vale, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FluxVale.PubSub},
-      # Start a worker by calling: FluxVale.Worker.start_link(arg)
-      # {FluxVale.Worker, arg},
+      # Kubernetes client for managing cluster resources
+      {FluxVale.Clients.K8s.Client, []},
       # Start to serve requests, typically the last entry
       FluxValeWeb.Endpoint
     ]
