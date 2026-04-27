@@ -83,8 +83,13 @@ defmodule FluxVale.Clients.K8sCase do
       raise "K8s integration tests: Failed to load kubeconfig from #{kubeconfig_path}"
     end
 
-    # Generate unique test namespace
-    test_ns = "test-#{:rand.uniform(999_999)}-#{System.monotonic_time(:millisecond)}"
+    # Generate unique test namespace using crypto-secure random (like client)
+    random_suffix =
+      8
+      |> :crypto.strong_rand_bytes()
+      |> Base.encode16(case: :lower)
+
+    test_ns = "test-#{random_suffix}-#{System.monotonic_time(:millisecond)}"
 
     # Create test namespace
     req = Kubereq.attach(Req.new(), kubeconfig: kubeconfig, api_version: "v1", kind: "Namespace")

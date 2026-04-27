@@ -105,7 +105,7 @@ defmodule FluxVale.Clients.K8s.FullStackIntegrationTest do
     assert ingress["metadata"]["name"] == "#{prefix}-ingress"
 
     # Verify all resources exist
-    assert Secret.exists?(conn, ns, "#{prefix}-secret")
+    assert {:ok, true} = Secret.exists?(conn, ns, "#{prefix}-secret")
     assert {:ok, "Bound"} = PersistentVolumeClaim.status(conn, ns, "#{prefix}-pvc")
 
     # Scale test

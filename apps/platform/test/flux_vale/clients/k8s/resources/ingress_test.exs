@@ -44,7 +44,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
       assert ingress["metadata"]["name"] == "my-app-ingress"
     end
 
-    test "creates IngressRoute with TLS for production", %{kubeconfig: kubeconfig, namespace: ns} do
+    test "creates IngressRoute with TLS enabled", %{kubeconfig: kubeconfig, namespace: ns} do
       expect(Kubereq, :apply, fn _req, manifest, _fm ->
         spec = manifest["spec"]
         assert spec["entryPoints"] == ["websecure"]

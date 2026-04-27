@@ -65,10 +65,12 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
 
     case Kubereq.apply(req, manifest, "fluxvale") do
       {:ok, %{status: 201, body: body}} ->
-        Logger.debug("Created deployment: #{namespace}/#{name}")
+        # Log create at info level (operationally significant)
+        Logger.info("Created deployment: #{namespace}/#{name}")
         {:ok, body}
 
       {:ok, %{status: 200, body: body}} ->
+        # Log update at debug level (SSA idempotent update, less significant)
         Logger.debug("Updated deployment: #{namespace}/#{name}")
         {:ok, body}
 

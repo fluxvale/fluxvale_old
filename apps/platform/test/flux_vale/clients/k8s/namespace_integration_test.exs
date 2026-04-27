@@ -45,8 +45,13 @@ defmodule FluxVale.Clients.K8s.NamespaceIntegrationTest do
 
   @tag :k8s_integration
   test "returns not_found error for non-existent namespace", %{conn: conn} do
+    random_suffix =
+      8
+      |> :crypto.strong_rand_bytes()
+      |> Base.encode16(case: :lower)
+
     assert {:error, error} =
-             Namespace.get(conn, "definitely-does-not-exist-#{:rand.uniform(999_999)}")
+             Namespace.get(conn, "definitely-does-not-exist-#{random_suffix}")
 
     assert error.reason == :not_found
   end
