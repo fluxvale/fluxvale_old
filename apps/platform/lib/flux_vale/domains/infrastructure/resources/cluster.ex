@@ -1,0 +1,220 @@
+defmodule FluxVale.Infrastructure.Cluster do
+  @moduledoc """
+  Cluster resource for Kubernetes cluster management.
+
+  Represents a K8s cluster that FluxVale can deploy customer workloads to.
+  Stores cluster metadata and cached health/capacity data from periodic checks.
+  """
+  use Ash.Resource,
+    otp_app: :flux_vale,
+    domain: FluxVale.Infrastructure,
+    data_layer: AshPostgres.DataLayer
+
+  alias FluxVale.Clients.K8s.Client
+  alias FluxVale.Clients.K8s.Resources.Node
+
+  postgres do
+    table "clusters"
+    repo FluxVale.Repo
+  end
+
+  code_interface do
+    domain FluxVale.Infrastructure
+    define :create
+    define :read
+    define :update
+    define :destroy
+    define :get_by_id, args: [:id]
+    define :get_by_slug, args: [:slug]
+    define :health_check, args: [:cluster_id]
+    define :update_status
+  end
+
+  actions do
+    defaults [
+      :read,
+      :destroy,
+      create: [:name, :slug, :provider, :region, :api_endpoint, :kubeconfig_path, :environment],
+      update: [:name, :region, :api_endpoint, :kubeconfig_path, :environment]
+    ]
+
+    read :get_by_id do
+      argument :id, :uuid, allow_nil?: false
+      get? true
+      filter expr(id == ^arg(:id))
+    end
+
+    read :get_by_slug do
+      argument :slug, :string, allow_nil?: false
+      get? true
+      filter expr(slug == ^arg(:slug))
+    end
+
+    update :update_status do
+      accept [:status, :status_message, :capacity_cpu, :capacity_memory, :last_checked_at]
+    end
+
+    action :health_check, :struct do
+      argument :cluster_id, :uuid, allow_nil?: false
+
+      run fn input, _context ->
+        cluster = get_by_id!(input.arguments.cluster_id)
+        now = DateTime.utc_now()
+
+        case resolve_kubeconfig(cluster) do
+          {:ok, kubeconfig} ->
+            case Node.capacity(kubeconfig) do
+              {:ok, %{cpu: cpu, memory: memory}} ->
+                cluster
+                |> Ash.Changeset.for_update(:update_status, %{
+                  status: :active,
+                  status_message: nil,
+                  capacity_cpu: cpu,
+                  capacity_memory: memory,
+                  last_checked_at: now
+                })
+                |> Ash.update()
+
+              {:error, error} ->
+                cluster
+                |> Ash.Changeset.for_update(:update_status, %{
+                  status: :offline,
+                  status_message: format_error(error),
+                  last_checked_at: now
+                })
+                |> Ash.update()
+            end
+
+          {:error, error} ->
+            cluster
+            |> Ash.Changeset.for_update(:update_status, %{
+              status: :offline,
+              status_message: "kubeconfig resolution failed: #{inspect(error)}",
+              last_checked_at: now
+            })
+            |> Ash.update()
+        end
+      end
+    end
+  end
+
+  attributes do
+    uuid_primary_key :id do
+      public? true
+    end
+
+    attribute :name, :string do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :slug, :string do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :provider, FluxVale.Infrastructure.Cluster.Provider do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :region, :string do
+      allow_nil? false
+      default "local"
+      public? true
+    end
+
+    attribute :api_endpoint, :string do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :kubeconfig_path, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :status, FluxVale.Infrastructure.Cluster.Status do
+      allow_nil? false
+      default :active
+      public? true
+    end
+
+    attribute :status_message, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :last_checked_at, :utc_datetime_usec do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :capacity_cpu, :decimal do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :capacity_memory, :integer do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :environment, FluxVale.Infrastructure.Cluster.Environment do
+      allow_nil? false
+      public? true
+    end
+
+    create_timestamp :inserted_at
+    update_timestamp :updated_at
+  end
+
+  identities do
+    identity :unique_slug, [:slug]
+    identity :unique_name, [:name]
+  end
+
+  @dialyzer [
+    {:nowarn_function, resolve_kubeconfig: 1},
+    {:nowarn_function, format_error: 1}
+  ]
+
+  defp resolve_kubeconfig(cluster) do
+    case cluster.kubeconfig_path do
+      nil ->
+        Client.kubeconfig()
+
+      path ->
+        if File.exists?(path) do
+          # coveralls-ignore-start - defensive: unreadable file after exists? check
+          try do
+            alias Kubereq.Kubeconfig
+
+            kubeconfig =
+              Kubeconfig.load([
+                {Kubeconfig.File, path: path},
+                Kubeconfig.CurrentContext
+              ])
+
+            if is_nil(kubeconfig.current_context) or kubeconfig.clusters == [] do
+              {:error, "invalid kubeconfig: no current context or clusters in #{path}"}
+            else
+              {:ok, kubeconfig}
+            end
+          rescue
+            e -> {:error, Exception.message(e)}
+          end
+
+          # coveralls-ignore-stop
+        else
+          {:error, "kubeconfig file not found: #{path}"}
+        end
+    end
+  end
+
+  defp format_error(%FluxVale.Clients.K8s.Error{reason: reason, message: message}) do
+    "#{reason}: #{message}"
+  end
+
+  defp format_error(error), do: inspect(error)
+end

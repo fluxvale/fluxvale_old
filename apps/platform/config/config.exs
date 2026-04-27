@@ -60,7 +60,7 @@ config :flux_vale, FluxValeWeb.Endpoint,
 
 config :flux_vale,
   ecto_repos: [FluxVale.Repo],
-  ash_domains: [FluxVale.Identity],
+  ash_domains: [FluxVale.Identity, FluxVale.Infrastructure],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure Elixir's Logger
