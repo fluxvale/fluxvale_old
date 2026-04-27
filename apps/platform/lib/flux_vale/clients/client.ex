@@ -1,4 +1,4 @@
-defmodule FluxVale.K8s.Client do
+defmodule FluxVale.Clients.K8s.Client do
   @moduledoc """
   GenServer that manages the Kubernetes connection.
 
@@ -25,16 +25,16 @@ defmodule FluxVale.K8s.Client do
   ## Usage
 
       # Get the cached kubeconfig (for use with Kubereq)
-      {:ok, kubeconfig} = FluxVale.K8s.Client.kubeconfig()
+      {:ok, kubeconfig} = FluxVale.Clients.K8s.Client.kubeconfig()
 
       # Check if K8s is enabled
-      FluxVale.K8s.Client.enabled?()
+      FluxVale.Clients.K8s.Client.enabled?()
   """
   # Dialyzer suppressions for kubereq typespec mismatches and pattern match warnings
   # Kubeconfig.load/1 accepts a list of pipeline steps but typespec says single step
   use GenServer
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
   alias Kubereq.Kubeconfig
 
   require Logger

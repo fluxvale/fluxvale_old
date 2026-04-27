@@ -1,4 +1,4 @@
-defmodule FluxVale.K8s.Resources.Namespace do
+defmodule FluxVale.Clients.K8s.Resources.Namespace do
   @moduledoc """
   CRUD operations for Kubernetes Namespaces.
 
@@ -10,7 +10,7 @@ defmodule FluxVale.K8s.Resources.Namespace do
   - `fluxvale.io/app-id: <uuid>`
   """
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
 
   require Logger
 

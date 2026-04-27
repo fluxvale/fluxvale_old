@@ -1,4 +1,4 @@
-defmodule FluxVale.K8s.Resources.Secret do
+defmodule FluxVale.Clients.K8s.Resources.Secret do
   @moduledoc """
   CRUD operations for Kubernetes Secrets.
 
@@ -17,7 +17,7 @@ defmodule FluxVale.K8s.Resources.Secret do
   The module handles base64 encoding internally.
   """
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
 
   require Logger
 
@@ -152,7 +152,7 @@ defmodule FluxVale.K8s.Resources.Secret do
   # Note: The namespace parameter is intentionally unused here.
   # kubereq does not support :namespace in Kubereq.attach() options.
   # Instead, namespace is set in the resource manifest metadata.
-  # This pattern is consistent across all FluxVale.K8s.Resources modules.
+  # This pattern is consistent across all FluxVale.Clients.K8s.Resources modules.
 
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),

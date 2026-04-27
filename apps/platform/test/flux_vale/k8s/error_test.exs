@@ -1,7 +1,7 @@
-defmodule FluxVale.K8s.ErrorTest do
+defmodule FluxVale.Clients.K8s.ErrorTest do
   use ExUnit.Case, async: true
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
 
   describe "from_response/1" do
     test "returns not_found error for 404" do

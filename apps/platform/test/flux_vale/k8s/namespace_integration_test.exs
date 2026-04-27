@@ -1,13 +1,13 @@
-defmodule FluxVale.K8s.NamespaceIntegrationTest do
+defmodule FluxVale.Clients.K8s.NamespaceIntegrationTest do
   @moduledoc """
   Namespace lifecycle integration tests.
 
   Tests CRUD operations for Kubernetes Namespaces.
   """
 
-  use FluxVale.K8sCase, async: false
+  use FluxVale.Clients.K8sCase, async: false
 
-  alias FluxVale.K8s.Resources.Namespace
+  alias FluxVale.Clients.K8s.Resources.Namespace
 
   @tag :k8s_integration
   test "creates, gets, and deletes a namespace", %{conn: conn} do

@@ -1,13 +1,13 @@
-defmodule FluxVale.K8s.ConnectionTest do
+defmodule FluxVale.Clients.K8s.ConnectionTest do
   @moduledoc """
   Basic connectivity tests for the K8s client.
 
   Verifies the client can connect to the cluster and perform basic operations.
   """
 
-  use FluxVale.K8sCase, async: false
+  use FluxVale.Clients.K8sCase, async: false
 
-  alias FluxVale.K8s.Resources.Namespace
+  alias FluxVale.Clients.K8s.Resources.Namespace
 
   @tag :k8s_integration
   test "client connects to cluster and returns kubeconfig", %{conn: kubeconfig} do

@@ -1,9 +1,9 @@
-defmodule FluxVale.K8s.Resources.ServiceTest do
-  use FluxVale.K8sCase, async: true
+defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
+  use FluxVale.Clients.K8sCase, async: true
   use Mimic
 
-  alias FluxVale.K8s.Error
-  alias FluxVale.K8s.Resources.Service
+  alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Service
 
   setup do
     stub(Kubereq, :attach, fn req, _opts -> req end)

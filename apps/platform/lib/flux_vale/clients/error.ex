@@ -1,4 +1,4 @@
-defmodule FluxVale.K8s.Error do
+defmodule FluxVale.Clients.K8s.Error do
   @moduledoc """
   Structured error for Kubernetes API failures.
 

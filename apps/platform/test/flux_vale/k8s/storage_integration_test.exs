@@ -1,14 +1,14 @@
-defmodule FluxVale.K8s.StorageIntegrationTest do
+defmodule FluxVale.Clients.K8s.StorageIntegrationTest do
   @moduledoc """
   Storage resources integration tests.
 
   Tests PVC and Secret lifecycle operations.
   """
 
-  use FluxVale.K8sCase, async: false
+  use FluxVale.Clients.K8sCase, async: false
 
-  alias FluxVale.K8s.Resources.PersistentVolumeClaim
-  alias FluxVale.K8s.Resources.Secret
+  alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
+  alias FluxVale.Clients.K8s.Resources.Secret
 
   @tag :k8s_integration
   test "creates PVC and waits for binding", %{conn: conn, namespace: ns} do

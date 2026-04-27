@@ -1,14 +1,14 @@
-defmodule FluxVale.K8s.DeploymentIntegrationTest do
+defmodule FluxVale.Clients.K8s.DeploymentIntegrationTest do
   @moduledoc """
   Deployment lifecycle integration tests.
 
   Tests CRUD operations, scaling, restart, and status polling for Deployments.
   """
 
-  use FluxVale.K8sCase, async: false
+  use FluxVale.Clients.K8sCase, async: false
 
-  alias FluxVale.K8s.Resources.Deployment
-  alias FluxVale.K8s.Resources.Secret
+  alias FluxVale.Clients.K8s.Resources.Deployment
+  alias FluxVale.Clients.K8s.Resources.Secret
 
   @tag :k8s_integration
   test "creates deployment and waits for readiness", %{conn: conn, namespace: ns} do

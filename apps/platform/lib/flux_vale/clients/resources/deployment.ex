@@ -1,4 +1,4 @@
-defmodule FluxVale.K8s.Resources.Deployment do
+defmodule FluxVale.Clients.K8s.Resources.Deployment do
   @moduledoc """
   CRUD operations for Kubernetes Deployments.
 
@@ -24,7 +24,7 @@ defmodule FluxVale.K8s.Resources.Deployment do
   The module internally builds the full K8s Deployment manifest.
   """
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
 
   require Logger
 
@@ -283,7 +283,7 @@ defmodule FluxVale.K8s.Resources.Deployment do
   # kubereq doesn't support :namespace in Kubereq.attach() options.
   # Instead, namespace is set in the resource manifest's metadata
   # (e.g., %{"metadata" => %{"name" => name, "namespace" => namespace}}).
-  # This pattern is consistent across all FluxVale.K8s.Resources modules.
+  # This pattern is consistent across all FluxVale.Clients.K8s.Resources modules.
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,

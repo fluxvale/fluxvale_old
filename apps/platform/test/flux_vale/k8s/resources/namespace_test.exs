@@ -1,9 +1,9 @@
-defmodule FluxVale.K8s.Resources.NamespaceTest do
-  use FluxVale.K8sCase, async: true
+defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
+  use FluxVale.Clients.K8sCase, async: true
   use Mimic
 
-  alias FluxVale.K8s.Error
-  alias FluxVale.K8s.Resources.Namespace
+  alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Namespace
 
   setup do
     # Stub Kubereq.attach to return a fake request

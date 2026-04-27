@@ -13,7 +13,7 @@ defmodule FluxVale.Application do
       {DNSCluster, query: Application.get_env(:flux_vale, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FluxVale.PubSub},
       # Kubernetes client for managing cluster resources
-      {FluxVale.K8s.Client, []},
+      {FluxVale.Clients.K8s.Client, []},
       # Start to serve requests, typically the last entry
       FluxValeWeb.Endpoint
     ]

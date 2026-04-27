@@ -1,4 +1,4 @@
-defmodule FluxVale.K8sCase do
+defmodule FluxVale.Clients.K8sCase do
   @moduledoc """
   Shared ExUnit case template for Kubernetes resource tests.
 
@@ -8,7 +8,7 @@ defmodule FluxVale.K8sCase do
 
   ## Usage
 
-      use FluxVale.K8sCase
+      use FluxVale.Clients.K8sCase
 
       test "creates a namespace" do
         # Unit test - mocked by default
@@ -25,16 +25,16 @@ defmodule FluxVale.K8sCase do
   """
   use ExUnit.CaseTemplate
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
   alias Kubereq.Kubeconfig
   # Dialyzer suppressions for kubereq typespec mismatches
   @dialyzer [{:nowarn_function, setup_integration_test: 1}]
 
   using do
     quote do
-      import FluxVale.K8sCase
+      import FluxVale.Clients.K8sCase
 
-      alias FluxVale.K8s
+      alias FluxVale.Clients.K8s
     end
   end
 

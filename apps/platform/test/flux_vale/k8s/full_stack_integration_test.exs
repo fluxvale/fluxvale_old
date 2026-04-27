@@ -1,4 +1,4 @@
-defmodule FluxVale.K8s.FullStackIntegrationTest do
+defmodule FluxVale.Clients.K8s.FullStackIntegrationTest do
   @moduledoc """
   Full application stack integration test.
 
@@ -13,13 +13,13 @@ defmodule FluxVale.K8s.FullStackIntegrationTest do
   Run with: `mix test --include k8s_integration test/flux_vale/k8s/full_stack_integration_test.exs`
   """
 
-  use FluxVale.K8sCase, async: false
+  use FluxVale.Clients.K8sCase, async: false
 
-  alias FluxVale.K8s.Resources.Deployment
-  alias FluxVale.K8s.Resources.Ingress
-  alias FluxVale.K8s.Resources.PersistentVolumeClaim
-  alias FluxVale.K8s.Resources.Secret
-  alias FluxVale.K8s.Resources.Service
+  alias FluxVale.Clients.K8s.Resources.Deployment
+  alias FluxVale.Clients.K8s.Resources.Ingress
+  alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
+  alias FluxVale.Clients.K8s.Resources.Secret
+  alias FluxVale.Clients.K8s.Resources.Service
 
   @tag :k8s_integration
   test "deploys full application stack on kind cluster", %{conn: conn, namespace: ns} do

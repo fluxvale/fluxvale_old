@@ -1,38 +1,33 @@
-defmodule FluxVale.K8s.Resources.Ingress do
+defmodule FluxVale.Clients.K8s.Resources.Service do
   @moduledoc """
-  CRUD operations for Traefik IngressRoutes.
+  CRUD operations for Kubernetes Services.
 
-  This module handles **only** Traefik's `IngressRoute` CRD (`traefik.io/v1alpha1`).
-  Standard K8s `Ingress` is not supported in this ticket.
+  Services provide internal networking and load balancing for pods.
+  FluxVale uses `ClusterIP` type for internal routing, with Traefik
+  IngressRoutes exposing them externally.
 
   ## Simplified Spec Format
 
       %{
-        subdomain: "my-app",          # Required: subdomain for routing
-        service_name: "my-app",       # Required: target service name
-        service_port: 80,             # Required: target service port
-        tls: true                     # Optional: enable TLS (default: false)
+        port: 80,                    # Required: service port
+        target_port: 8080,          # Optional: container port (default: same as port)
+        selector: %{"app" => "name"}  # Required: pod selector labels
       }
-
-  In local dev, entryPoint is `web` (HTTP). In production, entryPoint is
-  `websecure` with TLS via cert-manager.
   """
 
-  alias FluxVale.K8s.Error
+  alias FluxVale.Clients.K8s.Error
 
   require Logger
 
-  @typedoc "Simplified ingress specification"
+  @typedoc "Simplified service specification"
   @type spec :: %{
-          required(:subdomain) => String.t(),
-          required(:service_name) => String.t(),
-          required(:service_port) => integer(),
-          optional(:tls) => boolean(),
-          optional(:domain) => String.t()
+          required(:port) => integer(),
+          optional(:target_port) => integer(),
+          required(:selector) => map()
         }
 
   @doc """
-  Creates an IngressRoute.
+  Creates a ClusterIP service.
   """
   @spec create(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
@@ -42,11 +37,11 @@ defmodule FluxVale.K8s.Resources.Ingress do
 
     case Kubereq.apply(req, manifest) do
       {:ok, %{status: 201, body: body}} ->
-        Logger.debug("Created ingress: #{namespace}/#{name}")
+        Logger.debug("Created service: #{namespace}/#{name}")
         {:ok, body}
 
       {:ok, %{status: 200, body: body}} ->
-        Logger.debug("Updated ingress: #{namespace}/#{name}")
+        Logger.debug("Updated service: #{namespace}/#{name}")
         {:ok, body}
 
       {:ok, %{status: status, body: body}} ->
@@ -58,7 +53,7 @@ defmodule FluxVale.K8s.Resources.Ingress do
   end
 
   @doc """
-  Gets an IngressRoute by namespace and name.
+  Gets a service by namespace and name.
   """
   @spec get(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: {:ok, map()} | {:error, Error.t()}
   def get(kubeconfig, namespace, name) do
@@ -80,7 +75,7 @@ defmodule FluxVale.K8s.Resources.Ingress do
   end
 
   @doc """
-  Updates an IngressRoute.
+  Updates a service.
   """
   @spec update(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
@@ -89,7 +84,7 @@ defmodule FluxVale.K8s.Resources.Ingress do
   end
 
   @doc """
-  Deletes an IngressRoute.
+  Deletes a service.
   """
   @spec delete(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: :ok | {:error, Error.t()}
   def delete(kubeconfig, namespace, name) do
@@ -97,11 +92,11 @@ defmodule FluxVale.K8s.Resources.Ingress do
 
     case Kubereq.delete(req, name) do
       {:ok, %{status: 200}} ->
-        Logger.debug("Deleted ingress: #{namespace}/#{name}")
+        Logger.debug("Deleted service: #{namespace}/#{name}")
         :ok
 
       {:ok, %{status: 202}} ->
-        Logger.debug("Ingress deletion initiated: #{namespace}/#{name}")
+        Logger.debug("Service deletion initiated: #{namespace}/#{name}")
         :ok
 
       {:ok, %{status: 404}} ->
@@ -120,54 +115,24 @@ defmodule FluxVale.K8s.Resources.Ingress do
   # Note: The namespace parameter is intentionally unused here.
   # kubereq does not support :namespace in Kubereq.attach() options.
   # Instead, namespace is set in the resource manifest metadata.
-  # This pattern is consistent across all FluxVale.K8s.Resources modules.
+  # This pattern is consistent across all FluxVale.Clients.K8s.Resources modules.
 
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
-      api_version: "traefik.io/v1alpha1",
-      kind: "IngressRoute"
+      api_version: "v1",
+      kind: "Service"
     )
   end
 
   defp build_manifest(name, spec) do
-    subdomain = spec.subdomain
-    service_name = spec.service_name
-    service_port = spec.service_port
-    tls_enabled = Map.get(spec, :tls, false)
-    # Default to "localhost" for local dev, but allow custom domain for production
-    domain = Map.get(spec, :domain, "localhost")
-
-    # Determine entryPoint based on TLS setting
-    entry_point = if tls_enabled, do: "websecure", else: "web"
-
-    route = %{
-      "kind" => "Rule",
-      "match" => "Host(`#{subdomain}.#{domain}`)",
-      "services" => [
-        %{
-          "name" => service_name,
-          "port" => service_port
-        }
-      ]
-    }
-
-    base_spec = %{
-      "entryPoints" => [entry_point],
-      "routes" => [route]
-    }
-
-    # Add TLS config if enabled
-    spec_with_tls =
-      if tls_enabled do
-        Map.put(base_spec, "tls", %{"certResolver" => "letsencrypt"})
-      else
-        base_spec
-      end
+    port = spec.port
+    target_port = Map.get(spec, :target_port, port)
+    selector = spec.selector
 
     %{
-      "apiVersion" => "traefik.io/v1alpha1",
-      "kind" => "IngressRoute",
+      "apiVersion" => "v1",
+      "kind" => "Service",
       "metadata" => %{
         "name" => name,
         "labels" => %{
@@ -175,7 +140,17 @@ defmodule FluxVale.K8s.Resources.Ingress do
           "app.kubernetes.io/name" => name
         }
       },
-      "spec" => spec_with_tls
+      "spec" => %{
+        "type" => "ClusterIP",
+        "selector" => selector,
+        "ports" => [
+          %{
+            "port" => port,
+            "targetPort" => target_port,
+            "protocol" => "TCP"
+          }
+        ]
+      }
     }
   end
 end

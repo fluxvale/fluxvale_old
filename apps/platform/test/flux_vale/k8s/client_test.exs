@@ -1,7 +1,7 @@
-defmodule FluxVale.K8s.ClientTest do
+defmodule FluxVale.Clients.K8s.ClientTest do
   use ExUnit.Case, async: true
 
-  alias FluxVale.K8s.Client
+  alias FluxVale.Clients.K8s.Client
 
   describe "start_link/1" do
     test "returns :ignore when enabled: false" do
@@ -24,7 +24,8 @@ defmodule FluxVale.K8s.ClientTest do
 
   describe "kubeconfig/0" do
     test "returns error when client is not enabled" do
-      assert {:error, %FluxVale.K8s.Error{reason: :connection_error}} = Client.kubeconfig()
+      assert {:error, %FluxVale.Clients.K8s.Error{reason: :connection_error}} =
+               Client.kubeconfig()
     end
   end
 end
