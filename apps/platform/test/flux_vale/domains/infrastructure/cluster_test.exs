@@ -331,5 +331,9 @@ defmodule FluxVale.Infrastructure.ClusterTest do
       assert result.status_message =~ "kubeconfig resolution failed"
       assert result.last_checked_at
     end
+
+    test "returns error for non-existent cluster" do
+      assert {:error, _error} = Cluster.health_check(Ecto.UUID.generate())
+    end
   end
 end

@@ -127,6 +127,10 @@ defmodule FluxVale.Clients.K8s.Resources.Node do
   - `"8192Mi"` → `8192` (mebibytes)
   - `"8Gi"` → `8192` (gibibytes → mebibytes)
   - `"1024Ki"` → `1` (kibibytes → mebibytes)
+
+  Bare numbers without suffix are treated as MiB. In practice, K8s node
+  allocatable always uses suffixed notation (Ki/Mi/Gi), so this fallback
+  is purely defensive.
   """
   @spec parse_memory(String.t() | nil) :: non_neg_integer()
   def parse_memory(nil), do: 0

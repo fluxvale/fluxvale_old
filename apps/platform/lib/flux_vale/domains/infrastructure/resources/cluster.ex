@@ -60,41 +60,49 @@ defmodule FluxVale.Infrastructure.Cluster do
       constraints instance_of: __MODULE__
 
       run fn input, _context ->
-        cluster = get_by_id!(input.arguments.cluster_id)
-        now = DateTime.utc_now()
+        case get_by_id(input.arguments.cluster_id) do
+          {:ok, cluster} ->
+            now = DateTime.utc_now()
 
-        case resolve_kubeconfig(cluster) do
-          {:ok, kubeconfig} ->
-            case Node.capacity(kubeconfig) do
-              {:ok, %{cpu: cpu, memory: memory}} ->
-                cluster
-                |> Ash.Changeset.for_update(:update_status, %{
-                  status: :active,
-                  status_message: nil,
-                  capacity_cpu: cpu,
-                  capacity_memory: memory,
-                  last_checked_at: now
-                })
-                |> Ash.update()
+            result =
+              case resolve_kubeconfig(cluster) do
+                {:ok, kubeconfig} ->
+                  case Node.capacity(kubeconfig) do
+                    {:ok, %{cpu: cpu, memory: memory}} ->
+                      cluster
+                      |> Ash.Changeset.for_update(:update_status, %{
+                        status: :active,
+                        status_message: nil,
+                        capacity_cpu: cpu,
+                        capacity_memory: memory,
+                        last_checked_at: now
+                      })
+                      |> Ash.update()
 
-              {:error, error} ->
-                cluster
-                |> Ash.Changeset.for_update(:update_status, %{
-                  status: :offline,
-                  status_message: format_error(error),
-                  last_checked_at: now
-                })
-                |> Ash.update()
-            end
+                    {:error, error} ->
+                      cluster
+                      |> Ash.Changeset.for_update(:update_status, %{
+                        status: :offline,
+                        status_message: format_error(error),
+                        last_checked_at: now
+                      })
+                      |> Ash.update()
+                  end
 
-          {:error, error} ->
-            cluster
-            |> Ash.Changeset.for_update(:update_status, %{
-              status: :offline,
-              status_message: "kubeconfig resolution failed: #{inspect(error)}",
-              last_checked_at: now
-            })
-            |> Ash.update()
+                {:error, error} ->
+                  cluster
+                  |> Ash.Changeset.for_update(:update_status, %{
+                    status: :offline,
+                    status_message: "kubeconfig resolution failed: #{inspect(error)}",
+                    last_checked_at: now
+                  })
+                  |> Ash.update()
+              end
+
+            result
+
+          {:error, _reason} = error ->
+            error
         end
       end
     end
