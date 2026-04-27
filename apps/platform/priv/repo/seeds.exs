@@ -12,6 +12,10 @@
 
 alias FluxVale.Infrastructure.Cluster
 
+# Ash.Seed.seed!/2 with upsert_identity does not work here because Ash validates
+# ALL identities before reaching the DB upsert — the unique_name constraint fails
+# even when upsert_identity is set to :unique_slug. The get-or-create pattern is
+# the reliable idempotent approach.
 case Cluster.get_by_slug("local-dev") do
   {:ok, _cluster} ->
     :ok

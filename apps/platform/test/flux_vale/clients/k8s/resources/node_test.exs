@@ -168,6 +168,12 @@ defmodule FluxVale.Clients.K8s.Resources.NodeTest do
     test "returns 0 for nil" do
       assert Node.parse_memory(nil) == 0
     end
+
+    test "returns 0 for malformed input" do
+      assert Node.parse_memory("abcMi") == 0
+      assert Node.parse_memory("") == 0
+      assert Node.parse_memory("not-a-number") == 0
+    end
   end
 
   describe "integration tests" do

@@ -14,10 +14,12 @@ defmodule FluxVale.Clients.K8s.Resources.Node do
 
   alias FluxVale.Clients.K8s.Error
 
+  require Logger
+
   @typedoc "Aggregated cluster capacity"
   @type capacity :: %{
           cpu: Decimal.t(),
-          memory: pos_integer()
+          memory: non_neg_integer()
         }
 
   @doc """
@@ -89,6 +91,8 @@ defmodule FluxVale.Clients.K8s.Resources.Node do
           |> Enum.map(&parse_memory(get_in(&1, ["status", "allocatable", "memory"])))
           |> Enum.sum()
 
+        Logger.debug("Cluster capacity: #{total_cpu} CPU cores, #{total_memory} MiB memory")
+
         {:ok, %{cpu: total_cpu, memory: total_memory}}
 
       {:error, _reason} = error ->
@@ -132,27 +136,29 @@ defmodule FluxVale.Clients.K8s.Resources.Node do
       String.ends_with?(string, "Ki") ->
         string
         |> String.trim_trailing("Ki")
-        |> Integer.parse()
-        |> elem(0)
+        |> parse_integer()
         |> div(1024)
 
       String.ends_with?(string, "Mi") ->
         string
         |> String.trim_trailing("Mi")
-        |> Integer.parse()
-        |> elem(0)
+        |> parse_integer()
 
       String.ends_with?(string, "Gi") ->
         string
         |> String.trim_trailing("Gi")
-        |> Integer.parse()
-        |> elem(0)
+        |> parse_integer()
         |> Kernel.*(1024)
 
       true ->
-        string
-        |> Integer.parse()
-        |> elem(0)
+        parse_integer(string)
+    end
+  end
+
+  defp parse_integer(string) do
+    case Integer.parse(string) do
+      {value, _rest} -> value
+      :error -> 0
     end
   end
 

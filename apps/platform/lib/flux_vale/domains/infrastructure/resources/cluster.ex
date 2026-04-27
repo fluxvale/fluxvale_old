@@ -12,6 +12,7 @@ defmodule FluxVale.Infrastructure.Cluster do
 
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Resources.Node
+  alias Kubereq.Kubeconfig
 
   postgres do
     table "clusters"
@@ -56,6 +57,7 @@ defmodule FluxVale.Infrastructure.Cluster do
 
     action :health_check, :struct do
       argument :cluster_id, :uuid, allow_nil?: false
+      constraints instance_of: __MODULE__
 
       run fn input, _context ->
         cluster = get_by_id!(input.arguments.cluster_id)
@@ -188,8 +190,6 @@ defmodule FluxVale.Infrastructure.Cluster do
         if File.exists?(path) do
           # coveralls-ignore-start - defensive: unreadable file after exists? check
           try do
-            alias Kubereq.Kubeconfig
-
             kubeconfig =
               Kubeconfig.load([
                 {Kubeconfig.File, path: path},
