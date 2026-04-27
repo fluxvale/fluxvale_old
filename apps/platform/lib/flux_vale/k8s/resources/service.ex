@@ -112,6 +112,11 @@ defmodule FluxVale.K8s.Resources.Service do
 
   # Private helpers
 
+  # Note: The namespace parameter is intentionally unused here.
+  # kubereq does not support :namespace in Kubereq.attach() options.
+  # Instead, namespace is set in the resource manifest metadata.
+  # This pattern is consistent across all FluxVale.K8s.Resources modules.
+
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,

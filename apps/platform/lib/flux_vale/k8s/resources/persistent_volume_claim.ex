@@ -157,6 +157,10 @@ defmodule FluxVale.K8s.Resources.PersistentVolumeClaim do
     do_wait_for_bound(kubeconfig, namespace, name, deadline, interval)
   end
 
+  # Note: Process.sleep is used here for polling the Kubernetes API.
+  # This is a legitimate use case - we're waiting for an external resource
+  # (K8s PVC) to reach the "Bound" state. Process.monitor/1 doesn't apply
+  # here as there's no Elixir process to monitor - we must poll the API.
   defp do_wait_for_bound(kubeconfig, namespace, name, deadline, interval) do
     case status(kubeconfig, namespace, name) do
       {:ok, "Bound"} ->
@@ -182,6 +186,11 @@ defmodule FluxVale.K8s.Resources.PersistentVolumeClaim do
   end
 
   # Private helpers
+
+  # Note: The namespace parameter is intentionally unused here.
+  # kubereq does not support :namespace in Kubereq.attach() options.
+  # Instead, namespace is set in the resource manifest metadata.
+  # This pattern is consistent across all FluxVale.K8s.Resources modules.
 
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),

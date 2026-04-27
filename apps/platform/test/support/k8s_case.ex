@@ -160,6 +160,36 @@ defmodule FluxVale.K8sCase do
   defp api_version("IngressRoute"), do: "traefik.io/v1alpha1"
   defp api_version(_), do: "v1"
 
+  @doc """
+  Helper for polling assertions in async tests.
+
+  Retries the given function until it returns a truthy value or the max
+  retries is reached. Useful for testing eventually consistent state.
+
+  ## Examples
+
+      eventually(fn ->
+        case Namespace.get(conn, "test-ns") do
+          {:error, %{reason: :not_found}} -> true
+          _ -> false
+        end
+      end)
+
+  """
+  def eventually(fun, retries \\ 30, delay_ms \\ 100) do
+    case fun.() do
+      true ->
+        :ok
+
+      false when retries > 0 ->
+        Process.sleep(delay_ms)
+        eventually(fun, retries - 1, delay_ms)
+
+      false ->
+        raise "eventually timeout: condition was not met"
+    end
+  end
+
   defp deep_merge(left, right) when is_map(left) and is_map(right) do
     Map.merge(left, right, fn _key, left_val, right_val ->
       deep_merge(left_val, right_val)

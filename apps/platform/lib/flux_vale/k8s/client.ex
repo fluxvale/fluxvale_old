@@ -220,13 +220,16 @@ defmodule FluxVale.K8s.Client do
         Kubeconfig.CurrentContext
       ])
 
-    if kubeconfig.halted do
+    # Note: kubereq returns halted: true even on successful kubeconfig load
+    # -- this is normal behavior for the pipeline architecture.
+    # We check for valid data instead of relying solely on the halted flag.
+    if is_nil(kubeconfig.current_context) || kubeconfig.clusters == [] do
       {:error,
        %Error{
          reason: :connection_error,
          message: "Failed to load kubeconfig from #{path}",
          status_code: nil,
-         details: %{halted: true, assigns: kubeconfig.assigns}
+         details: %{halted: kubeconfig.halted, assigns: kubeconfig.assigns}
        }}
     else
       {:ok, kubeconfig}
@@ -244,9 +247,14 @@ defmodule FluxVale.K8s.Client do
 
   defp load_from_base64(base64_string) do
     decoded = Base.decode64!(base64_string)
-    # Write to temp file and load
-    temp_path = Path.join(System.tmp_dir!(), "fluxvale-kubeconfig-#{:rand.uniform(1_000_000)}")
+
+    # Use cryptographically secure random bytes for temp filename
+    # and set restrictive permissions (0o600) for kubeconfig security
+    temp_path =
+      Path.join(System.tmp_dir!(), "fluxvale-kubeconfig-#{generate_secure_random()}")
+
     File.write!(temp_path, decoded)
+    File.chmod!(temp_path, 0o600)
 
     result = load_from_file(temp_path)
     File.rm(temp_path)
@@ -260,6 +268,13 @@ defmodule FluxVale.K8s.Client do
          status_code: nil,
          details: nil
        }}
+  end
+
+  defp generate_secure_random do
+    # Generate 16 random bytes and encode as hex for secure filename
+    16
+    |> :crypto.strong_rand_bytes()
+    |> Base.encode16(case: :lower)
   end
 
   defp load_in_cluster do

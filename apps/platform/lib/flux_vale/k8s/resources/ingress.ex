@@ -27,7 +27,8 @@ defmodule FluxVale.K8s.Resources.Ingress do
           required(:subdomain) => String.t(),
           required(:service_name) => String.t(),
           required(:service_port) => integer(),
-          optional(:tls) => boolean()
+          optional(:tls) => boolean(),
+          optional(:domain) => String.t()
         }
 
   @doc """
@@ -116,6 +117,11 @@ defmodule FluxVale.K8s.Resources.Ingress do
 
   # Private helpers
 
+  # Note: The namespace parameter is intentionally unused here.
+  # kubereq does not support :namespace in Kubereq.attach() options.
+  # Instead, namespace is set in the resource manifest metadata.
+  # This pattern is consistent across all FluxVale.K8s.Resources modules.
+
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
@@ -129,13 +135,15 @@ defmodule FluxVale.K8s.Resources.Ingress do
     service_name = spec.service_name
     service_port = spec.service_port
     tls_enabled = Map.get(spec, :tls, false)
+    # Default to "localhost" for local dev, but allow custom domain for production
+    domain = Map.get(spec, :domain, "localhost")
 
     # Determine entryPoint based on TLS setting
     entry_point = if tls_enabled, do: "websecure", else: "web"
 
     route = %{
       "kind" => "Rule",
-      "match" => "Host(`#{subdomain}.localhost`)",
+      "match" => "Host(`#{subdomain}.#{domain}`)",
       "services" => [
         %{
           "name" => service_name,

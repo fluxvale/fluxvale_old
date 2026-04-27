@@ -25,15 +25,17 @@ defmodule FluxVale.K8s.StorageIntegrationTest do
     assert created["spec"]["accessModes"] == ["ReadWriteOnce"]
     assert get_in(created, ["spec", "resources", "requests", "storage"]) == "1Gi"
 
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      PersistentVolumeClaim.delete(conn, ns, pvc_name)
+    end)
+
     # Wait for binding
     :ok = PersistentVolumeClaim.wait_for_bound(conn, ns, pvc_name, timeout_ms: 30_000)
 
     # Verify bound status
     {:ok, status} = PersistentVolumeClaim.status(conn, ns, pvc_name)
     assert status == "Bound"
-
-    # Cleanup
-    PersistentVolumeClaim.delete(conn, ns, pvc_name)
   end
 
   @tag :k8s_integration
@@ -85,6 +87,11 @@ defmodule FluxVale.K8s.StorageIntegrationTest do
         size: "500Mi"
       })
 
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      PersistentVolumeClaim.delete(conn, ns, pvc_name)
+    end)
+
     :ok = PersistentVolumeClaim.wait_for_bound(conn, ns, pvc_name, timeout_ms: 30_000)
 
     # Resize to 1Gi
@@ -95,8 +102,5 @@ defmodule FluxVale.K8s.StorageIntegrationTest do
 
     new_size = get_in(resized, ["spec", "resources", "requests", "storage"])
     assert new_size == "1Gi"
-
-    # Cleanup
-    PersistentVolumeClaim.delete(conn, ns, pvc_name)
   end
 end

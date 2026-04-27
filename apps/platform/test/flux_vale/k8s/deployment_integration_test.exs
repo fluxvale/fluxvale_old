@@ -26,6 +26,11 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
 
     assert created["metadata"]["name"] == deployment_name
 
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      Deployment.delete(conn, ns, deployment_name)
+    end)
+
     # Wait for deployment to be ready
     assert :ok = Deployment.wait_for_ready(conn, ns, deployment_name, timeout_ms: 60_000)
 
@@ -33,9 +38,6 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
     {:ok, status} = Deployment.status(conn, ns, deployment_name)
     assert status.replicas == 1
     assert status.ready == 1
-
-    # Cleanup
-    Deployment.delete(conn, ns, deployment_name)
   end
 
   @tag :k8s_integration
@@ -49,6 +51,11 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
         port: 80,
         replicas: 1
       })
+
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      Deployment.delete(conn, ns, deployment_name)
+    end)
 
     # Wait for initial readiness
     :ok = Deployment.wait_for_ready(conn, ns, deployment_name, timeout_ms: 60_000)
@@ -65,9 +72,6 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
     {:ok, _scaled} = Deployment.scale(conn, ns, deployment_name, 0)
     {:ok, scaled_down} = Deployment.status(conn, ns, deployment_name)
     assert scaled_down.replicas == 0
-
-    # Cleanup
-    Deployment.delete(conn, ns, deployment_name)
   end
 
   @tag :k8s_integration
@@ -81,6 +85,11 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
         port: 80,
         replicas: 1
       })
+
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      Deployment.delete(conn, ns, deployment_name)
+    end)
 
     :ok = Deployment.wait_for_ready(conn, ns, deployment_name, timeout_ms: 60_000)
 
@@ -111,9 +120,6 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
 
     # Wait for it to be ready again
     :ok = Deployment.wait_for_ready(conn, ns, deployment_name, timeout_ms: 60_000)
-
-    # Cleanup
-    Deployment.delete(conn, ns, deployment_name)
   end
 
   @tag :k8s_integration
@@ -128,6 +134,11 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
         "DEBUG" => "true"
       })
 
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      Secret.delete(conn, ns, secret_name)
+    end)
+
     # Create deployment referencing secret
     {:ok, created} =
       Deployment.create(conn, ns, deployment_name, %{
@@ -140,12 +151,13 @@ defmodule FluxVale.K8s.DeploymentIntegrationTest do
         }
       })
 
+    # Register cleanup to run even if test fails
+    on_exit(fn ->
+      Deployment.delete(conn, ns, deployment_name)
+    end)
+
     assert created["spec"]["template"]["spec"]["containers"][0]["env"] != []
 
     :ok = Deployment.wait_for_ready(conn, ns, deployment_name, timeout_ms: 60_000)
-
-    # Cleanup
-    Deployment.delete(conn, ns, deployment_name)
-    Secret.delete(conn, ns, secret_name)
   end
 end

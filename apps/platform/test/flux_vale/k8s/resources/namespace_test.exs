@@ -293,19 +293,4 @@ defmodule FluxVale.K8s.Resources.NamespaceTest do
       assert {:ok, _namespace} = Namespace.create(conn, ns)
     end
   end
-
-  # Helper for polling in async tests
-  defp eventually(fun, retries \\ 30, delay_ms \\ 100) do
-    case fun.() do
-      true ->
-        :ok
-
-      false when retries > 0 ->
-        Process.sleep(delay_ms)
-        eventually(fun, retries - 1, delay_ms)
-
-      false ->
-        raise "eventually timeout"
-    end
-  end
 end

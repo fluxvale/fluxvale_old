@@ -56,19 +56,4 @@ defmodule FluxVale.K8s.NamespaceIntegrationTest do
     # Namespace already exists from setup
     assert {:ok, _existing} = Namespace.create(conn, ns)
   end
-
-  # Helper for polling in async tests
-  defp eventually(fun, retries \\ 30, delay_ms \\ 100) do
-    case fun.() do
-      true ->
-        :ok
-
-      false when retries > 0 ->
-        Process.sleep(delay_ms)
-        eventually(fun, retries - 1, delay_ms)
-
-      false ->
-        raise "eventually timeout"
-    end
-  end
 end

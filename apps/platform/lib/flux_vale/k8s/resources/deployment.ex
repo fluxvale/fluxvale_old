@@ -245,6 +245,11 @@ defmodule FluxVale.K8s.Resources.Deployment do
     do_wait_for_ready(kubeconfig, namespace, name, deadline, interval)
   end
 
+  # Note: Process.sleep is used here for polling the Kubernetes API.
+  # This is a legitimate use case - we're waiting for an external resource
+  # (K8s deployment) to reach a desired state, not waiting for an Elixir
+  # process. Process.monitor/1 doesn't apply here as there's no process to
+  # monitor - we must poll the API to check deployment status.
   defp do_wait_for_ready(kubeconfig, namespace, name, deadline, interval) do
     case status(kubeconfig, namespace, name) do
       {:ok, %{replicas: desired, ready: ready}} when ready >= desired and desired > 0 ->
@@ -274,6 +279,11 @@ defmodule FluxVale.K8s.Resources.Deployment do
 
   # Private helpers
 
+  # Note: The namespace parameter is intentionally unused here.
+  # kubereq doesn't support :namespace in Kubereq.attach() options.
+  # Instead, namespace is set in the resource manifest's metadata
+  # (e.g., %{"metadata" => %{"name" => name, "namespace" => namespace}}).
+  # This pattern is consistent across all FluxVale.K8s.Resources modules.
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,

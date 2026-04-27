@@ -149,6 +149,11 @@ defmodule FluxVale.K8s.Resources.Secret do
 
   # Private helpers
 
+  # Note: The namespace parameter is intentionally unused here.
+  # kubereq does not support :namespace in Kubereq.attach() options.
+  # Instead, namespace is set in the resource manifest metadata.
+  # This pattern is consistent across all FluxVale.K8s.Resources modules.
+
   defp create_req(kubeconfig, _namespace) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
@@ -158,7 +163,10 @@ defmodule FluxVale.K8s.Resources.Secret do
   end
 
   defp build_manifest(name, data) do
-    # Data is passed as plain strings, but K8s expects base64-encoded values
+    # Note: The Kubernetes API requires secret data to be base64-encoded in the
+    # request body. kubereq passes the manifest directly to the API without
+    # automatic encoding. We manually encode here to satisfy the API requirement.
+    # See: https://kubernetes.io/docs/concepts/configuration/secret/
     encoded_data =
       Map.new(data, fn {key, value} ->
         {key, Base.encode64(value)}
