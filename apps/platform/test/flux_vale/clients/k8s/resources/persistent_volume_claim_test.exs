@@ -12,7 +12,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
 
   describe "create/4" do
     test "creates PVC with default storage class", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "v1"
         assert manifest["kind"] == "PersistentVolumeClaim"
         assert manifest["metadata"]["name"] == "my-pvc"
@@ -31,7 +31,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "creates PVC with custom size", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["spec"]["resources"]["requests"]["storage"] == "10Gi"
         {:ok, %{status: 201, body: manifest}}
       end)
@@ -41,7 +41,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns ok when PVC already exists", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-pvc"}}}}
       end)
 
@@ -50,7 +50,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns error on API failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 403, body: %{"message" => "Forbidden"}}}
       end)
 
@@ -69,7 +69,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
         "status" => %{"phase" => "Bound"}
       }
 
-      expect(Kubereq, :get, fn _req, "my-pvc" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-pvc" ->
         {:ok, %{status: 200, body: pvc}}
       end)
 
@@ -78,7 +78,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-pvc" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-pvc" ->
         {:ok, %{status: 404}}
       end)
 
@@ -89,7 +89,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
 
   describe "delete/3" do
     test "deletes PVC successfully", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "my-pvc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "my-pvc" ->
         {:ok, %{status: 200}}
       end)
 
@@ -97,7 +97,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "terminating-pvc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "terminating-pvc" ->
         {:ok, %{status: 202}}
       end)
 
@@ -105,7 +105,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "missing-pvc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "missing-pvc" ->
         {:ok, %{status: 404}}
       end)
 
@@ -114,7 +114,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "error-pvc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "error-pvc" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -130,7 +130,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
         "status" => %{"phase" => "Bound"}
       }
 
-      expect(Kubereq, :get, fn _req, "my-pvc" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-pvc" ->
         {:ok, %{status: 200, body: pvc}}
       end)
 
@@ -143,7 +143,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
         "status" => %{"phase" => "Pending"}
       }
 
-      expect(Kubereq, :get, fn _req, "my-pvc" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-pvc" ->
         {:ok, %{status: 200, body: pvc}}
       end)
 
@@ -151,7 +151,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns error when PVC not found", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-pvc" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-pvc" ->
         {:ok, %{status: 404}}
       end)
 
@@ -160,16 +160,16 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
   end
 
-  describe "update/4" do
+  describe "upsert/4" do
     test "updates PVC by calling create", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["name"] == "my-pvc"
         assert manifest["spec"]["resources"]["requests"]["storage"] == "5Gi"
         {:ok, %{status: 200, body: manifest}}
       end)
 
       spec = %{size: "5Gi"}
-      assert {:ok, _result} = PersistentVolumeClaim.update(kubeconfig, ns, "my-pvc", spec)
+      assert {:ok, _result} = PersistentVolumeClaim.upsert(kubeconfig, ns, "my-pvc", spec)
     end
   end
 
@@ -180,7 +180,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
         "status" => %{"phase" => "Bound"}
       }
 
-      expect(Kubereq, :get, fn _req, "my-pvc" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-pvc" ->
         {:ok, %{status: 200, body: pvc}}
       end)
 
@@ -194,7 +194,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
         "status" => %{"phase" => "Pending"}
       }
 
-      stub(Kubereq, :get, fn _req, "my-pvc" ->
+      stub(Kubereq, :get, fn _req, _ns, "my-pvc" ->
         {:ok, %{status: 200, body: pvc}}
       end)
 
@@ -206,7 +206,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaimTest do
     end
 
     test "returns error when status check fails", %{kubeconfig: kubeconfig, namespace: ns} do
-      stub(Kubereq, :get, fn _req, "error-pvc" ->
+      stub(Kubereq, :get, fn _req, _ns, "error-pvc" ->
         {:error, %{reason: :econnrefused}}
       end)
 

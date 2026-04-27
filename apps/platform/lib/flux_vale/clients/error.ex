@@ -23,6 +23,7 @@ defmodule FluxVale.Clients.K8s.Error do
           | :api_error
           | :timeout
           | :invalid_spec
+          | :validation_error
 
   @doc """
   Creates a new K8sError from an HTTP response or error tuple.
@@ -99,6 +100,19 @@ defmodule FluxVale.Clients.K8s.Error do
     %__MODULE__{
       status_code: nil,
       reason: :invalid_spec,
+      message: message,
+      details: nil
+    }
+  end
+
+  @doc """
+  Creates a validation error.
+  """
+  @spec validation_error(String.t()) :: t()
+  def validation_error(message) do
+    %__MODULE__{
+      status_code: nil,
+      reason: :validation_error,
       message: message,
       details: nil
     }

@@ -37,10 +37,10 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
   @spec create(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
   def create(kubeconfig, namespace, name, spec) do
-    req = create_req(kubeconfig, namespace)
-    manifest = build_manifest(name, spec)
+    req = create_req(kubeconfig)
+    manifest = build_manifest(namespace, name, spec)
 
-    case Kubereq.apply(req, manifest) do
+    case Kubereq.apply(req, manifest, "fluxvale") do
       {:ok, %{status: 201, body: body}} ->
         Logger.debug("Created ingress: #{namespace}/#{name}")
         {:ok, body}
@@ -62,9 +62,9 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
   """
   @spec get(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: {:ok, map()} | {:error, Error.t()}
   def get(kubeconfig, namespace, name) do
-    req = create_req(kubeconfig, namespace)
+    req = create_req(kubeconfig)
 
-    case Kubereq.get(req, name) do
+    case Kubereq.get(req, namespace, name) do
       {:ok, %{status: 200, body: body}} ->
         {:ok, body}
 
@@ -80,11 +80,14 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
   end
 
   @doc """
-  Updates an IngressRoute.
+  Upserts an IngressRoute.
+
+  Creates the IngressRoute if it doesn't exist, updates it if it does.
+  This is a Server-Side Apply operation.
   """
-  @spec update(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
+  @spec upsert(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
-  def update(kubeconfig, namespace, name, spec) do
+  def upsert(kubeconfig, namespace, name, spec) do
     create(kubeconfig, namespace, name, spec)
   end
 
@@ -93,9 +96,9 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
   """
   @spec delete(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: :ok | {:error, Error.t()}
   def delete(kubeconfig, namespace, name) do
-    req = create_req(kubeconfig, namespace)
+    req = create_req(kubeconfig)
 
-    case Kubereq.delete(req, name) do
+    case Kubereq.delete(req, namespace, name) do
       {:ok, %{status: 200}} ->
         Logger.debug("Deleted ingress: #{namespace}/#{name}")
         :ok
@@ -117,12 +120,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
 
   # Private helpers
 
-  # Note: The namespace parameter is intentionally unused here.
-  # kubereq does not support :namespace in Kubereq.attach() options.
-  # Instead, namespace is set in the resource manifest metadata.
-  # This pattern is consistent across all FluxVale.Clients.K8s.Resources modules.
-
-  defp create_req(kubeconfig, _namespace) do
+  defp create_req(kubeconfig) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "traefik.io/v1alpha1",
@@ -130,7 +128,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     )
   end
 
-  defp build_manifest(name, spec) do
+  defp build_manifest(namespace, name, spec) do
     subdomain = spec.subdomain
     service_name = spec.service_name
     service_port = spec.service_port
@@ -141,9 +139,13 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     # Determine entryPoint based on TLS setting
     entry_point = if tls_enabled, do: "websecure", else: "web"
 
+    # Escape backticks and backslashes in domain to prevent Traefik rule injection
+    safe_domain = escape_traefik_value(domain)
+    safe_subdomain = escape_traefik_value(subdomain)
+
     route = %{
       "kind" => "Rule",
-      "match" => "Host(`#{subdomain}.#{domain}`)",
+      "match" => "Host(`#{safe_subdomain}.#{safe_domain}`)",
       "services" => [
         %{
           "name" => service_name,
@@ -170,6 +172,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
       "kind" => "IngressRoute",
       "metadata" => %{
         "name" => name,
+        "namespace" => namespace,
         "labels" => %{
           "app.kubernetes.io/managed-by" => "fluxvale",
           "app.kubernetes.io/name" => name
@@ -177,5 +180,16 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
       },
       "spec" => spec_with_tls
     }
+  end
+
+  # Escape special characters in Traefik router rule values.
+  # Backticks and backslashes can be used to inject additional rules.
+  # See: https://doc.traefik.io/traefik/routing/routers/#rule
+  defp escape_traefik_value(value) when is_binary(value) do
+    value
+    # Escape backslashes first
+    |> String.replace("\\", "\\\\")
+    # Escape backticks
+    |> String.replace("`", "\\`")
   end
 end

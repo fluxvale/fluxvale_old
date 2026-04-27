@@ -58,23 +58,23 @@ defmodule FluxVale.Clients.K8s.StorageIntegrationTest do
     assert is_binary(encoded_data["DATABASE_URL"])
 
     # Verify exists
-    assert Secret.exists?(conn, ns, secret_name) == true
+    assert {:ok, true} = Secret.exists?(conn, ns, secret_name)
 
     # Get and decode data
     {:ok, decoded} = Secret.get_data(conn, ns, secret_name)
     assert decoded["DATABASE_URL"] == data["DATABASE_URL"]
     assert decoded["SECRET_KEY"] == data["SECRET_KEY"]
 
-    # Update secret
+    # Upsert secret
     updated_data = Map.put(data, "NEW_KEY", "new-value")
-    {:ok, _updated} = Secret.update(conn, ns, secret_name, updated_data)
+    {:ok, _updated} = Secret.upsert(conn, ns, secret_name, updated_data)
 
     {:ok, updated_decoded} = Secret.get_data(conn, ns, secret_name)
     assert updated_decoded["NEW_KEY"] == "new-value"
 
     # Delete
     :ok = Secret.delete(conn, ns, secret_name)
-    assert Secret.exists?(conn, ns, secret_name) == false
+    assert {:ok, false} = Secret.exists?(conn, ns, secret_name)
   end
 
   @tag :k8s_integration
@@ -96,7 +96,7 @@ defmodule FluxVale.Clients.K8s.StorageIntegrationTest do
 
     # Resize to 1Gi
     {:ok, resized} =
-      PersistentVolumeClaim.update(conn, ns, pvc_name, %{
+      PersistentVolumeClaim.upsert(conn, ns, pvc_name, %{
         size: "1Gi"
       })
 

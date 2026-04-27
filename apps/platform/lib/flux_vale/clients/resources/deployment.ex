@@ -52,10 +52,10 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
   @spec create(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
   def create(kubeconfig, namespace, name, spec) do
-    req = create_req(kubeconfig, namespace)
-    manifest = build_manifest(name, spec)
+    req = create_req(kubeconfig)
+    manifest = build_manifest(namespace, name, spec)
 
-    case Kubereq.apply(req, manifest) do
+    case Kubereq.apply(req, manifest, "fluxvale") do
       {:ok, %{status: 201, body: body}} ->
         Logger.debug("Created deployment: #{namespace}/#{name}")
         {:ok, body}
@@ -77,9 +77,9 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
   """
   @spec get(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: {:ok, map()} | {:error, Error.t()}
   def get(kubeconfig, namespace, name) do
-    req = create_req(kubeconfig, namespace)
+    req = create_req(kubeconfig)
 
-    case Kubereq.get(req, name) do
+    case Kubereq.get(req, namespace, name) do
       {:ok, %{status: 200, body: body}} ->
         {:ok, body}
 
@@ -95,12 +95,15 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
   end
 
   @doc """
-  Updates a deployment with a new spec.
+  Upserts a deployment with a new spec.
+
+  Creates the deployment if it doesn't exist, updates it if it does.
+  This is a Server-Side Apply operation.
   """
-  @spec update(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
+  @spec upsert(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
-  def update(kubeconfig, namespace, name, spec) do
-    # Use apply with the full manifest to update
+  def upsert(kubeconfig, namespace, name, spec) do
+    # Use apply with the full manifest to upsert
     create(kubeconfig, namespace, name, spec)
   end
 
@@ -109,9 +112,9 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
   """
   @spec delete(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: :ok | {:error, Error.t()}
   def delete(kubeconfig, namespace, name) do
-    req = create_req(kubeconfig, namespace)
+    req = create_req(kubeconfig)
 
-    case Kubereq.delete(req, name) do
+    case Kubereq.delete(req, namespace, name) do
       {:ok, %{status: 200}} ->
         Logger.debug("Deleted deployment: #{namespace}/#{name}")
         :ok
@@ -173,9 +176,9 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
         # Modify the spec directly
         updated = put_in(deployment, ["spec", "replicas"], replicas)
 
-        req = create_req(kubeconfig, namespace)
+        req = create_req(kubeconfig)
 
-        case Kubereq.apply(req, updated) do
+        case Kubereq.apply(req, updated, "fluxvale") do
           {:ok, %{status: 200, body: body}} ->
             Logger.debug("Scaled deployment #{namespace}/#{name} to #{replicas} replicas")
             {:ok, body}
@@ -209,9 +212,9 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
             ann -> Map.put(ann, "fluxvale.io/restartedAt", restart_at)
           end)
 
-        req = create_req(kubeconfig, namespace)
+        req = create_req(kubeconfig)
 
-        case Kubereq.apply(req, updated) do
+        case Kubereq.apply(req, updated, "fluxvale") do
           {:ok, %{status: 200, body: body}} ->
             Logger.debug("Restarted deployment: #{namespace}/#{name}")
             {:ok, body}
@@ -279,12 +282,7 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
 
   # Private helpers
 
-  # Note: The namespace parameter is intentionally unused here.
-  # kubereq doesn't support :namespace in Kubereq.attach() options.
-  # Instead, namespace is set in the resource manifest's metadata
-  # (e.g., %{"metadata" => %{"name" => name, "namespace" => namespace}}).
-  # This pattern is consistent across all FluxVale.Clients.K8s.Resources modules.
-  defp create_req(kubeconfig, _namespace) do
+  defp create_req(kubeconfig) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "apps/v1",
@@ -292,7 +290,7 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
     )
   end
 
-  defp build_manifest(name, spec) do
+  defp build_manifest(namespace, name, spec) do
     cpu = Map.get(spec, :cpu, @default_cpu)
     memory = Map.get(spec, :memory, @default_memory)
     replicas = Map.get(spec, :replicas, @default_replicas)
@@ -362,6 +360,7 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
       "kind" => "Deployment",
       "metadata" => %{
         "name" => name,
+        "namespace" => namespace,
         "labels" => %{
           "app.kubernetes.io/managed-by" => "fluxvale",
           "app.kubernetes.io/name" => name

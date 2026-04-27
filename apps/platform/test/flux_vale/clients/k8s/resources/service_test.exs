@@ -12,7 +12,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
 
   describe "create/4" do
     test "creates ClusterIP service with correct spec", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "v1"
         assert manifest["kind"] == "Service"
         assert manifest["metadata"]["name"] == "my-service"
@@ -32,7 +32,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "creates service with standard labels", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "fluxvale"
         assert manifest["metadata"]["labels"]["app.kubernetes.io/name"] == "labeled-svc"
         {:ok, %{status: 201, body: manifest}}
@@ -48,7 +48,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns ok when service already exists", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-svc"}}}}
       end)
 
@@ -57,7 +57,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns error on API failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 403, body: %{"message" => "Forbidden"}}}
       end)
 
@@ -75,7 +75,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
         "spec" => %{"type" => "ClusterIP", "clusterIP" => "10.0.0.1"}
       }
 
-      expect(Kubereq, :get, fn _req, "my-service" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-service" ->
         {:ok, %{status: 200, body: service}}
       end)
 
@@ -84,7 +84,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-svc" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-svc" ->
         {:ok, %{status: 404}}
       end)
 
@@ -92,7 +92,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-svc" ->
+      expect(Kubereq, :get, fn _req, _ns, "error-svc" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -101,7 +101,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "unreachable-svc" ->
+      expect(Kubereq, :get, fn _req, _ns, "unreachable-svc" ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -110,9 +110,9 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
   end
 
-  describe "update/4" do
+  describe "upsert/4" do
     test "updates service with new spec", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["name"] == "my-service"
 
         assert manifest["spec"]["ports"] == [
@@ -123,13 +123,13 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
       end)
 
       spec = %{selector: %{"app" => "test"}, port: 443, target_port: 8443}
-      assert {:ok, _result} = Service.update(kubeconfig, ns, "my-service", spec)
+      assert {:ok, _result} = Service.upsert(kubeconfig, ns, "my-service", spec)
     end
   end
 
   describe "delete/3" do
     test "deletes service successfully", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "my-service" ->
+      expect(Kubereq, :delete, fn _req, _ns, "my-service" ->
         {:ok, %{status: 200}}
       end)
 
@@ -137,7 +137,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns ok when deletion initiated", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "terminating-svc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "terminating-svc" ->
         {:ok, %{status: 202}}
       end)
 
@@ -145,7 +145,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "missing-svc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "missing-svc" ->
         {:ok, %{status: 404}}
       end)
 
@@ -153,7 +153,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "error-svc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "error-svc" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -162,7 +162,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "unreachable-svc" ->
+      expect(Kubereq, :delete, fn _req, _ns, "unreachable-svc" ->
         {:error, %{reason: :timeout}}
       end)
 
@@ -173,7 +173,7 @@ defmodule FluxVale.Clients.K8s.Resources.ServiceTest do
 
   describe "build_manifest/3" do
     test "manifest has required fields", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "v1"
         assert manifest["kind"] == "Service"
         assert manifest["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "fluxvale"

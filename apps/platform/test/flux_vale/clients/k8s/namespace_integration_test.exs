@@ -20,7 +20,7 @@ defmodule FluxVale.Clients.K8s.NamespaceIntegrationTest do
     assert created["metadata"]["labels"]["test"] == "true"
 
     # Verify it exists
-    assert Namespace.exists?(conn, ns_name) == true
+    assert {:ok, true} = Namespace.exists?(conn, ns_name)
 
     # Get the namespace
     {:ok, got} = Namespace.get(conn, ns_name)

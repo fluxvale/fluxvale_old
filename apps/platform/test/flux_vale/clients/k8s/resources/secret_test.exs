@@ -12,7 +12,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
 
   describe "create/4" do
     test "creates opaque secret with string data", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "v1"
         assert manifest["kind"] == "Secret"
         assert manifest["metadata"]["name"] == "my-secret"
@@ -31,7 +31,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "creates secret with binary data", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["type"] == "Opaque"
         # Binary data is also base64 encoded
         assert manifest["data"]["binary-data"] == Base.encode64(<<0, 1, 2, 3>>)
@@ -43,7 +43,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns ok when secret already exists", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-secret"}}}}
       end)
 
@@ -52,7 +52,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns error on API failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 403, body: %{"message" => "Forbidden"}}}
       end)
 
@@ -70,7 +70,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
         "data" => %{"KEY" => "dmFsdWU="}
       }
 
-      expect(Kubereq, :get, fn _req, "my-secret" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-secret" ->
         {:ok, %{status: 200, body: secret}}
       end)
 
@@ -79,7 +79,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-secret" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-secret" ->
         {:ok, %{status: 404}}
       end)
 
@@ -87,7 +87,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-secret" ->
+      expect(Kubereq, :get, fn _req, _ns, "error-secret" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -96,7 +96,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "unreachable-secret" ->
+      expect(Kubereq, :get, fn _req, _ns, "unreachable-secret" ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -105,22 +105,22 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
   end
 
-  describe "update/4" do
+  describe "upsert/4" do
     test "updates secret data", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["name"] == "my-secret"
         assert manifest["data"]["NEW_KEY"] == Base.encode64("new_value")
         {:ok, %{status: 200, body: manifest}}
       end)
 
       assert {:ok, _result} =
-               Secret.update(kubeconfig, ns, "my-secret", %{"NEW_KEY" => "new_value"})
+               Secret.upsert(kubeconfig, ns, "my-secret", %{"NEW_KEY" => "new_value"})
     end
   end
 
   describe "delete/3" do
     test "deletes secret successfully", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "my-secret" ->
+      expect(Kubereq, :delete, fn _req, _ns, "my-secret" ->
         {:ok, %{status: 200}}
       end)
 
@@ -128,7 +128,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "terminating-secret" ->
+      expect(Kubereq, :delete, fn _req, _ns, "terminating-secret" ->
         {:ok, %{status: 202}}
       end)
 
@@ -136,7 +136,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "missing-secret" ->
+      expect(Kubereq, :delete, fn _req, _ns, "missing-secret" ->
         {:ok, %{status: 404}}
       end)
 
@@ -145,7 +145,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "error-secret" ->
+      expect(Kubereq, :delete, fn _req, _ns, "error-secret" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -154,7 +154,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "unreachable-secret" ->
+      expect(Kubereq, :delete, fn _req, _ns, "unreachable-secret" ->
         {:error, %{reason: :timeout}}
       end)
 
@@ -173,7 +173,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
         }
       }
 
-      expect(Kubereq, :get, fn _req, "my-secret" ->
+      expect(Kubereq, :get, fn _req, ^ns, "my-secret" ->
         {:ok, %{status: 200, body: secret}}
       end)
 
@@ -188,7 +188,7 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
         "data" => nil
       }
 
-      expect(Kubereq, :get, fn _req, "empty-secret" ->
+      expect(Kubereq, :get, fn _req, ^ns, "empty-secret" ->
         {:ok, %{status: 200, body: secret}}
       end)
 
@@ -197,43 +197,57 @@ defmodule FluxVale.Clients.K8s.Resources.SecretTest do
     end
 
     test "returns error when secret not found", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-secret" ->
+      expect(Kubereq, :get, fn _req, ^ns, "missing-secret" ->
         {:ok, %{status: 404}}
       end)
 
       assert {:error, %Error{reason: :not_found}} =
                Secret.get_data(kubeconfig, ns, "missing-secret")
     end
+
+    test "returns error on invalid base64 data", %{kubeconfig: kubeconfig, namespace: ns} do
+      secret = %{
+        "metadata" => %{"name" => "bad-secret"},
+        "data" => %{"KEY" => "not-valid-base64!!!"}
+      }
+
+      expect(Kubereq, :get, fn _req, ^ns, "bad-secret" ->
+        {:ok, %{status: 200, body: secret}}
+      end)
+
+      assert {:error, %Error{reason: :validation_error}} =
+               Secret.get_data(kubeconfig, ns, "bad-secret")
+    end
   end
 
   describe "exists?/3" do
-    test "returns true when secret exists", %{kubeconfig: kubeconfig, namespace: ns} do
+    test "returns {:ok, true} when secret exists", %{kubeconfig: kubeconfig, namespace: ns} do
       secret = %{
         "metadata" => %{"name" => "existing-secret"},
         "data" => %{}
       }
 
-      expect(Kubereq, :get, fn _req, "existing-secret" ->
+      expect(Kubereq, :get, fn _req, ^ns, "existing-secret" ->
         {:ok, %{status: 200, body: secret}}
       end)
 
-      assert Secret.exists?(kubeconfig, ns, "existing-secret") == true
+      assert {:ok, true} = Secret.exists?(kubeconfig, ns, "existing-secret")
     end
 
-    test "returns false when secret not found", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-secret" ->
+    test "returns {:ok, false} when secret not found", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, ^ns, "missing-secret" ->
         {:ok, %{status: 404}}
       end)
 
-      assert Secret.exists?(kubeconfig, ns, "missing-secret") == false
+      assert {:ok, false} = Secret.exists?(kubeconfig, ns, "missing-secret")
     end
 
-    test "returns false on other errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-secret" ->
+    test "returns error on connection errors", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :get, fn _req, ^ns, "error-secret" ->
         {:error, %{reason: :econnrefused}}
       end)
 
-      assert Secret.exists?(kubeconfig, ns, "error-secret") == false
+      assert {:error, %Error{}} = Secret.exists?(kubeconfig, ns, "error-secret")
     end
   end
 end

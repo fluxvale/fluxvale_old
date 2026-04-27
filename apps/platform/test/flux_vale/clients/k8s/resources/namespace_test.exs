@@ -92,7 +92,7 @@ defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
 
   describe "create/3" do
     test "creates namespace with standard labels", %{kubeconfig: kubeconfig} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "v1"
         assert manifest["kind"] == "Namespace"
         assert manifest["metadata"]["name"] == "new-ns"
@@ -106,7 +106,7 @@ defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
     end
 
     test "creates namespace with custom labels", %{kubeconfig: kubeconfig} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["labels"]["custom"] == "label"
         assert manifest["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "fluxvale"
 
@@ -118,7 +118,7 @@ defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
     end
 
     test "returns ok when namespace already exists (200)", %{kubeconfig: kubeconfig} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-ns"}}}}
       end)
 
@@ -126,7 +126,7 @@ defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
     end
 
     test "returns error on API failure", %{kubeconfig: kubeconfig} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 403, body: %{"message" => "Forbidden"}}}
       end)
 
@@ -162,36 +162,28 @@ defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
   end
 
   describe "exists?/2" do
-    test "returns true when namespace exists", %{kubeconfig: kubeconfig} do
+    test "returns {:ok, true} when namespace exists", %{kubeconfig: kubeconfig} do
       expect(Kubereq, :get, fn _req, "existing-ns" ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-ns"}}}}
       end)
 
-      assert Namespace.exists?(kubeconfig, "existing-ns") == true
+      assert {:ok, true} = Namespace.exists?(kubeconfig, "existing-ns")
     end
 
-    test "returns false when namespace not found", %{kubeconfig: kubeconfig} do
+    test "returns {:ok, false} when namespace not found", %{kubeconfig: kubeconfig} do
       expect(Kubereq, :get, fn _req, "missing-ns" ->
         {:ok, %{status: 404, body: %{}}}
       end)
 
-      assert Namespace.exists?(kubeconfig, "missing-ns") == false
+      assert {:ok, false} = Namespace.exists?(kubeconfig, "missing-ns")
     end
 
-    test "returns false on connection errors", %{kubeconfig: kubeconfig} do
+    test "returns error on connection errors", %{kubeconfig: kubeconfig} do
       expect(Kubereq, :get, fn _req, "error-ns" ->
         {:error, %{reason: :econnrefused}}
       end)
 
-      assert Namespace.exists?(kubeconfig, "error-ns") == false
-    end
-
-    test "returns false on other errors", %{kubeconfig: kubeconfig} do
-      expect(Kubereq, :get, fn _req, "error-ns" ->
-        {:error, %{reason: :econnrefused}}
-      end)
-
-      assert Namespace.exists?(kubeconfig, "error-ns") == false
+      assert {:error, %Error{}} = Namespace.exists?(kubeconfig, "error-ns")
     end
   end
 
@@ -242,7 +234,7 @@ defmodule FluxVale.Clients.K8s.Resources.NamespaceTest do
       assert created["metadata"]["labels"]["test"] == "true"
 
       # Verify it exists
-      assert Namespace.exists?(conn, test_ns) == true
+      assert {:ok, true} = Namespace.exists?(conn, test_ns)
 
       # Get the namespace
       assert {:ok, got} = Namespace.get(conn, test_ns)

@@ -12,7 +12,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
 
   describe "create/4" do
     test "creates IngressRoute for local dev (no TLS)", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "traefik.io/v1alpha1"
         assert manifest["kind"] == "IngressRoute"
         assert manifest["metadata"]["name"] == "my-app-ingress"
@@ -45,7 +45,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "creates IngressRoute with TLS for production", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         spec = manifest["spec"]
         assert spec["entryPoints"] == ["websecure"]
         assert spec["tls"]["certResolver"] == "letsencrypt"
@@ -67,7 +67,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns ok when ingress already exists", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-ingress"}}}}
       end)
 
@@ -76,7 +76,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns error on API failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 403, body: %{"message" => "Forbidden"}}}
       end)
 
@@ -87,7 +87,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -105,7 +105,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
         "spec" => %{"entryPoints" => ["web"]}
       }
 
-      expect(Kubereq, :get, fn _req, "my-ingress" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-ingress" ->
         {:ok, %{status: 200, body: ingress}}
       end)
 
@@ -114,7 +114,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-ingress" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-ingress" ->
         {:ok, %{status: 404}}
       end)
 
@@ -122,7 +122,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-ingress" ->
+      expect(Kubereq, :get, fn _req, _ns, "error-ingress" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -131,7 +131,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "unreachable-ingress" ->
+      expect(Kubereq, :get, fn _req, _ns, "unreachable-ingress" ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -140,9 +140,9 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
   end
 
-  describe "update/4" do
+  describe "upsert/4" do
     test "updates ingress with new spec", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["name"] == "my-ingress"
 
         route = hd(manifest["spec"]["routes"])
@@ -152,13 +152,13 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
       end)
 
       spec = %{subdomain: "updated", service_name: "new-svc", service_port: 8080, tls: false}
-      assert {:ok, _result} = Ingress.update(kubeconfig, ns, "my-ingress", spec)
+      assert {:ok, _result} = Ingress.upsert(kubeconfig, ns, "my-ingress", spec)
     end
   end
 
   describe "delete/3" do
     test "deletes ingress successfully", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "my-ingress" ->
+      expect(Kubereq, :delete, fn _req, _ns, "my-ingress" ->
         {:ok, %{status: 200}}
       end)
 
@@ -166,7 +166,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "terminating-ingress" ->
+      expect(Kubereq, :delete, fn _req, _ns, "terminating-ingress" ->
         {:ok, %{status: 202}}
       end)
 
@@ -174,7 +174,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns not_found error", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "missing-ingress" ->
+      expect(Kubereq, :delete, fn _req, _ns, "missing-ingress" ->
         {:ok, %{status: 404}}
       end)
 
@@ -183,7 +183,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "error-ingress" ->
+      expect(Kubereq, :delete, fn _req, _ns, "error-ingress" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -192,7 +192,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "unreachable-ingress" ->
+      expect(Kubereq, :delete, fn _req, _ns, "unreachable-ingress" ->
         {:error, %{reason: :timeout}}
       end)
 
@@ -203,7 +203,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
 
   describe "host match building" do
     test "builds localhost host match", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         route = hd(manifest["spec"]["routes"])
         assert route["match"] == "Host(`myapp.localhost`)"
         {:ok, %{status: 201, body: manifest}}
@@ -214,7 +214,7 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
     end
 
     test "builds host match with different subdomain", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         route = hd(manifest["spec"]["routes"])
         assert route["match"] == "Host(`api.localhost`)"
         {:ok, %{status: 201, body: manifest}}

@@ -12,7 +12,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
 
   describe "create/4" do
     test "creates deployment with minimal spec", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["apiVersion"] == "apps/v1"
         assert manifest["kind"] == "Deployment"
         assert manifest["metadata"]["name"] == "my-app"
@@ -41,7 +41,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
       kubeconfig: kubeconfig,
       namespace: ns
     } do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         container = hd(manifest["spec"]["template"]["spec"]["containers"])
 
         # Check custom resources
@@ -84,7 +84,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
       kubeconfig: kubeconfig,
       namespace: ns
     } do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-app"}}}}
       end)
 
@@ -93,7 +93,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns error on API failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 403, body: %{"message" => "Forbidden"}}}
       end)
 
@@ -104,7 +104,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns error on connection failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, _manifest ->
+      expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -123,7 +123,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         "status" => %{"availableReplicas" => 2}
       }
 
-      expect(Kubereq, :get, fn _req, "my-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-app" ->
         {:ok, %{status: 200, body: deployment}}
       end)
 
@@ -132,7 +132,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns not_found error for 404", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-app" ->
         {:ok, %{status: 404, body: %{}}}
       end)
 
@@ -140,7 +140,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "error-app" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -149,7 +149,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "unreachable-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "unreachable-app" ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -158,21 +158,21 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
   end
 
-  describe "update/4" do
+  describe "upsert/4" do
     test "updates deployment with new spec", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["name"] == "my-app"
         {:ok, %{status: 200, body: manifest}}
       end)
 
       spec = %{image: "nginx:latest", port: 80}
-      assert {:ok, _result} = Deployment.update(kubeconfig, ns, "my-app", spec)
+      assert {:ok, _result} = Deployment.upsert(kubeconfig, ns, "my-app", spec)
     end
   end
 
   describe "delete/3" do
     test "deletes deployment successfully", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "my-app" ->
+      expect(Kubereq, :delete, fn _req, _ns, "my-app" ->
         {:ok, %{status: 200}}
       end)
 
@@ -180,7 +180,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns ok when deletion initiated (202)", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "terminating-app" ->
+      expect(Kubereq, :delete, fn _req, _ns, "terminating-app" ->
         {:ok, %{status: 202}}
       end)
 
@@ -191,7 +191,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
       kubeconfig: kubeconfig,
       namespace: ns
     } do
-      expect(Kubereq, :delete, fn _req, "missing-app" ->
+      expect(Kubereq, :delete, fn _req, _ns, "missing-app" ->
         {:ok, %{status: 404}}
       end)
 
@@ -200,7 +200,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns api_error for server errors", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "error-app" ->
+      expect(Kubereq, :delete, fn _req, _ns, "error-app" ->
         {:ok, %{status: 500, body: %{"message" => "Internal server error"}}}
       end)
 
@@ -209,7 +209,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :delete, fn _req, "unreachable-app" ->
+      expect(Kubereq, :delete, fn _req, _ns, "unreachable-app" ->
         {:error, %{reason: :timeout}}
       end)
 
@@ -231,7 +231,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         }
       }
 
-      expect(Kubereq, :get, fn _req, "my-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "my-app" ->
         {:ok, %{status: 200, body: deployment}}
       end)
 
@@ -249,7 +249,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         "spec" => %{}
       }
 
-      expect(Kubereq, :get, fn _req, "new-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "new-app" ->
         {:ok, %{status: 200, body: deployment}}
       end)
 
@@ -260,7 +260,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns error when deployment not found", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-app" ->
         {:ok, %{status: 404}}
       end)
 
@@ -272,7 +272,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
   describe "scale/4" do
     test "scales deployment to specified replicas", %{kubeconfig: kubeconfig, namespace: ns} do
       # First call is get
-      expect(Kubereq, :get, fn _req, "scalable-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "scalable-app" ->
         {:ok,
          %{
            status: 200,
@@ -281,7 +281,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
       end)
 
       # Second call is apply
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["spec"]["replicas"] == 5
         {:ok, %{status: 200, body: manifest}}
       end)
@@ -290,7 +290,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns error when deployment not found", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "missing-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "missing-app" ->
         {:ok, %{status: 404}}
       end)
 
@@ -299,7 +299,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns connection_error on get failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "error-app" ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -310,7 +310,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
 
   describe "restart/3" do
     test "adds restart annotation to deployment", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "restart-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "restart-app" ->
         {:ok,
          %{
            status: 200,
@@ -323,7 +323,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
          }}
       end)
 
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         annotations = get_in(manifest, ["spec", "template", "metadata", "annotations"])
         assert annotations["existing"] == "value"
         assert is_binary(annotations["fluxvale.io/restartedAt"])
@@ -335,7 +335,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "creates annotations map when none exists", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "no-ann-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "no-ann-app" ->
         {:ok,
          %{
            status: 200,
@@ -346,7 +346,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
          }}
       end)
 
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         annotations = get_in(manifest, ["spec", "template", "metadata", "annotations"])
         assert is_binary(annotations["fluxvale.io/restartedAt"])
 
@@ -357,7 +357,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns error when get fails", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "error-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "error-app" ->
         {:ok, %{status: 404}}
       end)
 
@@ -366,7 +366,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "returns connection_error on network failure", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :get, fn _req, "unreachable-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "unreachable-app" ->
         {:error, %{reason: :econnrefused}}
       end)
 
@@ -386,7 +386,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         }
       }
 
-      expect(Kubereq, :get, fn _req, "ready-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "ready-app" ->
         {:ok, %{status: 200, body: deployment}}
       end)
 
@@ -400,7 +400,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         "status" => %{"replicas" => 0, "readyReplicas" => 0}
       }
 
-      expect(Kubereq, :get, fn _req, "zero-app" ->
+      expect(Kubereq, :get, fn _req, _ns, "zero-app" ->
         {:ok, %{status: 200, body: deployment}}
       end)
 
@@ -421,7 +421,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
       }
 
       # Mock Kubereq.get (called by status/3)
-      stub(Kubereq, :get, fn _req, "slow-app" ->
+      stub(Kubereq, :get, fn _req, _ns, "slow-app" ->
         {:ok, %{status: 200, body: deployment}}
       end)
 
@@ -435,7 +435,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
 
   describe "build_manifest/2 helper (via create/4)" do
     test "manifest has correct labels", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         assert manifest["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "fluxvale"
         assert manifest["metadata"]["labels"]["app.kubernetes.io/name"] == "labeled-app"
 
@@ -451,7 +451,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
 
     test "manifest has correct selector", %{kubeconfig: kubeconfig, namespace: ns} do
-      expect(Kubereq, :apply, fn _req, manifest ->
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
         selector = manifest["spec"]["selector"]["matchLabels"]
         assert selector["app.kubernetes.io/name"] == "selected-app"
 

@@ -96,7 +96,7 @@ defmodule FluxVale.Clients.K8s.Resources.Namespace do
       }
     }
 
-    case Kubereq.apply(req, manifest) do
+    case Kubereq.apply(req, manifest, "fluxvale") do
       {:ok, %{status: 201, body: body}} ->
         Logger.debug("Created namespace: #{name}")
         {:ok, body}
@@ -148,14 +148,15 @@ defmodule FluxVale.Clients.K8s.Resources.Namespace do
   @doc """
   Checks if a namespace exists.
 
-  Returns `true` if the namespace exists, `false` otherwise.
+  Returns `{:ok, boolean()}` on success, `{:error, %Error{}}` on API errors.
   """
-  @spec exists?(Kubereq.Kubeconfig.t(), String.t()) :: boolean()
+  @spec exists?(Kubereq.Kubeconfig.t(), String.t()) ::
+          {:ok, boolean()} | {:error, Error.t()}
   def exists?(kubeconfig, name) do
     case get(kubeconfig, name) do
-      {:ok, _namespace} -> true
-      {:error, %Error{reason: :not_found}} -> false
-      {:error, _other_error} -> false
+      {:ok, _namespace} -> {:ok, true}
+      {:error, %Error{reason: :not_found}} -> {:ok, false}
+      {:error, error} -> {:error, error}
     end
   end
 

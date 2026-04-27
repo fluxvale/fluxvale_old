@@ -130,7 +130,19 @@ defmodule FluxVale.Clients.K8s.Client do
   """
   @spec reload() :: :ok | {:error, Error.t()}
   def reload do
-    GenServer.call(__MODULE__, :reload)
+    case Process.whereis(__MODULE__) do
+      nil ->
+        {:error,
+         %Error{
+           reason: :connection_error,
+           message: "K8s client not running (disabled in this environment)",
+           status_code: nil,
+           details: nil
+         }}
+
+      _pid ->
+        GenServer.call(__MODULE__, :reload)
+    end
   end
 
   # Server Callbacks
@@ -229,7 +241,7 @@ defmodule FluxVale.Clients.K8s.Client do
          reason: :connection_error,
          message: "Failed to load kubeconfig from #{path}",
          status_code: nil,
-         details: %{halted: kubeconfig.halted, assigns: kubeconfig.assigns}
+         details: nil
        }}
     else
       {:ok, kubeconfig}
@@ -241,7 +253,7 @@ defmodule FluxVale.Clients.K8s.Client do
          reason: :connection_error,
          message: "Exception loading kubeconfig: #{Exception.message(e)}",
          status_code: nil,
-         details: %{exception: e}
+         details: nil
        }}
   end
 
@@ -256,9 +268,12 @@ defmodule FluxVale.Clients.K8s.Client do
     File.write!(temp_path, decoded)
     File.chmod!(temp_path, 0o600)
 
-    result = load_from_file(temp_path)
-    File.rm(temp_path)
-    result
+    try do
+      load_from_file(temp_path)
+    after
+      # Ensure temp file is always cleaned up, even if load_from_file crashes
+      File.rm(temp_path)
+    end
   rescue
     e ->
       {:error,
@@ -286,7 +301,7 @@ defmodule FluxVale.Clients.K8s.Client do
          reason: :connection_error,
          message: "Failed to load in-cluster kubeconfig",
          status_code: nil,
-         details: %{halted: true, assigns: kubeconfig.assigns}
+         details: nil
        }}
     else
       {:ok, kubeconfig}
@@ -298,7 +313,7 @@ defmodule FluxVale.Clients.K8s.Client do
          reason: :connection_error,
          message: "Exception loading in-cluster kubeconfig: #{Exception.message(e)}",
          status_code: nil,
-         details: %{exception: e}
+         details: nil
        }}
   end
 

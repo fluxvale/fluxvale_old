@@ -38,10 +38,10 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
   @spec create(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
   def create(kubeconfig, namespace, name, spec) do
-    req = create_req(kubeconfig, namespace)
-    manifest = build_manifest(name, spec)
+    req = create_req(kubeconfig)
+    manifest = build_manifest(namespace, name, spec)
 
-    case Kubereq.apply(req, manifest) do
+    case Kubereq.apply(req, manifest, "fluxvale") do
       {:ok, %{status: 201, body: body}} ->
         Logger.debug("Created PVC: #{namespace}/#{name}")
         {:ok, body}
@@ -63,9 +63,9 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
   """
   @spec get(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: {:ok, map()} | {:error, Error.t()}
   def get(kubeconfig, namespace, name) do
-    req = create_req(kubeconfig, namespace)
+    req = create_req(kubeconfig)
 
-    case Kubereq.get(req, name) do
+    case Kubereq.get(req, namespace, name) do
       {:ok, %{status: 200, body: body}} ->
         {:ok, body}
 
@@ -81,11 +81,14 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
   end
 
   @doc """
-  Updates a PVC. Only supports increasing storage size (resize).
+  Upserts a PVC. Only supports increasing storage size (resize).
+
+  Creates the PVC if it doesn't exist, updates it if it does.
+  This is a Server-Side Apply operation.
   """
-  @spec update(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
+  @spec upsert(Kubereq.Kubeconfig.t(), String.t(), String.t(), spec()) ::
           {:ok, map()} | {:error, Error.t()}
-  def update(kubeconfig, namespace, name, spec) do
+  def upsert(kubeconfig, namespace, name, spec) do
     create(kubeconfig, namespace, name, spec)
   end
 
@@ -96,9 +99,9 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
   """
   @spec delete(Kubereq.Kubeconfig.t(), String.t(), String.t()) :: :ok | {:error, Error.t()}
   def delete(kubeconfig, namespace, name) do
-    req = create_req(kubeconfig, namespace)
+    req = create_req(kubeconfig)
 
-    case Kubereq.delete(req, name) do
+    case Kubereq.delete(req, namespace, name) do
       {:ok, %{status: 200}} ->
         Logger.debug("Deleted PVC: #{namespace}/#{name}")
         :ok
@@ -187,12 +190,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
 
   # Private helpers
 
-  # Note: The namespace parameter is intentionally unused here.
-  # kubereq does not support :namespace in Kubereq.attach() options.
-  # Instead, namespace is set in the resource manifest metadata.
-  # This pattern is consistent across all FluxVale.Clients.K8s.Resources modules.
-
-  defp create_req(kubeconfig, _namespace) do
+  defp create_req(kubeconfig) do
     Kubereq.attach(Req.new(),
       kubeconfig: kubeconfig,
       api_version: "v1",
@@ -200,7 +198,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
     )
   end
 
-  defp build_manifest(name, spec) do
+  defp build_manifest(namespace, name, spec) do
     size = spec.size
     access_mode = Map.get(spec, :access_mode, @default_access_mode)
 
@@ -209,6 +207,7 @@ defmodule FluxVale.Clients.K8s.Resources.PersistentVolumeClaim do
       "kind" => "PersistentVolumeClaim",
       "metadata" => %{
         "name" => name,
+        "namespace" => namespace,
         "labels" => %{
           "app.kubernetes.io/managed-by" => "fluxvale",
           "app.kubernetes.io/name" => name
