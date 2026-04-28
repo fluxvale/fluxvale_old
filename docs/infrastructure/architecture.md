@@ -171,9 +171,9 @@ Infrastructure changes are validated by `.github/workflows/infra-ci.yml`. Three 
 
 | Job | Triggers |
 |-----|----------|
-| `lint-opentofu` | `**/*.tf`, `**/*.tfvars`, `.tool-versions` |
-| `lint-helm` | `infra/platform/ingress/**`, `infra/platform/cert-manager/**`, `.tool-versions` |
-| `lint-k8s` | `infra/apps/base/**`, `.tool-versions` |
+| `lint-opentofu` | `**/*.tf`, `**/*.tfvars`, `mise.toml` |
+| `lint-helm` | `infra/platform/ingress/**`, `infra/platform/cert-manager/**`, `mise.toml` |
+| `lint-k8s` | `infra/apps/base/**`, `mise.toml` |
 
 Change detection uses `dorny/paths-filter` in `.github/workflows/ci.yml`, so only the relevant lint jobs run for a given change.
 
@@ -191,7 +191,7 @@ Uses `yq` to verify YAML syntax on the template files. Full schema validation wi
 
 ## Tool Version Management
 
-All infrastructure CLI tools are pinned in `.tool-versions` at the repo root:
+All infrastructure CLI tools are pinned in `mise.toml` at the repo root:
 
 ```
 opentofu 1.9.1
@@ -201,7 +201,7 @@ helm     3.17.0
 flux2    2.5.1
 ```
 
-CI uses `jdx/mise-action@v2` to install exact versions. Local developers should use mise or asdf with the same `.tool-versions` file.
+CI uses `jdx/mise-action@v2` to install exact versions. Local developers should use mise with the same `mise.toml` file.
 
 ## Security Considerations
 

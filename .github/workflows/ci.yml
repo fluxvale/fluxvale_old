@@ -34,14 +34,14 @@ jobs:
             infra-opentofu:
               - '**/*.tf'
               - '**/*.tfvars'
-              - '.tool-versions'
+              - 'mise.toml'
             infra-helm:
               - 'infra/platform/ingress/**'
               - 'infra/platform/cert-manager/**'
-              - '.tool-versions'
+              - 'mise.toml'
             infra-k8s:
               - 'infra/apps/base/**'
-              - '.tool-versions'
+              - 'mise.toml'
 
   platform-ci:
     name: Platform CI

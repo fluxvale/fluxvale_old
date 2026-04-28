@@ -4,11 +4,11 @@ This guide covers setting up and working with the local Kubernetes development c
 
 ## Prerequisites
 
-Install the required tools (versions are pinned in `.tool-versions` at the repo root):
+Install the required tools (versions are pinned in `mise.toml` at the repo root):
 
 | Tool | Purpose | Install |
 |------|---------|---------|
-| mise / asdf | Version manager | [mise.jdx.dev](https://mise.jdx.dev) |
+| mise | Version manager | [mise.jdx.dev](https://mise.jdx.dev) |
 | OpenTofu | Infrastructure provisioning | via mise: `mise install` |
 | kind | Local Kubernetes clusters | via mise: `mise install` |
 | kubectl | Kubernetes CLI | via mise: `mise install` |
@@ -196,4 +196,4 @@ make dev-cluster
 | `infra/platform/ingress/values-kind.yaml` | Traefik Helm values for kind |
 | `infra/docs/local-dns.md` | DNS setup guide |
 | `Makefile` | `dev-cluster` / `destroy-cluster` targets |
-| `.tool-versions` | Pinned tool versions |
+| `mise.toml` | Pinned tool versions |

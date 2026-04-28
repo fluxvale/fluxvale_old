@@ -58,7 +58,7 @@ fluxvale/
   - `make dev-cluster` — Create local kind cluster
   - `make destroy-cluster` — Tear down local cluster
   - `tofu apply` in `infra/clusters/customer-apps/local/` — Direct cluster management
-- **Tool Versions**: Managed via root `.tool-versions` (opentofu, kubectl, kind, helm, flux2)
+- **Tool Versions**: Managed via `mise.toml` (opentofu, kubectl, kind, helm, flux2)
 
 ## Cross-App Communication
 
@@ -181,7 +181,7 @@ The CI uses a hierarchical workflow pattern:
 - Platform services: `infra/platform/` — Helm values and FluxCD configuration
 - App templates: `infra/apps/base/` — K8s manifests the Deployer parameterizes
 - Documentation: `infra/docs/` — Local DNS setup, troubleshooting guides
-- Tool versions: Update root `.tool-versions` for all infra CLI tools
+- Tool versions: Update `mise.toml` for all infra CLI tools
 - CI: Changes to `**/*.tf` or `**/*.tfvars` trigger the `infra-ci` workflow
 
 ## Architecture Decision Records
@@ -200,7 +200,7 @@ Other docs:
 
 | Task                | Platform             | Web                     | Infrastructure                        |
 | ------------------- | -------------------- | ----------------------- | ------------------------------------- |
-| Install deps        | `mix deps.get`       | `npm install`           | `asdf install` / `mise install`     |
+| Install deps        | `mix deps.get`       | `npm install`           | `mise install`                        |
 | Dev server          | `mix phx.server`     | `npm run dev`           | `make dev-cluster`                    |
 | Destroy dev stack   | —                    | —                       | `make destroy-cluster`                |
 | Tests               | `mix test`           | `npm run test`          | `tofu validate`                       |
