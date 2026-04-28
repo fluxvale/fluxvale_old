@@ -103,6 +103,28 @@ defmodule FluxVale.Infrastructure.ClusterTest do
       end
     end
 
+    test "validates slug format" do
+      assert_raise Invalid, ~r/must contain only lowercase/, fn ->
+        Cluster.create!(%{
+          name: "Bad Slug",
+          slug: "Has Spaces!",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+      end
+
+      assert_raise Invalid, ~r/must contain only lowercase/, fn ->
+        Cluster.create!(%{
+          name: "Uppercase Slug",
+          slug: "UPPERCASE",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+      end
+    end
+
     test "enforces unique name" do
       Cluster.create!(%{
         name: "Same Name",

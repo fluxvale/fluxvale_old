@@ -67,6 +67,8 @@ defmodule FluxVale.Infrastructure.Cluster do
       constraints instance_of: __MODULE__
 
       run fn input, _context ->
+        # NOTE: get_by_id inside a generic action won't inherit the caller's
+        # authorization context when auth policies are added. Revisit then.
         case get_by_id(input.arguments.cluster_id) do
           {:ok, cluster} ->
             now = DateTime.utc_now()
@@ -95,7 +97,7 @@ defmodule FluxVale.Infrastructure.Cluster do
                 {:error, error} ->
                   Ash.Changeset.for_update(cluster, :update_status, %{
                     status: :offline,
-                    status_message: "kubeconfig resolution failed: #{inspect(error)}",
+                    status_message: truncate("kubeconfig resolution failed: #{inspect(error)}"),
                     last_checked_at: now
                   })
               end
@@ -110,6 +112,15 @@ defmodule FluxVale.Infrastructure.Cluster do
         end
       end
     end
+  end
+
+  validations do
+    validate match(:slug, ~r/^[a-z0-9][a-z0-9-]*[a-z0-9]$/),
+      on: :create,
+      message: "must contain only lowercase alphanumeric characters and hyphens"
+
+    validate string_length(:status_message, max: 500),
+      where: [present(:status_message)]
   end
 
   attributes do
@@ -156,6 +167,7 @@ defmodule FluxVale.Infrastructure.Cluster do
 
     attribute :status_message, :string do
       allow_nil? true
+      constraints max_length: 500
       public? true
     end
 
@@ -230,8 +242,12 @@ defmodule FluxVale.Infrastructure.Cluster do
   end
 
   defp format_error(%FluxVale.Clients.K8s.Error{reason: reason, message: message}) do
-    "#{reason}: #{message}"
+    truncate("#{reason}: #{message}")
   end
 
-  defp format_error(error), do: inspect(error)
+  defp format_error(error), do: truncate(inspect(error))
+
+  defp truncate(msg) when is_binary(msg) do
+    if String.length(msg) > 500, do: String.slice(msg, 0, 497) <> "...", else: msg
+  end
 end
