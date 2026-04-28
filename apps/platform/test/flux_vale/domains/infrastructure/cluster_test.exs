@@ -271,7 +271,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
     end
   end
 
-  describe "health_check/1" do
+  describe "perform_health_check/1" do
     setup do
       cluster =
         Cluster.create!(%{
@@ -294,7 +294,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
         {:ok, %{cpu: Decimal.new("4"), memory: 8192}}
       end)
 
-      result = Cluster.health_check!(cluster.id)
+      result = Cluster.perform_health_check!(cluster.id)
 
       assert result.status == :active
       assert result.status_message == nil
@@ -312,7 +312,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
         {:error, Error.api_error("nodes not found", 500)}
       end)
 
-      result = Cluster.health_check!(cluster.id)
+      result = Cluster.perform_health_check!(cluster.id)
 
       assert result.status == :offline
       assert result.status_message =~ "api_error"
@@ -325,7 +325,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
         {:error, Error.connection_error("K8s client not running")}
       end)
 
-      result = Cluster.health_check!(cluster.id)
+      result = Cluster.perform_health_check!(cluster.id)
 
       assert result.status == :offline
       assert result.status_message =~ "kubeconfig resolution failed"
@@ -333,7 +333,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
     end
 
     test "returns error for non-existent cluster" do
-      assert {:error, _error} = Cluster.health_check(Ecto.UUID.generate())
+      assert {:error, _error} = Cluster.perform_health_check(Ecto.UUID.generate())
     end
   end
 end

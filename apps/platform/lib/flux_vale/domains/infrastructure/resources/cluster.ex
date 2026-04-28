@@ -27,7 +27,7 @@ defmodule FluxVale.Infrastructure.Cluster do
     define :destroy
     define :get_by_id, args: [:id]
     define :get_by_slug, args: [:slug]
-    define :health_check, args: [:cluster_id]
+    define :perform_health_check, args: [:cluster_id]
     define :update_status
   end
 
@@ -55,7 +55,7 @@ defmodule FluxVale.Infrastructure.Cluster do
       accept [:status, :status_message, :capacity_cpu, :capacity_memory, :last_checked_at]
     end
 
-    action :health_check, :struct do
+    action :perform_health_check, :struct do
       description """
       Queries the cluster's K8s API for node capacity and updates the record.
 
@@ -76,37 +76,34 @@ defmodule FluxVale.Infrastructure.Cluster do
                 {:ok, kubeconfig} ->
                   case Node.capacity(kubeconfig) do
                     {:ok, %{cpu: cpu, memory: memory}} ->
-                      cluster
-                      |> Ash.Changeset.for_update(:update_status, %{
+                      Ash.Changeset.for_update(cluster, :update_status, %{
                         status: :active,
                         status_message: nil,
                         capacity_cpu: cpu,
                         capacity_memory: memory,
                         last_checked_at: now
                       })
-                      |> Ash.update()
 
                     {:error, error} ->
-                      cluster
-                      |> Ash.Changeset.for_update(:update_status, %{
+                      Ash.Changeset.for_update(cluster, :update_status, %{
                         status: :offline,
                         status_message: format_error(error),
                         last_checked_at: now
                       })
-                      |> Ash.update()
                   end
 
                 {:error, error} ->
-                  cluster
-                  |> Ash.Changeset.for_update(:update_status, %{
+                  Ash.Changeset.for_update(cluster, :update_status, %{
                     status: :offline,
                     status_message: "kubeconfig resolution failed: #{inspect(error)}",
                     last_checked_at: now
                   })
-                  |> Ash.update()
               end
 
-            result
+            case Ash.update(result) do
+              {:ok, updated} -> {:ok, updated}
+              {:error, error} -> {:error, Ash.Error.to_error_class(error)}
+            end
 
           {:error, _reason} = error ->
             error
@@ -182,8 +179,13 @@ defmodule FluxVale.Infrastructure.Cluster do
       public? true
     end
 
-    create_timestamp :inserted_at
-    update_timestamp :updated_at
+    create_timestamp :inserted_at do
+      public? true
+    end
+
+    update_timestamp :updated_at do
+      public? true
+    end
   end
 
   identities do
