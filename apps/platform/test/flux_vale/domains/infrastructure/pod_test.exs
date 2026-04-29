@@ -853,6 +853,187 @@ defmodule FluxVale.Infrastructure.PodTest do
       result = Pod.destroy_k8s!(pod.id)
       assert result.id == pod.id
     end
+
+    test "returns error when kubeconfig is unavailable", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:error, Error.connection_error("K8s client not running")}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Kubeconfig Fail Pod",
+          slug: "kubeconfig-fail-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "kubeconfig-fail-pod"
+        })
+
+      Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+
+      assert {:error, _error} = Pod.destroy_k8s(pod.id)
+    end
+  end
+
+  describe "destroy with K8s cleanup" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Destroy Running Cluster",
+          slug: "destroy-running-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "destroy-running@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "destroys running pod with K8s cleanup before DB deletion", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kc, _ns, name ->
+        assert name == "app-ingress"
+        :ok
+      end)
+
+      expect(Service, :delete, fn _kc, _ns, name ->
+        assert name == "app"
+        :ok
+      end)
+
+      expect(Deployment, :delete, fn _kc, _ns, name ->
+        assert name == "app"
+        :ok
+      end)
+
+      expect(Secret, :delete, fn _kc, _ns, name ->
+        assert name == "app-env"
+        {:error, %Error{reason: :not_found, message: "secret not found"}}
+      end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kc, _ns, name ->
+        assert name == "app-data"
+        {:error, %Error{reason: :not_found, message: "pvc not found"}}
+      end)
+
+      expect(Namespace, :delete, fn _kc, _name ->
+        :ok
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Destroy Running Pod",
+          slug: "destroy-running-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "destroy-running-pod"
+        })
+
+      updated_pod =
+        Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+
+      Pod.destroy!(updated_pod)
+
+      assert_raise Invalid, ~r/record not found/, fn ->
+        Pod.get_by_slug_and_cluster!("destroy-running-pod", cluster.id)
+      end
+    end
+  end
+
+  describe "deploy error handling" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Deploy Error Cluster",
+          slug: "deploy-error-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "deploy-error@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "returns error for non-existent pod ID" do
+      non_existent_id = Ecto.UUID.generate()
+      assert {:error, _error} = Pod.deploy(non_existent_id)
+    end
+
+    test "retry deploy from error state succeeds", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kc, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      reject(PersistentVolumeClaim, :create, 4)
+      reject(Secret, :create, 4)
+
+      expect(Deployment, :create, fn _kc, _ns, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      expect(Service, :create, fn _kc, _ns, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      expect(Ingress, :create, fn _kc, _ns, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Retry Pod",
+          slug: "retry-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "retry-pod"
+        })
+
+      Pod.update_status!(pod, %{status: :error, namespace: "app-test123"})
+
+      result = Pod.deploy!(pod.id)
+      assert result.status == :running
+    end
+
+    test "returns error when kubeconfig is unavailable", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:error, Error.connection_error("K8s client not running")}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Kubeconfig Error Pod",
+          slug: "kubeconfig-error-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "kubeconfig-error-pod"
+        })
+
+      result = Pod.deploy!(pod.id)
+
+      assert result.status == :error
+      assert result.status_message =~ "Deploy failed"
+    end
   end
 
   describe "relationships" do
