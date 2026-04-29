@@ -540,11 +540,11 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
-      expect(Service, :create, fn _, _, _, _ ->
+      expect(Service, :create, fn _kc, _ns, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Ingress, :create, fn _, _, _, _ ->
+      expect(Ingress, :create, fn _kc, _ns, _name, _spec ->
         {:ok, %{}}
       end)
 
@@ -580,15 +580,15 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
-      expect(Deployment, :create, fn _, _, _, _ ->
+      expect(Deployment, :create, fn _kc, _ns, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Service, :create, fn _, _, _, _ ->
+      expect(Service, :create, fn _kc, _ns, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Ingress, :create, fn _, _, _, _ ->
+      expect(Ingress, :create, fn _kc, _ns, _name, _spec ->
         {:ok, %{}}
       end)
 
@@ -613,14 +613,14 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
       end)
 
-      expect(Namespace, :create, fn _kubeconfig, _name, _spec ->
+      expect(Namespace, :create, fn _kc, _name, _spec ->
         {:ok, %{}}
       end)
 
       reject(PersistentVolumeClaim, :create, 4)
       reject(Secret, :create, 4)
 
-      expect(Deployment, :create, fn _, _, _, _ ->
+      expect(Deployment, :create, fn _kc, _ns, _name, _spec ->
         {:error, Error.api_error("deployment failed", 500)}
       end)
 

@@ -455,7 +455,7 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp storage_mount_path(%{storage_gb: gb}) when gb > 0, do: "/data"
-  defp storage_mount_path(_), do: nil
+  defp storage_mount_path(_pod), do: nil
 
   defp format_deploy_error(error) do
     case error do
