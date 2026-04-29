@@ -1,0 +1,904 @@
+defmodule FluxVale.Infrastructure.PodTest do
+  use FluxVale.DataCase, async: true
+  use Mimic
+
+  alias Ash.Error.Invalid
+  alias FluxVale.Clients.K8s.Client
+  alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Deployment
+  alias FluxVale.Clients.K8s.Resources.Ingress
+  alias FluxVale.Clients.K8s.Resources.Namespace
+  alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
+  alias FluxVale.Clients.K8s.Resources.Secret
+  alias FluxVale.Clients.K8s.Resources.Service
+  alias FluxVale.Identity.User
+  alias FluxVale.Infrastructure.Cluster
+  alias FluxVale.Infrastructure.Pod
+
+  setup_all do
+    Mimic.copy(Client)
+    Mimic.copy(Namespace)
+    Mimic.copy(Deployment)
+    Mimic.copy(Service)
+    Mimic.copy(Ingress)
+    Mimic.copy(PersistentVolumeClaim)
+    Mimic.copy(Secret)
+    :ok
+  end
+
+  setup do
+    stub(Client, :kubeconfig, fn ->
+      {:error, Error.connection_error("K8s client not running")}
+    end)
+
+    :ok
+  end
+
+  describe "create" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Test Cluster",
+          slug: "test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1:12345"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "test@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "creates a pod with valid attributes", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "My App",
+          slug: "my-app",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "my-app"
+        })
+
+      assert pod.name == "My App"
+      assert pod.slug == "my-app"
+      assert pod.cluster_id == cluster.id
+      assert pod.user_id == user.id
+      assert pod.image == "nginx:alpine"
+      assert pod.port == 80
+      assert pod.subdomain == "my-app"
+      assert pod.status == :pending
+      assert pod.id
+      assert pod.inserted_at
+      assert pod.updated_at
+    end
+
+    test "defaults status to :pending", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Defaults Test",
+          slug: "defaults-test",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "defaults-test"
+        })
+
+      assert pod.status == :pending
+    end
+
+    test "defaults cpu to 0.5 cores", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "CPU Test",
+          slug: "cpu-test",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "cpu-test"
+        })
+
+      assert Decimal.equal?(pod.cpu_cores, Decimal.new("0.5"))
+    end
+
+    test "defaults memory to 256 MB", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Memory Test",
+          slug: "memory-test",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "memory-test"
+        })
+
+      assert pod.memory_mb == 256
+    end
+
+    test "defaults storage to 0 GB", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Storage Test",
+          slug: "storage-test",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "storage-test"
+        })
+
+      assert pod.storage_gb == 0
+    end
+
+    test "defaults env_vars to empty map", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Env Test",
+          slug: "env-test",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "env-test"
+        })
+
+      assert pod.env_vars == %{}
+    end
+
+    test "enforces unique slug per cluster", %{cluster: cluster, user: user} do
+      Pod.create!(%{
+        name: "First",
+        slug: "unique-slug",
+        cluster_id: cluster.id,
+        user_id: user.id,
+        image: "nginx:alpine",
+        port: 80,
+        subdomain: "unique-slug"
+      })
+
+      assert_raise Invalid, ~r/has already been taken/, fn ->
+        Pod.create!(%{
+          name: "Second",
+          slug: "unique-slug",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "unique-slug-2"
+        })
+      end
+    end
+
+    test "allows same slug on different clusters", %{cluster: cluster, user: user} do
+      cluster2 =
+        Cluster.create!(%{
+          name: "Test Cluster 2",
+          slug: "test-cluster-2",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1:12346"
+        })
+
+      Pod.create!(%{
+        name: "First",
+        slug: "same-slug",
+        cluster_id: cluster.id,
+        user_id: user.id,
+        image: "nginx:alpine",
+        port: 80,
+        subdomain: "same-slug"
+      })
+
+      pod2 =
+        Pod.create!(%{
+          name: "Second",
+          slug: "same-slug",
+          cluster_id: cluster2.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "same-slug-2"
+        })
+
+      assert pod2.slug == "same-slug"
+      assert pod2.cluster_id == cluster2.id
+    end
+
+    test "validates slug format", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/must contain only lowercase/, fn ->
+        Pod.create!(%{
+          name: "Bad Slug",
+          slug: "Has Spaces!",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "bad-slug"
+        })
+      end
+
+      assert_raise Invalid, ~r/must contain only lowercase/, fn ->
+        Pod.create!(%{
+          name: "Uppercase Slug",
+          slug: "UPPERCASE",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "uppercase-slug"
+        })
+      end
+    end
+
+    test "validates env_vars contains only strings", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/all env var keys and values must be strings/, fn ->
+        Pod.create!(%{
+          name: "Bad Env",
+          slug: "bad-env",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "bad-env",
+          env_vars: %{"KEY" => 123}
+        })
+      end
+    end
+
+    test "allows string env_vars", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Good Env",
+          slug: "good-env",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "good-env",
+          env_vars: %{"DATABASE_URL" => "postgres://localhost/db", "PORT" => "3000"}
+        })
+
+      assert pod.env_vars["DATABASE_URL"] == "postgres://localhost/db"
+      assert pod.env_vars["PORT"] == "3000"
+    end
+
+    test "requires image", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/is required/, fn ->
+        Pod.create!(%{
+          name: "No Image",
+          slug: "no-image",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          port: 80,
+          subdomain: "no-image"
+        })
+      end
+    end
+
+    test "requires port", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/is required/, fn ->
+        Pod.create!(%{
+          name: "No Port",
+          slug: "no-port",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          subdomain: "no-port"
+        })
+      end
+    end
+
+    test "requires subdomain", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/is required/, fn ->
+        Pod.create!(%{
+          name: "No Subdomain",
+          slug: "no-subdomain",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80
+        })
+      end
+    end
+  end
+
+  describe "read" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Read Test Cluster",
+          slug: "read-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "read@example.com"})
+
+      pod =
+        Pod.create!(%{
+          name: "Read Test Pod",
+          slug: "read-test-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "read-test-pod"
+        })
+
+      {:ok, cluster: cluster, user: user, pod: pod}
+    end
+
+    test "get_by_id returns the pod", %{pod: pod} do
+      found = Pod.get_by_id!(pod.id)
+      assert found.id == pod.id
+      assert found.name == "Read Test Pod"
+    end
+
+    test "get_by_slug_and_cluster returns the pod", %{cluster: cluster, pod: pod} do
+      found = Pod.get_by_slug_and_cluster!("read-test-pod", cluster.id)
+      assert found.id == pod.id
+      assert found.slug == "read-test-pod"
+    end
+
+    test "lists all pods", %{pod: pod} do
+      results = Pod.read!()
+      ids = Enum.map(results, & &1.id)
+      assert pod.id in ids
+    end
+  end
+
+  describe "update" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Update Test Cluster",
+          slug: "update-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "update@example.com"})
+
+      pod =
+        Pod.create!(%{
+          name: "Update Test Pod",
+          slug: "update-test-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "update-test-pod"
+        })
+
+      {:ok, cluster: cluster, user: user, pod: pod}
+    end
+
+    test "updates pod name", %{cluster: cluster, pod: pod} do
+      Pod.update!(pod, %{name: "Updated Name"})
+
+      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id)
+      assert updated.name == "Updated Name"
+    end
+
+    test "updates env_vars", %{cluster: cluster, pod: pod} do
+      Pod.update!(pod, %{env_vars: %{"NEW_VAR" => "new_value"}})
+
+      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id)
+      assert updated.env_vars["NEW_VAR"] == "new_value"
+    end
+
+    test "update_status sets status fields", %{cluster: cluster, pod: pod} do
+      Pod.update_status!(pod, %{
+        status: :running,
+        namespace: "app-test123",
+        status_message: "Pod is running"
+      })
+
+      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id)
+      assert updated.status == :running
+      assert updated.namespace == "app-test123"
+      assert updated.status_message == "Pod is running"
+    end
+  end
+
+  describe "destroy" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Destroy Test Cluster",
+          slug: "destroy-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "destroy@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "deletes a pending pod without K8s cleanup", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Destroy Test Pod",
+          slug: "destroy-test-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "destroy-test-pod"
+        })
+
+      assert pod.status == :pending
+
+      Pod.destroy!(pod)
+
+      assert_raise Invalid, ~r/record not found/, fn ->
+        Pod.get_by_slug_and_cluster!("destroy-test-pod", cluster.id)
+      end
+    end
+  end
+
+  describe "deploy/1" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Deploy Test Cluster",
+          slug: "deploy-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "deploy@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "successful deploy creates all K8s resources and sets status to running", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kubeconfig, name, _spec ->
+        assert String.starts_with?(name, "app-")
+        {:ok, %{"metadata" => %{"name" => name}}}
+      end)
+
+      reject(PersistentVolumeClaim, :create, 4)
+      reject(Secret, :create, 4)
+
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.image == "nginx:alpine"
+        assert spec.port == 80
+        assert spec.cpu == 0.5
+        assert spec.memory == 256
+        {:ok, %{}}
+      end)
+
+      expect(Service, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.port == 80
+        assert spec.target_port == 80
+        {:ok, %{}}
+      end)
+
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.subdomain == "deploy-test-pod"
+        assert spec.tls == false
+        assert spec.domain == "localhost"
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Deploy Test Pod",
+          slug: "deploy-test-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "deploy-test-pod"
+        })
+
+      assert pod.status == :pending
+
+      result = Pod.deploy!(pod.id)
+
+      assert result.status == :running
+      assert String.starts_with?(result.namespace, "app-")
+    end
+
+    test "deploy with storage creates PVC", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kubeconfig, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      expect(PersistentVolumeClaim, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.size == "5Gi"
+        {:ok, %{}}
+      end)
+
+      reject(Secret, :create, 4)
+
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.pvc_name == "app-data"
+        assert spec.storage_mount == "/data"
+        {:ok, %{}}
+      end)
+
+      expect(Service, :create, fn _, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      expect(Ingress, :create, fn _, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Storage Pod",
+          slug: "storage-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "storage-pod",
+          storage_gb: 5
+        })
+
+      result = Pod.deploy!(pod.id)
+      assert result.status == :running
+    end
+
+    test "deploy with env_vars creates Secret", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kubeconfig, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      reject(PersistentVolumeClaim, :create, 4)
+
+      expect(Secret, :create, fn _kubeconfig, _namespace, _name, data ->
+        assert data["DATABASE_URL"] == "postgres://localhost/db"
+        {:ok, %{}}
+      end)
+
+      expect(Deployment, :create, fn _, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      expect(Service, :create, fn _, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      expect(Ingress, :create, fn _, _, _, _ ->
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Env Pod",
+          slug: "env-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "env-pod",
+          env_vars: %{"DATABASE_URL" => "postgres://localhost/db"}
+        })
+
+      result = Pod.deploy!(pod.id)
+      assert result.status == :running
+    end
+
+    test "deploy fails on K8s error and sets status to :error", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kubeconfig, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      reject(PersistentVolumeClaim, :create, 4)
+      reject(Secret, :create, 4)
+
+      expect(Deployment, :create, fn _, _, _, _ ->
+        {:error, Error.api_error("deployment failed", 500)}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Fail Pod",
+          slug: "fail-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "fail-pod"
+        })
+
+      result = Pod.deploy!(pod.id)
+
+      assert result.status == :error
+      assert result.status_message =~ "Deploy failed"
+      assert String.starts_with?(result.namespace, "app-")
+    end
+
+    test "deploy returns error when pod is already running", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Running Pod",
+          slug: "running-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "running-pod"
+        })
+
+      Pod.update_status!(pod, %{status: :running})
+
+      assert {:error, _error} = Pod.deploy(pod.id)
+    end
+  end
+
+  describe "stop/1 and start/1" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Stop Start Test Cluster",
+          slug: "stop-start-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "stopstart@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "stop scales deployment to 0 and sets status to :stopped", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Deployment, :scale, fn _kubeconfig, _namespace, _name, replicas ->
+        assert replicas == 0
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Stop Pod",
+          slug: "stop-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "stop-pod"
+        })
+
+      Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+
+      result = Pod.stop!(pod.id)
+      assert result.status == :stopped
+    end
+
+    test "start scales deployment to 1 and sets status to :running", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Deployment, :scale, fn _kubeconfig, _namespace, _name, replicas ->
+        assert replicas == 1
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Start Pod",
+          slug: "start-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "start-pod"
+        })
+
+      Pod.update_status!(pod, %{status: :stopped, namespace: "app-test123"})
+
+      result = Pod.start!(pod.id)
+      assert result.status == :running
+    end
+
+    test "stop returns error when pod is not running", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Pending Pod",
+          slug: "pending-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-pod"
+        })
+
+      assert {:error, _error} = Pod.stop(pod.id)
+    end
+
+    test "start returns error when pod is not stopped", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Pending Pod 2",
+          slug: "pending-pod-2",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-pod-2"
+        })
+
+      Pod.update_status!(pod, %{status: :running, namespace: "app-test456"})
+
+      assert {:error, _error} = Pod.start(pod.id)
+    end
+  end
+
+  describe "destroy_k8s/1" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Destroy K8s Test Cluster",
+          slug: "destroy-k8s-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "destroyk8s@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "tears down all K8s resources in reverse order", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, name ->
+        assert name == "app-ingress"
+        :ok
+      end)
+
+      expect(Service, :delete, fn _kubeconfig, _namespace, name ->
+        assert name == "app"
+        :ok
+      end)
+
+      expect(Deployment, :delete, fn _kubeconfig, _namespace, name ->
+        assert name == "app"
+        :ok
+      end)
+
+      expect(Secret, :delete, fn _kubeconfig, _namespace, name ->
+        assert name == "app-env"
+        {:error, %Error{reason: :not_found, message: "secret not found"}}
+      end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, name ->
+        assert name == "app-data"
+        {:error, %Error{reason: :not_found, message: "pvc not found"}}
+      end)
+
+      expect(Namespace, :delete, fn _kubeconfig, _name ->
+        :ok
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Destroy K8s Pod",
+          slug: "destroy-k8s-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "destroy-k8s-pod"
+        })
+
+      Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+
+      result = Pod.destroy_k8s!(pod.id)
+      assert result.id == pod.id
+    end
+
+    test "returns pod directly when pod is in pending state", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Pending Destroy Pod",
+          slug: "pending-destroy-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-destroy-pod"
+        })
+
+      assert pod.status == :pending
+
+      result = Pod.destroy_k8s!(pod.id)
+      assert result.id == pod.id
+    end
+  end
+
+  describe "relationships" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "Relationship Test Cluster",
+          slug: "relationship-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "relationship@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "belongs_to cluster relationship works", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Relationship Pod",
+          slug: "relationship-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "relationship-pod"
+        })
+
+      assert pod.cluster_id == cluster.id
+    end
+
+    test "belongs_to user relationship works", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Relationship Pod 2",
+          slug: "relationship-pod-2",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "relationship-pod-2"
+        })
+
+      assert pod.user_id == user.id
+    end
+  end
+end
