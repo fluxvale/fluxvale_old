@@ -949,6 +949,35 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.get_by_slug_and_cluster!("destroy-running-pod", cluster.id)
       end
     end
+
+    test "blocks DB deletion when K8s teardown fails", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kc, _ns, _name ->
+        {:error, %Error{reason: :api_error, message: "ingress delete failed"}}
+      end)
+
+      pod =
+        Pod.create!(%{
+          name: "Destroy Fail Pod",
+          slug: "destroy-fail-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "destroy-fail-pod"
+        })
+
+      updated_pod =
+        Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+
+      assert {:error, _error} = Pod.destroy(updated_pod)
+
+      pod_still_exists = Pod.get_by_slug_and_cluster!("destroy-fail-pod", cluster.id)
+      assert pod_still_exists.status == :running
+    end
   end
 
   describe "deploy error handling" do
