@@ -235,19 +235,65 @@ defmodule FluxVale.Infrastructure.PodTest do
       end
     end
 
-    test "validates env_vars contains only strings", %{cluster: cluster, user: user} do
+    test "validates env_vars values must be strings", %{cluster: cluster, user: user} do
       assert_raise Invalid, ~r/all env var keys and values must be strings/, fn ->
         Pod.create!(%{
-          name: "Bad Env",
-          slug: "bad-env",
+          name: "Bad Env Value",
+          slug: "bad-env-value",
           cluster_id: cluster.id,
           user_id: user.id,
           image: "nginx:alpine",
           port: 80,
-          subdomain: "bad-env",
+          subdomain: "bad-env-value",
           env_vars: %{"KEY" => 123}
         })
       end
+    end
+
+    test "validates env_vars keys must be strings", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/all env var keys and values must be strings/, fn ->
+        Pod.create!(%{
+          name: "Bad Env Key",
+          slug: "bad-env-key",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "bad-env-key",
+          env_vars: %{123 => "value"}
+        })
+      end
+    end
+
+    test "validates env_vars must be a map", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/must be a map/, fn ->
+        Pod.create!(%{
+          name: "Not A Map",
+          slug: "not-a-map",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "not-a-map",
+          env_vars: ["not", "a", "map"]
+        })
+      end
+    end
+
+    test "allows empty env_vars map", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Empty Env",
+          slug: "empty-env",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "empty-env",
+          env_vars: %{}
+        })
+
+      assert pod.env_vars == %{}
     end
 
     test "allows string env_vars", %{cluster: cluster, user: user} do
@@ -1109,6 +1155,74 @@ defmodule FluxVale.Infrastructure.PodTest do
         })
 
       assert pod.user_id == user.id
+    end
+  end
+
+  describe "state transition validations" do
+    setup do
+      cluster =
+        Cluster.create!(%{
+          name: "State Test Cluster",
+          slug: "state-test-cluster",
+          provider: :kind,
+          environment: :local,
+          api_endpoint: "https://127.0.0.1"
+        })
+
+      user = Ash.Seed.seed!(User, %{email: "state-test@example.com"})
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "deploy returns error when pod is already running", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Running Pod",
+          slug: "running-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "running-pod"
+        })
+
+      # Set pod to running state
+      {:ok, running_pod} = Pod.update_status(pod, %{status: :running, namespace: "app-running"})
+
+      # Try to deploy again
+      assert {:error, _error} = Pod.deploy(running_pod.id)
+    end
+
+    test "stop returns error when pod is not running", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Pending Stop Pod",
+          slug: "pending-stop-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-stop-pod"
+        })
+
+      # Pod is in pending state, can't stop
+      assert {:error, _error} = Pod.stop(pod.id)
+    end
+
+    test "start returns error when pod is not stopped", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Pending Start Pod",
+          slug: "pending-start-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-start-pod"
+        })
+
+      # Pod is in pending state, can't start
+      assert {:error, _error} = Pod.start(pod.id)
     end
   end
 end
