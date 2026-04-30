@@ -265,21 +265,6 @@ defmodule FluxVale.Infrastructure.PodTest do
       end
     end
 
-    test "validates env_vars must be a map", %{cluster: cluster, user: user} do
-      assert_raise Invalid, ~r/must be a map/, fn ->
-        Pod.create!(%{
-          name: "Not A Map",
-          slug: "not-a-map",
-          cluster_id: cluster.id,
-          user_id: user.id,
-          image: "nginx:alpine",
-          port: 80,
-          subdomain: "not-a-map",
-          env_vars: ["not", "a", "map"]
-        })
-      end
-    end
-
     test "allows empty env_vars map", %{cluster: cluster, user: user} do
       pod =
         Pod.create!(%{

@@ -27,12 +27,6 @@ defmodule FluxVale.Infrastructure.Pod.EnvVarValues do
 
       env_vars when is_map(env_vars) ->
         validate_all_strings(env_vars)
-
-      # coveralls-ignore-start - defensive: type constraint ensures map, unreachable in practice
-      _invalid ->
-        {:error, "must be a map"}
-
-        # coveralls-ignore-stop
     end
   end
 

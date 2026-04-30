@@ -102,10 +102,10 @@ defmodule FluxVale.Infrastructure.Pod do
                     Ash.Changeset.add_error(cs, error)
                 end
 
-              # coveralls-ignore-start - defensive: FK constraint ensures cluster exists
+              # coveralls-ignore-start
+              # defensive: FK constraint ensures cluster exists in practice
               {:error, error} ->
                 Ash.Changeset.add_error(cs, error)
-
                 # coveralls-ignore-stop
             end
           end)
