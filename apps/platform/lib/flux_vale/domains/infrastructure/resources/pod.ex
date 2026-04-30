@@ -1,0 +1,516 @@
+defmodule FluxVale.Infrastructure.Pod do
+  @moduledoc """
+  Pod resource for Kubernetes workload management.
+
+  Represents a user's running application — it maps to an entire K8s namespace
+  containing a Deployment, Service, IngressRoute, optional PVC, and optional Secret.
+
+  The Pod resource manages:
+  - Data model: pod configuration (image, resources, env vars, subdomain)
+  - State machine: pending → deploying → running ⇄ stopped, with error from any state
+  - K8s orchestration: deploy creates all K8s resources; destroy tears them down
+  """
+  use Ash.Resource,
+    otp_app: :flux_vale,
+    domain: FluxVale.Infrastructure,
+    data_layer: AshPostgres.DataLayer
+
+  alias FluxVale.Clients.K8s.Client
+  alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Deployment
+  alias FluxVale.Clients.K8s.Resources.Ingress
+  alias FluxVale.Clients.K8s.Resources.Namespace
+  alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
+  alias FluxVale.Clients.K8s.Resources.Secret
+  alias FluxVale.Clients.K8s.Resources.Service
+  alias FluxVale.Identity.User
+  alias FluxVale.Infrastructure.Cluster
+  alias Kubereq.Kubeconfig
+
+  postgres do
+    table "pods"
+    repo FluxVale.Repo
+  end
+
+  code_interface do
+    domain FluxVale.Infrastructure
+    define :create
+    define :read
+    define :update
+    define :update_status
+    define :destroy
+    define :get_by_id, args: [:id]
+    define :get_by_slug_and_cluster, args: [:slug, :cluster_id]
+    define :deploy, args: [:pod_id]
+    define :stop, args: [:pod_id]
+    define :start, args: [:pod_id]
+    define :destroy_k8s, args: [:pod_id]
+  end
+
+  actions do
+    defaults [
+      :read,
+      create: [
+        :name,
+        :slug,
+        :cluster_id,
+        :user_id,
+        :image,
+        :port,
+        :cpu_cores,
+        :memory_mb,
+        :storage_gb,
+        :env_vars,
+        :subdomain
+      ]
+    ]
+
+    # require_atomic? false is needed because env_vars uses EnvVarValues validation
+    # which is non-atomic (atomic? false). Non-atomic validations propagate to all
+    # actions they run on, requiring atomic: false on those actions.
+    update :update do
+      accept [:name, :env_vars]
+      require_atomic? false
+    end
+
+    update :update_status do
+      accept [:status, :namespace, :status_message]
+      require_atomic? false
+
+      validate FluxVale.Infrastructure.Pod.StatusTransition
+    end
+
+    destroy :destroy do
+      primary? true
+      require_atomic? false
+
+      change fn changeset, _context ->
+        pod = changeset.data
+
+        if pod.status in [:running, :stopped, :error, :deploying] and pod.namespace do
+          Ash.Changeset.before_action(changeset, fn cs ->
+            case Cluster.get_by_id(pod.cluster_id) do
+              {:ok, cluster} ->
+                case resolve_kubeconfig_from_cluster(cluster) do
+                  {:ok, kubeconfig} ->
+                    case teardown_k8s_resources(kubeconfig, pod.namespace) do
+                      :ok -> cs
+                      {:error, error} -> Ash.Changeset.add_error(cs, error)
+                    end
+
+                  {:error, error} ->
+                    Ash.Changeset.add_error(cs, error)
+                end
+
+              # coveralls-ignore-start
+              # defensive: FK constraint ensures cluster exists in practice
+              {:error, error} ->
+                Ash.Changeset.add_error(cs, error)
+                # coveralls-ignore-stop
+            end
+          end)
+        else
+          changeset
+        end
+      end
+    end
+
+    read :get_by_id do
+      argument :id, :uuid, allow_nil?: false
+      get? true
+      filter expr(id == ^arg(:id))
+    end
+
+    read :get_by_slug_and_cluster do
+      argument :slug, :string, allow_nil?: false
+      argument :cluster_id, :uuid, allow_nil?: false
+      get? true
+      filter expr(slug == ^arg(:slug) and cluster_id == ^arg(:cluster_id))
+    end
+
+    action :deploy, :struct do
+      description """
+      Deploys the pod to Kubernetes.
+
+      Creates namespace, PVC, Secret, Deployment, Service, and IngressRoute.
+      Transitions status: pending/error → deploying → running (or error on failure).
+      """
+
+      argument :pod_id, :uuid, allow_nil?: false
+      constraints instance_of: __MODULE__
+
+      run fn input, _context ->
+        case get_by_id(input.arguments.pod_id) do
+          {:ok, pod} when pod.status in [:pending, :error] ->
+            ns = "app-#{String.slice(to_string(pod.id), 0, 8)}"
+
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
+                 {:ok, deploying_pod} <-
+                   update_pod_status(pod, :deploying, ns, "Deploying to Kubernetes...") do
+              # Nested with for K8s operations - deploying_pod is always bound here
+              with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
+                   {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, deploying_pod),
+                   {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, deploying_pod),
+                   {:ok, _deployment} <-
+                     Deployment.create(kubeconfig, ns, "app", deploy_spec(deploying_pod)),
+                   {:ok, _service} <-
+                     Service.create(kubeconfig, ns, "app", service_spec(deploying_pod)),
+                   {:ok, _ingress} <-
+                     Ingress.create(
+                       kubeconfig,
+                       ns,
+                       "app-ingress",
+                       ingress_spec(deploying_pod, cluster)
+                     ) do
+                update_pod_status(deploying_pod, :running, ns, nil)
+              else
+                # K8s operation failed - deploying_pod is bound, use it
+                {:error, error} ->
+                  update_pod_status(deploying_pod, :error, ns, format_deploy_error(error))
+              end
+            else
+              # Pre-deploy steps failed - deploying_pod not bound, use original pod
+              {:error, error} ->
+                update_pod_status(pod, :error, ns, format_deploy_error(error))
+            end
+
+          {:ok, pod} ->
+            {:error, Ash.Error.to_error_class("cannot deploy pod in #{pod.status} state (must be pending or error)")}
+
+          {:error, _error} = error ->
+            error
+        end
+      end
+    end
+
+    action :stop, :struct do
+      description "Stops the pod by scaling the Deployment to 0 replicas."
+      argument :pod_id, :uuid, allow_nil?: false
+      constraints instance_of: __MODULE__
+
+      run fn input, _context ->
+        case get_by_id(input.arguments.pod_id) do
+          {:ok, %{status: :running} = pod} ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
+                 {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 0) do
+              update_pod_status(pod, :stopped, nil, nil)
+            end
+
+          {:ok, pod} ->
+            {:error, Ash.Error.to_error_class("cannot stop pod in #{pod.status} state (must be running)")}
+
+          {:error, _error} = error ->
+            error
+        end
+      end
+    end
+
+    action :start, :struct do
+      description "Starts a stopped pod by scaling the Deployment back to 1."
+      argument :pod_id, :uuid, allow_nil?: false
+      constraints instance_of: __MODULE__
+
+      run fn input, _context ->
+        case get_by_id(input.arguments.pod_id) do
+          {:ok, %{status: :stopped} = pod} ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
+                 {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 1) do
+              update_pod_status(pod, :running, nil, nil)
+            end
+
+          {:ok, pod} ->
+            {:error, Ash.Error.to_error_class("cannot start pod in #{pod.status} state (must be stopped)")}
+
+          {:error, _error} = error ->
+            error
+        end
+      end
+    end
+
+    action :destroy_k8s, :struct do
+      description "Tears down all K8s resources in reverse order."
+      argument :pod_id, :uuid, allow_nil?: false
+      constraints instance_of: __MODULE__
+
+      run fn input, _context ->
+        case get_by_id(input.arguments.pod_id) do
+          {:ok, pod} when pod.status in [:running, :stopped, :error, :deploying] ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
+              case teardown_k8s_resources(kubeconfig, pod.namespace) do
+                :ok -> {:ok, pod}
+                {:error, _error} = error -> error
+              end
+            end
+
+          {:ok, pod} ->
+            {:ok, pod}
+
+          {:error, _error} = error ->
+            error
+        end
+      end
+    end
+  end
+
+  validations do
+    validate match(:slug, ~r/^[a-z0-9][a-z0-9-]*[a-z0-9]$/),
+      on: :create,
+      message: "must contain only lowercase alphanumeric characters and hyphens"
+
+    validate string_length(:status_message, max: 500),
+      where: [present(:status_message)]
+
+    validate {FluxVale.Infrastructure.Pod.EnvVarValues, []},
+      on: [:create, :update]
+
+    validate compare(:port, greater_than_or_equal_to: 1, less_than_or_equal_to: 65_535),
+      on: [:create, :update],
+      message: "must be a valid port number (1-65535)"
+  end
+
+  attributes do
+    uuid_primary_key :id do
+      public? true
+    end
+
+    attribute :name, :string do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :slug, :string do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :namespace, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :image, :string do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :port, :integer do
+      allow_nil? false
+      public? true
+    end
+
+    attribute :status, FluxVale.Infrastructure.Pod.Status do
+      allow_nil? false
+      default :pending
+      public? true
+    end
+
+    attribute :status_message, :string do
+      allow_nil? true
+      public? true
+    end
+
+    attribute :cpu_cores, :decimal do
+      allow_nil? false
+      default 0.5
+      public? true
+    end
+
+    attribute :memory_mb, :integer do
+      allow_nil? false
+      default 256
+      public? true
+    end
+
+    attribute :storage_gb, :integer do
+      allow_nil? false
+      default 0
+      public? true
+    end
+
+    attribute :env_vars, :map do
+      allow_nil? false
+      default %{}
+      public? true
+    end
+
+    attribute :subdomain, :string do
+      allow_nil? false
+      public? true
+    end
+
+    create_timestamp :inserted_at do
+      public? true
+    end
+
+    update_timestamp :updated_at do
+      public? true
+    end
+  end
+
+  relationships do
+    belongs_to :cluster, Cluster do
+      allow_nil? false
+      public? true
+    end
+
+    belongs_to :user, User do
+      allow_nil? false
+      public? true
+    end
+  end
+
+  identities do
+    identity :unique_slug_per_cluster, [:slug, :cluster_id]
+  end
+
+  @dialyzer [{:nowarn_function, resolve_kubeconfig_from_cluster: 1}]
+
+  defp resolve_kubeconfig_from_cluster(cluster) do
+    case cluster.kubeconfig_path do
+      nil ->
+        Client.kubeconfig()
+
+      path ->
+        if File.exists?(path) do
+          # coveralls-ignore-start
+          # defensive: hard to test file read errors without complex mocking
+          try do
+            kubeconfig =
+              Kubeconfig.load([
+                {Kubeconfig.File, path: path},
+                Kubeconfig.CurrentContext
+              ])
+
+            if is_nil(kubeconfig.current_context) or kubeconfig.clusters == [] do
+              {:error, "invalid kubeconfig: no current context or clusters in #{path}"}
+            else
+              {:ok, kubeconfig}
+            end
+          rescue
+            e -> {:error, Exception.message(e)}
+          end
+
+          # coveralls-ignore-stop
+        else
+          {:error, "kubeconfig file not found: #{path}"}
+        end
+    end
+  end
+
+  defp teardown_k8s_resources(kubeconfig, namespace) do
+    with {:ok, _ingress} <- safe_delete(Ingress, kubeconfig, namespace, "app-ingress"),
+         {:ok, _service} <- safe_delete(Service, kubeconfig, namespace, "app"),
+         {:ok, _deployment} <- safe_delete(Deployment, kubeconfig, namespace, "app"),
+         {:ok, _secret} <- safe_delete(Secret, kubeconfig, namespace, "app-env"),
+         {:ok, _pvc} <- safe_delete(PersistentVolumeClaim, kubeconfig, namespace, "app-data"),
+         {:ok, _namespace} <- safe_delete_namespace(kubeconfig, namespace) do
+      :ok
+    end
+  end
+
+  defp safe_delete(module, kubeconfig, namespace, name) do
+    case module.delete(kubeconfig, namespace, name) do
+      :ok -> {:ok, nil}
+      {:error, %Error{reason: :not_found}} -> {:ok, nil}
+      {:error, _error} = error -> error
+    end
+  end
+
+  defp safe_delete_namespace(kubeconfig, namespace) do
+    case Namespace.delete(kubeconfig, namespace) do
+      :ok -> {:ok, nil}
+      {:error, %Error{reason: :not_found}} -> {:ok, nil}
+      {:error, _error} = error -> error
+    end
+  end
+
+  defp update_pod_status(pod, status, namespace, status_message) do
+    base_updates = %{
+      status: status,
+      status_message: status_message
+    }
+
+    updates =
+      if namespace do
+        Map.put(base_updates, :namespace, namespace)
+      else
+        base_updates
+      end
+
+    pod
+    |> Ash.Changeset.for_update(:update_status, updates)
+    |> Ash.update()
+  end
+
+  defp maybe_create_pvc(kubeconfig, namespace, %{storage_gb: storage_gb} = _pod) when storage_gb > 0 do
+    PersistentVolumeClaim.create(kubeconfig, namespace, "app-data", %{
+      size: "#{storage_gb}Gi"
+    })
+  end
+
+  defp maybe_create_pvc(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  defp maybe_create_secret(kubeconfig, namespace, %{env_vars: env_vars}) when map_size(env_vars) > 0 do
+    Secret.create(kubeconfig, namespace, "app-env", env_vars)
+  end
+
+  defp maybe_create_secret(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  defp deploy_spec(pod) do
+    %{
+      image: pod.image,
+      port: pod.port,
+      cpu: Decimal.to_float(pod.cpu_cores),
+      memory: pod.memory_mb,
+      env: pod.env_vars,
+      storage_mount: storage_mount_path(pod),
+      pvc_name: if(pod.storage_gb > 0, do: "app-data")
+    }
+  end
+
+  defp service_spec(pod) do
+    %{
+      port: 80,
+      target_port: pod.port,
+      selector: %{"app.kubernetes.io/name" => "app"}
+    }
+  end
+
+  defp ingress_spec(pod, cluster) do
+    %{
+      subdomain: pod.subdomain,
+      service_name: "app",
+      service_port: 80,
+      tls: cluster.environment == :production,
+      domain:
+        if cluster.environment == :production do
+          "fluxvale.app"
+        else
+          "localhost"
+        end
+    }
+  end
+
+  defp storage_mount_path(%{storage_gb: gb}) when gb > 0, do: "/data"
+  defp storage_mount_path(_pod), do: nil
+
+  defp format_deploy_error(error) do
+    case error do
+      %{message: message} when is_binary(message) ->
+        "Deploy failed: #{message}"
+
+      message when is_binary(message) ->
+        "Deploy failed: #{message}"
+
+      # coveralls-ignore-start - defensive: all K8s errors have message field or are strings
+      other ->
+        "Deploy failed: #{inspect(other)}"
+
+        # coveralls-ignore-stop
+    end
+  end
+end
