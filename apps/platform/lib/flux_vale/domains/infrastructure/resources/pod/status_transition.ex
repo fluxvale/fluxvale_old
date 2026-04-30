@@ -51,7 +51,7 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   end
 
   @impl Validation
-  def atomic?, do: true
+  def atomic?, do: false
 
   @impl Validation
   def describe(_opts) do

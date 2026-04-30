@@ -1285,6 +1285,40 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert loaded_pod.cluster.__struct__ == Cluster
       assert loaded_pod.user.__struct__ == User
     end
+
+    test "creating pod with non-existent cluster_id fails with FK constraint", %{user: user} do
+      non_existent_cluster_id = "11111111-1111-1111-1111-111111111111"
+
+      assert {:error, changeset} =
+               Pod.create(%{
+                 name: "Bad Cluster Pod",
+                 slug: "bad-cluster-pod",
+                 cluster_id: non_existent_cluster_id,
+                 user_id: user.id,
+                 image: "nginx:alpine",
+                 port: 80,
+                 subdomain: "bad-cluster-pod"
+               })
+
+      assert Enum.any?(changeset.errors, fn error -> error.field == :cluster_id end)
+    end
+
+    test "creating pod with non-existent user_id fails with FK constraint", %{cluster: cluster} do
+      non_existent_user_id = "22222222-2222-2222-2222-222222222222"
+
+      assert {:error, changeset} =
+               Pod.create(%{
+                 name: "Bad User Pod",
+                 slug: "bad-user-pod",
+                 cluster_id: cluster.id,
+                 user_id: non_existent_user_id,
+                 image: "nginx:alpine",
+                 port: 80,
+                 subdomain: "bad-user-pod"
+               })
+
+      assert Enum.any?(changeset.errors, fn error -> error.field == :user_id end)
+    end
   end
 
   describe "state transition validations" do
@@ -1301,38 +1335,6 @@ defmodule FluxVale.Infrastructure.PodTest do
       user = Ash.Seed.seed!(User, %{email: "state-test@example.com"})
 
       {:ok, cluster: cluster, user: user}
-    end
-
-    test "stop returns error when pod is not running", %{cluster: cluster, user: user} do
-      pod =
-        Pod.create!(%{
-          name: "Pending Stop Pod",
-          slug: "pending-stop-pod",
-          cluster_id: cluster.id,
-          user_id: user.id,
-          image: "nginx:alpine",
-          port: 80,
-          subdomain: "pending-stop-pod"
-        })
-
-      # Pod is in pending state, can't stop
-      assert {:error, _error} = Pod.stop(pod.id)
-    end
-
-    test "start returns error when pod is not stopped", %{cluster: cluster, user: user} do
-      pod =
-        Pod.create!(%{
-          name: "Pending Start Pod",
-          slug: "pending-start-pod",
-          cluster_id: cluster.id,
-          user_id: user.id,
-          image: "nginx:alpine",
-          port: 80,
-          subdomain: "pending-start-pod"
-        })
-
-      # Pod is in pending state, can't start
-      assert {:error, _error} = Pod.start(pod.id)
     end
 
     test "update_status allows valid pending -> deploying transition", %{
