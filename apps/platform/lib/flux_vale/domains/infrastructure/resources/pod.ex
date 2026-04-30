@@ -157,7 +157,7 @@ defmodule FluxVale.Infrastructure.Pod do
             end
 
           {:ok, pod} ->
-            {:error, "cannot deploy pod in #{pod.status} state (must be pending or error)"}
+            {:error, Ash.Error.to_error_class("cannot deploy pod in #{pod.status} state (must be pending or error)")}
 
           {:error, _error} = error ->
             error
@@ -180,7 +180,7 @@ defmodule FluxVale.Infrastructure.Pod do
             end
 
           {:ok, pod} ->
-            {:error, "cannot stop pod in #{pod.status} state (must be running)"}
+            {:error, Ash.Error.to_error_class("cannot stop pod in #{pod.status} state (must be running)")}
 
           {:error, _error} = error ->
             error
@@ -203,7 +203,7 @@ defmodule FluxVale.Infrastructure.Pod do
             end
 
           {:ok, pod} ->
-            {:error, "cannot start pod in #{pod.status} state (must be stopped)"}
+            {:error, Ash.Error.to_error_class("cannot start pod in #{pod.status} state (must be stopped)")}
 
           {:error, _error} = error ->
             error
