@@ -264,7 +264,8 @@ defmodule FluxVale.Infrastructure.Pod do
     validate string_length(:status_message, max: 500),
       where: [present(:status_message)]
 
-    validate {FluxVale.Infrastructure.Pod.EnvVarValues, []}
+    validate {FluxVale.Infrastructure.Pod.EnvVarValues, []},
+      on: [:create, :update]
 
     validate compare(:port, greater_than_or_equal_to: 1, less_than_or_equal_to: 65_535),
       on: [:create, :update],
