@@ -96,8 +96,11 @@ defmodule FluxVale.Infrastructure.Pod do
                     Ash.Changeset.add_error(cs, error)
                 end
 
+              # coveralls-ignore-start - defensive: FK constraint ensures cluster exists
               {:error, error} ->
                 Ash.Changeset.add_error(cs, error)
+
+                # coveralls-ignore-stop
             end
           end)
         else
@@ -459,9 +462,17 @@ defmodule FluxVale.Infrastructure.Pod do
 
   defp format_deploy_error(error) do
     case error do
-      %{message: message} when is_binary(message) -> "Deploy failed: #{message}"
-      message when is_binary(message) -> "Deploy failed: #{message}"
-      other -> "Deploy failed: #{inspect(other)}"
+      %{message: message} when is_binary(message) ->
+        "Deploy failed: #{message}"
+
+      message when is_binary(message) ->
+        "Deploy failed: #{message}"
+
+      # coveralls-ignore-start - defensive: all K8s errors have message field or are strings
+      other ->
+        "Deploy failed: #{inspect(other)}"
+
+        # coveralls-ignore-stop
     end
   end
 end

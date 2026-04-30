@@ -16,8 +16,11 @@ defmodule FluxVale.Infrastructure.Pod.EnvVarValues do
   @impl Validation
   def validate(changeset, _opts, _context) do
     case Ash.Changeset.get_attribute(changeset, :env_vars) do
+      # coveralls-ignore-start - defensive: env_vars has default %{}, nil never occurs
       nil ->
         :ok
+
+      # coveralls-ignore-stop
 
       env_vars when map_size(env_vars) == 0 ->
         :ok
@@ -25,8 +28,11 @@ defmodule FluxVale.Infrastructure.Pod.EnvVarValues do
       env_vars when is_map(env_vars) ->
         validate_all_strings(env_vars)
 
+      # coveralls-ignore-start - defensive: type constraint ensures map, unreachable in practice
       _invalid ->
         {:error, "must be a map"}
+
+        # coveralls-ignore-stop
     end
   end
 
