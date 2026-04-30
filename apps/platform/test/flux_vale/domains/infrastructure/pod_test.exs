@@ -440,17 +440,27 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert updated.env_vars["NEW_VAR"] == "new_value"
     end
 
-    test "update_status sets status fields", %{cluster: cluster, pod: pod} do
-      Pod.update_status!(pod, %{
-        status: :running,
-        namespace: "app-test123",
-        status_message: "Pod is running"
-      })
+    test "update_status sets status fields", %{cluster: _cluster, pod: pod} do
+      # First transition to deploying (valid from pending)
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{
+          status: :deploying,
+          namespace: "app-test123",
+          status_message: "Deploying..."
+        })
 
-      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id)
-      assert updated.status == :running
-      assert updated.namespace == "app-test123"
-      assert updated.status_message == "Pod is running"
+      assert deploying_pod.status == :deploying
+      assert deploying_pod.namespace == "app-test123"
+
+      # Then transition to running (valid from deploying)
+      {:ok, running_pod} =
+        Pod.update_status(deploying_pod, %{
+          status: :running,
+          status_message: "Pod is running"
+        })
+
+      assert running_pod.status == :running
+      assert running_pod.status_message == "Pod is running"
     end
   end
 
@@ -700,9 +710,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "running-pod"
         })
 
-      Pod.update_status!(pod, %{status: :running})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-running"})
 
-      assert {:error, _error} = Pod.deploy(pod.id)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      assert {:error, _error} = Pod.deploy(running_pod.id)
     end
   end
 
@@ -746,9 +760,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "stop-pod"
         })
 
-      Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
 
-      result = Pod.stop!(pod.id)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      result = Pod.stop!(running_pod.id)
       assert result.status == :stopped
     end
 
@@ -776,9 +794,14 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "start-pod"
         })
 
-      Pod.update_status!(pod, %{status: :stopped, namespace: "app-test123"})
+      # Transition through valid states: pending -> deploying -> running -> stopped
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
 
-      result = Pod.start!(pod.id)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, stopped_pod} = Pod.update_status(running_pod, %{status: :stopped})
+
+      result = Pod.start!(stopped_pod.id)
       assert result.status == :running
     end
 
@@ -809,9 +832,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "pending-pod-2"
         })
 
-      Pod.update_status!(pod, %{status: :running, namespace: "app-test456"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test456"})
 
-      assert {:error, _error} = Pod.start(pod.id)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      assert {:error, _error} = Pod.start(running_pod.id)
     end
   end
 
@@ -876,9 +903,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "destroy-k8s-pod"
         })
 
-      Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
 
-      result = Pod.destroy_k8s!(pod.id)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      result = Pod.destroy_k8s!(running_pod.id)
       assert result.id == pod.id
     end
 
@@ -916,9 +947,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "kubeconfig-fail-pod"
         })
 
-      Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
 
-      assert {:error, _error} = Pod.destroy_k8s(pod.id)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      assert {:error, _error} = Pod.destroy_k8s(running_pod.id)
     end
   end
 
@@ -986,10 +1021,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "destroy-running-pod"
         })
 
-      updated_pod =
-        Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
 
-      Pod.destroy!(updated_pod)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      Pod.destroy!(running_pod)
 
       assert_raise Invalid, ~r/record not found/, fn ->
         Pod.get_by_slug_and_cluster!("destroy-running-pod", cluster.id)
@@ -1016,10 +1054,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "destroy-fail-pod"
         })
 
-      updated_pod =
-        Pod.update_status!(pod, %{status: :running, namespace: "app-test123"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
 
-      assert {:error, _error} = Pod.destroy(updated_pod)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      assert {:error, _error} = Pod.destroy(running_pod)
 
       pod_still_exists = Pod.get_by_slug_and_cluster!("destroy-fail-pod", cluster.id)
       assert pod_still_exists.status == :running
@@ -1052,10 +1093,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           subdomain: "missing-namespace-pod"
         })
 
-      updated_pod =
-        Pod.update_status!(pod, %{status: :running, namespace: "app-nonexistent"})
+      # Transition through valid states: pending -> deploying -> running
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-nonexistent"})
 
-      Pod.destroy!(updated_pod)
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+
+      Pod.destroy!(running_pod)
 
       assert_raise Invalid, ~r/record not found/, fn ->
         Pod.get_by_slug_and_cluster!("missing-namespace-pod", cluster.id)
@@ -1193,6 +1237,69 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       assert pod.user_id == user.id
     end
+
+    test "Ash.load traverses cluster relationship", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Load Cluster Pod",
+          slug: "load-cluster-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "load-cluster-pod"
+        })
+
+      # Load the cluster relationship
+      loaded_pod = Ash.load!(pod, :cluster)
+
+      # Verify we can access the actual cluster record
+      assert loaded_pod.cluster.id == cluster.id
+      assert loaded_pod.cluster.name == "Relationship Test Cluster"
+    end
+
+    test "Ash.load traverses user relationship", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Load User Pod",
+          slug: "load-user-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "load-user-pod"
+        })
+
+      # Load the user relationship
+      loaded_pod = Ash.load!(pod, :user)
+
+      # Verify we can access the actual user record
+      assert loaded_pod.user.id == user.id
+      # Email is a CiString, compare as strings
+      assert to_string(loaded_pod.user.email) == "relationship@example.com"
+    end
+
+    test "Ash.load can load both relationships at once", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Load Both Pod",
+          slug: "load-both-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "load-both-pod"
+        })
+
+      # Load both relationships
+      loaded_pod = Ash.load!(pod, [:cluster, :user])
+
+      # Verify both relationships are loaded
+      assert loaded_pod.cluster.id == cluster.id
+      assert loaded_pod.user.id == user.id
+      assert loaded_pod.cluster.__struct__ == Cluster
+      assert loaded_pod.user.__struct__ == User
+    end
   end
 
   describe "state transition validations" do
@@ -1241,6 +1348,126 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       # Pod is in pending state, can't start
       assert {:error, _error} = Pod.start(pod.id)
+    end
+
+    test "update_status allows valid pending -> deploying transition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(%{
+          name: "Pending Pod",
+          slug: "pending-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-pod"
+        })
+
+      assert pod.status == :pending
+
+      # Valid transition: pending -> deploying
+      assert {:ok, updated} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"})
+      assert updated.status == :deploying
+    end
+
+    test "update_status allows valid deploying -> running transition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(%{
+          name: "Deploying Pod",
+          slug: "deploying-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "deploying-pod"
+        })
+
+      {:ok, deploying_pod} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"})
+
+      # Valid transition: deploying -> running
+      assert {:ok, updated} = Pod.update_status(deploying_pod, %{status: :running})
+      assert updated.status == :running
+    end
+
+    test "update_status rejects invalid pending -> running transition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(%{
+          name: "Pending Pod",
+          slug: "pending-invalid-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "pending-invalid-pod"
+        })
+
+      # Invalid transition: pending -> running (must go through deploying)
+      assert {:error, changeset} = Pod.update_status(pod, %{status: :running})
+      assert Enum.any?(changeset.errors, fn error -> error.field == :status end)
+    end
+
+    test "update_status rejects invalid running -> deploying transition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(%{
+          name: "Running Pod",
+          slug: "running-invalid-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "running-invalid-pod"
+        })
+
+      {:ok, deploying} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"})
+      {:ok, running} = Pod.update_status(deploying, %{status: :running})
+
+      # Invalid transition: running -> deploying (must go through stopped or error)
+      assert {:error, changeset} = Pod.update_status(running, %{status: :deploying})
+      assert Enum.any?(changeset.errors, fn error -> error.field == :status end)
+    end
+
+    test "update_status allows error from any state", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(%{
+          name: "Error Test Pod",
+          slug: "error-test-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "error-test-pod"
+        })
+
+      # Can transition to error from pending
+      assert {:ok, error_pod} =
+               Pod.update_status(pod, %{status: :error, status_message: "test error"})
+
+      assert error_pod.status == :error
+
+      # Can transition from error back to deploying (retry)
+      assert {:ok, deploying} =
+               Pod.update_status(error_pod, %{status: :deploying, namespace: "test-ns"})
+
+      assert deploying.status == :deploying
+
+      # Can go to running then back to error
+      assert {:ok, running} = Pod.update_status(deploying, %{status: :running})
+
+      assert {:ok, error2} =
+               Pod.update_status(running, %{status: :error, status_message: "another error"})
+
+      assert error2.status == :error
     end
   end
 end

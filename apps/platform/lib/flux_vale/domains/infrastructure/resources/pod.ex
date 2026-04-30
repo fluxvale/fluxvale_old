@@ -65,6 +65,9 @@ defmodule FluxVale.Infrastructure.Pod do
       ]
     ]
 
+    # require_atomic? false is needed because env_vars uses EnvVarValues validation
+    # which is non-atomic (atomic? false). Non-atomic validations propagate to all
+    # actions they run on, requiring atomic: false on those actions.
     update :update do
       accept [:name, :env_vars]
       require_atomic? false
@@ -73,6 +76,8 @@ defmodule FluxVale.Infrastructure.Pod do
     update :update_status do
       accept [:status, :namespace, :status_message]
       require_atomic? false
+
+      validate FluxVale.Infrastructure.Pod.StatusTransition
     end
 
     destroy :destroy do
@@ -142,23 +147,30 @@ defmodule FluxVale.Infrastructure.Pod do
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, deploying_pod} <-
-                   update_pod_status(pod, :deploying, ns, "Deploying to Kubernetes..."),
-                 {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
-                 {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, deploying_pod),
-                 {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, deploying_pod),
-                 {:ok, _deployment} <-
-                   Deployment.create(kubeconfig, ns, "app", deploy_spec(deploying_pod)),
-                 {:ok, _service} <-
-                   Service.create(kubeconfig, ns, "app", service_spec(deploying_pod)),
-                 {:ok, _ingress} <-
-                   Ingress.create(
-                     kubeconfig,
-                     ns,
-                     "app-ingress",
-                     ingress_spec(deploying_pod, cluster)
-                   ) do
-              update_pod_status(deploying_pod, :running, ns, nil)
+                   update_pod_status(pod, :deploying, ns, "Deploying to Kubernetes...") do
+              # Nested with for K8s operations - deploying_pod is always bound here
+              with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
+                   {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, deploying_pod),
+                   {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, deploying_pod),
+                   {:ok, _deployment} <-
+                     Deployment.create(kubeconfig, ns, "app", deploy_spec(deploying_pod)),
+                   {:ok, _service} <-
+                     Service.create(kubeconfig, ns, "app", service_spec(deploying_pod)),
+                   {:ok, _ingress} <-
+                     Ingress.create(
+                       kubeconfig,
+                       ns,
+                       "app-ingress",
+                       ingress_spec(deploying_pod, cluster)
+                     ) do
+                update_pod_status(deploying_pod, :running, ns, nil)
+              else
+                # K8s operation failed - deploying_pod is bound, use it
+                {:error, error} ->
+                  update_pod_status(deploying_pod, :error, ns, format_deploy_error(error))
+              end
             else
+              # Pre-deploy steps failed - deploying_pod not bound, use original pod
               {:error, error} ->
                 update_pod_status(pod, :error, ns, format_deploy_error(error))
             end
