@@ -51,9 +51,15 @@ defmodule FluxVale.Repo.Migrations.AddPodResource do
     end
 
     create unique_index(:pods, [:slug, :cluster_id], name: "pods_unique_slug_per_cluster_index")
+
+    create index(:pods, [:cluster_id])
+    create index(:pods, [:user_id])
   end
 
   def down do
+    drop_if_exists index(:pods, [:user_id])
+    drop_if_exists index(:pods, [:cluster_id])
+
     drop_if_exists unique_index(:pods, [:slug, :cluster_id],
                      name: "pods_unique_slug_per_cluster_index"
                    )

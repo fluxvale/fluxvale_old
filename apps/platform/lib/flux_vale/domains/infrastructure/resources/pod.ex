@@ -23,6 +23,7 @@ defmodule FluxVale.Infrastructure.Pod do
   alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
   alias FluxVale.Clients.K8s.Resources.Secret
   alias FluxVale.Clients.K8s.Resources.Service
+  alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias Kubereq.Kubeconfig
 
@@ -332,7 +333,7 @@ defmodule FluxVale.Infrastructure.Pod do
       public? true
     end
 
-    belongs_to :user, FluxVale.Identity.User do
+    belongs_to :user, User do
       allow_nil? false
       public? true
     end
@@ -377,13 +378,22 @@ defmodule FluxVale.Infrastructure.Pod do
          {:ok, _service} <- safe_delete(Service, kubeconfig, namespace, "app"),
          {:ok, _deployment} <- safe_delete(Deployment, kubeconfig, namespace, "app"),
          {:ok, _secret} <- safe_delete(Secret, kubeconfig, namespace, "app-env"),
-         {:ok, _pvc} <- safe_delete(PersistentVolumeClaim, kubeconfig, namespace, "app-data") do
-      Namespace.delete(kubeconfig, namespace)
+         {:ok, _pvc} <- safe_delete(PersistentVolumeClaim, kubeconfig, namespace, "app-data"),
+         {:ok, _namespace} <- safe_delete_namespace(kubeconfig, namespace) do
+      :ok
     end
   end
 
   defp safe_delete(module, kubeconfig, namespace, name) do
     case module.delete(kubeconfig, namespace, name) do
+      :ok -> {:ok, nil}
+      {:error, %Error{reason: :not_found}} -> {:ok, nil}
+      {:error, _error} = error -> error
+    end
+  end
+
+  defp safe_delete_namespace(kubeconfig, namespace) do
+    case Namespace.delete(kubeconfig, namespace) do
       :ok -> {:ok, nil}
       {:error, %Error{reason: :not_found}} -> {:ok, nil}
       {:error, _error} = error -> error

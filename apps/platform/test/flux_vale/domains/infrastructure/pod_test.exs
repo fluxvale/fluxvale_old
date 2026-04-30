@@ -1024,6 +1024,39 @@ defmodule FluxVale.Infrastructure.PodTest do
       pod_still_exists = Pod.get_by_slug_and_cluster!("destroy-fail-pod", cluster.id)
       assert pod_still_exists.status == :running
     end
+
+    test "allows DB deletion when namespace does not exist", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kc, _ns, _name -> :ok end)
+      expect(Service, :delete, fn _kc, _ns, _name -> :ok end)
+      expect(Deployment, :delete, fn _kc, _ns, _name -> :ok end)
+      expect(Secret, :delete, fn _kc, _ns, _name -> {:error, %Error{reason: :not_found}} end)
+      expect(PersistentVolumeClaim, :delete, fn _kc, _ns, _name -> {:error, %Error{reason: :not_found}} end)
+      expect(Namespace, :delete, fn _kc, _ns -> {:error, %Error{reason: :not_found}} end)
+
+      pod =
+        Pod.create!(%{
+          name: "Missing Namespace Pod",
+          slug: "missing-namespace-pod",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 80,
+          subdomain: "missing-namespace-pod"
+        })
+
+      updated_pod =
+        Pod.update_status!(pod, %{status: :running, namespace: "app-nonexistent"})
+
+      Pod.destroy!(updated_pod)
+
+      assert_raise Invalid, ~r/record not found/, fn ->
+        Pod.get_by_slug_and_cluster!("missing-namespace-pod", cluster.id)
+      end
+    end
   end
 
   describe "deploy error handling" do
