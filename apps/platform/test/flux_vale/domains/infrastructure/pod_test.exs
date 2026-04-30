@@ -298,6 +298,44 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert pod.env_vars["PORT"] == "3000"
     end
 
+    test "validates port must be between 1 and 65535", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/must be a valid port number/, fn ->
+        Pod.create!(%{
+          name: "Bad Port",
+          slug: "bad-port",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 0,
+          subdomain: "bad-port"
+        })
+      end
+
+      assert_raise Invalid, ~r/must be a valid port number/, fn ->
+        Pod.create!(%{
+          name: "Bad Port 2",
+          slug: "bad-port-2",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: 65_536,
+          subdomain: "bad-port-2"
+        })
+      end
+
+      assert_raise Invalid, ~r/must be a valid port number/, fn ->
+        Pod.create!(%{
+          name: "Bad Port 3",
+          slug: "bad-port-3",
+          cluster_id: cluster.id,
+          user_id: user.id,
+          image: "nginx:alpine",
+          port: -1,
+          subdomain: "bad-port-3"
+        })
+      end
+    end
+
     test "requires image", %{cluster: cluster, user: user} do
       assert_raise Invalid, ~r/is required/, fn ->
         Pod.create!(%{
@@ -581,11 +619,11 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
-      expect(Service, :create, fn _kc, _ns, _name, _spec ->
+      expect(Service, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Ingress, :create, fn _kc, _ns, _name, _spec ->
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
@@ -621,15 +659,15 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
-      expect(Deployment, :create, fn _kc, _ns, _name, _spec ->
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Service, :create, fn _kc, _ns, _name, _spec ->
+      expect(Service, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Ingress, :create, fn _kc, _ns, _name, _spec ->
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
@@ -661,7 +699,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       reject(PersistentVolumeClaim, :create, 4)
       reject(Secret, :create, 4)
 
-      expect(Deployment, :create, fn _kc, _ns, _name, _spec ->
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:error, Error.api_error("deployment failed", 500)}
       end)
 
@@ -966,27 +1004,27 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
       end)
 
-      expect(Ingress, :delete, fn _kc, _ns, name ->
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, name ->
         assert name == "app-ingress"
         :ok
       end)
 
-      expect(Service, :delete, fn _kc, _ns, name ->
+      expect(Service, :delete, fn _kubeconfig, _namespace, name ->
         assert name == "app"
         :ok
       end)
 
-      expect(Deployment, :delete, fn _kc, _ns, name ->
+      expect(Deployment, :delete, fn _kubeconfig, _namespace, name ->
         assert name == "app"
         :ok
       end)
 
-      expect(Secret, :delete, fn _kc, _ns, name ->
+      expect(Secret, :delete, fn _kubeconfig, _namespace, name ->
         assert name == "app-env"
         {:error, %Error{reason: :not_found, message: "secret not found"}}
       end)
 
-      expect(PersistentVolumeClaim, :delete, fn _kc, _ns, name ->
+      expect(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, name ->
         assert name == "app-data"
         {:error, %Error{reason: :not_found, message: "pvc not found"}}
       end)
@@ -1024,7 +1062,7 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
       end)
 
-      expect(Ingress, :delete, fn _kc, _ns, _name ->
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name ->
         {:error, %Error{reason: :api_error, message: "ingress delete failed"}}
       end)
 
@@ -1056,12 +1094,15 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
       end)
 
-      expect(Ingress, :delete, fn _kc, _ns, _name -> :ok end)
-      expect(Service, :delete, fn _kc, _ns, _name -> :ok end)
-      expect(Deployment, :delete, fn _kc, _ns, _name -> :ok end)
-      expect(Secret, :delete, fn _kc, _ns, _name -> {:error, %Error{reason: :not_found}} end)
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Service, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
 
-      expect(PersistentVolumeClaim, :delete, fn _kc, _ns, _name ->
+      expect(Secret, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name ->
         {:error, %Error{reason: :not_found}}
       end)
 
@@ -1125,15 +1166,15 @@ defmodule FluxVale.Infrastructure.PodTest do
       reject(PersistentVolumeClaim, :create, 4)
       reject(Secret, :create, 4)
 
-      expect(Deployment, :create, fn _kc, _ns, _name, _spec ->
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Service, :create, fn _kc, _ns, _name, _spec ->
+      expect(Service, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 
-      expect(Ingress, :create, fn _kc, _ns, _name, _spec ->
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, _spec ->
         {:ok, %{}}
       end)
 

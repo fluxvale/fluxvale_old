@@ -265,6 +265,10 @@ defmodule FluxVale.Infrastructure.Pod do
       where: [present(:status_message)]
 
     validate {FluxVale.Infrastructure.Pod.EnvVarValues, []}
+
+    validate compare(:port, greater_than_or_equal_to: 1, less_than_or_equal_to: 65_535),
+      on: [:create, :update],
+      message: "must be a valid port number (1-65535)"
   end
 
   attributes do
