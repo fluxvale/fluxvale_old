@@ -141,16 +141,23 @@ defmodule FluxVale.Infrastructure.Pod do
 
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
-                 {:ok, _pod} <-
+                 {:ok, deploying_pod} <-
                    update_pod_status(pod, :deploying, ns, "Deploying to Kubernetes..."),
                  {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
-                 {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, pod),
-                 {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, pod),
-                 {:ok, _deployment} <- Deployment.create(kubeconfig, ns, "app", deploy_spec(pod)),
-                 {:ok, _service} <- Service.create(kubeconfig, ns, "app", service_spec(pod)),
+                 {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, deploying_pod),
+                 {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, deploying_pod),
+                 {:ok, _deployment} <-
+                   Deployment.create(kubeconfig, ns, "app", deploy_spec(deploying_pod)),
+                 {:ok, _service} <-
+                   Service.create(kubeconfig, ns, "app", service_spec(deploying_pod)),
                  {:ok, _ingress} <-
-                   Ingress.create(kubeconfig, ns, "app-ingress", ingress_spec(pod, cluster)) do
-              update_pod_status(pod, :running, ns, nil)
+                   Ingress.create(
+                     kubeconfig,
+                     ns,
+                     "app-ingress",
+                     ingress_spec(deploying_pod, cluster)
+                   ) do
+              update_pod_status(deploying_pod, :running, ns, nil)
             else
               {:error, error} ->
                 update_pod_status(pod, :error, ns, format_deploy_error(error))

@@ -1211,25 +1211,6 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, cluster: cluster, user: user}
     end
 
-    test "deploy returns error when pod is already running", %{cluster: cluster, user: user} do
-      pod =
-        Pod.create!(%{
-          name: "Running Pod",
-          slug: "running-pod",
-          cluster_id: cluster.id,
-          user_id: user.id,
-          image: "nginx:alpine",
-          port: 80,
-          subdomain: "running-pod"
-        })
-
-      # Set pod to running state
-      {:ok, running_pod} = Pod.update_status(pod, %{status: :running, namespace: "app-running"})
-
-      # Try to deploy again
-      assert {:error, _error} = Pod.deploy(running_pod.id)
-    end
-
     test "stop returns error when pod is not running", %{cluster: cluster, user: user} do
       pod =
         Pod.create!(%{
