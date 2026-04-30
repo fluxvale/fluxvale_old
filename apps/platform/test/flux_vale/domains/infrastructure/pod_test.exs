@@ -1034,7 +1034,11 @@ defmodule FluxVale.Infrastructure.PodTest do
       expect(Service, :delete, fn _kc, _ns, _name -> :ok end)
       expect(Deployment, :delete, fn _kc, _ns, _name -> :ok end)
       expect(Secret, :delete, fn _kc, _ns, _name -> {:error, %Error{reason: :not_found}} end)
-      expect(PersistentVolumeClaim, :delete, fn _kc, _ns, _name -> {:error, %Error{reason: :not_found}} end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kc, _ns, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
       expect(Namespace, :delete, fn _kc, _ns -> {:error, %Error{reason: :not_found}} end)
 
       pod =
