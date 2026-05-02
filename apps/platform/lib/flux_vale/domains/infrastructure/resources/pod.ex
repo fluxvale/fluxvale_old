@@ -48,8 +48,7 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     includes [
-      :cluster,
-      :user
+      :cluster
     ]
   end
 
@@ -288,7 +287,6 @@ defmodule FluxVale.Infrastructure.Pod do
 
   policies do
     policy action_type(:read) do
-      authorize_if actor_present()
       authorize_if relates_to_actor_via(:user)
     end
 
@@ -297,17 +295,19 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     policy action_type(:update) do
-      authorize_if actor_present()
       authorize_if relates_to_actor_via(:user)
     end
 
     policy action_type(:destroy) do
-      authorize_if actor_present()
       authorize_if relates_to_actor_via(:user)
     end
   end
 
   validations do
+    validate present(:user_id),
+      on: :create,
+      message: "is required"
+
     validate match(:slug, ~r/^[a-z0-9][a-z0-9-]*[a-z0-9]$/),
       on: :create,
       message: "must contain only lowercase alphanumeric characters and hyphens"

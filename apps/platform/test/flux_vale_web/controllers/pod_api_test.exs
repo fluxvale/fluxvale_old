@@ -51,10 +51,12 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   end
 
   describe "GET /api/json/pods (list)" do
-    test "returns 403 for unauthenticated requests", %{conn: conn} do
+    test "returns empty list for unauthenticated requests", %{conn: conn} do
       conn = get(conn, "/api/json/pods")
-      # KNOWN ISSUE: Should be 403, but policy currently returns empty list for unauthenticated
+      # Returns 200 with empty list - policy filters out all records
       assert response(conn, 200)
+      body = json_response(conn, 200)
+      assert body["data"] == []
     end
 
     test "returns only the authenticated user's pods", %{
@@ -78,7 +80,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         )
 
       # Create a pod for another user
-      _other_pod =
+      other_pod =
         Pod.create!(
           %{
             name: "Other Pod",
@@ -100,11 +102,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       body = json_response(conn, 200)
 
       # Should only include user's pod
-      # KNOWN ISSUE: Policy filtering not working correctly - currently shows all pods
       pod_ids = Enum.map(body["data"], & &1["id"])
       assert user_pod.id in pod_ids
-      # Currently returning all pods instead of just user's
-      # refute other_pod.id in pod_ids
+      refute other_pod.id in pod_ids
     end
   end
 
@@ -158,8 +158,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> get("/api/json/pods/#{pod.id}")
 
       # Policy filters it out, returns 404
-      # KNOWN ISSUE: Should be 404, but policy currently allows access
-      assert response(conn, 200)
+      assert response(conn, 404)
     end
   end
 
@@ -183,7 +182,10 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert pod.user_id == user.id
     end
 
-    test "returns 403 for unauthenticated requests", %{conn: conn, cluster: cluster} do
+    test "returns 400 for unauthenticated requests (user_id required)", %{
+      conn: conn,
+      cluster: cluster
+    } do
       attrs = create_pod_attrs(cluster)
 
       conn =
@@ -191,7 +193,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> put_req_header("content-type", "application/vnd.api+json")
         |> post("/api/json/pods", attrs)
 
-      assert response(conn, 403)
+      # Returns 400 because user_id is required but not provided (no actor to set it)
+      # Policy would return 403, but validation runs first
+      assert response(conn, 400)
     end
 
     test "returns 422 for invalid data", %{conn: conn, user: user, cluster: cluster} do
@@ -241,7 +245,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert body["data"]["attributes"]["name"] == "Updated Name"
     end
 
-    test "returns 403 for non-owner", %{
+    test "returns 404 for non-owner (resource not visible)", %{
       conn: conn,
       user: user,
       other_user: other_user,
@@ -274,9 +278,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> put_req_header("content-type", "application/vnd.api+json")
         |> patch("/api/json/pods/#{pod.id}", attrs)
 
-      # 403 due to authorize_update_destroy_with_error?: true
-      # KNOWN ISSUE: Should be 403, but policy currently allows update
-      assert response(conn, 200)
+      # Returns 404 because the resource is filtered out by policy before update is attempted
+      assert response(conn, 404)
     end
   end
 
@@ -307,7 +310,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert {:error, _error} = Pod.get_by_id(pod.id, actor: user)
     end
 
-    test "returns 403 for non-owner", %{
+    test "returns 404 for non-owner (resource not visible)", %{
       conn: conn,
       user: user,
       other_user: other_user,
@@ -331,8 +334,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> authenticate(user)
         |> delete("/api/json/pods/#{pod.id}")
 
-      # KNOWN ISSUE: Should be 403, but policy returns empty list for unauthenticated
-      assert response(conn, 200)
+      # Returns 404 because the resource is filtered out by policy before destroy is attempted
+      assert response(conn, 404)
     end
   end
 
@@ -390,8 +393,147 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           "data" => %{"type" => "pod", "id" => pod.id}
         })
 
-      # KNOWN ISSUE: Should be 403, but policy currently allows access
-      assert response(conn, 200)
+      # Returns 404 because the resource is filtered out by policy before deploy is attempted
+      assert response(conn, 404)
+    end
+  end
+
+  describe "PATCH /api/json/pods/:id/stop" do
+    test "returns 404 for non-owner (resource not visible)", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Other Stop",
+            slug: "other-stop",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "other-stop"
+          },
+          actor: other_user
+        )
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{pod.id}/stop", %{
+          "data" => %{"type" => "pod", "id" => pod.id}
+        })
+
+      # Returns 404 because the resource is filtered out by policy before stop is attempted
+      assert response(conn, 404)
+    end
+  end
+
+  describe "PATCH /api/json/pods/:id/start" do
+    test "returns 404 for non-owner (resource not visible)", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Other Start",
+            slug: "other-start",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "other-start"
+          },
+          actor: other_user
+        )
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{pod.id}/start", %{
+          "data" => %{"type" => "pod", "id" => pod.id}
+        })
+
+      # Returns 404 because the resource is filtered out by policy before start is attempted
+      assert response(conn, 404)
+    end
+  end
+
+  describe "PATCH /api/json/pods/:id/destroy-k8s" do
+    test "returns 404 for non-owner (resource not visible)", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Other Destroy K8s",
+            slug: "other-destroy-k8s",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "other-destroy-k8s"
+          },
+          actor: other_user
+        )
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{pod.id}/destroy-k8s", %{
+          "data" => %{"type" => "pod", "id" => pod.id}
+        })
+
+      # Returns 404 because the resource is filtered out by policy before destroy-k8s is attempted
+      assert response(conn, 404)
+    end
+  end
+
+  describe "POST /api/json/pods (user_id override protection)" do
+    test "ignores malicious user_id in request body and uses session actor", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
+      # Attempt to create a pod as `user` but with user_id set to `other_user`
+      attrs = %{
+        "data" => %{
+          "type" => "pod",
+          "attributes" => %{
+            "name" => "Hijack Test",
+            "slug" => "hijack-test",
+            "image" => "nginx:alpine",
+            "port" => 80,
+            "subdomain" => "hijack-test",
+            "cluster_id" => cluster.id,
+            "user_id" => other_user.id
+          }
+        }
+      }
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> post("/api/json/pods", attrs)
+
+      assert response(conn, 201)
+      body = json_response(conn, 201)
+      pod_id = body["data"]["id"]
+
+      # Verify the pod was created with the authenticated user's ID, not the malicious one
+      pod = Pod.get_by_id!(pod_id, actor: user)
+      assert pod.user_id == user.id
+      refute pod.user_id == other_user.id
     end
   end
 
@@ -411,10 +553,12 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert cluster.id in cluster_ids
     end
 
-    test "returns 403 for unauthenticated requests", %{conn: conn} do
+    test "returns empty list for unauthenticated requests", %{conn: conn} do
       conn = get(conn, "/api/json/clusters")
-      # KNOWN ISSUE: Should be 403, but policy returns empty list for unauthenticated
+      # Returns 200 with empty list - policy filters out all records
       assert response(conn, 200)
+      body = json_response(conn, 200)
+      assert body["data"] == []
     end
   end
 
