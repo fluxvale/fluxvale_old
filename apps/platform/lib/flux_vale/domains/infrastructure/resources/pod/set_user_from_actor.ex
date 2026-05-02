@@ -10,7 +10,7 @@ defmodule FluxVale.Infrastructure.Pod.SetUserFromActor do
 
   use Ash.Resource.Change
 
-  @impl true
+  @impl Ash.Resource.Change
   def change(changeset, _opts, context) do
     case context.actor do
       nil -> changeset

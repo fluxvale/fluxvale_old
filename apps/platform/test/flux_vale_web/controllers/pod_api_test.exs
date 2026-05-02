@@ -304,7 +304,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 200)
 
       # Verify it's gone
-      assert {:error, _} = Pod.get_by_id(pod.id, actor: user)
+      assert {:error, _error} = Pod.get_by_id(pod.id, actor: user)
     end
 
     test "returns 403 for non-owner", %{

@@ -1314,7 +1314,7 @@ defmodule FluxVale.Infrastructure.PodTest do
     test "returns error for non-existent pod ID" do
       user = Ash.Seed.seed!(User, %{email: "no-pod@example.com"})
       non_existent_id = Ecto.UUID.generate()
-      assert {:error, _} = Pod.get_by_id(non_existent_id, actor: user)
+      assert {:error, _error} = Pod.get_by_id(non_existent_id, actor: user)
     end
 
     test "retry deploy from error state succeeds", %{cluster: cluster, user: user} do
