@@ -21,11 +21,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         actor: user
       )
 
-    {:ok,
-     conn: Phoenix.ConnTest.init_test_session(conn, %{}),
-     user: user,
-     other_user: other_user,
-     cluster: cluster}
+    {:ok, conn: Phoenix.ConnTest.init_test_session(conn, %{}), user: user, other_user: other_user, cluster: cluster}
   end
 
   defp authenticate(conn, user) do
@@ -61,7 +57,12 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 200)
     end
 
-    test "returns only the authenticated user's pods", %{conn: conn, user: user, other_user: other_user, cluster: cluster} do
+    test "returns only the authenticated user's pods", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
       # Create a pod for the authenticated user
       user_pod =
         Pod.create!(
@@ -132,7 +133,12 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert body["data"]["attributes"]["name"] == "Get Test Pod"
     end
 
-    test "returns 404 for non-owner", %{conn: conn, user: user, other_user: other_user, cluster: cluster} do
+    test "returns 404 for non-owner", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
       pod =
         Pod.create!(
           %{
@@ -235,7 +241,12 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert body["data"]["attributes"]["name"] == "Updated Name"
     end
 
-    test "returns 403 for non-owner", %{conn: conn, user: user, other_user: other_user, cluster: cluster} do
+    test "returns 403 for non-owner", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
       pod =
         Pod.create!(
           %{
@@ -296,7 +307,12 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert {:error, _} = Pod.get_by_id(pod.id, actor: user)
     end
 
-    test "returns 403 for non-owner", %{conn: conn, user: user, other_user: other_user, cluster: cluster} do
+    test "returns 403 for non-owner", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
       pod =
         Pod.create!(
           %{
@@ -339,13 +355,20 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         conn
         |> authenticate(user)
         |> put_req_header("content-type", "application/vnd.api+json")
-        |> patch("/api/json/pods/#{pod.id}/deploy", %{"data" => %{"type" => "pod", "id" => pod.id}})
+        |> patch("/api/json/pods/#{pod.id}/deploy", %{
+          "data" => %{"type" => "pod", "id" => pod.id}
+        })
 
       # Deploy returns 200 with the pod (status will be deploying or error depending on K8s)
       assert response(conn, 200)
     end
 
-    test "returns 403 for non-owner", %{conn: conn, user: user, other_user: other_user, cluster: cluster} do
+    test "returns 403 for non-owner", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
       pod =
         Pod.create!(
           %{
@@ -363,7 +386,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         conn
         |> authenticate(user)
         |> put_req_header("content-type", "application/vnd.api+json")
-        |> patch("/api/json/pods/#{pod.id}/deploy", %{"data" => %{"type" => "pod", "id" => pod.id}})
+        |> patch("/api/json/pods/#{pod.id}/deploy", %{
+          "data" => %{"type" => "pod", "id" => pod.id}
+        })
 
       # TODO: Should be 403, but policy currently allows access
       assert response(conn, 200)
@@ -371,7 +396,11 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   end
 
   describe "GET /api/json/clusters" do
-    test "returns all clusters for authenticated user", %{conn: conn, user: user, cluster: cluster} do
+    test "returns all clusters for authenticated user", %{
+      conn: conn,
+      user: user,
+      cluster: cluster
+    } do
       conn =
         conn
         |> authenticate(user)

@@ -1,6 +1,4 @@
 defmodule FluxVale.Infrastructure.Pod.SetUserFromActor do
-  use Ash.Resource.Change
-
   @moduledoc """
   Sets the user_id attribute from the actor (current user) if present.
 
@@ -9,6 +7,8 @@ defmodule FluxVale.Infrastructure.Pod.SetUserFromActor do
   it overrides any user_id in the attributes. When no actor is present
   (code_interface calls from tests), the caller-provided user_id is used.
   """
+
+  use Ash.Resource.Change
 
   @impl true
   def change(changeset, _opts, context) do

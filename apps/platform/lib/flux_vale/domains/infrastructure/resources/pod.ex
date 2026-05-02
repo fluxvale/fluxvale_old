@@ -167,12 +167,7 @@ defmodule FluxVale.Infrastructure.Pod do
       change fn changeset, _context ->
         pod = changeset.data
 
-        if pod.status not in [:pending, :error] do
-          Ash.Changeset.add_error(
-            changeset,
-            "cannot deploy pod in #{pod.status} state (must be pending or error)"
-          )
-        else
+        if pod.status in [:pending, :error] do
           ns = "app-#{String.slice(to_string(pod.id), 0, 8)}"
 
           Ash.Changeset.after_action(changeset, fn _changeset, pod ->
@@ -204,6 +199,11 @@ defmodule FluxVale.Infrastructure.Pod do
                 update_pod_status(pod, :error, ns, format_deploy_error(error))
             end
           end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot deploy pod in #{pod.status} state (must be pending or error)"
+          )
         end
       end
     end
@@ -216,12 +216,7 @@ defmodule FluxVale.Infrastructure.Pod do
       change fn changeset, _context ->
         pod = changeset.data
 
-        if pod.status != :running do
-          Ash.Changeset.add_error(
-            changeset,
-            "cannot stop pod in #{pod.status} state (must be running)"
-          )
-        else
+        if pod.status == :running do
           Ash.Changeset.after_action(changeset, fn _changeset, pod ->
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
@@ -229,6 +224,11 @@ defmodule FluxVale.Infrastructure.Pod do
               update_pod_status(pod, :stopped, nil, nil)
             end
           end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot stop pod in #{pod.status} state (must be running)"
+          )
         end
       end
     end
@@ -241,12 +241,7 @@ defmodule FluxVale.Infrastructure.Pod do
       change fn changeset, _context ->
         pod = changeset.data
 
-        if pod.status != :stopped do
-          Ash.Changeset.add_error(
-            changeset,
-            "cannot start pod in #{pod.status} state (must be stopped)"
-          )
-        else
+        if pod.status == :stopped do
           Ash.Changeset.after_action(changeset, fn _changeset, pod ->
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
@@ -254,6 +249,11 @@ defmodule FluxVale.Infrastructure.Pod do
               update_pod_status(pod, :running, nil, nil)
             end
           end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot start pod in #{pod.status} state (must be stopped)"
+          )
         end
       end
     end

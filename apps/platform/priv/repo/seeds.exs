@@ -21,13 +21,16 @@ case Cluster.get_by_slug("local-dev", authorize?: false) do
     :ok
 
   {:error, _} ->
-    Cluster.create!(%{
-      name: "Local Development",
-      slug: "local-dev",
-      provider: :kind,
-      region: "local",
-      environment: :local,
-      api_endpoint: "https://127.0.0.1",
-      kubeconfig_path: ".kube/fluxvale-dev-kubeconfig.yaml"
-    }, authorize?: false)
+    Cluster.create!(
+      %{
+        name: "Local Development",
+        slug: "local-dev",
+        provider: :kind,
+        region: "local",
+        environment: :local,
+        api_endpoint: "https://127.0.0.1",
+        kubeconfig_path: ".kube/fluxvale-dev-kubeconfig.yaml"
+      },
+      authorize?: false
+    )
 end
