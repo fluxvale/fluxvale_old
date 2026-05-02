@@ -104,7 +104,6 @@ defmodule FluxVale.Infrastructure.Pod do
         :name,
         :slug,
         :cluster_id,
-        :user_id,
         :image,
         :port,
         :cpu_cores,

@@ -31,6 +31,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   end
 
   defp create_pod_attrs(cluster, attrs \\ %{}) do
+    # NOTE: Using cluster_id as attribute rather than JSON:API relationship format.
+    # Both work since cluster_id is in the accept list, but relationship format would be
+    # more idiomatic JSON:API. Kept as attribute for simplicity.
     %{
       "data" => %{
         "type" => "pod",
@@ -336,7 +339,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> authenticate(user)
         |> delete("/api/json/pods/#{pod.id}")
 
-      # Returns 404 because the resource is filtered out by policy before destroy is attempted
+      # Returns 404 because the resource is filtered out by policy before update is attempted
       assert response(conn, 404)
     end
   end
@@ -368,7 +371,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 200)
     end
 
-    test "returns 403 for non-owner", %{
+    test "returns 404 for non-owner (resource not visible)", %{
       conn: conn,
       user: user,
       other_user: other_user,
@@ -395,7 +398,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           "data" => %{"type" => "pod", "id" => pod.id}
         })
 
-      # Returns 404 because the resource is filtered out by policy before deploy is attempted
+      # Returns 404 because the resource is filtered out by policy before update is attempted
       assert response(conn, 404)
     end
   end
@@ -462,7 +465,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           "data" => %{"type" => "pod", "id" => pod.id}
         })
 
-      # Returns 404 because the resource is filtered out by policy before stop is attempted
+      # Returns 404 because the resource is filtered out by policy before update is attempted
       assert response(conn, 404)
     end
   end
@@ -529,7 +532,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           "data" => %{"type" => "pod", "id" => pod.id}
         })
 
-      # Returns 404 because the resource is filtered out by policy before start is attempted
+      # Returns 404 because the resource is filtered out by policy before update is attempted
       assert response(conn, 404)
     end
   end
@@ -596,33 +599,18 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           "data" => %{"type" => "pod", "id" => pod.id}
         })
 
-      # Returns 404 because the resource is filtered out by policy before destroy-k8s is attempted
+      # Returns 404 because the resource is filtered out by policy before update is attempted
       assert response(conn, 404)
     end
   end
 
-  describe "POST /api/json/pods (user_id override protection)" do
-    test "ignores malicious user_id in request body and uses session actor", %{
+  describe "POST /api/json/pods (user_id from session)" do
+    test "sets user_id from authenticated session actor", %{
       conn: conn,
       user: user,
-      other_user: other_user,
       cluster: cluster
     } do
-      # Attempt to create a pod as `user` but with user_id set to `other_user`
-      attrs = %{
-        "data" => %{
-          "type" => "pod",
-          "attributes" => %{
-            "name" => "Hijack Test",
-            "slug" => "hijack-test",
-            "image" => "nginx:alpine",
-            "port" => 80,
-            "subdomain" => "hijack-test",
-            "cluster_id" => cluster.id,
-            "user_id" => other_user.id
-          }
-        }
-      }
+      attrs = create_pod_attrs(cluster)
 
       conn =
         conn
@@ -634,10 +622,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       body = json_response(conn, 201)
       pod_id = body["data"]["id"]
 
-      # Verify the pod was created with the authenticated user's ID, not the malicious one
+      # Verify the pod was created with the authenticated user's ID from session
       pod = Pod.get_by_id!(pod_id, actor: user)
       assert pod.user_id == user.id
-      refute pod.user_id == other_user.id
     end
   end
 

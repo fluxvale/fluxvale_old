@@ -60,7 +60,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "My App",
             slug: "my-app",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "my-app"
@@ -88,7 +87,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Defaults Test",
             slug: "defaults-test",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "defaults-test"
@@ -106,7 +104,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "CPU Test",
             slug: "cpu-test",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "cpu-test"
@@ -124,7 +121,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Memory Test",
             slug: "memory-test",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "memory-test"
@@ -142,7 +138,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Storage Test",
             slug: "storage-test",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "storage-test"
@@ -160,7 +155,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Env Test",
             slug: "env-test",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "env-test"
@@ -177,7 +171,6 @@ defmodule FluxVale.Infrastructure.PodTest do
           name: "First",
           slug: "unique-slug",
           cluster_id: cluster.id,
-          user_id: user.id,
           image: "nginx:alpine",
           port: 80,
           subdomain: "unique-slug"
@@ -191,7 +184,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Second",
             slug: "unique-slug",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "unique-slug-2"
@@ -219,7 +211,6 @@ defmodule FluxVale.Infrastructure.PodTest do
           name: "First",
           slug: "same-slug",
           cluster_id: cluster.id,
-          user_id: user.id,
           image: "nginx:alpine",
           port: 80,
           subdomain: "same-slug"
@@ -233,7 +224,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Second",
             slug: "same-slug",
             cluster_id: cluster2.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "same-slug-2"
@@ -252,7 +242,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Bad Slug",
             slug: "Has Spaces!",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "bad-slug"
@@ -267,7 +256,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Uppercase Slug",
             slug: "UPPERCASE",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "uppercase-slug"
@@ -284,7 +272,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Bad Env Value",
             slug: "bad-env-value",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "bad-env-value",
@@ -302,7 +289,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Bad Env Key",
             slug: "bad-env-key",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "bad-env-key",
@@ -320,7 +306,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Empty Env",
             slug: "empty-env",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "empty-env",
@@ -339,7 +324,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Good Env",
             slug: "good-env",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "good-env",
@@ -359,7 +343,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Bad Port",
             slug: "bad-port",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 0,
             subdomain: "bad-port"
@@ -374,7 +357,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Bad Port 2",
             slug: "bad-port-2",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 65_536,
             subdomain: "bad-port-2"
@@ -389,7 +371,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Bad Port 3",
             slug: "bad-port-3",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: -1,
             subdomain: "bad-port-3"
@@ -406,7 +387,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "No Image",
             slug: "no-image",
             cluster_id: cluster.id,
-            user_id: user.id,
             port: 80,
             subdomain: "no-image"
           },
@@ -422,7 +402,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "No Port",
             slug: "no-port",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             subdomain: "no-port"
           },
@@ -438,7 +417,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "No Subdomain",
             slug: "no-subdomain",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80
           },
@@ -470,7 +448,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Read Test Pod",
             slug: "read-test-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "read-test-pod"
@@ -522,7 +499,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Update Test Pod",
             slug: "update-test-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "update-test-pod"
@@ -605,7 +581,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Destroy Test Pod",
             slug: "destroy-test-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "destroy-test-pod"
@@ -685,7 +660,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Deploy Test Pod",
             slug: "deploy-test-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "deploy-test-pod"
@@ -737,7 +711,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Storage Pod",
             slug: "storage-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "storage-pod",
@@ -784,7 +757,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Env Pod",
             slug: "env-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "env-pod",
@@ -819,7 +791,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Fail Pod",
             slug: "fail-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "fail-pod"
@@ -841,7 +812,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Running Pod",
             slug: "running-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "running-pod"
@@ -897,7 +867,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Stop Pod",
             slug: "stop-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "stop-pod"
@@ -934,7 +903,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Start Pod",
             slug: "start-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "start-pod"
@@ -960,7 +928,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Pending Pod",
             slug: "pending-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "pending-pod"
@@ -978,7 +945,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Pending Pod 2",
             slug: "pending-pod-2",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "pending-pod-2"
@@ -1055,7 +1021,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Destroy K8s Pod",
             slug: "destroy-k8s-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "destroy-k8s-pod"
@@ -1083,7 +1048,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Pending Destroy Pod",
             slug: "pending-destroy-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "pending-destroy-pod"
@@ -1109,7 +1073,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Kubeconfig Fail Pod",
             slug: "kubeconfig-fail-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "kubeconfig-fail-pod"
@@ -1192,7 +1155,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Destroy Running Pod",
             slug: "destroy-running-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "destroy-running-pod"
@@ -1228,7 +1190,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Destroy Fail Pod",
             slug: "destroy-fail-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "destroy-fail-pod"
@@ -1273,7 +1234,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Missing Namespace Pod",
             slug: "missing-namespace-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "missing-namespace-pod"
@@ -1350,7 +1310,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Retry Pod",
             slug: "retry-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "retry-pod"
@@ -1375,7 +1334,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Kubeconfig Error Pod",
             slug: "kubeconfig-error-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "kubeconfig-error-pod"
@@ -1416,7 +1374,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Relationship Pod",
             slug: "relationship-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "relationship-pod"
@@ -1434,7 +1391,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Relationship Pod 2",
             slug: "relationship-pod-2",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "relationship-pod-2"
@@ -1452,7 +1408,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Load Cluster Pod",
             slug: "load-cluster-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "load-cluster-pod"
@@ -1475,7 +1430,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Load User Pod",
             slug: "load-user-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "load-user-pod"
@@ -1499,7 +1453,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Load Both Pod",
             slug: "load-both-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "load-both-pod"
@@ -1526,35 +1479,15 @@ defmodule FluxVale.Infrastructure.PodTest do
                    name: "Bad Cluster Pod",
                    slug: "bad-cluster-pod",
                    cluster_id: non_existent_cluster_id,
-                   user_id: user.id,
                    image: "nginx:alpine",
                    port: 80,
                    subdomain: "bad-cluster-pod"
                  },
+                 actor: user,
                  authorize?: false
                )
 
       assert Enum.any?(changeset.errors, fn error -> error.field == :cluster_id end)
-    end
-
-    test "creating pod with non-existent user_id fails with FK constraint", %{cluster: cluster} do
-      non_existent_user_id = "22222222-2222-2222-2222-222222222222"
-
-      assert {:error, changeset} =
-               Pod.create(
-                 %{
-                   name: "Bad User Pod",
-                   slug: "bad-user-pod",
-                   cluster_id: cluster.id,
-                   user_id: non_existent_user_id,
-                   image: "nginx:alpine",
-                   port: 80,
-                   subdomain: "bad-user-pod"
-                 },
-                 authorize?: false
-               )
-
-      assert Enum.any?(changeset.errors, fn error -> error.field == :user_id end)
     end
   end
 
@@ -1587,7 +1520,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Pending Pod",
             slug: "pending-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "pending-pod"
@@ -1614,7 +1546,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Deploying Pod",
             slug: "deploying-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "deploying-pod"
@@ -1640,7 +1571,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Pending Pod",
             slug: "pending-invalid-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "pending-invalid-pod"
@@ -1663,7 +1593,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Running Pod",
             slug: "running-invalid-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "running-invalid-pod"
@@ -1688,7 +1617,6 @@ defmodule FluxVale.Infrastructure.PodTest do
             name: "Error Test Pod",
             slug: "error-test-pod",
             cluster_id: cluster.id,
-            user_id: user.id,
             image: "nginx:alpine",
             port: 80,
             subdomain: "error-test-pod"
