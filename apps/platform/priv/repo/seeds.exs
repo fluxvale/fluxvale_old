@@ -16,7 +16,7 @@ alias FluxVale.Infrastructure.Cluster
 # ALL identities before reaching the DB upsert — the unique_name constraint fails
 # even when upsert_identity is set to :unique_slug. The get-or-create pattern is
 # the reliable idempotent approach.
-case Cluster.get_by_slug("local-dev") do
+case Cluster.get_by_slug("local-dev", authorize?: false) do
   {:ok, _cluster} ->
     :ok
 
@@ -29,5 +29,5 @@ case Cluster.get_by_slug("local-dev") do
       environment: :local,
       api_endpoint: "https://127.0.0.1",
       kubeconfig_path: ".kube/fluxvale-dev-kubeconfig.yaml"
-    })
+    }, authorize?: false)
 end

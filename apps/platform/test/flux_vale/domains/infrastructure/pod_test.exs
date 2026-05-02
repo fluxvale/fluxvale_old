@@ -36,6 +36,8 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "create" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "test@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Test Cluster",
@@ -43,9 +45,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1:12345"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "test@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -60,7 +60,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "my-app"
-        })
+        }, actor: user)
 
       assert pod.name == "My App"
       assert pod.slug == "my-app"
@@ -85,7 +85,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "defaults-test"
-        })
+        }, actor: user)
 
       assert pod.status == :pending
     end
@@ -100,7 +100,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "cpu-test"
-        })
+        }, actor: user)
 
       assert Decimal.equal?(pod.cpu_cores, Decimal.new("0.5"))
     end
@@ -115,7 +115,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "memory-test"
-        })
+        }, actor: user)
 
       assert pod.memory_mb == 256
     end
@@ -130,7 +130,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "storage-test"
-        })
+        }, actor: user)
 
       assert pod.storage_gb == 0
     end
@@ -145,7 +145,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "env-test"
-        })
+        }, actor: user)
 
       assert pod.env_vars == %{}
     end
@@ -159,7 +159,7 @@ defmodule FluxVale.Infrastructure.PodTest do
         image: "nginx:alpine",
         port: 80,
         subdomain: "unique-slug"
-      })
+      }, actor: user)
 
       assert_raise Invalid, ~r/has already been taken/, fn ->
         Pod.create!(%{
@@ -170,7 +170,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "unique-slug-2"
-        })
+        }, actor: user)
       end
     end
 
@@ -182,7 +182,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1:12346"
-        })
+        }, actor: user)
 
       Pod.create!(%{
         name: "First",
@@ -192,7 +192,7 @@ defmodule FluxVale.Infrastructure.PodTest do
         image: "nginx:alpine",
         port: 80,
         subdomain: "same-slug"
-      })
+      }, actor: user)
 
       pod2 =
         Pod.create!(%{
@@ -203,7 +203,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "same-slug-2"
-        })
+        }, actor: user)
 
       assert pod2.slug == "same-slug"
       assert pod2.cluster_id == cluster2.id
@@ -219,7 +219,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "bad-slug"
-        })
+        }, actor: user)
       end
 
       assert_raise Invalid, ~r/must contain only lowercase/, fn ->
@@ -231,7 +231,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "uppercase-slug"
-        })
+        }, actor: user)
       end
     end
 
@@ -246,7 +246,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           port: 80,
           subdomain: "bad-env-value",
           env_vars: %{"KEY" => 123}
-        })
+        }, actor: user)
       end
     end
 
@@ -261,7 +261,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           port: 80,
           subdomain: "bad-env-key",
           env_vars: %{123 => "value"}
-        })
+        }, actor: user)
       end
     end
 
@@ -276,7 +276,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           port: 80,
           subdomain: "empty-env",
           env_vars: %{}
-        })
+        }, actor: user)
 
       assert pod.env_vars == %{}
     end
@@ -292,7 +292,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           port: 80,
           subdomain: "good-env",
           env_vars: %{"DATABASE_URL" => "postgres://localhost/db", "PORT" => "3000"}
-        })
+        }, actor: user)
 
       assert pod.env_vars["DATABASE_URL"] == "postgres://localhost/db"
       assert pod.env_vars["PORT"] == "3000"
@@ -308,7 +308,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 0,
           subdomain: "bad-port"
-        })
+        }, actor: user)
       end
 
       assert_raise Invalid, ~r/must be a valid port number/, fn ->
@@ -320,7 +320,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 65_536,
           subdomain: "bad-port-2"
-        })
+        }, actor: user)
       end
 
       assert_raise Invalid, ~r/must be a valid port number/, fn ->
@@ -332,7 +332,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: -1,
           subdomain: "bad-port-3"
-        })
+        }, actor: user)
       end
     end
 
@@ -345,7 +345,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           user_id: user.id,
           port: 80,
           subdomain: "no-image"
-        })
+        }, actor: user)
       end
     end
 
@@ -358,7 +358,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           user_id: user.id,
           image: "nginx:alpine",
           subdomain: "no-port"
-        })
+        }, actor: user)
       end
     end
 
@@ -371,13 +371,15 @@ defmodule FluxVale.Infrastructure.PodTest do
           user_id: user.id,
           image: "nginx:alpine",
           port: 80
-        })
+        }, actor: user)
       end
     end
   end
 
   describe "read" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "read@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Read Test Cluster",
@@ -385,9 +387,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "read@example.com"})
+        }, actor: user)
 
       pod =
         Pod.create!(%{
@@ -398,25 +398,25 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "read-test-pod"
-        })
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user, pod: pod}
     end
 
-    test "get_by_id returns the pod", %{pod: pod} do
-      found = Pod.get_by_id!(pod.id)
+    test "get_by_id returns the pod", %{pod: pod, user: user} do
+      found = Pod.get_by_id!(pod.id, actor: user)
       assert found.id == pod.id
       assert found.name == "Read Test Pod"
     end
 
-    test "get_by_slug_and_cluster returns the pod", %{cluster: cluster, pod: pod} do
-      found = Pod.get_by_slug_and_cluster!("read-test-pod", cluster.id)
+    test "get_by_slug_and_cluster returns the pod", %{cluster: cluster, pod: pod, user: user} do
+      found = Pod.get_by_slug_and_cluster!("read-test-pod", cluster.id, actor: user)
       assert found.id == pod.id
       assert found.slug == "read-test-pod"
     end
 
-    test "lists all pods", %{pod: pod} do
-      results = Pod.read!()
+    test "lists all pods", %{pod: pod, user: user} do
+      results = Pod.read!(actor: user)
       ids = Enum.map(results, & &1.id)
       assert pod.id in ids
     end
@@ -424,6 +424,8 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "update" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "update@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Update Test Cluster",
@@ -431,9 +433,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "update@example.com"})
+        }, actor: user)
 
       pod =
         Pod.create!(%{
@@ -444,33 +444,33 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "update-test-pod"
-        })
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user, pod: pod}
     end
 
-    test "updates pod name", %{cluster: cluster, pod: pod} do
-      Pod.update!(pod, %{name: "Updated Name"})
+    test "updates pod name", %{cluster: cluster, pod: pod, user: user} do
+      Pod.update!(pod, %{name: "Updated Name"}, actor: user)
 
-      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id)
+      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id, actor: user)
       assert updated.name == "Updated Name"
     end
 
-    test "updates env_vars", %{cluster: cluster, pod: pod} do
-      Pod.update!(pod, %{env_vars: %{"NEW_VAR" => "new_value"}})
+    test "updates env_vars", %{cluster: cluster, pod: pod, user: user} do
+      Pod.update!(pod, %{env_vars: %{"NEW_VAR" => "new_value"}}, actor: user)
 
-      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id)
+      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id, actor: user)
       assert updated.env_vars["NEW_VAR"] == "new_value"
     end
 
-    test "update_status sets status fields", %{cluster: _cluster, pod: pod} do
+    test "update_status sets status fields", %{cluster: _cluster, pod: pod, user: user} do
       # First transition to deploying (valid from pending)
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{
           status: :deploying,
           namespace: "app-test123",
           status_message: "Deploying..."
-        })
+        }, actor: user)
 
       assert deploying_pod.status == :deploying
       assert deploying_pod.namespace == "app-test123"
@@ -480,7 +480,7 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.update_status(deploying_pod, %{
           status: :running,
           status_message: "Pod is running"
-        })
+        }, actor: user)
 
       assert running_pod.status == :running
       assert running_pod.status_message == "Pod is running"
@@ -489,6 +489,8 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "destroy" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "destroy@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Destroy Test Cluster",
@@ -496,9 +498,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "destroy@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -513,20 +513,22 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "destroy-test-pod"
-        })
+        }, actor: user)
 
       assert pod.status == :pending
 
-      Pod.destroy!(pod)
+      Pod.destroy!(pod, actor: user)
 
       assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!("destroy-test-pod", cluster.id)
+        Pod.get_by_slug_and_cluster!("destroy-test-pod", cluster.id, actor: user)
       end
     end
   end
 
   describe "deploy/1" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "deploy@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Deploy Test Cluster",
@@ -534,9 +536,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "deploy@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -587,11 +587,11 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "deploy-test-pod"
-        })
+        }, actor: user)
 
       assert pod.status == :pending
 
-      result = Pod.deploy!(pod.id)
+      result = Pod.deploy!(pod, actor: user)
 
       assert result.status == :running
       assert String.starts_with?(result.namespace, "app-")
@@ -637,9 +637,9 @@ defmodule FluxVale.Infrastructure.PodTest do
           port: 80,
           subdomain: "storage-pod",
           storage_gb: 5
-        })
+        }, actor: user)
 
-      result = Pod.deploy!(pod.id)
+      result = Pod.deploy!(pod, actor: user)
       assert result.status == :running
     end
 
@@ -681,9 +681,9 @@ defmodule FluxVale.Infrastructure.PodTest do
           port: 80,
           subdomain: "env-pod",
           env_vars: %{"DATABASE_URL" => "postgres://localhost/db"}
-        })
+        }, actor: user)
 
-      result = Pod.deploy!(pod.id)
+      result = Pod.deploy!(pod, actor: user)
       assert result.status == :running
     end
 
@@ -712,9 +712,9 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "fail-pod"
-        })
+        }, actor: user)
 
-      result = Pod.deploy!(pod.id)
+      result = Pod.deploy!(pod, actor: user)
 
       assert result.status == :error
       assert result.status_message =~ "Deploy failed"
@@ -731,20 +731,22 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "running-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-running"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-running"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      assert {:error, _error} = Pod.deploy(running_pod.id)
+      assert {:error, _error} = Pod.deploy(running_pod, actor: user)
     end
   end
 
   describe "stop/1 and start/1" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "stopstart@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Stop Start Test Cluster",
@@ -752,9 +754,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "stopstart@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -781,15 +781,15 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "stop-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      result = Pod.stop!(running_pod.id)
+      result = Pod.stop!(running_pod, actor: user)
       assert result.status == :stopped
     end
 
@@ -815,16 +815,16 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "start-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running -> stopped
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
-      {:ok, stopped_pod} = Pod.update_status(running_pod, %{status: :stopped})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, stopped_pod} = Pod.update_status(running_pod, %{status: :stopped}, actor: user)
 
-      result = Pod.start!(stopped_pod.id)
+      result = Pod.start!(stopped_pod, actor: user)
       assert result.status == :running
     end
 
@@ -838,9 +838,9 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "pending-pod"
-        })
+        }, actor: user)
 
-      assert {:error, _error} = Pod.stop(pod.id)
+      assert {:error, _error} = Pod.stop(pod, actor: user)
     end
 
     test "start returns error when pod is not stopped", %{cluster: cluster, user: user} do
@@ -853,20 +853,22 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "pending-pod-2"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test456"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test456"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      assert {:error, _error} = Pod.start(running_pod.id)
+      assert {:error, _error} = Pod.start(running_pod, actor: user)
     end
   end
 
   describe "destroy_k8s/1" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "destroyk8s@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Destroy K8s Test Cluster",
@@ -874,9 +876,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "destroyk8s@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -924,19 +924,19 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "destroy-k8s-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      result = Pod.destroy_k8s!(running_pod.id)
+      result = Pod.destroy_k8s!(running_pod, actor: user)
       assert result.id == pod.id
     end
 
-    test "returns pod directly when pod is in pending state", %{cluster: cluster, user: user} do
+    test "returns error when pod is in pending state without namespace", %{cluster: cluster, user: user} do
       pod =
         Pod.create!(%{
           name: "Pending Destroy Pod",
@@ -946,12 +946,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "pending-destroy-pod"
-        })
+        }, actor: user)
 
       assert pod.status == :pending
+      assert pod.namespace == nil
 
-      result = Pod.destroy_k8s!(pod.id)
-      assert result.id == pod.id
+      # destroy_k8s requires a namespace (pod must be in running/stopped/error/deploying state)
+      assert {:error, _changeset} = Pod.destroy_k8s(pod, actor: user)
     end
 
     test "returns error when kubeconfig is unavailable", %{cluster: cluster, user: user} do
@@ -968,20 +969,22 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "kubeconfig-fail-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      assert {:error, _error} = Pod.destroy_k8s(running_pod.id)
+      assert {:error, _error} = Pod.destroy_k8s(running_pod, actor: user)
     end
   end
 
   describe "destroy with K8s cleanup" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "destroy-running@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Destroy Running Cluster",
@@ -989,9 +992,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "destroy-running@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -1042,18 +1043,18 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "destroy-running-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      Pod.destroy!(running_pod)
+      Pod.destroy!(running_pod, actor: user)
 
       assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!("destroy-running-pod", cluster.id)
+        Pod.get_by_slug_and_cluster!("destroy-running-pod", cluster.id, actor: user)
       end
     end
 
@@ -1075,17 +1076,17 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "destroy-fail-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      assert {:error, _error} = Pod.destroy(running_pod)
+      assert {:error, _error} = Pod.destroy(running_pod, actor: user)
 
-      pod_still_exists = Pod.get_by_slug_and_cluster!("destroy-fail-pod", cluster.id)
+      pod_still_exists = Pod.get_by_slug_and_cluster!("destroy-fail-pod", cluster.id, actor: user)
       assert pod_still_exists.status == :running
     end
 
@@ -1117,24 +1118,26 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "missing-namespace-pod"
-        })
+        }, actor: user)
 
       # Transition through valid states: pending -> deploying -> running
       {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-nonexistent"})
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-nonexistent"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running})
+      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      Pod.destroy!(running_pod)
+      Pod.destroy!(running_pod, actor: user)
 
       assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!("missing-namespace-pod", cluster.id)
+        Pod.get_by_slug_and_cluster!("missing-namespace-pod", cluster.id, actor: user)
       end
     end
   end
 
   describe "deploy error handling" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "deploy-error@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Deploy Error Cluster",
@@ -1142,16 +1145,15 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "deploy-error@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
 
     test "returns error for non-existent pod ID" do
+      user = Ash.Seed.seed!(User, %{email: "no-pod@example.com"})
       non_existent_id = Ecto.UUID.generate()
-      assert {:error, _error} = Pod.deploy(non_existent_id)
+      assert {:error, _} = Pod.get_by_id(non_existent_id, actor: user)
     end
 
     test "retry deploy from error state succeeds", %{cluster: cluster, user: user} do
@@ -1187,11 +1189,11 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "retry-pod"
-        })
+        }, actor: user)
 
-      Pod.update_status!(pod, %{status: :error, namespace: "app-test123"})
+      Pod.update_status!(pod, %{status: :error, namespace: "app-test123"}, actor: user)
 
-      result = Pod.deploy!(pod.id)
+      result = Pod.deploy!(pod, actor: user)
       assert result.status == :running
     end
 
@@ -1209,9 +1211,9 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "kubeconfig-error-pod"
-        })
+        }, actor: user)
 
-      result = Pod.deploy!(pod.id)
+      result = Pod.deploy!(pod, actor: user)
 
       assert result.status == :error
       assert result.status_message =~ "Deploy failed"
@@ -1220,6 +1222,8 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "relationships" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "relationship@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "Relationship Test Cluster",
@@ -1227,9 +1231,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "relationship@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -1244,7 +1246,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "relationship-pod"
-        })
+        }, actor: user)
 
       assert pod.cluster_id == cluster.id
     end
@@ -1259,7 +1261,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "relationship-pod-2"
-        })
+        }, actor: user)
 
       assert pod.user_id == user.id
     end
@@ -1274,10 +1276,10 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "load-cluster-pod"
-        })
+        }, actor: user)
 
       # Load the cluster relationship
-      loaded_pod = Ash.load!(pod, :cluster)
+      loaded_pod = Ash.load!(pod, :cluster, actor: user)
 
       # Verify we can access the actual cluster record
       assert loaded_pod.cluster.id == cluster.id
@@ -1294,10 +1296,10 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "load-user-pod"
-        })
+        }, actor: user)
 
       # Load the user relationship
-      loaded_pod = Ash.load!(pod, :user)
+      loaded_pod = Ash.load!(pod, :user, actor: user)
 
       # Verify we can access the actual user record
       assert loaded_pod.user.id == user.id
@@ -1315,10 +1317,10 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "load-both-pod"
-        })
+        }, actor: user)
 
       # Load both relationships
-      loaded_pod = Ash.load!(pod, [:cluster, :user])
+      loaded_pod = Ash.load!(pod, [:cluster, :user], actor: user)
 
       # Verify both relationships are loaded
       assert loaded_pod.cluster.id == cluster.id
@@ -1339,7 +1341,7 @@ defmodule FluxVale.Infrastructure.PodTest do
                  image: "nginx:alpine",
                  port: 80,
                  subdomain: "bad-cluster-pod"
-               })
+               }, authorize?: false)
 
       assert Enum.any?(changeset.errors, fn error -> error.field == :cluster_id end)
     end
@@ -1356,7 +1358,7 @@ defmodule FluxVale.Infrastructure.PodTest do
                  image: "nginx:alpine",
                  port: 80,
                  subdomain: "bad-user-pod"
-               })
+               }, authorize?: false)
 
       assert Enum.any?(changeset.errors, fn error -> error.field == :user_id end)
     end
@@ -1364,6 +1366,8 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "state transition validations" do
     setup do
+      user = Ash.Seed.seed!(User, %{email: "state-test@example.com"})
+
       cluster =
         Cluster.create!(%{
           name: "State Test Cluster",
@@ -1371,9 +1375,7 @@ defmodule FluxVale.Infrastructure.PodTest do
           provider: :kind,
           environment: :local,
           api_endpoint: "https://127.0.0.1"
-        })
-
-      user = Ash.Seed.seed!(User, %{email: "state-test@example.com"})
+        }, actor: user)
 
       {:ok, cluster: cluster, user: user}
     end
@@ -1391,12 +1393,12 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "pending-pod"
-        })
+        }, actor: user)
 
       assert pod.status == :pending
 
       # Valid transition: pending -> deploying
-      assert {:ok, updated} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"})
+      assert {:ok, updated} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
       assert updated.status == :deploying
     end
 
@@ -1413,12 +1415,12 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "deploying-pod"
-        })
+        }, actor: user)
 
-      {:ok, deploying_pod} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"})
+      {:ok, deploying_pod} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
 
       # Valid transition: deploying -> running
-      assert {:ok, updated} = Pod.update_status(deploying_pod, %{status: :running})
+      assert {:ok, updated} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
       assert updated.status == :running
     end
 
@@ -1435,10 +1437,10 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "pending-invalid-pod"
-        })
+        }, actor: user)
 
       # Invalid transition: pending -> running (must go through deploying)
-      assert {:error, changeset} = Pod.update_status(pod, %{status: :running})
+      assert {:error, changeset} = Pod.update_status(pod, %{status: :running}, actor: user)
       assert Enum.any?(changeset.errors, fn error -> error.field == :status end)
     end
 
@@ -1455,13 +1457,13 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "running-invalid-pod"
-        })
+        }, actor: user)
 
-      {:ok, deploying} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"})
-      {:ok, running} = Pod.update_status(deploying, %{status: :running})
+      {:ok, deploying} = Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
+      {:ok, running} = Pod.update_status(deploying, %{status: :running}, actor: user)
 
       # Invalid transition: running -> deploying (must go through stopped or error)
-      assert {:error, changeset} = Pod.update_status(running, %{status: :deploying})
+      assert {:error, changeset} = Pod.update_status(running, %{status: :deploying}, actor: user)
       assert Enum.any?(changeset.errors, fn error -> error.field == :status end)
     end
 
@@ -1475,25 +1477,25 @@ defmodule FluxVale.Infrastructure.PodTest do
           image: "nginx:alpine",
           port: 80,
           subdomain: "error-test-pod"
-        })
+        }, actor: user)
 
       # Can transition to error from pending
       assert {:ok, error_pod} =
-               Pod.update_status(pod, %{status: :error, status_message: "test error"})
+               Pod.update_status(pod, %{status: :error, status_message: "test error"}, actor: user)
 
       assert error_pod.status == :error
 
       # Can transition from error back to deploying (retry)
       assert {:ok, deploying} =
-               Pod.update_status(error_pod, %{status: :deploying, namespace: "test-ns"})
+               Pod.update_status(error_pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
 
       assert deploying.status == :deploying
 
       # Can go to running then back to error
-      assert {:ok, running} = Pod.update_status(deploying, %{status: :running})
+      assert {:ok, running} = Pod.update_status(deploying, %{status: :running}, actor: user)
 
       assert {:ok, error2} =
-               Pod.update_status(running, %{status: :error, status_message: "another error"})
+               Pod.update_status(running, %{status: :error, status_message: "another error"}, actor: user)
 
       assert error2.status == :error
     end
