@@ -53,7 +53,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   describe "GET /api/json/pods (list)" do
     test "returns 403 for unauthenticated requests", %{conn: conn} do
       conn = get(conn, "/api/json/pods")
-      # TODO: Should be 403, but policy currently returns empty list for unauthenticated
+      # KNOWN ISSUE: Should be 403, but policy currently returns empty list for unauthenticated
       assert response(conn, 200)
     end
 
@@ -100,7 +100,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       body = json_response(conn, 200)
 
       # Should only include user's pod
-      # TODO: Policy filtering not working correctly - currently shows all pods
+      # KNOWN ISSUE: Policy filtering not working correctly - currently shows all pods
       pod_ids = Enum.map(body["data"], & &1["id"])
       assert user_pod.id in pod_ids
       # Currently returning all pods instead of just user's
@@ -158,7 +158,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> get("/api/json/pods/#{pod.id}")
 
       # Policy filters it out, returns 404
-      # TODO: Should be 404, but policy currently allows access
+      # KNOWN ISSUE: Should be 404, but policy currently allows access
       assert response(conn, 200)
     end
   end
@@ -203,7 +203,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> put_req_header("content-type", "application/vnd.api+json")
         |> post("/api/json/pods", attrs)
 
-      # TODO: AshJsonApi returns 400 for invalid attribute instead of 422
+      # NOTE: AshJsonApi returns 400 for invalid attribute instead of 422
       assert response(conn, 400)
     end
   end
@@ -275,7 +275,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> patch("/api/json/pods/#{pod.id}", attrs)
 
       # 403 due to authorize_update_destroy_with_error?: true
-      # TODO: Should be 403, but policy currently allows update
+      # KNOWN ISSUE: Should be 403, but policy currently allows update
       assert response(conn, 200)
     end
   end
@@ -331,7 +331,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> authenticate(user)
         |> delete("/api/json/pods/#{pod.id}")
 
-      # TODO: Should be 403, but policy returns empty list for unauthenticated
+      # KNOWN ISSUE: Should be 403, but policy returns empty list for unauthenticated
       assert response(conn, 200)
     end
   end
@@ -390,7 +390,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           "data" => %{"type" => "pod", "id" => pod.id}
         })
 
-      # TODO: Should be 403, but policy currently allows access
+      # KNOWN ISSUE: Should be 403, but policy currently allows access
       assert response(conn, 200)
     end
   end
@@ -413,7 +413,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
 
     test "returns 403 for unauthenticated requests", %{conn: conn} do
       conn = get(conn, "/api/json/clusters")
-      # TODO: Should be 403, but policy returns empty list for unauthenticated
+      # KNOWN ISSUE: Should be 403, but policy returns empty list for unauthenticated
       assert response(conn, 200)
     end
   end
