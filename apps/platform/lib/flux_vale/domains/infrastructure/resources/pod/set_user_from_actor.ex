@@ -1,0 +1,20 @@
+defmodule FluxVale.Infrastructure.Pod.SetUserFromActor do
+  use Ash.Resource.Change
+
+  @moduledoc """
+  Sets the user_id attribute from the actor (current user) if present.
+
+  This change is used on the create action to ensure pods are created for the
+  authenticated user, not based on user input. When an actor is present (API calls),
+  it overrides any user_id in the attributes. When no actor is present
+  (code_interface calls from tests), the caller-provided user_id is used.
+  """
+
+  @impl true
+  def change(changeset, _opts, context) do
+    case context.actor do
+      nil -> changeset
+      %{id: user_id} -> Ash.Changeset.force_change_attribute(changeset, :user_id, user_id)
+    end
+  end
+end
