@@ -19,7 +19,8 @@ config :ash,
   transaction_rollback_on_error?: true,
   redact_sensitive_values_in_errors?: true,
   known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec],
-  validate_domain_config_inclusion?: false
+  validate_domain_config_inclusion?: false,
+  authorizers: [Ash.Policy.Authorizer]
 
 config :ash_authentication,
   bypass_require_interaction_for_magic_link?: true
