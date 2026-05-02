@@ -9,6 +9,28 @@ defmodule FluxVale.Infrastructure.Pod do
   - Data model: pod configuration (image, resources, env vars, subdomain)
   - State machine: pending → deploying → running ⇄ stopped, with error from any state
   - K8s orchestration: deploy creates all K8s resources; destroy tears them down
+
+  ## JSON:API Lifecycle Endpoints
+
+  The lifecycle actions (deploy, stop, start, destroy_k8s) are implemented as update
+  actions and exposed via PATCH endpoints. This is intentional — they modify pod state
+  and are semantically updates, even though they trigger side effects in Kubernetes.
+
+  ## Known Limitations
+
+  ### Stale Response Data
+  Lifecycle actions use `after_action` hooks to orchestrate K8s operations. The HTTP
+  response reflects the pod state after the update action's database commit (which
+  is minimal since these actions accept no attributes), not the post-operation state.
+  Clients should poll the pod status after receiving a 200 response to see the
+  actual result of the K8s operation.
+
+  ### Partial K8s Deployments
+  The deploy action creates multiple K8s resources in sequence (namespace → PVC →
+  secret → deployment → service → ingress). If the process crashes mid-way, the
+  pod stays in :deploying state with partial resources created. The require_atomic?
+  false setting wraps the action in a transaction, but K8s operations happen in
+  after_action hooks outside the transaction. Manual cleanup may be required.
   """
   use Ash.Resource,
     otp_app: :flux_vale,
@@ -313,6 +335,10 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   validations do
+    # user_id is validated present on create, but the relationship has allow_nil? true.
+    # This is intentional: SetUserFromActor change runs BEFORE validations (Ash execution
+    # order), so the actor's user_id is set before the validation checks for it.
+    # allow_nil? true is required so SetUserFromActor can populate the initially-nil field.
     validate present(:user_id),
       on: :create,
       message: "is required"
