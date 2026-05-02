@@ -19,9 +19,9 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   @valid_transitions %{
     pending: [:deploying, :error],
     deploying: [:running, :error],
-    running: [:stopped, :error],
-    stopped: [:running, :error],
-    error: [:deploying]
+    running: [:stopped, :error, :pending],
+    stopped: [:running, :error, :pending],
+    error: [:deploying, :pending]
   }
 
   @impl Validation

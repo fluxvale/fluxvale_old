@@ -221,6 +221,9 @@ defmodule FluxVale.Infrastructure.Pod do
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 0) do
               update_pod_status(pod, :stopped, nil, nil)
+            else
+              {:error, error} ->
+                update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
             end
           end)
         else
@@ -246,6 +249,9 @@ defmodule FluxVale.Infrastructure.Pod do
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 1) do
               update_pod_status(pod, :running, nil, nil)
+            else
+              {:error, error} ->
+                update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
             end
           end)
         else
@@ -268,11 +274,14 @@ defmodule FluxVale.Infrastructure.Pod do
         if pod.status in [:running, :stopped, :error, :deploying] and pod.namespace do
           Ash.Changeset.after_action(changeset, fn _changeset, pod ->
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
-                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
-              case teardown_k8s_resources(kubeconfig, pod.namespace) do
-                :ok -> {:ok, pod}
-                {:error, _error} = error -> error
-              end
+                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
+                 :ok <- teardown_k8s_resources(kubeconfig, pod.namespace) do
+              # Reset pod to pending state and clear namespace
+              update_pod_status(pod, :pending, nil, "K8s resources destroyed")
+            else
+              {:error, error} ->
+                # Set status to error and return the pod (like deploy does)
+                update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
             end
           end)
         else

@@ -1,6 +1,8 @@
 defmodule FluxValeWeb.Controllers.PodApiTest do
   use FluxValeWeb.ConnCase, async: true
 
+  import Ecto.Query
+
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Pod
@@ -399,6 +401,40 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   end
 
   describe "PATCH /api/json/pods/:id/stop" do
+    test "initiates stop for owner", %{conn: conn, user: user, cluster: cluster} do
+      pod =
+        Pod.create!(
+          %{
+            name: "Stop Test",
+            slug: "stop-test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "stop-test"
+          },
+          actor: user
+        )
+
+      # Set pod to running state with namespace via direct DB update (bypasses state machine validation)
+      pod.id
+      |> then(&from(p in Pod, where: p.id == ^&1))
+      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+
+      # Reload the pod
+      {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{running_pod.id}/stop", %{
+          "data" => %{"type" => "pod", "id" => running_pod.id}
+        })
+
+      # Stop returns 200 with the pod (actual K8s call will fail in test, error state expected)
+      assert response(conn, 200)
+    end
+
     test "returns 404 for non-owner (resource not visible)", %{
       conn: conn,
       user: user,
@@ -432,6 +468,40 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   end
 
   describe "PATCH /api/json/pods/:id/start" do
+    test "initiates start for owner", %{conn: conn, user: user, cluster: cluster} do
+      pod =
+        Pod.create!(
+          %{
+            name: "Start Test",
+            slug: "start-test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "start-test"
+          },
+          actor: user
+        )
+
+      # Set pod to stopped state with namespace via direct DB update (bypasses state machine validation)
+      pod.id
+      |> then(&from(p in Pod, where: p.id == ^&1))
+      |> FluxVale.Repo.update_all(set: [status: :stopped, namespace: "test-ns"])
+
+      # Reload the pod
+      {:ok, stopped_pod} = Pod.get_by_id(pod.id, actor: user)
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{stopped_pod.id}/start", %{
+          "data" => %{"type" => "pod", "id" => stopped_pod.id}
+        })
+
+      # Start returns 200 with the pod (actual K8s call will fail in test, error state expected)
+      assert response(conn, 200)
+    end
+
     test "returns 404 for non-owner (resource not visible)", %{
       conn: conn,
       user: user,
@@ -465,6 +535,40 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   end
 
   describe "PATCH /api/json/pods/:id/destroy-k8s" do
+    test "initiates destroy-k8s for owner", %{conn: conn, user: user, cluster: cluster} do
+      pod =
+        Pod.create!(
+          %{
+            name: "Destroy K8s Test",
+            slug: "destroy-k8s-test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "destroy-k8s-test"
+          },
+          actor: user
+        )
+
+      # Set pod to running state with namespace via direct DB update (bypasses state machine validation)
+      pod.id
+      |> then(&from(p in Pod, where: p.id == ^&1))
+      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+
+      # Reload the pod
+      {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{running_pod.id}/destroy-k8s", %{
+          "data" => %{"type" => "pod", "id" => running_pod.id}
+        })
+
+      # Destroy-k8s returns 200 with the pod (actual K8s call will fail in test, error state expected)
+      assert response(conn, 200)
+    end
+
     test "returns 404 for non-owner (resource not visible)", %{
       conn: conn,
       user: user,

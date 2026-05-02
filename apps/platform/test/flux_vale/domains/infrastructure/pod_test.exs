@@ -1123,7 +1123,10 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
-      assert {:error, _error} = Pod.destroy_k8s(running_pod, actor: user)
+      # Returns {:ok, pod} with error status (consistent with deploy behavior)
+      assert {:ok, error_pod} = Pod.destroy_k8s(running_pod, actor: user)
+      assert error_pod.status == :error
+      assert error_pod.status_message =~ "K8s client not running"
     end
   end
 
