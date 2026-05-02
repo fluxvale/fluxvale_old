@@ -8,11 +8,24 @@ defmodule FluxVale.Infrastructure.Cluster do
   use Ash.Resource,
     otp_app: :flux_vale,
     domain: FluxVale.Infrastructure,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    extensions: [AshJsonApi.Resource],
+    authorizers: [Ash.Policy.Authorizer]
 
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Resources.Node
   alias Kubereq.Kubeconfig
+
+  json_api do
+    type "cluster"
+
+    routes do
+      base "/clusters"
+
+      get :read
+      index :read
+    end
+  end
 
   postgres do
     table "clusters"
@@ -111,6 +124,12 @@ defmodule FluxVale.Infrastructure.Cluster do
             error
         end
       end
+    end
+  end
+
+  policies do
+    policy always() do
+      authorize_if actor_present()
     end
   end
 
