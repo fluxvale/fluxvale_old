@@ -27,6 +27,9 @@ config :ash_authentication,
 
 config :ash_json_api,
   show_public_calculations_when_loaded?: false,
+  # NOTE: This config requires AshJsonApi >= 2.0. Current version (1.6.4) ignores it.
+  # When upgraded, non-owner update/destroy will return 403 instead of 404.
+  # Tests currently expect 404 behavior - will need update when upgrading.
   authorize_update_destroy_with_error?: true
 
 # Configure esbuild (the version is required)
