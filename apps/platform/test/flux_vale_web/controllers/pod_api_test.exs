@@ -203,7 +203,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 400)
     end
 
-    test "returns 422 for invalid data", %{conn: conn, user: user, cluster: cluster} do
+    test "returns 400 for invalid data", %{conn: conn, user: user, cluster: cluster} do
       attrs = create_pod_attrs(cluster, %{"slug" => "Invalid Slug!"})
 
       conn =
@@ -600,6 +600,122 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         })
 
       # Returns 404 because the resource is filtered out by policy before update is attempted
+      assert response(conn, 404)
+    end
+  end
+
+  describe "PATCH /api/json/pods/:id/destroy (DELETE)" do
+    @tag :k8s_integration
+    test "destroys a running pod with K8s cleanup", %{conn: conn, user: user, cluster: cluster} do
+      pod =
+        Pod.create!(
+          %{
+            name: "Destroy Running Test",
+            slug: "destroy-running-test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "destroy-running-test"
+          },
+          actor: user
+        )
+
+      # Set pod to running state with namespace via direct DB update
+      pod.id
+      |> then(&from(p in Pod, where: p.id == ^&1))
+      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+
+      # Reload the pod
+      {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
+      assert running_pod.status == :running
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> delete("/api/json/pods/#{running_pod.id}")
+
+      # Returns 200 with pod in :pending state (destroy_k8s happens before destroy)
+      assert response(conn, 200)
+      body = json_response(conn, 200)
+      assert body["data"]["attributes"]["status"] == "pending"
+    end
+  end
+
+  describe "Lifecycle edge cases" do
+    test "returns 400 for wrong-status lifecycle calls via API", %{
+      conn: conn,
+      user: user,
+      cluster: cluster
+    } do
+      # Create a running pod
+      pod =
+        Pod.create!(
+          %{
+            name: "Running Lifecycle Test",
+            slug: "running-lifecycle-test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "running-lifecycle-test"
+          },
+          actor: user
+        )
+
+      # Set to running state
+      pod.id
+      |> then(&from(p in Pod, where: p.id == ^&1))
+      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+
+      {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
+
+      # Try to deploy a running pod (should fail - can only deploy pending/error)
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{running_pod.id}/deploy", %{
+          "data" => %{"type" => "pod", "id" => running_pod.id}
+        })
+
+      assert response(conn, 400)
+    end
+
+    test "returns 401/404 for unauthenticated lifecycle calls", %{
+      conn: conn,
+      user: user,
+      cluster: cluster
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Unauth Lifecycle Test",
+            slug: "unauth-lifecycle-test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            subdomain: "unauth-lifecycle-test"
+          },
+          actor: user
+        )
+
+      # Set to pending state
+      pod.id
+      |> then(&from(p in Pod, where: p.id == ^&1))
+      |> FluxVale.Repo.update_all(set: [status: :pending])
+
+      {:ok, pending_pod} = Pod.get_by_id(pod.id, actor: user)
+
+      # Try deploy without authentication (use existing conn without authenticating)
+      conn =
+        conn
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> patch("/api/json/pods/#{pending_pod.id}/deploy", %{
+          "data" => %{"type" => "pod", "id" => pending_pod.id}
+        })
+
+      # Returns 404 because the resource is filtered out by policy (no actor set)
+      # This is consistent with read behavior - no information leakage
       assert response(conn, 404)
     end
   end

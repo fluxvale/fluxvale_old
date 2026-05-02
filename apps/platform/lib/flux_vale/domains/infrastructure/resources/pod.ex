@@ -216,7 +216,8 @@ defmodule FluxVale.Infrastructure.Pod do
               end
             else
               {:error, error} ->
-                update_pod_status(pod, :error, ns, format_deploy_error(error))
+                # Don't set namespace on early errors - no K8s resources were created
+                update_pod_status(pod, :error, nil, format_deploy_error(error))
             end
           end)
         else
