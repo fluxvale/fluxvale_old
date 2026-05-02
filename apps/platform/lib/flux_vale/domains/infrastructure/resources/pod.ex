@@ -46,6 +46,11 @@ defmodule FluxVale.Infrastructure.Pod do
       patch :start, route: "/:id/start"
       patch :destroy_k8s, route: "/:id/destroy-k8s"
     end
+
+    includes [
+      :cluster,
+      :user
+    ]
   end
 
   postgres do
@@ -283,6 +288,7 @@ defmodule FluxVale.Infrastructure.Pod do
 
   policies do
     policy action_type(:read) do
+      authorize_if actor_present()
       authorize_if relates_to_actor_via(:user)
     end
 
@@ -291,10 +297,12 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     policy action_type(:update) do
+      authorize_if actor_present()
       authorize_if relates_to_actor_via(:user)
     end
 
     policy action_type(:destroy) do
+      authorize_if actor_present()
       authorize_if relates_to_actor_via(:user)
     end
   end
@@ -401,7 +409,7 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     belongs_to :user, User do
-      allow_nil? false
+      allow_nil? true
       public? true
     end
   end
