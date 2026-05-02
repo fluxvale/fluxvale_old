@@ -6,6 +6,10 @@ defmodule FluxVale.Infrastructure do
     extensions: [AshJsonApi.Domain],
     otp_app: :flux_vale
 
+  json_api do
+    authorize? true
+  end
+
   resources do
     resource FluxVale.Infrastructure.Cluster
     resource FluxVale.Infrastructure.Pod
