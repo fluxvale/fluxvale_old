@@ -58,7 +58,7 @@ defmodule FluxVale.MixProject do
     [
       {:ash, "3.23.1"},
       {:ash_authentication, "~> 4.0"},
-      {:ash_json_api, "1.6.4"},
+      {:ash_json_api, "~> 1.6.5"},
       {:ash_phoenix, "2.3.20"},
       {:ash_postgres, "2.8.0"},
       # NOTE: picosat_elixir is a native C dependency (requires make/elixir_make).

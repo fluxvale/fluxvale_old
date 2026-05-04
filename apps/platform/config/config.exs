@@ -25,12 +25,13 @@ config :ash,
 config :ash_authentication,
   bypass_require_interaction_for_magic_link?: true
 
+# NOTE: authorize_update_destroy_with_error? doesn't work with filter-based policies
+# like relates_to_actor_via(:user). Filters exclude records from query results,
+# causing 404 (not found) before authorization runs. For true 403 behavior, we'd
+# need to rewrite policies to fail explicitly (authorize_if) rather than filter.
+# Current 404 approach provides security through obscurity.
 config :ash_json_api,
-  show_public_calculations_when_loaded?: false,
-  # NOTE: This config requires AshJsonApi >= 2.0. Current version (1.6.4) ignores it.
-  # When upgraded, non-owner update/destroy will return 403 instead of 404.
-  # Tests currently expect 404 behavior - will need update when upgrading.
-  authorize_update_destroy_with_error?: true
+  show_public_calculations_when_loaded?: false
 
 # Configure esbuild (the version is required)
 config :esbuild,
