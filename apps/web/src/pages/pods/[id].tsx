@@ -1,0 +1,247 @@
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { useRequireAuth } from "@/hooks/useAuth";
+import { usePod, useClusters } from "@/api/hooks";
+import {
+  PodStatusBadge,
+  PodActions,
+  usePollPodStatus,
+} from "@/features/pods";
+import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
+import { Spinner } from "@/components/ui/Spinner";
+import type { PodStatus } from "@/api/pod-types";
+
+const POLL_TARGET_STATUSES: PodStatus[] = ["deploying"];
+
+export function PodDetailPage() {
+  useRequireAuth();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+
+  const {
+    data: pod,
+    isLoading: podLoading,
+    error: podError,
+    refetch,
+  } = usePod(id || "");
+
+  const { data: clusters } = useClusters();
+
+  // Poll for status changes when deploying
+  const shouldPoll = pod && POLL_TARGET_STATUSES.includes(pod.status);
+  usePollPodStatus(id || "", "running");
+
+  if (podLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <DashboardHeader />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex items-center justify-center py-12">
+            <Spinner size="lg" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (podError || !pod) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <DashboardHeader />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+            <h2 className="text-lg font-semibold text-red-800 mb-2">
+              Pod not found
+            </h2>
+            <p className="text-red-600 mb-4">
+              The pod you're looking for doesn't exist or you don't have access
+              to it.
+            </p>
+            <Link
+              to="/pods"
+              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+            >
+              Back to Pods
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const cluster = clusters?.find((c) => c.id === pod.clusterId);
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <DashboardHeader />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Breadcrumb */}
+        <div className="mb-6">
+          <Link
+            to="/pods"
+            className="text-sm text-gray-600 hover:text-blue-600 transition-colors"
+          >
+            ← Back to Pods
+          </Link>
+        </div>
+
+        {/* Header */}
+        <div className="flex items-start justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{pod.name}</h1>
+            <div className="flex items-center gap-3 mt-2">
+              <PodStatusBadge status={pod.status} />
+              {shouldPoll && (
+                <span className="text-sm text-blue-600">
+                  Polling for status updates...
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <PodActions
+              pod={pod}
+              onAction={() => refetch()}
+            />
+          </div>
+        </div>
+
+        {/* Status message */}
+        {pod.status_message && (
+          <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-sm text-blue-800">{pod.status_message}</p>
+          </div>
+        )}
+
+        {/* Details Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Info */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Configuration
+              </h2>
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <dt className="text-sm font-medium text-gray-500">Image</dt>
+                  <dd className="mt-1 text-sm text-gray-900">{pod.image}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-medium text-gray-500">Port</dt>
+                  <dd className="mt-1 text-sm text-gray-900">{pod.port}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-medium text-gray-500">
+                    Subdomain
+                  </dt>
+                  <dd className="mt-1 text-sm text-gray-900">
+                    {pod.subdomain}.fluxvale.dev
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm font-medium text-gray-500">Slug</dt>
+                  <dd className="mt-1 text-sm text-gray-900">{pod.slug}</dd>
+                </div>
+                {pod.namespace && (
+                  <div>
+                    <dt className="text-sm font-medium text-gray-500">
+                      Namespace
+                    </dt>
+                    <dd className="mt-1 text-sm text-gray-900">
+                      {pod.namespace}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+
+            {/* Environment Variables */}
+            {Object.keys(pod.env_vars).length > 0 && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                  Environment Variables
+                </h2>
+                <div className="space-y-2">
+                  {Object.entries(pod.env_vars).map(([key, value]) => (
+                    <div
+                      key={key}
+                      className="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0"
+                    >
+                      <code className="text-sm font-mono text-blue-700 bg-blue-50 px-2 py-1 rounded">
+                        {key}
+                      </code>
+                      <span className="text-sm text-gray-600">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Resources */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Resources
+              </h2>
+              <dl className="space-y-3">
+                <div className="flex justify-between">
+                  <dt className="text-sm text-gray-500">CPU</dt>
+                  <dd className="text-sm font-medium text-gray-900">
+                    {pod.cpu_cores} cores
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-sm text-gray-500">Memory</dt>
+                  <dd className="text-sm font-medium text-gray-900">
+                    {pod.memory_mb} MB
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-sm text-gray-500">Storage</dt>
+                  <dd className="text-sm font-medium text-gray-900">
+                    {pod.storage_gb > 0 ? `${pod.storage_gb} GB` : "None"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            {/* Cluster */}
+            {cluster && (
+              <div className="bg-white rounded-lg border border-gray-200 p-6">
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                  Cluster
+                </h2>
+                <p className="text-sm font-medium text-gray-900">
+                  {cluster.name}
+                </p>
+                <p className="text-sm text-gray-500">{cluster.region}</p>
+              </div>
+            )}
+
+            {/* Timestamps */}
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                Timeline
+              </h2>
+              <dl className="space-y-3 text-sm">
+                <div>
+                  <dt className="text-gray-500">Created</dt>
+                  <dd className="font-medium text-gray-900">
+                    {new Date(pod.inserted_at).toLocaleString()}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-gray-500">Last Updated</dt>
+                  <dd className="font-medium text-gray-900">
+                    {new Date(pod.updated_at).toLocaleString()}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
