@@ -302,7 +302,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         |> put_req_header("content-type", "application/vnd.api+json")
         |> patch("/api/json/pods/#{pod.id}", attrs)
 
-      # Returns 404 because the resource is filtered out by policy before update is attempted
+      # Returns 404 because explicit authorization policies still filter at query level
       assert response(conn, 404)
     end
   end

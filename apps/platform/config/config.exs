@@ -25,11 +25,11 @@ config :ash,
 config :ash_authentication,
   bypass_require_interaction_for_magic_link?: true
 
-# NOTE: authorize_update_destroy_with_error? doesn't work with filter-based policies
-# like relates_to_actor_via(:user). Filters exclude records from query results,
-# causing 404 (not found) before authorization runs. For true 403 behavior, we'd
-# need to rewrite policies to fail explicitly (authorize_if) rather than filter.
-# Current 404 approach provides security through obscurity.
+# NOTE: authorize_update_destroy_with_error?: true doesn't work with Ash's policy
+# system. Both relates_to_actor_via and expr() are applied at the data layer,
+# filtering records before authorization runs. This results in 404 (not found) for
+# non-owner access. True 403 would require loading without auth first, then
+# checking separately - a significant architectural change.
 config :ash_json_api,
   show_public_calculations_when_loaded?: false
 
