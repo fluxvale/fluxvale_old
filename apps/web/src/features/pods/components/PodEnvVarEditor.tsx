@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 interface PodEnvVarEditorProps {
@@ -13,18 +13,26 @@ interface EnvVarRow {
   value: string;
 }
 
+// Convert value prop to rows array
+function valueToRows(value: Record<string, string>): EnvVarRow[] {
+  const entries = Object.entries(value);
+  if (entries.length === 0) {
+    return [{ id: crypto.randomUUID(), key: "", value: "" }];
+  }
+  return entries.map(([key, val]) => ({
+    id: crypto.randomUUID(),
+    key,
+    value: val,
+  }));
+}
+
 export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps) {
-  const [rows, setRows] = useState<EnvVarRow[]>(() => {
-    const entries = Object.entries(value);
-    if (entries.length === 0) {
-      return [{ id: crypto.randomUUID(), key: "", value: "" }];
-    }
-    return entries.map(([key, val]) => ({
-      id: crypto.randomUUID(),
-      key,
-      value: val,
-    }));
-  });
+  const [rows, setRows] = useState<EnvVarRow[]>(() => valueToRows(value));
+
+  // Sync internal state when value prop changes (e.g., form reset)
+  useEffect(() => {
+    setRows(valueToRows(value));
+  }, [value]);
 
   const updateParent = useCallback(
     (newRows: EnvVarRow[]) => {

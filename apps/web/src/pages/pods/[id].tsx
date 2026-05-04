@@ -6,14 +6,18 @@ import { PodStatusBadge, PodActions, usePollPodStatus } from "@/features/pods";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import type { PodStatus } from "@/api/pod-types";
+import { useState } from "react";
 
-const POLL_TARGET_STATUSES: PodStatus[] = ["deploying"];
+const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending", "stopping"];
 
 export function PodDetailPage() {
   const { user } = useRequireAuth();
   const navigate = useNavigate();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const { id } = useParams<{ id: string }>();
+
+  // Track the target status based on the last lifecycle action
+  const [pollTarget, setPollTarget] = useState<PodStatus>("running");
 
   const handleLogout = () => {
     logout(undefined, {
@@ -25,9 +29,23 @@ export function PodDetailPage() {
 
   const { data: clusters } = useClusters();
 
-  // Poll for status changes when deploying
-  const shouldPoll = pod && POLL_TARGET_STATUSES.includes(pod.status);
-  usePollPodStatus(id || "", "running");
+  // Poll for status changes during transitional states
+  const shouldPoll = pod && TRANSITIONAL_STATUSES.includes(pod.status);
+  usePollPodStatus(shouldPoll ? id || "" : "", pollTarget);
+
+  // Handle lifecycle actions with appropriate polling targets
+  const handleAction = (action: "deploy" | "start" | "stop" | "destroyK8s" | "delete") => {
+    // Set the appropriate target status for polling
+    if (action === "stop") {
+      setPollTarget("stopped");
+    } else if (action === "delete" || action === "destroyK8s") {
+      // No polling needed for delete/destroy - will navigate away
+      return;
+    } else {
+      setPollTarget("running");
+    }
+    refetch();
+  };
 
   if (!user || podLoading) {
     return (
@@ -37,19 +55,6 @@ export function PodDetailPage() {
           isLoggingOut={isLoggingOut}
           onLogout={handleLogout}
         />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex items-center justify-center py-12">
-            <Spinner size="lg" />
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  if (podError || !pod) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center py-12">
             <Spinner size="lg" />
@@ -106,7 +111,12 @@ export function PodDetailPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <PodActions pod={pod} onAction={() => refetch()} />
+            <PodActions
+              pod={pod}
+              onAction={(action) => {
+                handleAction(action);
+              }}
+            />
           </div>
         </div>
 

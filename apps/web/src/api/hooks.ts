@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
-import { withRelationships } from "./jsonapi";
-import type { PodWithRelationships, CreatePodPayload, ClusterAttributes } from "./pod-types";
+import { withRelationships, fromJsonApi } from "./jsonapi";
+import type { CreatePodPayload, ClusterAttributes, PodWithRelationships } from "./pod-types";
 
 export const queryKeys = {
   auth: {
@@ -82,9 +82,11 @@ export function useLogout() {
 export function usePods() {
   return useQuery({
     queryKey: queryKeys.pods.all,
-    queryFn: async () => {
+    queryFn: async (): Promise<PodWithRelationships[]> => {
       const response = await api.pods.list();
-      return response.data.map((r) => withRelationships(r) as unknown as PodWithRelationships);
+      return response.data.map((r) =>
+        withRelationships(r, { cluster: "clusterId", user: "userId" })
+      ) as unknown as PodWithRelationships[];
     },
   });
 }
@@ -92,9 +94,12 @@ export function usePods() {
 export function usePod(id: string) {
   return useQuery({
     queryKey: queryKeys.pods.detail(id),
-    queryFn: async () => {
+    queryFn: async (): Promise<PodWithRelationships> => {
       const response = await api.pods.get(id);
-      return withRelationships(response.data) as unknown as PodWithRelationships;
+      return withRelationships(response.data, {
+        cluster: "clusterId",
+        user: "userId",
+      }) as unknown as PodWithRelationships;
     },
     enabled: !!id,
   });
@@ -105,7 +110,7 @@ export function useClusters() {
     queryKey: queryKeys.clusters.all,
     queryFn: async () => {
       const response = await api.clusters.list();
-      return response.data.map(withRelationships) as ClusterAttributes[];
+      return response.data.map(fromJsonApi) as ClusterAttributes[];
     },
     staleTime: 5 * 60 * 1000, // Clusters change rarely
   });

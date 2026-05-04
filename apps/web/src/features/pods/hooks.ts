@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { withRelationships } from "@/api/jsonapi";
-import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
+import type { PodStatus, PodWithRelationships } from "@/api/pod-types";
 import { queryKeys } from "@/api/hooks";
 
 const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
@@ -18,9 +18,12 @@ export function usePollPodStatus(id: string, targetStatus: PodStatus) {
 
   return useQuery({
     queryKey: [...queryKeys.pods.detail(id), "poll"],
-    queryFn: async () => {
+    queryFn: async (): Promise<PodWithRelationships> => {
       const response = await api.pods.get(id);
-      return withRelationships(response.data) as unknown as PodWithRelationships;
+      return withRelationships(response.data, {
+        cluster: "clusterId",
+        user: "userId",
+      }) as unknown as PodWithRelationships;
     },
     refetchInterval: (query) => {
       const pod = query.state.data;

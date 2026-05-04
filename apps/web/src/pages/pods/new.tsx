@@ -3,9 +3,10 @@ import { useRequireAuth } from "@/features/auth";
 import { useLogout } from "@/api/hooks";
 import { CreatePodForm } from "@/features/pods";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
+import { Spinner } from "@/components/ui/Spinner";
 
 export function NewPodPage() {
-  const { user } = useRequireAuth();
+  const { user, isBlocked } = useRequireAuth();
   const navigate = useNavigate();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
@@ -15,7 +16,22 @@ export function NewPodPage() {
     });
   };
 
-  if (!user) return null;
+  if (isBlocked || !user) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <DashboardHeader
+          user={user ?? { id: "", email: "", confirmed_at: null, last_sign_in_at: null }}
+          isLoggingOut={isLoggingOut}
+          onLogout={handleLogout}
+        />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex items-center justify-center py-12">
+            <Spinner size="lg" />
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">

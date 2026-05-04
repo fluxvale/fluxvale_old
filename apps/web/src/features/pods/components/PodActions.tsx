@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 interface PodActionsProps {
   pod: PodWithRelationships;
   size?: "sm" | "md";
-  onAction?: () => void;
+  onAction?: (action: "deploy" | "start" | "stop" | "destroyK8s" | "delete") => void;
 }
 
 type ActionConfig = {
@@ -106,7 +106,7 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
     const mutation = mutations[action];
     if (mutation) {
       await mutation.mutateAsync(pod.id);
-      onAction?.();
+      onAction?.(action as "deploy" | "start" | "stop" | "destroyK8s" | "delete");
     }
     setPendingAction(null);
   };

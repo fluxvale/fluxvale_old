@@ -27,6 +27,11 @@ const statusConfig: Record<PodStatus, { label: string; classes: string; dotClass
     classes: "bg-amber-50 text-amber-700",
     dotClasses: "bg-amber-500",
   },
+  stopping: {
+    label: "Stopping",
+    classes: "bg-orange-50 text-orange-700",
+    dotClasses: "bg-orange-500 animate-pulse",
+  },
   error: {
     label: "Error",
     classes: "bg-red-50 text-red-700",
