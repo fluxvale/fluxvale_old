@@ -121,7 +121,7 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
       <button
         type="button"
         onClick={addRow}
-        className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+        className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
       >
         + Add environment variable
       </button>

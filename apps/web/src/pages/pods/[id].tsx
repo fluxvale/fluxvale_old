@@ -1,17 +1,16 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useRequireAuth } from "@/features/auth";
-import { useLogout } from "@/api/hooks";
-import { usePod, useClusters } from "@/api/hooks";
+import { useLogout, usePod, useClusters } from "@/api/hooks";
 import { PodStatusBadge, PodActions, usePollPodStatus } from "@/features/pods";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import type { PodStatus } from "@/api/pod-types";
 import { useState } from "react";
 
-const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending", "stopping"];
+const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending"];
 
 export function PodDetailPage() {
-  const { user } = useRequireAuth();
+  const { user, isBlocked } = useRequireAuth();
   const navigate = useNavigate();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const { id } = useParams<{ id: string }>();
@@ -39,7 +38,8 @@ export function PodDetailPage() {
     if (action === "stop") {
       setPollTarget("stopped");
     } else if (action === "delete" || action === "destroyK8s") {
-      // No polling needed for delete/destroy - will navigate away
+      // Navigate away after delete/destroy since pod no longer exists
+      navigate("/pods");
       return;
     } else {
       setPollTarget("running");
@@ -47,7 +47,7 @@ export function PodDetailPage() {
     refetch();
   };
 
-  if (!user || podLoading) {
+  if (isBlocked || !user || podLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
         <DashboardHeader
@@ -76,7 +76,7 @@ export function PodDetailPage() {
             </p>
             <Link
               to="/pods"
-              className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+              className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
             >
               Back to Pods
             </Link>
@@ -94,7 +94,10 @@ export function PodDetailPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Breadcrumb */}
         <div className="mb-6">
-          <Link to="/pods" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
+          <Link
+            to="/pods"
+            className="text-sm text-gray-600 hover:text-indigo-600 transition-colors"
+          >
             ← Back to Pods
           </Link>
         </div>
@@ -106,7 +109,7 @@ export function PodDetailPage() {
             <div className="flex items-center gap-3 mt-2">
               <PodStatusBadge status={pod.status} />
               {shouldPoll && (
-                <span className="text-sm text-blue-600">Polling for status updates...</span>
+                <span className="text-sm text-indigo-600">Polling for status updates...</span>
               )}
             </div>
           </div>
@@ -122,8 +125,8 @@ export function PodDetailPage() {
 
         {/* Status message */}
         {pod.status_message && (
-          <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-            <p className="text-sm text-blue-800">{pod.status_message}</p>
+          <div className="mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
+            <p className="text-sm text-indigo-800">{pod.status_message}</p>
           </div>
         )}
 
@@ -169,7 +172,7 @@ export function PodDetailPage() {
                       key={key}
                       className="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0"
                     >
-                      <code className="text-sm font-mono text-blue-700 bg-blue-50 px-2 py-1 rounded">
+                      <code className="text-sm font-mono text-indigo-700 bg-indigo-50 px-2 py-1 rounded">
                         {key}
                       </code>
                       <span className="text-sm text-gray-600">{value}</span>

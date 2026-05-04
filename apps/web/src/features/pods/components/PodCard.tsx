@@ -14,7 +14,7 @@ export function PodCard({ pod }: PodCardProps) {
         <div className="flex-1 min-w-0">
           <Link
             to={`/pods/${pod.id}`}
-            className="text-lg font-semibold text-gray-900 hover:text-blue-600 truncate block"
+            className="text-lg font-semibold text-gray-900 hover:text-indigo-600 truncate block"
           >
             {pod.name}
           </Link>

@@ -345,7 +345,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <button
           type="submit"
           disabled={isSubmitting || createPod.isPending}
-          className="px-6 py-2 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed transition-colors"
+          className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-md hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-not-allowed transition-colors"
         >
           {isSubmitting || createPod.isPending ? "Creating..." : "Create Pod"}
         </button>

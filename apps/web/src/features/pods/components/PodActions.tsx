@@ -122,7 +122,7 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
           const isLoading = mutation?.isPending;
 
           const variantClasses = {
-            primary: "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300",
+            primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
             secondary: "bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:bg-gray-100",
             danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
           };

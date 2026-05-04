@@ -14,8 +14,8 @@ const statusConfig: Record<PodStatus, { label: string; classes: string; dotClass
   },
   deploying: {
     label: "Deploying",
-    classes: "bg-blue-50 text-blue-700",
-    dotClasses: "bg-blue-500 animate-pulse",
+    classes: "bg-indigo-50 text-indigo-700",
+    dotClasses: "bg-indigo-500 animate-pulse",
   },
   running: {
     label: "Running",
@@ -26,11 +26,6 @@ const statusConfig: Record<PodStatus, { label: string; classes: string; dotClass
     label: "Stopped",
     classes: "bg-amber-50 text-amber-700",
     dotClasses: "bg-amber-500",
-  },
-  stopping: {
-    label: "Stopping",
-    classes: "bg-orange-50 text-orange-700",
-    dotClasses: "bg-orange-500 animate-pulse",
   },
   error: {
     label: "Error",
