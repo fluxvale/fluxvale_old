@@ -1,9 +1,18 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
+import { withRelationships } from "./jsonapi";
+import type { PodWithRelationships, CreatePodPayload, ClusterAttributes } from "./pod-types";
 
 export const queryKeys = {
   auth: {
     me: ["auth", "me"] as const,
+  },
+  pods: {
+    all: ["pods"] as const,
+    detail: (id: string) => ["pods", id] as const,
+  },
+  clusters: {
+    all: ["clusters"] as const,
   },
 };
 
@@ -64,6 +73,111 @@ export function useLogout() {
     mutationFn: () => api.auth.logout(),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: queryKeys.auth.me });
+    },
+  });
+}
+
+// Pod hooks
+
+export function usePods() {
+  return useQuery({
+    queryKey: queryKeys.pods.all,
+    queryFn: async () => {
+      const response = await api.pods.list();
+      return response.data.map((r) =>
+        withRelationships(r, { cluster: "clusterId", user: "userId" })
+      ) as PodWithRelationships[];
+    },
+  });
+}
+
+export function usePod(id: string) {
+  return useQuery({
+    queryKey: queryKeys.pods.detail(id),
+    queryFn: async () => {
+      const response = await api.pods.get(id);
+      return withRelationships(response.data, {
+        cluster: "clusterId",
+        user: "userId",
+      }) as PodWithRelationships;
+    },
+    enabled: !!id,
+  });
+}
+
+export function useClusters() {
+  return useQuery({
+    queryKey: queryKeys.clusters.all,
+    queryFn: async () => {
+      const response = await api.clusters.list();
+      return response.data.map((r) =>
+        withRelationships(r, {})
+      ) as ClusterAttributes[];
+    },
+    staleTime: 5 * 60 * 1000, // Clusters change rarely
+  });
+}
+
+export function useCreatePod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attrs: CreatePodPayload) => api.pods.create(attrs),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+export function useDeletePod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.pods.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+export function useDeployPod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.pods.deploy(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+export function useStopPod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.pods.stop(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+export function useStartPod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.pods.start(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+export function useDestroyK8s() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.pods.destroyK8s(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
     },
   });
 }
