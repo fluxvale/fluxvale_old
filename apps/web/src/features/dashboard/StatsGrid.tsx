@@ -52,9 +52,9 @@ export function StatsGrid() {
         icon="time"
         iconBg="bg-purple-100"
         iconColor="text-purple-600"
-        value="—"
+        value={isLoading ? "—" : "N/A"}
         label="Uptime (coming soon)"
-        isLoading={isLoading}
+        isLoading={false}
       />
     </div>
   );

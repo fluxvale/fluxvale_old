@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, useMemo, useCallback, type ReactNode } from "react";
 import { useDeployPod, useStopPod, useStartPod, useDeletePod, useDestroyK8s } from "@/api/hooks";
 import type { UseMutateAsyncFunction } from "@tanstack/react-query";
 
@@ -42,46 +42,83 @@ export function PodActionsProvider({ children }: PodActionsProviderProps) {
     delete: null,
   });
 
-  const createWrappedMutation = <TData,>(
-    mutation: {
-      isPending: boolean;
-      mutateAsync: UseMutateAsyncFunction<TData, Error, string, unknown>;
-      error: Error | null;
-    },
-    action: ActionType
-  ): MutationState<TData> => ({
-    isPending: mutation.isPending,
-    mutateAsync: async (podId: string) => {
-      setLoadingPodIds((prev) => ({ ...prev, [action]: podId }));
-      try {
-        const result = await mutation.mutateAsync(podId);
-        return result;
-      } finally {
-        setLoadingPodIds((prev) => ({ ...prev, [action]: null }));
-      }
-    },
-    error: mutation.error,
-    loadingPodId: loadingPodIds[action],
-  });
-
   const deployMutation = useDeployPod();
   const stopMutation = useStopPod();
   const startMutation = useStartPod();
   const deleteMutation = useDeletePod();
   const destroyK8sMutation = useDestroyK8s();
 
+  // Create wrapped mutateAsync functions that track loading state per pod
+  const wrapMutateAsync = useCallback(
+    <TData,>(
+      mutateAsync: UseMutateAsyncFunction<TData, Error, string, unknown>,
+      action: ActionType
+    ): UseMutateAsyncFunction<TData, Error, string, unknown> => {
+      return async (podId: string) => {
+        setLoadingPodIds((prev) => ({ ...prev, [action]: podId }));
+        try {
+          const result = await mutateAsync(podId);
+          return result;
+        } finally {
+          // Always clear loading state, whether success or failure
+          setLoadingPodIds((prev) => ({ ...prev, [action]: null }));
+        }
+      };
+    },
+    []
+  );
+
   // Memoize the mutations object to prevent cascading re-renders
   const mutations = useMemo(
     () => ({
-      deploy: createWrappedMutation(deployMutation, "deploy"),
-      stop: createWrappedMutation(stopMutation, "stop"),
-      start: createWrappedMutation(startMutation, "start"),
-      destroyK8s: createWrappedMutation(destroyK8sMutation, "destroyK8s"),
-      delete: createWrappedMutation(deleteMutation, "delete"),
+      deploy: {
+        isPending: deployMutation.isPending,
+        mutateAsync: wrapMutateAsync(deployMutation.mutateAsync, "deploy"),
+        error: deployMutation.error,
+        loadingPodId: loadingPodIds.deploy,
+      },
+      stop: {
+        isPending: stopMutation.isPending,
+        mutateAsync: wrapMutateAsync(stopMutation.mutateAsync, "stop"),
+        error: stopMutation.error,
+        loadingPodId: loadingPodIds.stop,
+      },
+      start: {
+        isPending: startMutation.isPending,
+        mutateAsync: wrapMutateAsync(startMutation.mutateAsync, "start"),
+        error: startMutation.error,
+        loadingPodId: loadingPodIds.start,
+      },
+      destroyK8s: {
+        isPending: destroyK8sMutation.isPending,
+        mutateAsync: wrapMutateAsync(destroyK8sMutation.mutateAsync, "destroyK8s"),
+        error: destroyK8sMutation.error,
+        loadingPodId: loadingPodIds.destroyK8s,
+      },
+      delete: {
+        isPending: deleteMutation.isPending,
+        mutateAsync: wrapMutateAsync(deleteMutation.mutateAsync, "delete"),
+        error: deleteMutation.error,
+        loadingPodId: loadingPodIds.delete,
+      },
     }),
-    // Only recreate when loadingPodIds change (the state we track per-pod)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
+      deployMutation.isPending,
+      deployMutation.mutateAsync,
+      deployMutation.error,
+      stopMutation.isPending,
+      stopMutation.mutateAsync,
+      stopMutation.error,
+      startMutation.isPending,
+      startMutation.mutateAsync,
+      startMutation.error,
+      destroyK8sMutation.isPending,
+      destroyK8sMutation.mutateAsync,
+      destroyK8sMutation.error,
+      deleteMutation.isPending,
+      deleteMutation.mutateAsync,
+      deleteMutation.error,
+      wrapMutateAsync,
       loadingPodIds.deploy,
       loadingPodIds.stop,
       loadingPodIds.start,

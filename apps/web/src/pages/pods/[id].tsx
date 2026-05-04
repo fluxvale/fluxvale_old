@@ -86,7 +86,8 @@ export function PodDetailPage() {
     if (action === "stop") {
       setPollTarget("stopped");
     } else if (action === "delete" || action === "destroyK8s") {
-      // Navigate away after delete/destroy since pod no longer exists
+      // Navigate away after successful delete/destroy since pod no longer exists
+      // Note: This is called by PodActions only after the mutation succeeds
       navigate("/pods");
       return;
     } else {

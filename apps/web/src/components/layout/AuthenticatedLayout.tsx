@@ -77,15 +77,11 @@ export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayo
     );
   }
 
-  // Loading state - show spinner with header
+  // Loading state - show spinner with header (user is null during loading)
   if (isBlocked || !user) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <DashboardHeader
-          user={{ id: "", email: "", confirmed_at: null, last_sign_in_at: null }}
-          isLoggingOut={isLoggingOut}
-          onLogout={handleLogout}
-        />
+        <DashboardHeader user={null} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center py-12">
             <Spinner size="lg" />

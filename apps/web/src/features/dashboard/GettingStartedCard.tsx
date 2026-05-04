@@ -32,7 +32,7 @@ export function GettingStartedCard({ email }: GettingStartedCardProps) {
               to="/pods"
               className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors"
             >
-              <Icon name="home" />
+              <Icon name="package" />
               View Your Apps
             </Link>
           ) : (
