@@ -11,6 +11,9 @@ import { LoginPage } from "./pages/login";
 import { VerifyPage } from "./pages/auth/verify";
 import { DashboardPage } from "./pages/dashboard";
 import { NotFoundPage } from "./pages/404";
+import { PodListPage } from "./pages/pods";
+import { NewPodPage } from "./pages/pods/new";
+import { PodDetailPage } from "./pages/pods/[id]";
 
 /**
  * Wraps a route element with its own error boundary.
@@ -49,6 +52,30 @@ function App() {
             element={
               <RouteErrorBoundary>
                 <DashboardPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/pods"
+            element={
+              <RouteErrorBoundary>
+                <PodListPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/pods/new"
+            element={
+              <RouteErrorBoundary>
+                <NewPodPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/pods/:id"
+            element={
+              <RouteErrorBoundary>
+                <PodDetailPage />
               </RouteErrorBoundary>
             }
           />
