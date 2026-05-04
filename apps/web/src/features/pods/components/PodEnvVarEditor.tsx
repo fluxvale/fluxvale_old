@@ -13,11 +13,7 @@ interface EnvVarRow {
   value: string;
 }
 
-export function PodEnvVarEditor({
-  value,
-  onChange,
-  error,
-}: PodEnvVarEditorProps) {
+export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps) {
   const [rows, setRows] = useState<EnvVarRow[]>(() => {
     const entries = Object.entries(value);
     if (entries.length === 0) {
@@ -63,9 +59,7 @@ export function PodEnvVarEditor({
   };
 
   const updateRow = (id: string, field: "key" | "value", newValue: string) => {
-    const newRows = rows.map((row) =>
-      row.id === id ? { ...row, [field]: newValue } : row
-    );
+    const newRows = rows.map((row) => (row.id === id ? { ...row, [field]: newValue } : row));
     setRows(newRows);
     updateParent(newRows);
   };
@@ -73,11 +67,11 @@ export function PodEnvVarEditor({
   const duplicateKeys = rows
     .filter((row) => row.key.trim())
     .map((row) => row.key.trim())
-    .filter((key, index, arr) => arr.indexOf(key) !== index);
+    .filter((key, idx, arr) => arr.indexOf(key) !== idx);
 
   return (
     <div className="space-y-3">
-      {rows.map((row, index) => (
+      {rows.map((row) => (
         <div key={row.id} className="flex items-start gap-2">
           <div className="flex-1">
             <input
@@ -93,9 +87,7 @@ export function PodEnvVarEditor({
               )}
             />
             {duplicateKeys.includes(row.key.trim()) && (
-              <p className="text-xs text-red-600 mt-1">
-                Duplicate key
-              </p>
+              <p className="text-xs text-red-600 mt-1">Duplicate key</p>
             )}
           </div>
           <div className="flex-1">

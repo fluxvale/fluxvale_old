@@ -1,20 +1,30 @@
-import { useRequireAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
+import { useRequireAuth } from "@/features/auth";
+import { useLogout } from "@/api/hooks";
 import { CreatePodForm } from "@/features/pods";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
 
 export function NewPodPage() {
-  useRequireAuth();
+  const { user } = useRequireAuth();
+  const navigate = useNavigate();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
+
+  const handleLogout = () => {
+    logout(undefined, {
+      onSuccess: () => navigate("/login"),
+    });
+  };
+
+  if (!user) return null;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <DashboardHeader />
+      <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-2xl font-bold text-gray-900">Create New Pod</h1>
-          <p className="text-gray-600 mt-1">
-            Deploy a containerized application to the cluster
-          </p>
+          <p className="text-gray-600 mt-1">Deploy a containerized application to the cluster</p>
         </div>
 
         {/* Form */}

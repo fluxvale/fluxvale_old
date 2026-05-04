@@ -74,10 +74,7 @@ export function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Title */}
-        <h2
-          id="confirm-dialog-title"
-          className="text-lg font-semibold text-gray-900 mb-2"
-        >
+        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-gray-900 mb-2">
           {title}
         </h2>
 

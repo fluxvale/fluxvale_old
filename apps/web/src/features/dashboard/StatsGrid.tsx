@@ -18,9 +18,7 @@ export function StatCard({ icon, iconBg, iconColor, value, label, isLoading }: S
           <Icon name={icon} className={`w-5 h-5 ${iconColor}`} />
         </div>
       </div>
-      <p className="text-3xl font-bold text-gray-900">
-        {isLoading ? "—" : value}
-      </p>
+      <p className="text-3xl font-bold text-gray-900">{isLoading ? "—" : value}</p>
       <p className="text-sm font-medium text-gray-600">{label}</p>
     </div>
   );

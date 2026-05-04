@@ -1,11 +1,8 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useRequireAuth } from "@/hooks/useAuth";
+import { useRequireAuth } from "@/features/auth";
+import { useLogout } from "@/api/hooks";
 import { usePod, useClusters } from "@/api/hooks";
-import {
-  PodStatusBadge,
-  PodActions,
-  usePollPodStatus,
-} from "@/features/pods";
+import { PodStatusBadge, PodActions, usePollPodStatus } from "@/features/pods";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
 import { Spinner } from "@/components/ui/Spinner";
 import type { PodStatus } from "@/api/pod-types";
@@ -13,16 +10,18 @@ import type { PodStatus } from "@/api/pod-types";
 const POLL_TARGET_STATUSES: PodStatus[] = ["deploying"];
 
 export function PodDetailPage() {
-  useRequireAuth();
-  const { id } = useParams<{ id: string }>();
+  const { user } = useRequireAuth();
   const navigate = useNavigate();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
+  const { id } = useParams<{ id: string }>();
 
-  const {
-    data: pod,
-    isLoading: podLoading,
-    error: podError,
-    refetch,
-  } = usePod(id || "");
+  const handleLogout = () => {
+    logout(undefined, {
+      onSuccess: () => navigate("/login"),
+    });
+  };
+
+  const { data: pod, isLoading: podLoading, error: podError, refetch } = usePod(id || "");
 
   const { data: clusters } = useClusters();
 
@@ -30,10 +29,14 @@ export function PodDetailPage() {
   const shouldPoll = pod && POLL_TARGET_STATUSES.includes(pod.status);
   usePollPodStatus(id || "", "running");
 
-  if (podLoading) {
+  if (!user || podLoading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <DashboardHeader />
+        <DashboardHeader
+          user={user ?? { id: "", email: "", confirmed_at: null, last_sign_in_at: null }}
+          isLoggingOut={isLoggingOut}
+          onLogout={handleLogout}
+        />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center py-12">
             <Spinner size="lg" />
@@ -46,15 +49,25 @@ export function PodDetailPage() {
   if (podError || !pod) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <DashboardHeader />
+        <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex items-center justify-center py-12">
+            <Spinner size="lg" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (podError || !pod) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-            <h2 className="text-lg font-semibold text-red-800 mb-2">
-              Pod not found
-            </h2>
+            <h2 className="text-lg font-semibold text-red-800 mb-2">Pod not found</h2>
             <p className="text-red-600 mb-4">
-              The pod you're looking for doesn't exist or you don't have access
-              to it.
+              The pod you're looking for doesn't exist or you don't have access to it.
             </p>
             <Link
               to="/pods"
@@ -72,14 +85,11 @@ export function PodDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <DashboardHeader />
+      <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Breadcrumb */}
         <div className="mb-6">
-          <Link
-            to="/pods"
-            className="text-sm text-gray-600 hover:text-blue-600 transition-colors"
-          >
+          <Link to="/pods" className="text-sm text-gray-600 hover:text-blue-600 transition-colors">
             ← Back to Pods
           </Link>
         </div>
@@ -91,17 +101,12 @@ export function PodDetailPage() {
             <div className="flex items-center gap-3 mt-2">
               <PodStatusBadge status={pod.status} />
               {shouldPoll && (
-                <span className="text-sm text-blue-600">
-                  Polling for status updates...
-                </span>
+                <span className="text-sm text-blue-600">Polling for status updates...</span>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <PodActions
-              pod={pod}
-              onAction={() => refetch()}
-            />
+            <PodActions pod={pod} onAction={() => refetch()} />
           </div>
         </div>
 
@@ -117,9 +122,7 @@ export function PodDetailPage() {
           {/* Main Info */}
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Configuration
-              </h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Configuration</h2>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Image</dt>
@@ -130,12 +133,8 @@ export function PodDetailPage() {
                   <dd className="mt-1 text-sm text-gray-900">{pod.port}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm font-medium text-gray-500">
-                    Subdomain
-                  </dt>
-                  <dd className="mt-1 text-sm text-gray-900">
-                    {pod.subdomain}.fluxvale.dev
-                  </dd>
+                  <dt className="text-sm font-medium text-gray-500">Subdomain</dt>
+                  <dd className="mt-1 text-sm text-gray-900">{pod.subdomain}.fluxvale.dev</dd>
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Slug</dt>
@@ -143,12 +142,8 @@ export function PodDetailPage() {
                 </div>
                 {pod.namespace && (
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">
-                      Namespace
-                    </dt>
-                    <dd className="mt-1 text-sm text-gray-900">
-                      {pod.namespace}
-                    </dd>
+                    <dt className="text-sm font-medium text-gray-500">Namespace</dt>
+                    <dd className="mt-1 text-sm text-gray-900">{pod.namespace}</dd>
                   </div>
                 )}
               </dl>
@@ -157,9 +152,7 @@ export function PodDetailPage() {
             {/* Environment Variables */}
             {Object.keys(pod.env_vars).length > 0 && (
               <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                  Environment Variables
-                </h2>
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Environment Variables</h2>
                 <div className="space-y-2">
                   {Object.entries(pod.env_vars).map(([key, value]) => (
                     <div
@@ -181,21 +174,15 @@ export function PodDetailPage() {
           <div className="space-y-6">
             {/* Resources */}
             <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Resources
-              </h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Resources</h2>
               <dl className="space-y-3">
                 <div className="flex justify-between">
                   <dt className="text-sm text-gray-500">CPU</dt>
-                  <dd className="text-sm font-medium text-gray-900">
-                    {pod.cpu_cores} cores
-                  </dd>
+                  <dd className="text-sm font-medium text-gray-900">{pod.cpu_cores} cores</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-sm text-gray-500">Memory</dt>
-                  <dd className="text-sm font-medium text-gray-900">
-                    {pod.memory_mb} MB
-                  </dd>
+                  <dd className="text-sm font-medium text-gray-900">{pod.memory_mb} MB</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-sm text-gray-500">Storage</dt>
@@ -209,21 +196,15 @@ export function PodDetailPage() {
             {/* Cluster */}
             {cluster && (
               <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                  Cluster
-                </h2>
-                <p className="text-sm font-medium text-gray-900">
-                  {cluster.name}
-                </p>
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">Cluster</h2>
+                <p className="text-sm font-medium text-gray-900">{cluster.name}</p>
                 <p className="text-sm text-gray-500">{cluster.region}</p>
               </div>
             )}
 
             {/* Timestamps */}
             <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                Timeline
-              </h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Timeline</h2>
               <dl className="space-y-3 text-sm">
                 <div>
                   <dt className="text-gray-500">Created</dt>

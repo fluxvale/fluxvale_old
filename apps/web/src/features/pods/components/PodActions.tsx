@@ -1,12 +1,6 @@
 import { useState } from "react";
 import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
-import {
-  useDeployPod,
-  useStopPod,
-  useStartPod,
-  useDeletePod,
-  useDestroyK8s,
-} from "@/api/hooks";
+import { useDeployPod, useStopPod, useStartPod, useDeletePod, useDestroyK8s } from "@/api/hooks";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 interface PodActionsProps {
@@ -55,8 +49,7 @@ const actionConfigs: Record<string, ActionConfig> = {
     variant: "danger",
     requiresConfirm: true,
     confirmTitle: "Delete Pod",
-    confirmMessage:
-      "Are you sure you want to delete this pod? This action cannot be undone.",
+    confirmMessage: "Are you sure you want to delete this pod? This action cannot be undone.",
   },
 };
 
@@ -86,7 +79,10 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
   const deleteMutation = useDeletePod();
   const destroyK8sMutation = useDestroyK8s();
 
-  const mutations: Record<string, ReturnType<typeof useDeployPod>> = {
+  const mutations: Record<
+    string,
+    { isPending: boolean; mutateAsync: (id: string) => Promise<unknown> }
+  > = {
     deploy: deployMutation,
     stop: stopMutation,
     start: startMutation,
@@ -95,10 +91,7 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
   };
 
   const availableActions = getAvailableActions(pod.status);
-  const buttonSizeClasses =
-    size === "sm"
-      ? "px-2 py-1 text-sm"
-      : "px-4 py-2 text-base";
+  const buttonSizeClasses = size === "sm" ? "px-2 py-1 text-sm" : "px-4 py-2 text-base";
 
   const handleAction = (action: string) => {
     const config = actionConfigs[action];
@@ -129,12 +122,9 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
           const isLoading = mutation?.isPending;
 
           const variantClasses = {
-            primary:
-              "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300",
-            secondary:
-              "bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:bg-gray-100",
-            danger:
-              "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
+            primary: "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300",
+            secondary: "bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:bg-gray-100",
+            danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
           };
 
           return (

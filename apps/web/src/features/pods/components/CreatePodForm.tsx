@@ -23,10 +23,7 @@ const createPodSchema = z.object({
   subdomain: z
     .string()
     .min(2, "Subdomain must be at least 2 characters")
-    .regex(
-      slugRegex,
-      "Subdomain must contain only lowercase letters, numbers, and hyphens"
-    ),
+    .regex(slugRegex, "Subdomain must contain only lowercase letters, numbers, and hyphens"),
   cpu_cores: z.number().min(0.25).max(4.0).step(0.25),
   memory_mb: z.number().int(),
   storage_gb: z.number().int().min(0),
@@ -85,8 +82,6 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     },
   });
 
-  const nameValue = watch("name");
-
   // Auto-generate slug and subdomain from name
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
@@ -105,7 +100,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
   const onSubmit = async (data: CreatePodFormData) => {
     try {
-      await createPod.mutateAsync(data);
+      await createPod.mutateAsync(data as import("@/api/pod-types").CreatePodPayload);
       navigate("/pods");
     } catch {
       // Error is handled by the mutation's error state
@@ -116,10 +111,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     <form onSubmit={handleSubmit(onSubmit)} className={cn("space-y-6", className)}>
       {/* Name */}
       <div>
-        <label
-          htmlFor="name"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
+        <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
           Pod Name
         </label>
         <input
@@ -135,17 +127,12 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           )}
           placeholder="My Application"
         />
-        {errors.name && (
-          <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
-        )}
+        {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
       </div>
 
       {/* Slug */}
       <div>
-        <label
-          htmlFor="slug"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
+        <label htmlFor="slug" className="block text-sm font-medium text-gray-700 mb-1">
           Slug
         </label>
         <input
@@ -163,17 +150,12 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <p className="mt-1 text-xs text-gray-500">
           Used for internal identification. Lowercase letters, numbers, and hyphens only.
         </p>
-        {errors.slug && (
-          <p className="mt-1 text-sm text-red-600">{errors.slug.message}</p>
-        )}
+        {errors.slug && <p className="mt-1 text-sm text-red-600">{errors.slug.message}</p>}
       </div>
 
       {/* Image */}
       <div>
-        <label
-          htmlFor="image"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
+        <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-1">
           Docker Image
         </label>
         <input
@@ -188,17 +170,12 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           )}
           placeholder="nginx:alpine"
         />
-        {errors.image && (
-          <p className="mt-1 text-sm text-red-600">{errors.image.message}</p>
-        )}
+        {errors.image && <p className="mt-1 text-sm text-red-600">{errors.image.message}</p>}
       </div>
 
       {/* Port */}
       <div>
-        <label
-          htmlFor="port"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
+        <label htmlFor="port" className="block text-sm font-medium text-gray-700 mb-1">
           Container Port
         </label>
         <input
@@ -214,17 +191,12 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
               : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
           )}
         />
-        {errors.port && (
-          <p className="mt-1 text-sm text-red-600">{errors.port.message}</p>
-        )}
+        {errors.port && <p className="mt-1 text-sm text-red-600">{errors.port.message}</p>}
       </div>
 
       {/* Subdomain */}
       <div>
-        <label
-          htmlFor="subdomain"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
+        <label htmlFor="subdomain" className="block text-sm font-medium text-gray-700 mb-1">
           Subdomain
         </label>
         <div className="flex">
@@ -251,10 +223,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
       {/* Cluster */}
       <div>
-        <label
-          htmlFor="cluster_id"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
+        <label htmlFor="cluster_id" className="block text-sm font-medium text-gray-700 mb-1">
           Cluster
         </label>
         <select
@@ -285,10 +254,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* CPU */}
         <div>
-          <label
-            htmlFor="cpu_cores"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
+          <label htmlFor="cpu_cores" className="block text-sm font-medium text-gray-700 mb-1">
             CPU Cores
           </label>
           <input
@@ -313,10 +279,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
         {/* Memory */}
         <div>
-          <label
-            htmlFor="memory_mb"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
+          <label htmlFor="memory_mb" className="block text-sm font-medium text-gray-700 mb-1">
             Memory (MB)
           </label>
           <select
@@ -334,10 +297,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
         {/* Storage */}
         <div>
-          <label
-            htmlFor="storage_gb"
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
+          <label htmlFor="storage_gb" className="block text-sm font-medium text-gray-700 mb-1">
             Storage
           </label>
           <select
@@ -351,9 +311,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-gray-500">
-            Persistent storage for your application data
-          </p>
+          <p className="mt-1 text-xs text-gray-500">Persistent storage for your application data</p>
         </div>
       </div>
 
@@ -369,7 +327,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             <PodEnvVarEditor
               value={field.value}
               onChange={field.onChange}
-              error={errors.env_vars?.message}
+              error={errors.env_vars?.message?.toString()}
             />
           )}
         />
@@ -378,9 +336,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
       {/* Error message */}
       {createPod.isError && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-600">
-            Failed to create pod. Please try again.
-          </p>
+          <p className="text-sm text-red-600">Failed to create pod. Please try again.</p>
         </div>
       )}
 

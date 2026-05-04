@@ -84,9 +84,7 @@ export function usePods() {
     queryKey: queryKeys.pods.all,
     queryFn: async () => {
       const response = await api.pods.list();
-      return response.data.map((r) =>
-        withRelationships(r, { cluster: "clusterId", user: "userId" })
-      ) as PodWithRelationships[];
+      return response.data.map((r) => withRelationships(r) as unknown as PodWithRelationships);
     },
   });
 }
@@ -96,10 +94,7 @@ export function usePod(id: string) {
     queryKey: queryKeys.pods.detail(id),
     queryFn: async () => {
       const response = await api.pods.get(id);
-      return withRelationships(response.data, {
-        cluster: "clusterId",
-        user: "userId",
-      }) as PodWithRelationships;
+      return withRelationships(response.data) as unknown as PodWithRelationships;
     },
     enabled: !!id,
   });
@@ -110,9 +105,7 @@ export function useClusters() {
     queryKey: queryKeys.clusters.all,
     queryFn: async () => {
       const response = await api.clusters.list();
-      return response.data.map((r) =>
-        withRelationships(r, {})
-      ) as ClusterAttributes[];
+      return response.data.map(withRelationships) as ClusterAttributes[];
     },
     staleTime: 5 * 60 * 1000, // Clusters change rarely
   });

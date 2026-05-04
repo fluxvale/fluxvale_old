@@ -6,10 +6,7 @@ interface PodStatusBadgeProps {
   className?: string;
 }
 
-const statusConfig: Record<
-  PodStatus,
-  { label: string; classes: string; dotClasses: string }
-> = {
+const statusConfig: Record<PodStatus, { label: string; classes: string; dotClasses: string }> = {
   pending: {
     label: "Pending",
     classes: "bg-gray-100 text-gray-700",

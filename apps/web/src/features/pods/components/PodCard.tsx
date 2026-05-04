@@ -22,9 +22,7 @@ export function PodCard({ pod }: PodCardProps) {
             {pod.image} · Port {pod.port}
           </p>
           {pod.subdomain && (
-            <p className="text-sm text-gray-400 mt-1">
-              {pod.subdomain}.fluxvale.dev
-            </p>
+            <p className="text-sm text-gray-400 mt-1">{pod.subdomain}.fluxvale.dev</p>
           )}
         </div>
         <PodStatusBadge status={pod.status} className="ml-4 flex-shrink-0" />

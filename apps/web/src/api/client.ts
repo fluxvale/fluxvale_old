@@ -1,4 +1,9 @@
-import type { PodAttributes, CreatePodPayload, UpdatePodPayload, ClusterAttributes } from "./pod-types";
+import type {
+  PodAttributes,
+  CreatePodPayload,
+  UpdatePodPayload,
+  ClusterAttributes,
+} from "./pod-types";
 import type { JsonApiResource } from "./jsonapi";
 
 const API_BASE = "/api";

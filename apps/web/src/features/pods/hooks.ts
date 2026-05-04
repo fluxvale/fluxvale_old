@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { withRelationships } from "@/api/jsonapi";
@@ -13,23 +13,21 @@ const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
  * encounters an error, or the 2-minute timeout expires.
  */
 export function usePollPodStatus(id: string, targetStatus: PodStatus) {
-  const startTimeRef = useRef(Date.now());
+  // Use lazy state initialization to capture start time once on mount
+  const [startTime] = useState(() => Date.now());
 
   return useQuery({
     queryKey: [...queryKeys.pods.detail(id), "poll"],
     queryFn: async () => {
       const response = await api.pods.get(id);
-      return withRelationships(response.data, {
-        cluster: "clusterId",
-        user: "userId",
-      }) as PodWithRelationships;
+      return withRelationships(response.data) as unknown as PodWithRelationships;
     },
     refetchInterval: (query) => {
       const pod = query.state.data;
       if (!pod) return false;
       if (pod.status === targetStatus) return false;
       if (pod.status === "error") return false;
-      if (Date.now() - startTimeRef.current > POLL_TIMEOUT_MS) return false;
+      if (Date.now() - startTime > POLL_TIMEOUT_MS) return false;
       return 2000; // Poll every 2 seconds
     },
     enabled: !!id,
