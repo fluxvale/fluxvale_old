@@ -55,6 +55,25 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
     }
   end
 
+  # Helper to set pod status directly in DB, bypassing state machine validation.
+  # Used for test setup to get pods into specific states without going through
+  # the full lifecycle (which would require K8s operations).
+  defp set_pod_status(pod, status, opts \\ []) do
+    base_updates = [status: status]
+
+    all_updates =
+      case Keyword.get(opts, :namespace) do
+        nil -> base_updates
+        ns -> [{:namespace, ns} | base_updates]
+      end
+
+    pod.id
+    |> then(&from(p in Pod, where: p.id == ^&1))
+    |> FluxVale.Repo.update_all(set: all_updates)
+
+    {:ok, status}
+  end
+
   describe "GET /api/json/pods (list)" do
     test "returns empty list for unauthenticated requests", %{conn: conn} do
       conn = get(conn, "/api/json/pods")
@@ -418,10 +437,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           actor: user
         )
 
-      # Set pod to running state with namespace via direct DB update (bypasses state machine validation)
-      pod.id
-      |> then(&from(p in Pod, where: p.id == ^&1))
-      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+      # Set pod to running state via helper (bypasses state machine for test setup)
+      set_pod_status(pod, :running, namespace: "test-ns")
 
       # Reload the pod
       {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
@@ -485,10 +502,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           actor: user
         )
 
-      # Set pod to stopped state with namespace via direct DB update (bypasses state machine validation)
-      pod.id
-      |> then(&from(p in Pod, where: p.id == ^&1))
-      |> FluxVale.Repo.update_all(set: [status: :stopped, namespace: "test-ns"])
+      # Set pod to stopped state via helper (bypasses state machine for test setup)
+      set_pod_status(pod, :stopped, namespace: "test-ns")
 
       # Reload the pod
       {:ok, stopped_pod} = Pod.get_by_id(pod.id, actor: user)
@@ -552,10 +567,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           actor: user
         )
 
-      # Set pod to running state with namespace via direct DB update (bypasses state machine validation)
-      pod.id
-      |> then(&from(p in Pod, where: p.id == ^&1))
-      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+      # Set pod to running state via helper (bypasses state machine for test setup)
+      set_pod_status(pod, :running, namespace: "test-ns")
 
       # Reload the pod
       {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
@@ -620,10 +633,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           actor: user
         )
 
-      # Set pod to running state with namespace via direct DB update
-      pod.id
-      |> then(&from(p in Pod, where: p.id == ^&1))
-      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+      # Set pod to running state via helper (bypasses state machine for test setup)
+      set_pod_status(pod, :running, namespace: "test-ns")
 
       # Reload the pod
       {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
@@ -662,10 +673,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           actor: user
         )
 
-      # Set to running state
-      pod.id
-      |> then(&from(p in Pod, where: p.id == ^&1))
-      |> FluxVale.Repo.update_all(set: [status: :running, namespace: "test-ns"])
+      # Set to running state via helper (bypasses state machine for test setup)
+      set_pod_status(pod, :running, namespace: "test-ns")
 
       {:ok, running_pod} = Pod.get_by_id(pod.id, actor: user)
 
@@ -681,7 +690,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 400)
     end
 
-    test "returns 401/404 for unauthenticated lifecycle calls", %{
+    test "returns 404 for unauthenticated lifecycle calls (resource not visible)", %{
       conn: conn,
       user: user,
       cluster: cluster
@@ -699,10 +708,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           actor: user
         )
 
-      # Set to pending state
-      pod.id
-      |> then(&from(p in Pod, where: p.id == ^&1))
-      |> FluxVale.Repo.update_all(set: [status: :pending])
+      # Set to pending state via helper (bypasses state machine for test setup)
+      set_pod_status(pod, :pending)
 
       {:ok, pending_pod} = Pod.get_by_id(pod.id, actor: user)
 

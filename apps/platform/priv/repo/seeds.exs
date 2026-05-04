@@ -16,6 +16,9 @@ alias FluxVale.Infrastructure.Cluster
 # ALL identities before reaching the DB upsert — the unique_name constraint fails
 # even when upsert_identity is set to :unique_slug. The get-or-create pattern is
 # the reliable idempotent approach.
+#
+# NOTE: authorize?: false is used here because seeding runs without a user session.
+# This is intentional - seed data should be created without authorization checks.
 case Cluster.get_by_slug("local-dev", authorize?: false) do
   {:ok, _cluster} ->
     :ok

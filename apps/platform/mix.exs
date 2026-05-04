@@ -61,6 +61,9 @@ defmodule FluxVale.MixProject do
       {:ash_json_api, "1.6.4"},
       {:ash_phoenix, "2.3.20"},
       {:ash_postgres, "2.8.0"},
+      # NOTE: picosat_elixir is a native C dependency (requires make/elixir_make).
+      # This is the SAT solver used by Ash.Policy.Authorizer for policy evaluation.
+      # Ensure build tools are available in CI and deployment environments.
       {:picosat_elixir, "~> 0.2"},
       {:bandit, "1.10.3"},
       {:credo, "1.7.14", only: [:dev, :test], runtime: false},
