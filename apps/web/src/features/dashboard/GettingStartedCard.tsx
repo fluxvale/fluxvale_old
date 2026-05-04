@@ -1,10 +1,15 @@
+import { Link } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
+import { usePods } from "@/api/hooks";
 
 interface GettingStartedCardProps {
   email: string;
 }
 
 export function GettingStartedCard({ email }: GettingStartedCardProps) {
+  const { data: pods, isLoading } = usePods();
+  const hasPods = (pods?.length ?? 0) > 0;
+
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-8">
       <div className="flex items-start gap-4">
@@ -15,18 +20,30 @@ export function GettingStartedCard({ email }: GettingStartedCardProps) {
           <h2 className="text-xl font-bold text-gray-900 mb-3">Get Started with FluxVale</h2>
           <p className="text-gray-700 mb-4 leading-relaxed">
             You&apos;re now signed in as{" "}
-            <span className="font-semibold text-gray-900">{email}</span>. Your dashboard is ready
-            for when you start deploying applications.
+            <span className="font-semibold text-gray-900">{email}</span>.{" "}
+            {hasPods
+              ? "You have deployed applications ready to go."
+              : "Your dashboard is ready for when you start deploying applications."}
           </p>
-          <button
-            disabled
-            title="App deployment coming soon"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-400 text-white font-medium rounded-lg cursor-not-allowed opacity-70"
-          >
-            <Icon name="plus" />
-            Deploy Your First App
-          </button>
-          <p className="text-sm text-gray-500 mt-2">App deployment coming soon.</p>
+          {isLoading ? (
+            <div className="h-10 bg-gray-100 rounded-lg animate-pulse w-48" />
+          ) : hasPods ? (
+            <Link
+              to="/pods"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors"
+            >
+              <Icon name="view-list" />
+              View Your Apps
+            </Link>
+          ) : (
+            <Link
+              to="/pods/new"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition-colors"
+            >
+              <Icon name="plus" />
+              Deploy Your First App
+            </Link>
+          )}
         </div>
       </div>
     </div>
