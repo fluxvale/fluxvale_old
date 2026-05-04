@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   isLoading?: boolean;
+  error?: string | null;
 }
 
 export function ConfirmDialog({
@@ -23,6 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   isLoading = false,
+  error = null,
 }: ConfirmDialogProps) {
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -48,7 +50,7 @@ export function ConfirmDialog({
   if (!isOpen) return null;
 
   const variantClasses = {
-    primary: "bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300",
+    primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
     secondary: "bg-gray-600 text-white hover:bg-gray-700 disabled:bg-gray-300",
     danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
   };
@@ -82,6 +84,13 @@ export function ConfirmDialog({
         <p id="confirm-dialog-message" className="text-sm text-gray-600 mb-6">
           {message}
         </p>
+
+        {/* Error */}
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
+            <p className="text-sm text-red-700">{error}</p>
+          </div>
+        )}
 
         {/* Buttons */}
         <div className="flex items-center justify-end gap-3">

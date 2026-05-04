@@ -3,10 +3,12 @@ import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
 import { useDeployPod, useStopPod, useStartPod, useDeletePod, useDestroyK8s } from "@/api/hooks";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
+type ActionType = "deploy" | "start" | "stop" | "destroyK8s" | "delete";
+
 interface PodActionsProps {
   pod: PodWithRelationships;
   size?: "sm" | "md";
-  onAction?: (action: "deploy" | "start" | "stop" | "destroyK8s" | "delete") => void;
+  onAction?: (action: ActionType) => void;
 }
 
 type ActionConfig = {
@@ -17,7 +19,7 @@ type ActionConfig = {
   confirmMessage?: string;
 };
 
-const actionConfigs: Record<string, ActionConfig> = {
+const actionConfigs: Record<ActionType, ActionConfig> = {
   deploy: {
     label: "Deploy",
     variant: "primary",
@@ -53,7 +55,7 @@ const actionConfigs: Record<string, ActionConfig> = {
   },
 };
 
-function getAvailableActions(status: PodStatus): string[] {
+function getAvailableActions(status: PodStatus): ActionType[] {
   switch (status) {
     case "pending":
       return ["deploy", "delete"];
@@ -71,7 +73,7 @@ function getAvailableActions(status: PodStatus): string[] {
 }
 
 export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
-  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<ActionType | null>(null);
 
   const deployMutation = useDeployPod();
   const stopMutation = useStopPod();
@@ -80,8 +82,8 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
   const destroyK8sMutation = useDestroyK8s();
 
   const mutations: Record<
-    string,
-    { isPending: boolean; mutateAsync: (id: string) => Promise<unknown> }
+    ActionType,
+    { isPending: boolean; mutateAsync: (id: string) => Promise<unknown>; error: Error | null }
   > = {
     deploy: deployMutation,
     stop: stopMutation,
@@ -90,10 +92,13 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
     delete: deleteMutation,
   };
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const availableActions = getAvailableActions(pod.status);
   const buttonSizeClasses = size === "sm" ? "px-2 py-1 text-sm" : "px-4 py-2 text-base";
 
-  const handleAction = (action: string) => {
+  const handleAction = (action: ActionType) => {
+    setActionError(null);
     const config = actionConfigs[action];
     if (config.requiresConfirm) {
       setPendingAction(action);
@@ -102,13 +107,20 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
     }
   };
 
-  const executeAction = async (action: string) => {
+  const executeAction = async (action: ActionType) => {
     const mutation = mutations[action];
-    if (mutation) {
+    if (!mutation) return;
+
+    try {
       await mutation.mutateAsync(pod.id);
-      onAction?.(action as "deploy" | "start" | "stop" | "destroyK8s" | "delete");
+      setActionError(null);
+      onAction?.(action);
+      setPendingAction(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "An unexpected error occurred";
+      setActionError(message);
+      // Don't dismiss the dialog on error so user sees the error message
     }
-    setPendingAction(null);
   };
 
   const pendingConfig = pendingAction ? actionConfigs[pendingAction] : null;
@@ -148,8 +160,12 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
           confirmLabel={actionConfigs[pendingAction].label}
           confirmVariant={actionConfigs[pendingAction].variant}
           onConfirm={() => executeAction(pendingAction!)}
-          onCancel={() => setPendingAction(null)}
+          onCancel={() => {
+            setPendingAction(null);
+            setActionError(null);
+          }}
           isLoading={mutations[pendingAction]?.isPending}
+          error={actionError}
         />
       )}
     </>

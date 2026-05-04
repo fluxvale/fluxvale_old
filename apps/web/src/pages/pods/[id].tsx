@@ -147,7 +147,9 @@ export function PodDetailPage() {
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Subdomain</dt>
-                  <dd className="mt-1 text-sm text-gray-900">{pod.subdomain}.fluxvale.dev</dd>
+                  <dd className="mt-1 text-sm text-gray-900">
+                    {pod.subdomain ? `${pod.subdomain}.fluxvale.dev` : "Not set"}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Slug</dt>

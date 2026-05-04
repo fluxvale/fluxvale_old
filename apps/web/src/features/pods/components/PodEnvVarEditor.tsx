@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 interface PodEnvVarEditorProps {
@@ -13,25 +13,56 @@ interface EnvVarRow {
   value: string;
 }
 
-// Convert value prop to rows array
-function valueToRows(value: Record<string, string>): EnvVarRow[] {
+// Generate a fallback ID for non-secure contexts
+function generateId(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+}
+
+// Convert value prop to rows array, reusing existing IDs where possible
+function valueToRows(value: Record<string, string>, existingRows?: EnvVarRow[]): EnvVarRow[] {
   const entries = Object.entries(value);
   if (entries.length === 0) {
-    return [{ id: crypto.randomUUID(), key: "", value: "" }];
+    // If we already have an empty row, reuse its ID
+    const existingEmptyRow = existingRows?.find((r) => r.key === "" && r.value === "");
+    return [existingEmptyRow ?? { id: generateId(), key: "", value: "" }];
   }
-  return entries.map(([key, val]) => ({
-    id: crypto.randomUUID(),
-    key,
-    value: val,
-  }));
+
+  return entries.map(([key, val]) => {
+    // Try to find existing row with same key to preserve ID
+    const existingRow = existingRows?.find((r) => r.key === key);
+    return {
+      id: existingRow?.id ?? generateId(),
+      key,
+      value: val,
+    };
+  });
 }
 
 export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps) {
   const [rows, setRows] = useState<EnvVarRow[]>(() => valueToRows(value));
+  const isInternalChangeRef = useRef(false);
+  const prevValueRef = useRef(value);
 
-  // Sync internal state when value prop changes (e.g., form reset)
+  // Sync internal state when value prop changes from external sources (e.g., form reset)
+  // Skip if the change originated from this component to avoid focus loss
+  // Note: setState in effect is intentional here to sync external form state changes
   useEffect(() => {
-    setRows(valueToRows(value));
+    // Only sync if value changed from external source (not from our onChange)
+    if (isInternalChangeRef.current) {
+      isInternalChangeRef.current = false;
+      prevValueRef.current = value;
+      return;
+    }
+
+    // Only sync if value actually changed and is structurally different
+    if (value !== prevValueRef.current) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRows((currentRows) => valueToRows(value, currentRows));
+      prevValueRef.current = value;
+    }
   }, [value]);
 
   const updateParent = useCallback(
@@ -49,25 +80,29 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
 
   const addRow = () => {
     const newRow: EnvVarRow = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       key: "",
       value: "",
     };
     const newRows = [...rows, newRow];
+    isInternalChangeRef.current = true;
     setRows(newRows);
+    updateParent(newRows);
   };
 
   const removeRow = (id: string) => {
     const newRows = rows.filter((row) => row.id !== id);
     if (newRows.length === 0) {
-      newRows.push({ id: crypto.randomUUID(), key: "", value: "" });
+      newRows.push({ id: generateId(), key: "", value: "" });
     }
+    isInternalChangeRef.current = true;
     setRows(newRows);
     updateParent(newRows);
   };
 
   const updateRow = (id: string, field: "key" | "value", newValue: string) => {
     const newRows = rows.map((row) => (row.id === id ? { ...row, [field]: newValue } : row));
+    isInternalChangeRef.current = true;
     setRows(newRows);
     updateParent(newRows);
   };
@@ -91,7 +126,7 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
                 "w-full px-3 py-2 border rounded-md text-sm",
                 duplicateKeys.includes(row.key.trim())
                   ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                  : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
               )}
             />
             {duplicateKeys.includes(row.key.trim()) && (
@@ -104,7 +139,7 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
               placeholder="Value"
               value={row.value}
               onChange={(e) => updateRow(row.id, "value", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:border-blue-500 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
             />
           </div>
           <button
