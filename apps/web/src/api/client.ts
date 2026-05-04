@@ -1,5 +1,12 @@
+import type { PodAttributes, CreatePodPayload, UpdatePodPayload, ClusterAttributes } from "./pod-types";
+import type { JsonApiResource } from "./jsonapi";
+
 const API_BASE = "/api";
 const REQUEST_TIMEOUT_MS = 10000; // 10 seconds - standard for API calls
+const JSON_API_CONTENT_TYPE = "application/vnd.api+json";
+
+type JsonApiPod = JsonApiResource<Omit<PodAttributes, "id">>;
+type JsonApiCluster = JsonApiResource<Omit<ClusterAttributes, "id">>;
 
 export class ApiError extends Error {
   status: number;
@@ -160,5 +167,45 @@ export const api = {
         body: JSON.stringify({ token }),
       }),
     logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
+  },
+  pods: {
+    list: () => apiFetch<{ data: JsonApiPod[] }>("/json/pods"),
+    get: (id: string) => apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`),
+    create: (attrs: CreatePodPayload) =>
+      apiFetch<{ data: JsonApiPod }>("/json/pods", {
+        method: "POST",
+        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        body: JSON.stringify({ data: { type: "pod", attributes: attrs } }),
+      }),
+    update: (id: string, attrs: UpdatePodPayload) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        body: JSON.stringify({ data: { type: "pod", id, attributes: attrs } }),
+      }),
+    delete: (id: string) => apiFetchVoid(`/json/pods/${id}`, { method: "DELETE" }),
+    deploy: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/deploy`, {
+        method: "PATCH",
+        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+      }),
+    stop: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/stop`, {
+        method: "PATCH",
+        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+      }),
+    start: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/start`, {
+        method: "PATCH",
+        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+      }),
+    destroyK8s: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/destroy-k8s`, {
+        method: "PATCH",
+        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+      }),
+  },
+  clusters: {
+    list: () => apiFetch<{ data: JsonApiCluster[] }>("/json/clusters"),
   },
 };
