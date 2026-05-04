@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -82,19 +83,23 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     },
   });
 
+  // Track which fields have been explicitly edited by user to disable auto-fill
+  const [userEditedFields, setUserEditedFields] = useState<Set<string>>(new Set());
+
   // Auto-generate slug and subdomain from name
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
     const newSlug = generateSlug(newName);
 
-    register("name").onChange(e);
+    // Use setValue instead of register().onChange for cleaner integration
+    setValue("name", newName, { shouldValidate: true });
 
-    // Only auto-fill if user hasn't manually edited these fields
-    if (!watch("slug")) {
-      setValue("slug", newSlug);
+    // Only auto-fill if user hasn't explicitly edited these fields
+    if (!userEditedFields.has("slug")) {
+      setValue("slug", newSlug, { shouldValidate: true });
     }
-    if (!watch("subdomain")) {
-      setValue("subdomain", newSlug);
+    if (!userEditedFields.has("subdomain")) {
+      setValue("subdomain", newSlug, { shouldValidate: true });
     }
   };
 
@@ -139,6 +144,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           type="text"
           id="slug"
           {...register("slug")}
+          onBlur={() => setUserEditedFields((prev) => new Set(prev).add("slug"))}
           className={cn(
             "w-full px-3 py-2 border rounded-md",
             errors.slug
@@ -204,6 +210,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             type="text"
             id="subdomain"
             {...register("subdomain")}
+            onBlur={() => setUserEditedFields((prev) => new Set(prev).add("subdomain"))}
             className={cn(
               "flex-1 px-3 py-2 border border-r-0 rounded-l-md",
               errors.subdomain
@@ -336,7 +343,11 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
       {/* Error message */}
       {createPod.isError && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-600">Failed to create pod. Please try again.</p>
+          <p className="text-sm text-red-600">
+            {createPod.error instanceof Error
+              ? createPod.error.message
+              : "Failed to create pod. Please try again."}
+          </p>
         </div>
       )}
 

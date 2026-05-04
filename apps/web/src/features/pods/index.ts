@@ -7,3 +7,6 @@ export { PodEnvVarEditor } from "./components/PodEnvVarEditor";
 
 // Hooks
 export { usePollPodStatus } from "./hooks";
+
+// Context
+export { PodActionsProvider, usePodActionsContext } from "./PodActionsContext";

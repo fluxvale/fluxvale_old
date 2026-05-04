@@ -1,5 +1,13 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { cn } from "@/lib/utils";
+
+// Shallow equality check for objects
+function shallowEqual(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((key) => a[key] === b[key]);
+}
 
 interface PodEnvVarEditorProps {
   value: Record<string, string>;
@@ -18,7 +26,7 @@ function generateId(): string {
   if (typeof crypto !== "undefined" && crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
 }
 
 // Convert value prop to rows array, reusing existing IDs where possible
@@ -57,8 +65,8 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
       return;
     }
 
-    // Only sync if value actually changed and is structurally different
-    if (value !== prevValueRef.current) {
+    // Only sync if value actually changed using shallow comparison (react-hook-form creates new objects)
+    if (!shallowEqual(value, prevValueRef.current)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRows((currentRows) => valueToRows(value, currentRows));
       prevValueRef.current = value;
@@ -107,10 +115,14 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
     updateParent(newRows);
   };
 
-  const duplicateKeys = rows
-    .filter((row) => row.key.trim())
-    .map((row) => row.key.trim())
-    .filter((key, idx, arr) => arr.indexOf(key) !== idx);
+  const duplicateKeys = useMemo(
+    () =>
+      rows
+        .filter((row) => row.key.trim())
+        .map((row) => row.key.trim())
+        .filter((key, idx, arr) => arr.indexOf(key) !== idx),
+    [rows]
+  );
 
   return (
     <div className="space-y-3">

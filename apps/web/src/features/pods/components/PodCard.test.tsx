@@ -2,16 +2,28 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { PodCard } from "./PodCard";
+import { PodActionsProvider } from "../PodActionsContext";
 import type { PodWithRelationships } from "@/api/pod-types";
 
-// Mock the hooks used by PodActions
+// Mock the hooks used by PodActionsProvider
 vi.mock("@/api/hooks", () => ({
-  useDeployPod: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useStopPod: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useStartPod: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useDeletePod: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useDestroyK8s: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useDeployPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+  useStopPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+  useStartPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+  useDeletePod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+  useDestroyK8s: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
 }));
+
+// Helper to render with PodActionsProvider and Router
+function renderWithProviders(pod: PodWithRelationships) {
+  return render(
+    <MemoryRouter>
+      <PodActionsProvider>
+        <PodCard pod={pod} />
+      </PodActionsProvider>
+    </MemoryRouter>
+  );
+}
 
 const mockPod: PodWithRelationships = {
   id: "pod-1",
@@ -35,52 +47,32 @@ const mockPod: PodWithRelationships = {
 
 describe("PodCard", () => {
   it("renders pod name and image", () => {
-    render(
-      <MemoryRouter>
-        <PodCard pod={mockPod} />
-      </MemoryRouter>
-    );
+    renderWithProviders(mockPod);
 
     expect(screen.getByText("Test Application")).toBeInTheDocument();
     expect(screen.getByText(/nginx:alpine · Port 80/)).toBeInTheDocument();
   });
 
   it("renders status badge", () => {
-    render(
-      <MemoryRouter>
-        <PodCard pod={mockPod} />
-      </MemoryRouter>
-    );
+    renderWithProviders(mockPod);
 
     expect(screen.getByText("Running")).toBeInTheDocument();
   });
 
   it("renders resource information", () => {
-    render(
-      <MemoryRouter>
-        <PodCard pod={mockPod} />
-      </MemoryRouter>
-    );
+    renderWithProviders(mockPod);
 
     expect(screen.getByText(/0.5 CPU · 256 MB RAM/)).toBeInTheDocument();
   });
 
   it("renders subdomain link", () => {
-    render(
-      <MemoryRouter>
-        <PodCard pod={mockPod} />
-      </MemoryRouter>
-    );
+    renderWithProviders(mockPod);
 
     expect(screen.getByText(/test-app.fluxvale.dev/)).toBeInTheDocument();
   });
 
   it("links to pod detail page", () => {
-    render(
-      <MemoryRouter>
-        <PodCard pod={mockPod} />
-      </MemoryRouter>
-    );
+    renderWithProviders(mockPod);
 
     const link = screen.getByText("Test Application");
     expect(link.tagName).toBe("A");
@@ -88,11 +80,7 @@ describe("PodCard", () => {
   });
 
   it("does not show storage when storage_gb is 0", () => {
-    render(
-      <MemoryRouter>
-        <PodCard pod={mockPod} />
-      </MemoryRouter>
-    );
+    renderWithProviders(mockPod);
 
     // Resource info should not contain storage
     const resourceText = screen.getByText(/0.5 CPU/);
@@ -101,11 +89,7 @@ describe("PodCard", () => {
 
   it("shows storage when storage_gb is greater than 0", () => {
     const podWithStorage = { ...mockPod, storage_gb: 5 };
-    render(
-      <MemoryRouter>
-        <PodCard pod={podWithStorage} />
-      </MemoryRouter>
-    );
+    renderWithProviders(podWithStorage);
 
     expect(screen.getByText(/· 5 GB storage/)).toBeInTheDocument();
   });

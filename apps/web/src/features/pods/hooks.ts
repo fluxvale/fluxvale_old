@@ -15,17 +15,17 @@ const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
  */
 export function usePollPodStatus(id: string, targetStatus: PodStatus) {
   const queryClient = useQueryClient();
-  // Use lazy state initialization to capture start time once on mount
-  const [startTime] = useState(() => Date.now());
+  // Use mutable object via useState to avoid impure function call during render
+  const [startTimeState] = useState(() => ({ current: Date.now() }));
   const [shouldPoll, setShouldPoll] = useState(false);
 
-  // Reset polling when id or targetStatus changes
-  // Note: setState in effect is intentional to reset polling state when parameters change
+  // Reset polling state and timeout clock when id or targetStatus changes
   useEffect(() => {
     if (id) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      startTimeState.current = Date.now();
       setShouldPoll(true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, targetStatus]);
 
   return useQuery({
@@ -47,7 +47,7 @@ export function usePollPodStatus(id: string, targetStatus: PodStatus) {
       if (!pod || !shouldPoll) return false;
       if (pod.status === targetStatus) return false;
       if (pod.status === "error") return false;
-      if (Date.now() - startTime > POLL_TIMEOUT_MS) return false;
+      if (Date.now() - startTimeState.current > POLL_TIMEOUT_MS) return false;
       return 2000; // Poll every 2 seconds
     },
     enabled: !!id && shouldPoll,

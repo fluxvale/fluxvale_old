@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PodActions } from "./PodActions";
+import { PodActionsProvider } from "../PodActionsContext";
 import * as hooks from "@/api/hooks";
 import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
 
@@ -37,6 +38,15 @@ const mockPod = (status: PodStatus): PodWithRelationships => ({
   clusterId: "cluster-1",
   userId: "user-1",
 });
+
+// Helper to render with PodActionsProvider
+function renderWithProvider(pod: PodWithRelationships, size: "sm" | "md" = "md") {
+  return render(
+    <PodActionsProvider>
+      <PodActions pod={pod} size={size} />
+    </PodActionsProvider>
+  );
+}
 
 describe("PodActions", () => {
   const mockDeploy = vi.fn();
@@ -88,7 +98,7 @@ describe("PodActions", () => {
 
   describe("pending status", () => {
     it("shows Deploy and Delete buttons", () => {
-      render(<PodActions pod={mockPod("pending")} />);
+      renderWithProvider(mockPod("pending"));
 
       expect(screen.getByText("Deploy")).toBeInTheDocument();
       expect(screen.getByText("Delete")).toBeInTheDocument();
@@ -98,7 +108,7 @@ describe("PodActions", () => {
       const user = userEvent.setup();
       mockDeploy.mockResolvedValue({});
 
-      render(<PodActions pod={mockPod("pending")} />);
+      renderWithProvider(mockPod("pending"));
 
       await user.click(screen.getByText("Deploy"));
 
@@ -110,7 +120,7 @@ describe("PodActions", () => {
 
   describe("running status", () => {
     it("shows Stop and Delete buttons", () => {
-      render(<PodActions pod={mockPod("running")} />);
+      renderWithProvider(mockPod("running"));
 
       expect(screen.getByText("Stop")).toBeInTheDocument();
       expect(screen.getByText("Delete")).toBeInTheDocument();
@@ -119,7 +129,7 @@ describe("PodActions", () => {
     it("shows confirmation dialog before stopping", async () => {
       const user = userEvent.setup();
 
-      render(<PodActions pod={mockPod("running")} />);
+      renderWithProvider(mockPod("running"));
 
       await user.click(screen.getByText("Stop"));
 
@@ -131,7 +141,7 @@ describe("PodActions", () => {
     it("shows confirmation dialog when stop is clicked", async () => {
       const user = userEvent.setup();
 
-      render(<PodActions pod={mockPod("running")} />);
+      renderWithProvider(mockPod("running"));
 
       await user.click(screen.getByText("Stop"));
 
@@ -144,7 +154,7 @@ describe("PodActions", () => {
 
   describe("stopped status", () => {
     it("shows Start and Delete buttons", () => {
-      render(<PodActions pod={mockPod("stopped")} />);
+      renderWithProvider(mockPod("stopped"));
 
       expect(screen.getByText("Start")).toBeInTheDocument();
       expect(screen.getByText("Delete")).toBeInTheDocument();
@@ -154,7 +164,7 @@ describe("PodActions", () => {
       const user = userEvent.setup();
       mockStart.mockResolvedValue({});
 
-      render(<PodActions pod={mockPod("stopped")} />);
+      renderWithProvider(mockPod("stopped"));
 
       await user.click(screen.getByText("Start"));
 
@@ -166,7 +176,7 @@ describe("PodActions", () => {
 
   describe("error status", () => {
     it("shows Deploy, Destroy K8s, and Delete buttons", () => {
-      render(<PodActions pod={mockPod("error")} />);
+      renderWithProvider(mockPod("error"));
 
       expect(screen.getByText("Deploy")).toBeInTheDocument();
       expect(screen.getByText("Destroy K8s")).toBeInTheDocument();
@@ -176,7 +186,7 @@ describe("PodActions", () => {
     it("shows confirmation dialog for destroy K8s", async () => {
       const user = userEvent.setup();
 
-      render(<PodActions pod={mockPod("error")} />);
+      renderWithProvider(mockPod("error"));
 
       await user.click(screen.getByText("Destroy K8s"));
 
@@ -186,7 +196,7 @@ describe("PodActions", () => {
 
   describe("deploying status", () => {
     it("shows no action buttons while deploying", () => {
-      render(<PodActions pod={mockPod("deploying")} />);
+      renderWithProvider(mockPod("deploying"));
 
       expect(screen.queryByText("Deploy")).not.toBeInTheDocument();
       expect(screen.queryByText("Stop")).not.toBeInTheDocument();
@@ -198,7 +208,7 @@ describe("PodActions", () => {
     it("shows confirmation dialog before deleting", async () => {
       const user = userEvent.setup();
 
-      render(<PodActions pod={mockPod("pending")} />);
+      renderWithProvider(mockPod("pending"));
 
       await user.click(screen.getByText("Delete"));
 
@@ -208,7 +218,7 @@ describe("PodActions", () => {
     it("shows confirmation dialog when delete is clicked", async () => {
       const user = userEvent.setup();
 
-      render(<PodActions pod={mockPod("pending")} />);
+      renderWithProvider(mockPod("pending"));
 
       await user.click(screen.getByText("Delete"));
 
@@ -221,14 +231,14 @@ describe("PodActions", () => {
 
   describe("size variants", () => {
     it("renders small size correctly", () => {
-      render(<PodActions pod={mockPod("pending")} size="sm" />);
+      renderWithProvider(mockPod("pending"), "sm");
 
       const deployButton = screen.getByText("Deploy");
       expect(deployButton).toHaveClass("px-2", "py-1", "text-sm");
     });
 
     it("renders medium size by default", () => {
-      render(<PodActions pod={mockPod("pending")} />);
+      renderWithProvider(mockPod("pending"));
 
       const deployButton = screen.getByText("Deploy");
       expect(deployButton).toHaveClass("px-4", "py-2", "text-base");
@@ -254,7 +264,7 @@ describe("PodActions", () => {
         variables: "pod-1",
       } as ReturnType<typeof hooks.useDeployPod>);
 
-      render(<PodActions pod={mockPod("pending")} />);
+      renderWithProvider(mockPod("pending"));
 
       // Should show "..." when loading
       expect(screen.getByText("...")).toBeInTheDocument();

@@ -194,7 +194,7 @@ describe("CreatePodForm", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Failed to create pod/i)).toBeInTheDocument();
+    expect(screen.getByText(/Creation failed/i)).toBeInTheDocument();
   });
 
   it("populates cluster select with available clusters", () => {

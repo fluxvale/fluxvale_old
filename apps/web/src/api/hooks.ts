@@ -130,7 +130,8 @@ export function useDeletePod() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.pods.delete(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: queryKeys.pods.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
     },
   });

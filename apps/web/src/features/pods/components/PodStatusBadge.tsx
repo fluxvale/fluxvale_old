@@ -2,7 +2,7 @@ import type { PodStatus } from "@/api/pod-types";
 import { cn } from "@/lib/utils";
 
 interface PodStatusBadgeProps {
-  status: PodStatus;
+  status: PodStatus | string;
   className?: string;
 }
 
@@ -34,8 +34,15 @@ const statusConfig: Record<PodStatus, { label: string; classes: string; dotClass
   },
 };
 
+// Fallback config for unknown statuses
+const fallbackConfig = {
+  label: "Unknown",
+  classes: "bg-gray-100 text-gray-500",
+  dotClasses: "bg-gray-300",
+};
+
 export function PodStatusBadge({ status, className }: PodStatusBadgeProps) {
-  const config = statusConfig[status];
+  const config = statusConfig[status as PodStatus] ?? fallbackConfig;
 
   return (
     <span

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
-import { useDeployPod, useStopPod, useStartPod, useDeletePod, useDestroyK8s } from "@/api/hooks";
+import { usePodActionsContext } from "../PodActionsContext";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { cn } from "@/lib/utils";
 
 type ActionType = "deploy" | "start" | "stop" | "destroyK8s" | "delete";
 
@@ -74,25 +75,9 @@ function getAvailableActions(status: PodStatus): ActionType[] {
 
 export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
   const [pendingAction, setPendingAction] = useState<ActionType | null>(null);
-
-  const deployMutation = useDeployPod();
-  const stopMutation = useStopPod();
-  const startMutation = useStartPod();
-  const deleteMutation = useDeletePod();
-  const destroyK8sMutation = useDestroyK8s();
-
-  const mutations: Record<
-    ActionType,
-    { isPending: boolean; mutateAsync: (id: string) => Promise<unknown>; error: Error | null }
-  > = {
-    deploy: deployMutation,
-    stop: stopMutation,
-    start: startMutation,
-    destroyK8s: destroyK8sMutation,
-    delete: deleteMutation,
-  };
-
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const { mutations } = usePodActionsContext();
 
   const availableActions = getAvailableActions(pod.status);
   const buttonSizeClasses = size === "sm" ? "px-2 py-1 text-sm" : "px-4 py-2 text-base";
@@ -144,7 +129,11 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
               key={action}
               onClick={() => handleAction(action)}
               disabled={isLoading}
-              className={`${buttonSizeClasses} rounded-md font-medium transition-colors ${variantClasses[config.variant]}`}
+              className={cn(
+                buttonSizeClasses,
+                "rounded-md font-medium transition-colors",
+                variantClasses[config.variant]
+              )}
             >
               {isLoading ? "..." : config.label}
             </button>
