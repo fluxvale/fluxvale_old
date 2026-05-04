@@ -5,11 +5,12 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   Enforces valid state transitions:
   - pending -> :deploying, :error
   - deploying -> :running, :error
-  - running -> :stopped, :error
-  - stopped -> :running, :error
-  - error -> :deploying (for retry)
+  - running -> :stopped, :error, :pending
+  - stopped -> :running, :error, :pending
+  - error -> :deploying, :pending (for retry or redeploy)
 
   Note: :error can be transitioned to from any state (failure recovery).
+  :pending transitions support destroy_k8s -> redeploy workflow.
   """
   use Ash.Resource.Validation
 
@@ -19,9 +20,9 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   @valid_transitions %{
     pending: [:deploying, :error],
     deploying: [:running, :error],
-    running: [:stopped, :error],
-    stopped: [:running, :error],
-    error: [:deploying]
+    running: [:stopped, :error, :pending],
+    stopped: [:running, :error, :pending],
+    error: [:deploying, :pending]
   }
 
   @impl Validation

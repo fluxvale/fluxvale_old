@@ -57,10 +57,14 @@ defmodule FluxVale.MixProject do
   defp deps do
     [
       {:ash, "3.23.1"},
-      {:ash_authentication, "~> 4.0"},
-      {:ash_json_api, "1.6.4"},
+      {:ash_authentication, "4.13.7"},
+      {:ash_json_api, "1.6.5"},
       {:ash_phoenix, "2.3.20"},
       {:ash_postgres, "2.8.0"},
+      # NOTE: picosat_elixir is a native C dependency (requires make/elixir_make).
+      # This is the SAT solver used by Ash.Policy.Authorizer for policy evaluation.
+      # Ensure build tools are available in CI and deployment environments.
+      {:picosat_elixir, "0.2.3"},
       {:bandit, "1.10.3"},
       {:credo, "1.7.14", only: [:dev, :test], runtime: false},
       {:dialyxir, "1.4.7", only: [:dev, :test], runtime: false},
@@ -72,9 +76,9 @@ defmodule FluxVale.MixProject do
       {:heroicons,
        github: "tailwindlabs/heroicons", tag: "v2.2.0", sparse: "optimized", app: false, compile: false, depth: 1},
       {:jason, "1.4.4"},
-      {:kubereq, "~> 0.4.0"},
+      {:kubereq, "0.4.2"},
       {:lazy_html, "0.1.10", only: :test},
-      {:mimic, "~> 1.11", only: :test},
+      {:mimic, "1.12.0", only: :test},
       {:open_api_spex, "3.22.2"},
       {:phoenix, "1.8.4"},
       {:phoenix_ecto, "4.7.0"},

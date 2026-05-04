@@ -3,7 +3,6 @@ defmodule FluxVale.Identity do
   Identity domain for user management and authentication.
   """
   use Ash.Domain,
-    extensions: [AshJsonApi.Domain],
     otp_app: :flux_vale
 
   resources do

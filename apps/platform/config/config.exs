@@ -19,14 +19,19 @@ config :ash,
   transaction_rollback_on_error?: true,
   redact_sensitive_values_in_errors?: true,
   known_types: [AshPostgres.Timestamptz, AshPostgres.TimestamptzUsec],
-  validate_domain_config_inclusion?: false
+  validate_domain_config_inclusion?: false,
+  authorizers: [Ash.Policy.Authorizer]
 
 config :ash_authentication,
   bypass_require_interaction_for_magic_link?: true
 
+# NOTE: authorize_update_destroy_with_error?: true doesn't work with Ash's policy
+# system. Both relates_to_actor_via and expr() are applied at the data layer,
+# filtering records before authorization runs. This results in 404 (not found) for
+# non-owner access. True 403 would require loading without auth first, then
+# checking separately - a significant architectural change.
 config :ash_json_api,
-  show_public_calculations_when_loaded?: false,
-  authorize_update_destroy_with_error?: true
+  show_public_calculations_when_loaded?: false
 
 # Configure esbuild (the version is required)
 config :esbuild,

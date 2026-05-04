@@ -14,6 +14,7 @@ defmodule FluxValeWeb.Router do
     plug(:accepts, ["json"])
     plug(:fetch_session)
     plug(FluxValeWeb.Plugs.Authenticate)
+    plug(FluxValeWeb.Plugs.SetAshActor)
   end
 
   scope "/api/json" do

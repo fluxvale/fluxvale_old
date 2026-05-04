@@ -8,11 +8,24 @@ defmodule FluxVale.Infrastructure.Cluster do
   use Ash.Resource,
     otp_app: :flux_vale,
     domain: FluxVale.Infrastructure,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    extensions: [AshJsonApi.Resource],
+    authorizers: [Ash.Policy.Authorizer]
 
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Resources.Node
   alias Kubereq.Kubeconfig
+
+  json_api do
+    type "cluster"
+
+    routes do
+      base "/clusters"
+
+      get :read
+      index :read
+    end
+  end
 
   postgres do
     table "clusters"
@@ -67,9 +80,8 @@ defmodule FluxVale.Infrastructure.Cluster do
       constraints instance_of: __MODULE__
 
       run fn input, _context ->
-        # NOTE: get_by_id inside a generic action won't inherit the caller's
-        # authorization context when auth policies are added. Revisit then.
-        case get_by_id(input.arguments.cluster_id) do
+        # Use authorize?: false since this is an internal lookup by ID
+        case get_by_id(input.arguments.cluster_id, authorize?: false) do
           {:ok, cluster} ->
             now = DateTime.utc_now()
 
@@ -102,7 +114,7 @@ defmodule FluxVale.Infrastructure.Cluster do
                   })
               end
 
-            case Ash.update(result) do
+            case Ash.update(result, authorize?: false) do
               {:ok, updated} -> {:ok, updated}
               {:error, error} -> {:error, Ash.Error.to_error_class(error)}
             end
@@ -111,6 +123,12 @@ defmodule FluxVale.Infrastructure.Cluster do
             error
         end
       end
+    end
+  end
+
+  policies do
+    policy always() do
+      authorize_if actor_present()
     end
   end
 

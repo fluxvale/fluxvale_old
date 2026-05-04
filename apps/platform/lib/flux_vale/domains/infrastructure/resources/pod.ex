@@ -9,11 +9,35 @@ defmodule FluxVale.Infrastructure.Pod do
   - Data model: pod configuration (image, resources, env vars, subdomain)
   - State machine: pending → deploying → running ⇄ stopped, with error from any state
   - K8s orchestration: deploy creates all K8s resources; destroy tears them down
+
+  ## JSON:API Lifecycle Endpoints
+
+  The lifecycle actions (deploy, stop, start, destroy_k8s) are implemented as update
+  actions and exposed via PATCH endpoints. This is intentional — they modify pod state
+  and are semantically updates, even though they trigger side effects in Kubernetes.
+
+  ## Known Limitations
+
+  ### Stale Response Data
+  Lifecycle actions use `after_action` hooks to orchestrate K8s operations. The HTTP
+  response reflects the pod state after the update action's database commit (which
+  is minimal since these actions accept no attributes), not the post-operation state.
+  Clients should poll the pod status after receiving a 200 response to see the
+  actual result of the K8s operation.
+
+  ### Partial K8s Deployments
+  The deploy action creates multiple K8s resources in sequence (namespace → PVC →
+  secret → deployment → service → ingress). If the process crashes mid-way, the
+  pod stays in :deploying state with partial resources created. The require_atomic?
+  false setting wraps the action in a transaction, but K8s operations happen in
+  after_action hooks outside the transaction. Manual cleanup may be required.
   """
   use Ash.Resource,
     otp_app: :flux_vale,
     domain: FluxVale.Infrastructure,
-    data_layer: AshPostgres.DataLayer
+    data_layer: AshPostgres.DataLayer,
+    extensions: [AshJsonApi.Resource],
+    authorizers: [Ash.Policy.Authorizer]
 
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
@@ -26,6 +50,29 @@ defmodule FluxVale.Infrastructure.Pod do
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias Kubereq.Kubeconfig
+
+  json_api do
+    type "pod"
+
+    routes do
+      base "/pods"
+
+      get :read
+      index :read
+      post :create
+      patch :update, route: "/:id"
+      delete :destroy
+
+      patch :deploy, route: "/:id/deploy"
+      patch :stop, route: "/:id/stop"
+      patch :start, route: "/:id/start"
+      patch :destroy_k8s, route: "/:id/destroy-k8s"
+    end
+
+    includes [
+      :cluster
+    ]
+  end
 
   postgres do
     table "pods"
@@ -41,20 +88,22 @@ defmodule FluxVale.Infrastructure.Pod do
     define :destroy
     define :get_by_id, args: [:id]
     define :get_by_slug_and_cluster, args: [:slug, :cluster_id]
-    define :deploy, args: [:pod_id]
-    define :stop, args: [:pod_id]
-    define :start, args: [:pod_id]
-    define :destroy_k8s, args: [:pod_id]
+    define :deploy
+    define :stop
+    define :start
+    define :destroy_k8s
   end
 
   actions do
     defaults [
-      :read,
-      create: [
+      :read
+    ]
+
+    create :create do
+      accept [
         :name,
         :slug,
         :cluster_id,
-        :user_id,
         :image,
         :port,
         :cpu_cores,
@@ -63,7 +112,9 @@ defmodule FluxVale.Infrastructure.Pod do
         :env_vars,
         :subdomain
       ]
-    ]
+
+      change FluxVale.Infrastructure.Pod.SetUserFromActor
+    end
 
     # require_atomic? false is needed because env_vars uses EnvVarValues validation
     # which is non-atomic (atomic? false). Non-atomic validations propagate to all
@@ -89,7 +140,7 @@ defmodule FluxVale.Infrastructure.Pod do
 
         if pod.status in [:running, :stopped, :error, :deploying] and pod.namespace do
           Ash.Changeset.before_action(changeset, fn cs ->
-            case Cluster.get_by_id(pod.cluster_id) do
+            case Cluster.get_by_id(pod.cluster_id, authorize?: false) do
               {:ok, cluster} ->
                 case resolve_kubeconfig_from_cluster(cluster) do
                   {:ok, kubeconfig} ->
@@ -128,27 +179,22 @@ defmodule FluxVale.Infrastructure.Pod do
       filter expr(slug == ^arg(:slug) and cluster_id == ^arg(:cluster_id))
     end
 
-    action :deploy, :struct do
-      description """
-      Deploys the pod to Kubernetes.
+    update :deploy do
+      description "Deploys the pod to Kubernetes."
+      require_atomic? false
+      accept []
 
-      Creates namespace, PVC, Secret, Deployment, Service, and IngressRoute.
-      Transitions status: pending/error → deploying → running (or error on failure).
-      """
+      change fn changeset, _context ->
+        pod = changeset.data
 
-      argument :pod_id, :uuid, allow_nil?: false
-      constraints instance_of: __MODULE__
+        if pod.status in [:pending, :error] do
+          ns = "app-#{String.slice(to_string(pod.id), 0, 8)}"
 
-      run fn input, _context ->
-        case get_by_id(input.arguments.pod_id) do
-          {:ok, pod} when pod.status in [:pending, :error] ->
-            ns = "app-#{String.slice(to_string(pod.id), 0, 8)}"
-
-            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+          Ash.Changeset.after_action(changeset, fn _changeset, pod ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, deploying_pod} <-
                    update_pod_status(pod, :deploying, ns, "Deploying to Kubernetes...") do
-              # Nested with for K8s operations - deploying_pod is always bound here
               with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
                    {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, deploying_pod),
                    {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, deploying_pod),
@@ -165,98 +211,138 @@ defmodule FluxVale.Infrastructure.Pod do
                      ) do
                 update_pod_status(deploying_pod, :running, ns, nil)
               else
-                # K8s operation failed - deploying_pod is bound, use it
                 {:error, error} ->
                   update_pod_status(deploying_pod, :error, ns, format_deploy_error(error))
               end
             else
-              # Pre-deploy steps failed - deploying_pod not bound, use original pod
               {:error, error} ->
-                update_pod_status(pod, :error, ns, format_deploy_error(error))
+                # Don't set namespace on early errors - no K8s resources were created
+                update_pod_status(pod, :error, nil, format_deploy_error(error))
             end
-
-          {:ok, pod} ->
-            {:error, Ash.Error.to_error_class("cannot deploy pod in #{pod.status} state (must be pending or error)")}
-
-          {:error, _error} = error ->
-            error
+          end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot deploy pod in #{pod.status} state (must be pending or error)"
+          )
         end
       end
     end
 
-    action :stop, :struct do
+    update :stop do
       description "Stops the pod by scaling the Deployment to 0 replicas."
-      argument :pod_id, :uuid, allow_nil?: false
-      constraints instance_of: __MODULE__
+      require_atomic? false
+      accept []
 
-      run fn input, _context ->
-        case get_by_id(input.arguments.pod_id) do
-          {:ok, %{status: :running} = pod} ->
-            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+      change fn changeset, _context ->
+        pod = changeset.data
+
+        if pod.status == :running do
+          Ash.Changeset.after_action(changeset, fn _changeset, pod ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 0) do
               update_pod_status(pod, :stopped, nil, nil)
+            else
+              {:error, error} ->
+                update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
             end
-
-          {:ok, pod} ->
-            {:error, Ash.Error.to_error_class("cannot stop pod in #{pod.status} state (must be running)")}
-
-          {:error, _error} = error ->
-            error
+          end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot stop pod in #{pod.status} state (must be running)"
+          )
         end
       end
     end
 
-    action :start, :struct do
+    update :start do
       description "Starts a stopped pod by scaling the Deployment back to 1."
-      argument :pod_id, :uuid, allow_nil?: false
-      constraints instance_of: __MODULE__
+      require_atomic? false
+      accept []
 
-      run fn input, _context ->
-        case get_by_id(input.arguments.pod_id) do
-          {:ok, %{status: :stopped} = pod} ->
-            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
+      change fn changeset, _context ->
+        pod = changeset.data
+
+        if pod.status == :stopped do
+          Ash.Changeset.after_action(changeset, fn _changeset, pod ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 1) do
               update_pod_status(pod, :running, nil, nil)
+            else
+              {:error, error} ->
+                update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
             end
-
-          {:ok, pod} ->
-            {:error, Ash.Error.to_error_class("cannot start pod in #{pod.status} state (must be stopped)")}
-
-          {:error, _error} = error ->
-            error
+          end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot start pod in #{pod.status} state (must be stopped)"
+          )
         end
       end
     end
 
-    action :destroy_k8s, :struct do
+    update :destroy_k8s do
       description "Tears down all K8s resources in reverse order."
-      argument :pod_id, :uuid, allow_nil?: false
-      constraints instance_of: __MODULE__
+      require_atomic? false
+      accept []
 
-      run fn input, _context ->
-        case get_by_id(input.arguments.pod_id) do
-          {:ok, pod} when pod.status in [:running, :stopped, :error, :deploying] ->
-            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id),
-                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
-              case teardown_k8s_resources(kubeconfig, pod.namespace) do
-                :ok -> {:ok, pod}
-                {:error, _error} = error -> error
-              end
+      change fn changeset, _context ->
+        pod = changeset.data
+
+        if pod.status in [:running, :stopped, :error, :deploying] and pod.namespace do
+          Ash.Changeset.after_action(changeset, fn _changeset, pod ->
+            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
+                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
+                 :ok <- teardown_k8s_resources(kubeconfig, pod.namespace) do
+              # Reset pod to pending state and clear namespace
+              update_pod_status(pod, :pending, nil, "K8s resources destroyed")
+            else
+              {:error, error} ->
+                # Set status to error and return the pod (like deploy does)
+                update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
             end
-
-          {:ok, pod} ->
-            {:ok, pod}
-
-          {:error, _error} = error ->
-            error
+          end)
+        else
+          Ash.Changeset.add_error(
+            changeset,
+            "cannot destroy K8s resources for pod in #{pod.status} state with no namespace"
+          )
         end
       end
     end
   end
 
+  policies do
+    policy action_type(:read) do
+      authorize_if relates_to_actor_via(:user)
+    end
+
+    policy action_type(:create) do
+      authorize_if actor_present()
+    end
+
+    policy action_type(:update) do
+      authorize_if relates_to_actor_via(:user)
+    end
+
+    policy action_type(:destroy) do
+      authorize_if relates_to_actor_via(:user)
+    end
+  end
+
   validations do
+    # user_id is validated present on create, but the relationship has allow_nil? true.
+    # This is intentional: SetUserFromActor change runs BEFORE validations (Ash execution
+    # order), so the actor's user_id is set before the validation checks for it.
+    # allow_nil? true is required so SetUserFromActor can populate the initially-nil field.
+    validate present(:user_id),
+      on: :create,
+      message: "is required"
+
     validate match(:slug, ~r/^[a-z0-9][a-z0-9-]*[a-z0-9]$/),
       on: :create,
       message: "must contain only lowercase alphanumeric characters and hyphens"
@@ -358,7 +444,7 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     belongs_to :user, User do
-      allow_nil? false
+      allow_nil? true
       public? true
     end
   end
@@ -442,7 +528,7 @@ defmodule FluxVale.Infrastructure.Pod do
       end
 
     pod
-    |> Ash.Changeset.for_update(:update_status, updates)
+    |> Ash.Changeset.for_update(:update_status, updates, authorize?: false)
     |> Ash.update()
   end
 
