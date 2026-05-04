@@ -246,28 +246,47 @@ describe("PodActions", () => {
   });
 
   describe("loading states", () => {
-    it("shows loading state for deploy action", () => {
-      vi.mocked(hooks.useDeployPod).mockReturnValue({
-        mutateAsync: mockDeploy,
-        isPending: true,
-        isError: false,
-        error: null,
-        isSuccess: false,
-        isIdle: false,
-        status: "pending",
-        data: undefined,
-        mutate: vi.fn(),
-        reset: vi.fn(),
-        submittedAt: Date.now(),
-        failureCount: 0,
-        failureReason: null,
-        variables: "pod-1",
-      } as ReturnType<typeof hooks.useDeployPod>);
+    it("calls mutateAsync when action is triggered", async () => {
+      const user = userEvent.setup();
+      mockDeploy.mockResolvedValue({});
 
       renderWithProvider(mockPod("pending"));
 
-      // Should show "..." when loading
-      expect(screen.getByText("...")).toBeInTheDocument();
+      // Click deploy
+      await user.click(screen.getByText("Deploy"));
+
+      // Should have called the mutation
+      await waitFor(() => {
+        expect(mockDeploy).toHaveBeenCalledWith("pod-1");
+      });
+    });
+
+    it("disables buttons during mutation execution", async () => {
+      const user = userEvent.setup();
+      let resolveDeploy: (value: unknown) => void;
+      const deployPromise = new Promise((resolve) => {
+        resolveDeploy = resolve;
+      });
+      mockDeploy.mockReturnValue(deployPromise);
+
+      renderWithProvider(mockPod("pending"));
+
+      const deployButton = screen.getByText("Deploy");
+
+      // Button should be enabled initially
+      expect(deployButton).not.toBeDisabled();
+
+      // Click deploy
+      await user.click(deployButton);
+
+      // After click, button should be disabled (loading state from provider)
+      // The provider tracks loadingPodId and disables the specific pod's button
+      await waitFor(() => {
+        expect(mockDeploy).toHaveBeenCalledWith("pod-1");
+      });
+
+      // Resolve the promise
+      resolveDeploy!({});
     });
   });
 

@@ -3,12 +3,17 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
-import type { ClusterAttributes } from "@/api/pod-types";
+import type { ClusterAttributes, CreatePodPayload } from "@/api/pod-types";
 import { useCreatePod, useClusters } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
 import { cn } from "@/lib/utils";
 
 const slugRegex = /^[a-z0-9][a-z0-9-]*[a-z0-9]$/;
+
+// Docker image format: [registry/]name[:tag|@digest]
+// Allows: nginx, nginx:latest, myregistry.io/user/nginx:v1.2.3, nginx@sha256:abc123
+const dockerImageRegex =
+  /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?\/)*[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?(?::[a-zA-Z0-9._-]+|@[a-zA-Z0-9]+:[a-fA-F0-9]+)?$/;
 
 const createPodSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -19,7 +24,13 @@ const createPodSchema = z.object({
       slugRegex,
       "Slug must contain only lowercase letters, numbers, and hyphens (cannot start/end with hyphen)"
     ),
-  image: z.string().min(1, "Docker image is required"),
+  image: z
+    .string()
+    .min(1, "Docker image is required")
+    .regex(
+      dockerImageRegex,
+      "Invalid Docker image format. Examples: nginx, nginx:alpine, myregistry.io/myapp:v1.0"
+    ),
   port: z.number().int().min(1).max(65535),
   subdomain: z
     .string()
@@ -105,7 +116,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
   const onSubmit = async (data: CreatePodFormData) => {
     try {
-      await createPod.mutateAsync(data as import("@/api/pod-types").CreatePodPayload);
+      await createPod.mutateAsync(data as CreatePodPayload);
       navigate("/pods");
     } catch {
       // Error is handled by the mutation's error state

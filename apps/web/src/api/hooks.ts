@@ -86,7 +86,7 @@ export function usePods() {
       const response = await api.pods.list();
       return response.data.map((r) =>
         withRelationships(r, { cluster: "clusterId", user: "userId" })
-      ) as unknown as PodWithRelationships[];
+      ) as PodWithRelationships[];
     },
   });
 }
@@ -99,7 +99,7 @@ export function usePod(id: string) {
       return withRelationships(response.data, {
         cluster: "clusterId",
         user: "userId",
-      }) as unknown as PodWithRelationships;
+      }) as PodWithRelationships;
     },
     enabled: !!id,
   });

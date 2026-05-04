@@ -1,13 +1,15 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useDeployPod, useStopPod, useStartPod, useDeletePod, useDestroyK8s } from "@/api/hooks";
 import type { UseMutateAsyncFunction } from "@tanstack/react-query";
 
 export type ActionType = "deploy" | "start" | "stop" | "destroyK8s" | "delete";
 
-interface MutationState {
+interface MutationState<TData = unknown> {
   isPending: boolean;
-  mutateAsync: UseMutateAsyncFunction<unknown, Error, string, unknown>;
+  mutateAsync: UseMutateAsyncFunction<TData, Error, string, unknown>;
   error: Error | null;
+  /** The ID of the pod currently being acted upon, or null if idle */
+  loadingPodId: string | null;
 }
 
 interface PodActionsContextValue {
@@ -31,6 +33,37 @@ interface PodActionsProviderProps {
 
 /** Provider component that creates pod action mutations once per page */
 export function PodActionsProvider({ children }: PodActionsProviderProps) {
+  // Track which pod is currently being processed for each action type
+  const [loadingPodIds, setLoadingPodIds] = useState<Record<ActionType, string | null>>({
+    deploy: null,
+    start: null,
+    stop: null,
+    destroyK8s: null,
+    delete: null,
+  });
+
+  const createWrappedMutation = <TData,>(
+    mutation: {
+      isPending: boolean;
+      mutateAsync: UseMutateAsyncFunction<TData, Error, string, unknown>;
+      error: Error | null;
+    },
+    action: ActionType
+  ): MutationState<TData> => ({
+    isPending: mutation.isPending,
+    mutateAsync: async (podId: string) => {
+      setLoadingPodIds((prev) => ({ ...prev, [action]: podId }));
+      try {
+        const result = await mutation.mutateAsync(podId);
+        return result;
+      } finally {
+        setLoadingPodIds((prev) => ({ ...prev, [action]: null }));
+      }
+    },
+    error: mutation.error,
+    loadingPodId: loadingPodIds[action],
+  });
+
   const deployMutation = useDeployPod();
   const stopMutation = useStopPod();
   const startMutation = useStartPod();
@@ -38,11 +71,11 @@ export function PodActionsProvider({ children }: PodActionsProviderProps) {
   const destroyK8sMutation = useDestroyK8s();
 
   const mutations: Record<ActionType, MutationState> = {
-    deploy: deployMutation,
-    stop: stopMutation,
-    start: startMutation,
-    destroyK8s: destroyK8sMutation,
-    delete: deleteMutation,
+    deploy: createWrappedMutation(deployMutation, "deploy"),
+    stop: createWrappedMutation(stopMutation, "stop"),
+    start: createWrappedMutation(startMutation, "start"),
+    destroyK8s: createWrappedMutation(destroyK8sMutation, "destroyK8s"),
+    delete: createWrappedMutation(deleteMutation, "delete"),
   };
 
   return <PodActionsContext.Provider value={{ mutations }}>{children}</PodActionsContext.Provider>;

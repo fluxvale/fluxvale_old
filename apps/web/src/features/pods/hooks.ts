@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useRef, useEffect, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { withRelationships } from "@/api/jsonapi";
@@ -15,41 +15,58 @@ const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
  */
 export function usePollPodStatus(id: string, targetStatus: PodStatus) {
   const queryClient = useQueryClient();
-  // Use mutable object via useState to avoid impure function call during render
-  const [startTimeState] = useState(() => ({ current: Date.now() }));
-  const [shouldPoll, setShouldPoll] = useState(false);
+  // Use useRef for mutable state that doesn't trigger re-renders
+  // Use lazy initializer to avoid calling impure function during render
+  const startTimeRef = useRef<number>(0);
+  const shouldPollRef = useRef(false);
+
+  // Callback to check if polling should continue - used by refetchInterval
+  const checkShouldContinuePolling = useCallback(
+    (pod: PodWithRelationships | undefined): boolean => {
+      if (!pod || !shouldPollRef.current) return false;
+      if (pod.status === targetStatus) return false;
+      if (pod.status === "error") return false;
+      if (Date.now() - startTimeRef.current > POLL_TIMEOUT_MS) return false;
+      return true;
+    },
+    [targetStatus]
+  );
 
   // Reset polling state and timeout clock when id or targetStatus changes
   useEffect(() => {
     if (id) {
-      startTimeState.current = Date.now();
-      setShouldPoll(true);
+      // Initialize start time here to avoid impure function call during render
+      startTimeRef.current = Date.now();
+      shouldPollRef.current = true;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, targetStatus]);
 
-  return useQuery({
+  const query = useQuery({
     queryKey: [...queryKeys.pods.detail(id), "poll"],
     queryFn: async (): Promise<PodWithRelationships> => {
       const response = await api.pods.get(id);
       const pod = withRelationships(response.data, {
         cluster: "clusterId",
         user: "userId",
-      }) as unknown as PodWithRelationships;
+      }) as PodWithRelationships;
 
       // Update the main pod cache so usePod sees the fresh data
       queryClient.setQueryData(queryKeys.pods.detail(id), pod);
+
+      // Check if we should stop polling and update shouldPollRef
+      if (!checkShouldContinuePolling(pod)) {
+        shouldPollRef.current = false;
+      }
 
       return pod;
     },
     refetchInterval: (query) => {
       const pod = query.state.data;
-      if (!pod || !shouldPoll) return false;
-      if (pod.status === targetStatus) return false;
-      if (pod.status === "error") return false;
-      if (Date.now() - startTimeState.current > POLL_TIMEOUT_MS) return false;
+      if (!checkShouldContinuePolling(pod)) return false;
       return 2000; // Poll every 2 seconds
     },
-    enabled: !!id && shouldPoll,
+    enabled: !!id,
   });
+
+  return query;
 }

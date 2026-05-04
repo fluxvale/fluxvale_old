@@ -69,7 +69,7 @@ export function withRelationships<
 ): { id: string } & TAttributes &
   (TMapping extends undefined
     ? RelationshipIds<TRelationships>
-    : Record<TMapping[keyof TMapping], string>) {
+    : Partial<Record<TMapping[keyof TMapping], string>>) {
   const flat = fromJsonApi(resource);
 
   const relations = resource.relationships ?? ({} as TRelationships);
@@ -91,7 +91,7 @@ export function withRelationships<
     } as { id: string } & TAttributes &
       (TMapping extends undefined
         ? RelationshipIds<TRelationships>
-        : Record<TMapping[keyof TMapping], string>);
+        : Partial<Record<TMapping[keyof TMapping], string>>);
   }
 
   // Default behavior: auto-extract all relationships with *Id suffix
@@ -111,5 +111,5 @@ export function withRelationships<
   } as { id: string } & TAttributes &
     (TMapping extends undefined
       ? RelationshipIds<TRelationships>
-      : Record<TMapping[keyof TMapping], string>);
+      : Partial<Record<TMapping[keyof TMapping], string>>);
 }

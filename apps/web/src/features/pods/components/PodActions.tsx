@@ -1,10 +1,8 @@
 import { useState } from "react";
 import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
-import { usePodActionsContext } from "../PodActionsContext";
+import { usePodActionsContext, type ActionType } from "../PodActionsContext";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
-
-type ActionType = "deploy" | "start" | "stop" | "destroyK8s" | "delete";
 
 interface PodActionsProps {
   pod: PodWithRelationships;
@@ -116,7 +114,8 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
         {availableActions.map((action) => {
           const config = actionConfigs[action];
           const mutation = mutations[action];
-          const isLoading = mutation?.isPending;
+          // Only show loading for this specific pod
+          const isLoading = mutation?.isPending && mutation?.loadingPodId === pod.id;
 
           const variantClasses = {
             primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
@@ -153,7 +152,9 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
             setPendingAction(null);
             setActionError(null);
           }}
-          isLoading={mutations[pendingAction]?.isPending}
+          isLoading={
+            mutations[pendingAction]?.isPending && mutations[pendingAction]?.loadingPodId === pod.id
+          }
           error={actionError}
         />
       )}

@@ -28,8 +28,10 @@ export interface PodAttributes {
 }
 
 export interface PodWithRelationships extends PodAttributes {
-  clusterId: string;
-  userId: string;
+  /** Cluster ID if the pod is associated with a cluster */
+  clusterId?: string;
+  /** User ID if the pod is associated with a user */
+  userId?: string;
 }
 
 export interface CreatePodPayload {
