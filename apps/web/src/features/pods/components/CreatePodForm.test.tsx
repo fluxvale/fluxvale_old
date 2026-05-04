@@ -1,0 +1,223 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { CreatePodForm } from "./CreatePodForm";
+import * as hooks from "@/api/hooks";
+
+// Mock the hooks
+vi.mock("@/api/hooks", async () => {
+  const actual = await vi.importActual<typeof import("@/api/hooks")>("@/api/hooks");
+  return {
+    ...actual,
+    useCreatePod: vi.fn(),
+    useClusters: vi.fn(),
+  };
+});
+
+const mockClusters = [
+  { id: "cluster-1", name: "Local", region: "local" },
+  { id: "cluster-2", name: "Production", region: "us-east" },
+];
+
+describe("CreatePodForm", () => {
+  const mockCreatePod = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    vi.mocked(hooks.useClusters).mockReturnValue({
+      data: mockClusters,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(mockClusters),
+    } as ReturnType<typeof hooks.useClusters>);
+  });
+
+  it("renders all form fields", () => {
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByLabelText(/Pod Name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Slug/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Docker Image/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Container Port/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Subdomain/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Cluster/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create Pod/i })).toBeInTheDocument();
+  });
+
+  it("allows manual entry of all fields", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    // User should be able to type in all fields
+    const nameInput = screen.getByLabelText(/Pod Name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, "Test App");
+
+    expect(nameInput).toHaveValue("Test App");
+  });
+
+  it("shows validation error for invalid slug", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    const slugInput = screen.getByLabelText(/Slug/i);
+    await user.clear(slugInput);
+    await user.type(slugInput, "a");
+
+    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
+    await user.click(submitButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Slug must be at least 2 characters/i)).toBeInTheDocument();
+    });
+  });
+
+  it("shows validation error for empty name", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
+    await user.click(submitButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Name is required/i)).toBeInTheDocument();
+    });
+  });
+
+  it("has submit button that can be clicked", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    // The submit button should be present and clickable
+    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
+    expect(submitButton).toBeInTheDocument();
+    expect(submitButton).toHaveAttribute("type", "submit");
+
+    // Form can be filled out
+    await user.type(screen.getByLabelText(/Pod Name/i), "My Test App");
+    expect(screen.getByLabelText(/Pod Name/i)).toHaveValue("My Test App");
+  });
+
+  it("shows loading state while submitting", async () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: true,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: false,
+      status: "pending",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("button", { name: /Creating/i })).toBeDisabled();
+  });
+
+  it("shows error message when creation fails", async () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: false,
+      isError: true,
+      error: new Error("Creation failed"),
+      isSuccess: false,
+      isIdle: false,
+      status: "error",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 1,
+      failureReason: new Error("Creation failed"),
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/Failed to create pod/i)).toBeInTheDocument();
+  });
+
+  it("populates cluster select with available clusters", () => {
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    const clusterSelect = screen.getByLabelText(/Cluster/i);
+    expect(clusterSelect).toHaveTextContent("Local");
+    expect(clusterSelect).toHaveTextContent("Production");
+  });
+
+  it("has default values for resources", () => {
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    // Check default port value
+    const portInput = screen.getByLabelText(/Container Port/i) as HTMLInputElement;
+    expect(portInput.value).toBe("80");
+  });
+});

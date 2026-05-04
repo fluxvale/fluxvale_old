@@ -1,0 +1,263 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { PodActions } from "./PodActions";
+import * as hooks from "@/api/hooks";
+import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
+
+// Mock the hooks
+vi.mock("@/api/hooks", async () => {
+  const actual = await vi.importActual<typeof import("@/api/hooks")>("@/api/hooks");
+  return {
+    ...actual,
+    useDeployPod: vi.fn(),
+    useStopPod: vi.fn(),
+    useStartPod: vi.fn(),
+    useDeletePod: vi.fn(),
+    useDestroyK8s: vi.fn(),
+  };
+});
+
+const mockPod = (status: PodStatus): PodWithRelationships => ({
+  id: "pod-1",
+  name: "Test Pod",
+  slug: "test-pod",
+  image: "nginx:alpine",
+  port: 80,
+  subdomain: "test-pod",
+  status,
+  status_message: null,
+  cpu_cores: "0.5",
+  memory_mb: 256,
+  storage_gb: 0,
+  env_vars: {},
+  namespace: status === "running" ? "app-pod-1" : null,
+  inserted_at: "2026-05-04T12:00:00Z",
+  updated_at: "2026-05-04T12:00:00Z",
+  clusterId: "cluster-1",
+  userId: "user-1",
+});
+
+describe("PodActions", () => {
+  const mockDeploy = vi.fn();
+  const mockStop = vi.fn();
+  const mockStart = vi.fn();
+  const mockDelete = vi.fn();
+  const mockDestroyK8s = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: mockDeploy,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useDeployPod>);
+
+    vi.mocked(hooks.useStopPod).mockReturnValue({
+      mutateAsync: mockStop,
+      isPending: false,
+    } as ReturnType<typeof hooks.useStopPod>);
+
+    vi.mocked(hooks.useStartPod).mockReturnValue({
+      mutateAsync: mockStart,
+      isPending: false,
+    } as ReturnType<typeof hooks.useStartPod>);
+
+    vi.mocked(hooks.useDeletePod).mockReturnValue({
+      mutateAsync: mockDelete,
+      isPending: false,
+    } as ReturnType<typeof hooks.useDeletePod>);
+
+    vi.mocked(hooks.useDestroyK8s).mockReturnValue({
+      mutateAsync: mockDestroyK8s,
+      isPending: false,
+    } as ReturnType<typeof hooks.useDestroyK8s>);
+  });
+
+  describe("pending status", () => {
+    it("shows Deploy and Delete buttons", () => {
+      render(<PodActions pod={mockPod("pending")} />);
+
+      expect(screen.getByText("Deploy")).toBeInTheDocument();
+      expect(screen.getByText("Delete")).toBeInTheDocument();
+    });
+
+    it("calls deploy mutation when Deploy clicked", async () => {
+      const user = userEvent.setup();
+      mockDeploy.mockResolvedValue({});
+
+      render(<PodActions pod={mockPod("pending")} />);
+
+      await user.click(screen.getByText("Deploy"));
+
+      await waitFor(() => {
+        expect(mockDeploy).toHaveBeenCalledWith("pod-1");
+      });
+    });
+  });
+
+  describe("running status", () => {
+    it("shows Stop and Delete buttons", () => {
+      render(<PodActions pod={mockPod("running")} />);
+
+      expect(screen.getByText("Stop")).toBeInTheDocument();
+      expect(screen.getByText("Delete")).toBeInTheDocument();
+    });
+
+    it("shows confirmation dialog before stopping", async () => {
+      const user = userEvent.setup();
+
+      render(<PodActions pod={mockPod("running")} />);
+
+      await user.click(screen.getByText("Stop"));
+
+      // Should show confirmation dialog
+      expect(screen.getByText("Stop Pod")).toBeInTheDocument();
+      expect(screen.getByText(/Are you sure you want to stop/i)).toBeInTheDocument();
+    });
+
+    it("shows confirmation dialog when stop is clicked", async () => {
+      const user = userEvent.setup();
+
+      render(<PodActions pod={mockPod("running")} />);
+
+      await user.click(screen.getByText("Stop"));
+
+      // Confirmation dialog should appear
+      expect(screen.getByText("Stop Pod")).toBeInTheDocument();
+      expect(screen.getByText(/Are you sure you want to stop/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Cancel/i })).toBeInTheDocument();
+    });
+  });
+
+  describe("stopped status", () => {
+    it("shows Start and Delete buttons", () => {
+      render(<PodActions pod={mockPod("stopped")} />);
+
+      expect(screen.getByText("Start")).toBeInTheDocument();
+      expect(screen.getByText("Delete")).toBeInTheDocument();
+    });
+
+    it("calls start mutation when Start clicked", async () => {
+      const user = userEvent.setup();
+      mockStart.mockResolvedValue({});
+
+      render(<PodActions pod={mockPod("stopped")} />);
+
+      await user.click(screen.getByText("Start"));
+
+      await waitFor(() => {
+        expect(mockStart).toHaveBeenCalledWith("pod-1");
+      });
+    });
+  });
+
+  describe("error status", () => {
+    it("shows Deploy, Destroy K8s, and Delete buttons", () => {
+      render(<PodActions pod={mockPod("error")} />);
+
+      expect(screen.getByText("Deploy")).toBeInTheDocument();
+      expect(screen.getByText("Destroy K8s")).toBeInTheDocument();
+      expect(screen.getByText("Delete")).toBeInTheDocument();
+    });
+
+    it("shows confirmation dialog for destroy K8s", async () => {
+      const user = userEvent.setup();
+
+      render(<PodActions pod={mockPod("error")} />);
+
+      await user.click(screen.getByText("Destroy K8s"));
+
+      expect(screen.getByText("Destroy Kubernetes Resources")).toBeInTheDocument();
+    });
+  });
+
+  describe("deploying status", () => {
+    it("shows no action buttons while deploying", () => {
+      render(<PodActions pod={mockPod("deploying")} />);
+
+      expect(screen.queryByText("Deploy")).not.toBeInTheDocument();
+      expect(screen.queryByText("Stop")).not.toBeInTheDocument();
+      expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("delete action", () => {
+    it("shows confirmation dialog before deleting", async () => {
+      const user = userEvent.setup();
+
+      render(<PodActions pod={mockPod("pending")} />);
+
+      await user.click(screen.getByText("Delete"));
+
+      expect(screen.getByText("Delete Pod")).toBeInTheDocument();
+    });
+
+    it("shows confirmation dialog when delete is clicked", async () => {
+      const user = userEvent.setup();
+
+      render(<PodActions pod={mockPod("pending")} />);
+
+      await user.click(screen.getByText("Delete"));
+
+      // Confirmation dialog should appear
+      expect(screen.getByText("Delete Pod")).toBeInTheDocument();
+      expect(screen.getByText(/Are you sure you want to delete/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Cancel/i })).toBeInTheDocument();
+    });
+  });
+
+  describe("size variants", () => {
+    it("renders small size correctly", () => {
+      render(<PodActions pod={mockPod("pending")} size="sm" />);
+
+      const deployButton = screen.getByText("Deploy");
+      expect(deployButton).toHaveClass("px-2", "py-1", "text-sm");
+    });
+
+    it("renders medium size by default", () => {
+      render(<PodActions pod={mockPod("pending")} />);
+
+      const deployButton = screen.getByText("Deploy");
+      expect(deployButton).toHaveClass("px-4", "py-2", "text-base");
+    });
+  });
+
+  describe("loading states", () => {
+    it("shows loading state for deploy action", () => {
+      vi.mocked(hooks.useDeployPod).mockReturnValue({
+        mutateAsync: mockDeploy,
+        isPending: true,
+        isError: false,
+        error: null,
+        isSuccess: false,
+        isIdle: false,
+        status: "pending",
+        data: undefined,
+        mutate: vi.fn(),
+        reset: vi.fn(),
+        submittedAt: Date.now(),
+        failureCount: 0,
+        failureReason: null,
+        variables: "pod-1",
+      } as ReturnType<typeof hooks.useDeployPod>);
+
+      render(<PodActions pod={mockPod("pending")} />);
+
+      // Should show "..." when loading
+      expect(screen.getByText("...")).toBeInTheDocument();
+    });
+  });
+});
