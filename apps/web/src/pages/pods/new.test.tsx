@@ -88,4 +88,37 @@ describe("NewPodPage", () => {
     // Should have the form container
     expect(container.querySelector("form")).toBeInTheDocument();
   });
+
+  it("renders auth error state with refresh button", () => {
+    vi.mocked(auth.useRequireAuth).mockReturnValue({
+      user: null,
+      isBlocked: false,
+      isAuthenticated: false,
+      isError: true,
+      error: new Error("Network connection failed"),
+    });
+
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<NewPodPage />, { wrapper });
+
+    expect(screen.getByText("Failed to load your session")).toBeInTheDocument();
+    expect(screen.getByText("Network connection failed")).toBeInTheDocument();
+    expect(screen.getByText("Refresh Page")).toBeInTheDocument();
+  });
+
+  it("renders generic auth error message when error has no message", () => {
+    vi.mocked(auth.useRequireAuth).mockReturnValue({
+      user: null,
+      isBlocked: false,
+      isAuthenticated: false,
+      isError: true,
+      error: new Error(),
+    });
+
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<NewPodPage />, { wrapper });
+
+    expect(screen.getByText("Failed to load your session")).toBeInTheDocument();
+    expect(screen.getByText("Refresh Page")).toBeInTheDocument();
+  });
 });

@@ -270,4 +270,85 @@ describe("PodActions", () => {
       expect(screen.getByText("...")).toBeInTheDocument();
     });
   });
+
+  describe("error handling", () => {
+    it("shows error message in confirmation dialog when action fails", async () => {
+      const user = userEvent.setup();
+      const error = new Error("Failed to stop pod: service unavailable");
+
+      vi.mocked(hooks.useStopPod).mockReturnValue({
+        mutateAsync: vi.fn().mockRejectedValue(error),
+        isPending: false,
+        isError: true,
+        error,
+      } as unknown as ReturnType<typeof hooks.useStopPod>);
+
+      renderWithProvider(mockPod("running"));
+
+      await user.click(screen.getByText("Stop"));
+
+      // Confirm dialog should show
+      expect(screen.getByText("Stop Pod")).toBeInTheDocument();
+
+      // Click confirm button in dialog - use getAllByRole since both action and dialog have Stop
+      const dialogButtons = screen.getAllByRole("button", { name: "Stop" });
+      // The second Stop button should be in the dialog
+      await user.click(dialogButtons[1]);
+
+      // Error message should be displayed
+      await waitFor(() => {
+        expect(screen.getByText("Failed to stop pod: service unavailable")).toBeInTheDocument();
+      });
+    });
+
+    it("keeps dialog open on error so user can see the message", async () => {
+      const user = userEvent.setup();
+      const error = new Error("Failed to delete pod");
+
+      vi.mocked(hooks.useDeletePod).mockReturnValue({
+        mutateAsync: vi.fn().mockRejectedValue(error),
+        isPending: false,
+        isError: true,
+        error,
+      } as unknown as ReturnType<typeof hooks.useDeletePod>);
+
+      renderWithProvider(mockPod("pending"));
+
+      await user.click(screen.getByText("Delete"));
+
+      // Confirm dialog should show
+      expect(screen.getByText("Delete Pod")).toBeInTheDocument();
+
+      // Click confirm button in dialog - use getAllByRole and pick the one in the dialog
+      const dialogButtons = screen.getAllByRole("button", { name: "Delete" });
+      // The second Delete button should be in the dialog (confirm button)
+      await user.click(dialogButtons[1]);
+
+      // Wait for error to be displayed
+      await waitFor(() => {
+        expect(screen.getByText("Failed to delete pod")).toBeInTheDocument();
+      });
+
+      // Dialog should still be open
+      expect(screen.getByText("Delete Pod")).toBeInTheDocument();
+    });
+
+    it("calls onAction callback after successful action", async () => {
+      const user = userEvent.setup();
+      const onAction = vi.fn();
+      mockDeploy.mockResolvedValue({});
+
+      render(
+        <PodActionsProvider>
+          <PodActions pod={mockPod("pending")} onAction={onAction} />
+        </PodActionsProvider>
+      );
+
+      await user.click(screen.getByText("Deploy"));
+
+      await waitFor(() => {
+        expect(onAction).toHaveBeenCalledWith("deploy");
+      });
+    });
+  });
 });

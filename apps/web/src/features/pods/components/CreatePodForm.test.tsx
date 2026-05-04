@@ -220,4 +220,50 @@ describe("CreatePodForm", () => {
     const portInput = screen.getByLabelText(/Container Port/i) as HTMLInputElement;
     expect(portInput.value).toBe("80");
   });
+
+  it("auto-generates slug from name", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    const nameInput = screen.getByLabelText(/Pod Name/i);
+    await user.type(nameInput, "My Test App");
+
+    // Slug should be auto-generated
+    const slugInput = screen.getByLabelText(/Slug/i) as HTMLInputElement;
+    expect(slugInput.value).toBe("my-test-app");
+  });
+
+  it("stops auto-filling slug once user edits it manually", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CreatePodForm />
+      </MemoryRouter>
+    );
+
+    const nameInput = screen.getByLabelText(/Pod Name/i);
+    const slugInput = screen.getByLabelText(/Slug/i) as HTMLInputElement;
+
+    // Type in name first
+    await user.type(nameInput, "My Test App");
+    expect(slugInput.value).toBe("my-test-app");
+
+    // Manually edit the slug
+    await user.clear(slugInput);
+    await user.type(slugInput, "custom-slug");
+
+    // Trigger blur to mark field as user-edited
+    await user.tab();
+
+    // Now change the name again
+    await user.clear(nameInput);
+    await user.type(nameInput, "Different Name");
+
+    // Slug should NOT be auto-updated anymore
+    expect(slugInput.value).toBe("custom-slug");
+  });
 });

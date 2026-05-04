@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { PodDetailPage } from "./[id]";
 import * as hooks from "@/api/hooks";
@@ -204,5 +205,150 @@ describe("PodDetailPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Resources")).toBeInTheDocument();
     });
+  });
+
+  it("renders auth error state with retry button", () => {
+    vi.mocked(auth.useRequireAuth).mockReturnValue({
+      user: null,
+      isBlocked: false,
+      isAuthenticated: false,
+      isError: true,
+      error: new Error("Network error"),
+    });
+
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    expect(screen.getByText("Failed to load your session")).toBeInTheDocument();
+    expect(screen.getByText("Network error")).toBeInTheDocument();
+    expect(screen.getByText("Refresh Page")).toBeInTheDocument();
+  });
+
+  it("renders generic auth error message when error has no message", () => {
+    vi.mocked(auth.useRequireAuth).mockReturnValue({
+      user: null,
+      isBlocked: false,
+      isAuthenticated: false,
+      isError: true,
+      error: new Error(),
+    });
+
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    expect(screen.getByText("Failed to load your session")).toBeInTheDocument();
+    expect(screen.getByText("Refresh Page")).toBeInTheDocument();
+  });
+
+  it("renders pod not found error when pod fails to load", async () => {
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("Pod not found"),
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Pod not found")).toBeInTheDocument();
+      expect(screen.getByText("Back to Pods")).toBeInTheDocument();
+    });
+  });
+
+  it("shows cluster error state when cluster fetch fails", async () => {
+    vi.mocked(hooks.useClusters).mockReturnValue({
+      data: undefined,
+      error: new Error("Failed to fetch clusters"),
+    } as unknown as ReturnType<typeof hooks.useClusters>);
+
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: mockPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Failed to load cluster details")).toBeInTheDocument();
+    });
+  });
+
+  it("toggles env var value visibility on click", async () => {
+    const user = userEvent.setup();
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: mockPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Environment Variables")).toBeInTheDocument();
+    });
+
+    // Value should be masked initially
+    expect(screen.getByText("••••••••")).toBeInTheDocument();
+
+    // Click show button (eye icon)
+    const showButton = screen.getByLabelText("Show value");
+    await user.click(showButton);
+
+    // Value should now be visible
+    expect(screen.getByText("value")).toBeInTheDocument();
+
+    // Click hide button
+    const hideButton = screen.getByLabelText("Hide value");
+    await user.click(hideButton);
+
+    // Value should be masked again
+    expect(screen.getByText("••••••••")).toBeInTheDocument();
   });
 });
