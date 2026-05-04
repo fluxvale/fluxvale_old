@@ -182,36 +182,6 @@ describe("PodListPage", () => {
     });
   });
 
-  it("renders auth error state with refresh button", () => {
-    vi.mocked(auth.useRequireAuth).mockReturnValue({
-      user: null,
-      isBlocked: false,
-      isAuthenticated: false,
-      isError: true,
-      error: new Error("Session expired"),
-    });
-
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<PodListPage />, { wrapper });
-
-    expect(screen.getByText("Failed to load your session")).toBeInTheDocument();
-    expect(screen.getByText("Session expired")).toBeInTheDocument();
-    expect(screen.getByText("Refresh Page")).toBeInTheDocument();
-  });
-
-  it("renders generic auth error message when error has no message", () => {
-    vi.mocked(auth.useRequireAuth).mockReturnValue({
-      user: null,
-      isBlocked: false,
-      isAuthenticated: false,
-      isError: true,
-      error: new Error(),
-    });
-
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<PodListPage />, { wrapper });
-
-    expect(screen.getByText("Failed to load your session")).toBeInTheDocument();
-    expect(screen.getByText("Refresh Page")).toBeInTheDocument();
-  });
+  // Note: Auth error handling is now in AuthenticatedLayout component
+  // Those tests should be in AuthenticatedLayout.test.tsx
 });

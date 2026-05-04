@@ -1,8 +1,8 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useRequireAuth } from "@/features/auth";
-import { useLogout, usePod, useClusters } from "@/api/hooks";
+import { usePod, useClusters } from "@/api/hooks";
 import { PodStatusBadge, PodActions, usePollPodStatus, PodActionsProvider } from "@/features/pods";
-import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
+import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 import type { PodStatus } from "@/api/pod-types";
 import { useState } from "react";
@@ -65,62 +65,20 @@ function EnvVarValue({ value }: { value: string }) {
 const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending"];
 
 export function PodDetailPage() {
-  const { user, isBlocked, isError: isAuthError, error: authError } = useRequireAuth();
   const navigate = useNavigate();
-  const { mutate: logout, isPending: isLoggingOut } = useLogout();
+  const { user } = useRequireAuth();
   const { id } = useParams<{ id: string }>();
 
   // Track the target status based on the last lifecycle action
   const [pollTarget, setPollTarget] = useState<PodStatus>("running");
 
-  const handleLogout = () => {
-    logout(undefined, {
-      onSuccess: () => navigate("/login"),
-    });
-  };
-
   // Hooks must be called before any conditional returns
-  const { data: pod, isLoading: podLoading, error: podError, refetch } = usePod(id || "");
+  const { data: pod, isLoading: podLoading, error: podError } = usePod(id || "");
   const { data: clusters, error: clustersError } = useClusters();
 
   // Poll for status changes during transitional states
   const shouldPoll = pod && TRANSITIONAL_STATUSES.includes(pod.status);
   usePollPodStatus(shouldPoll ? id || "" : "", pollTarget);
-
-  // Handle auth errors with retry option (consistent with dashboard)
-  if (isAuthError) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="text-center max-w-md">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg
-              className="w-8 h-8 text-red-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
-              />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Failed to load your session</h1>
-          <p className="text-gray-600 mb-6">
-            {authError?.message || "Please check your connection and try again."}
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="inline-flex items-center justify-center px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
-          >
-            Refresh Page
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   // Handle lifecycle actions with appropriate polling targets
   const handleAction = (action: "deploy" | "start" | "stop" | "destroyK8s" | "delete") => {
@@ -134,30 +92,26 @@ export function PodDetailPage() {
     } else {
       setPollTarget("running");
     }
-    refetch();
+    // Note: mutations already invalidate queries via onSuccess, no need for refetch()
   };
 
-  if (isBlocked || !user || podLoading) {
+  // Loading state
+  if (podLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <DashboardHeader
-          user={user ?? { id: "", email: "", confirmed_at: null, last_sign_in_at: null }}
-          isLoggingOut={isLoggingOut}
-          onLogout={handleLogout}
-        />
+      <AuthenticatedLayout>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center py-12">
             <Spinner size="lg" />
           </div>
         </main>
-      </div>
+      </AuthenticatedLayout>
     );
   }
 
+  // Error state - pod not found
   if (podError || !pod) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
+      <AuthenticatedLayout>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
             <h2 className="text-lg font-semibold text-red-800 mb-2">Pod not found</h2>
@@ -172,16 +126,17 @@ export function PodDetailPage() {
             </Link>
           </div>
         </main>
-      </div>
+      </AuthenticatedLayout>
     );
   }
+
+  if (!user) return null;
 
   const cluster = clusters?.find((c) => c.id === pod.clusterId);
 
   return (
     <PodActionsProvider>
-      <div className="min-h-screen bg-gray-50">
-        <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
+      <AuthenticatedLayout>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Breadcrumb */}
           <div className="mb-6">
@@ -336,7 +291,7 @@ export function PodDetailPage() {
             </div>
           </div>
         </main>
-      </div>
+      </AuthenticatedLayout>
     </PodActionsProvider>
   );
 }

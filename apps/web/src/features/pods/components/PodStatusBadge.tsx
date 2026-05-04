@@ -2,7 +2,7 @@ import type { PodStatus } from "@/api/pod-types";
 import { cn } from "@/lib/utils";
 
 interface PodStatusBadgeProps {
-  status: PodStatus | string;
+  status: string;
   className?: string;
 }
 

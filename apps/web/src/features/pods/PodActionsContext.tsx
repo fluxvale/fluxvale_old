@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useMemo, type ReactNode } from "react";
 import { useDeployPod, useStopPod, useStartPod, useDeletePod, useDestroyK8s } from "@/api/hooks";
 import type { UseMutateAsyncFunction } from "@tanstack/react-query";
 
@@ -70,13 +70,28 @@ export function PodActionsProvider({ children }: PodActionsProviderProps) {
   const deleteMutation = useDeletePod();
   const destroyK8sMutation = useDestroyK8s();
 
-  const mutations: Record<ActionType, MutationState> = {
-    deploy: createWrappedMutation(deployMutation, "deploy"),
-    stop: createWrappedMutation(stopMutation, "stop"),
-    start: createWrappedMutation(startMutation, "start"),
-    destroyK8s: createWrappedMutation(destroyK8sMutation, "destroyK8s"),
-    delete: createWrappedMutation(deleteMutation, "delete"),
-  };
+  // Memoize the mutations object to prevent cascading re-renders
+  const mutations = useMemo(
+    () => ({
+      deploy: createWrappedMutation(deployMutation, "deploy"),
+      stop: createWrappedMutation(stopMutation, "stop"),
+      start: createWrappedMutation(startMutation, "start"),
+      destroyK8s: createWrappedMutation(destroyK8sMutation, "destroyK8s"),
+      delete: createWrappedMutation(deleteMutation, "delete"),
+    }),
+    // Only recreate when loadingPodIds change (the state we track per-pod)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      loadingPodIds.deploy,
+      loadingPodIds.stop,
+      loadingPodIds.start,
+      loadingPodIds.destroyK8s,
+      loadingPodIds.delete,
+    ]
+  );
 
-  return <PodActionsContext.Provider value={{ mutations }}>{children}</PodActionsContext.Provider>;
+  // Memoize the context value to prevent unnecessary re-renders
+  const contextValue = useMemo(() => ({ mutations }), [mutations]);
+
+  return <PodActionsContext.Provider value={contextValue}>{children}</PodActionsContext.Provider>;
 }
