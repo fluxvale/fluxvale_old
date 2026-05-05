@@ -73,6 +73,11 @@ config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
+# Register JSON:API MIME type for proper content-type handling
+config :mime, :types, %{
+  "application/vnd.api+json" => ["json-api"]
+}
+
 config :mime,
   extensions: %{"json" => "application/vnd.api+json"},
   types: %{"application/vnd.api+json" => ["json"]}
@@ -109,6 +114,8 @@ config :spark,
   ]
 
 # Configure tailwind (the version is required)
+# Import environment specific config. This must remain at the bottom
+# of this file so it overrides the configuration defined above.
 config :tailwind,
   version: "4.1.12",
   flux_vale: [
@@ -119,6 +126,4 @@ config :tailwind,
     cd: Path.expand("..", __DIR__)
   ]
 
-# Import environment specific config. This must remain at the bottom
-# of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
