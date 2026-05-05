@@ -37,7 +37,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
   }
 
   const contentType = response.headers.get("content-type");
-  const isJson = contentType?.includes("application/json");
+  const isJson = contentType?.includes("application/json") || contentType?.includes("application/vnd.api+json");
 
   if (!isJson) {
     throw new ApiError(
