@@ -5,7 +5,7 @@ import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ClusterAttributes, CreatePodPayload } from "@/api/pod-types";
-import { useCreatePod, useClusters } from "@/api/hooks";
+import { useCreatePod, useDeployPod, useClusters } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
 import { cn } from "@/lib/utils";
 
@@ -120,12 +120,19 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
   };
 
   const queryClient = useQueryClient();
+  const deployPod = useDeployPod();
 
   const onSubmit = async (data: CreatePodFormData) => {
     try {
-      await createPod.mutateAsync(data as CreatePodPayload);
-      // Wait for cache invalidation to complete before navigating
-      // This ensures the pod list will show the new pod immediately
+      // Step 1: Create the pod (saves to database)
+      const newPod = await createPod.mutateAsync(data as CreatePodPayload);
+
+      // Step 2: Deploy to Kubernetes (creates actual K8s resources)
+      if (newPod?.data?.id) {
+        await deployPod.mutateAsync(newPod.data.id);
+      }
+
+      // Step 3: Wait for cache invalidation before navigating
       await queryClient.invalidateQueries({ queryKey: ["pods"] });
       navigate("/pods");
     } catch {
