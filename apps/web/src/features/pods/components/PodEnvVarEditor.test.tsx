@@ -128,4 +128,48 @@ describe("PodEnvVarEditor", () => {
     const lastCall = calls[calls.length - 1][0];
     expect(Object.keys(lastCall)).not.toContain("");
   });
+
+  it("calls onErrorChange when duplicate keys are detected", async () => {
+    const user = userEvent.setup();
+    const mockOnErrorChange = vi.fn();
+
+    render(
+      <PodEnvVarEditor
+        value={{ KEY1: "value1", KEY2: "value2" }}
+        onChange={mockOnChange}
+        onErrorChange={mockOnErrorChange}
+      />
+    );
+
+    // Initially no duplicates
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(false);
+
+    // Change second key to match first
+    const keyInputs = screen.getAllByPlaceholderText("Key");
+    await user.clear(keyInputs[1]);
+    await user.type(keyInputs[1], "KEY1");
+
+    // Should report error when duplicate detected
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("calls onErrorChange with false when duplicates are resolved", async () => {
+    const user = userEvent.setup();
+    const mockOnErrorChange = vi.fn();
+
+    render(
+      <PodEnvVarEditor
+        value={{ KEY1: "value1", KEY1: "value2" }}
+        onChange={mockOnChange}
+        onErrorChange={mockOnErrorChange}
+      />
+    );
+
+    // Clear the first key to resolve the duplicate
+    const keyInputs = screen.getAllByPlaceholderText("Key");
+    await user.clear(keyInputs[0]);
+
+    // Should report no error when duplicate is resolved
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(false);
+  });
 });

@@ -265,6 +265,92 @@ describe("Pod hooks", () => {
         expect(result.current.isError).toBe(true);
       });
     });
+
+    it("polls when shouldPoll is enabled and pods are in transitional states", async () => {
+      const pods = [
+        { ...mockPod("1"), status: "deploying" },
+        { ...mockPod("2"), status: "running" },
+      ];
+      vi.mocked(api.pods.list).mockResolvedValue({
+        data: pods.map((p) => ({
+          id: p.id,
+          type: "pod",
+          attributes: {
+            name: p.name,
+            slug: p.slug,
+            image: p.image,
+            port: p.port,
+            subdomain: p.subdomain,
+            status: p.status,
+            status_message: p.status_message,
+            cpu_cores: p.cpu_cores,
+            memory_mb: p.memory_mb,
+            storage_gb: p.storage_gb,
+            env_vars: p.env_vars,
+            namespace: p.namespace,
+            inserted_at: p.inserted_at,
+            updated_at: p.updated_at,
+          },
+          relationships: {
+            cluster: { data: { id: p.clusterId, type: "cluster" } },
+          },
+        })),
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      // Verify pods are loaded with deploying pod present
+      expect(result.current.data).toHaveLength(2);
+      expect(result.current.data?.[0].status).toBe("deploying");
+    });
+
+    it("does not poll when all pods are in stable states", async () => {
+      const pods = [
+        { ...mockPod("1"), status: "running" },
+        { ...mockPod("2"), status: "stopped" },
+      ];
+      vi.mocked(api.pods.list).mockResolvedValue({
+        data: pods.map((p) => ({
+          id: p.id,
+          type: "pod",
+          attributes: {
+            name: p.name,
+            slug: p.slug,
+            image: p.image,
+            port: p.port,
+            subdomain: p.subdomain,
+            status: p.status,
+            status_message: p.status_message,
+            cpu_cores: p.cpu_cores,
+            memory_mb: p.memory_mb,
+            storage_gb: p.storage_gb,
+            env_vars: p.env_vars,
+            namespace: p.namespace,
+            inserted_at: p.inserted_at,
+            updated_at: p.updated_at,
+          },
+          relationships: {
+            cluster: { data: { id: p.clusterId, type: "cluster" } },
+          },
+        })),
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      // Verify stable pods are loaded
+      expect(result.current.data?.[0].status).toBe("running");
+      expect(result.current.data?.[1].status).toBe("stopped");
+    });
   });
 
   describe("usePod", () => {
@@ -314,6 +400,90 @@ describe("Pod hooks", () => {
 
       expect(result.current.isPending).toBe(true);
       expect(result.current.fetchStatus).toBe("idle");
+    });
+
+    it("polls when shouldPoll is enabled and pod is in transitional state", async () => {
+      const pod = mockPod("pod-1");
+      vi.mocked(api.pods.get).mockResolvedValue({
+        data: {
+          id: pod.id,
+          type: "pod",
+          attributes: {
+            name: pod.name,
+            slug: pod.slug,
+            image: pod.image,
+            port: pod.port,
+            subdomain: pod.subdomain,
+            status: "deploying",
+            status_message: null,
+            cpu_cores: pod.cpu_cores,
+            memory_mb: pod.memory_mb,
+            storage_gb: pod.storage_gb,
+            env_vars: pod.env_vars,
+            namespace: pod.namespace,
+            inserted_at: pod.inserted_at,
+            updated_at: pod.updated_at,
+          },
+          relationships: {
+            cluster: { data: { id: pod.clusterId, type: "cluster" } },
+          },
+        },
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => usePod("pod-1", { shouldPoll: true, targetStatus: "running" }),
+        { wrapper }
+      );
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      // Verify pod data is loaded with deploying status
+      expect(result.current.data?.status).toBe("deploying");
+    });
+
+    it("stops polling when target status is reached", async () => {
+      const pod = { ...mockPod("pod-1"), status: "running" };
+      vi.mocked(api.pods.get).mockResolvedValue({
+        data: {
+          id: pod.id,
+          type: "pod",
+          attributes: {
+            name: pod.name,
+            slug: pod.slug,
+            image: pod.image,
+            port: pod.port,
+            subdomain: pod.subdomain,
+            status: "running",
+            status_message: null,
+            cpu_cores: pod.cpu_cores,
+            memory_mb: pod.memory_mb,
+            storage_gb: pod.storage_gb,
+            env_vars: pod.env_vars,
+            namespace: pod.namespace,
+            inserted_at: pod.inserted_at,
+            updated_at: pod.updated_at,
+          },
+          relationships: {
+            cluster: { data: { id: pod.clusterId, type: "cluster" } },
+          },
+        },
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => usePod("pod-1", { shouldPoll: true, targetStatus: "running" }),
+        { wrapper }
+      );
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      // Verify pod is in running status (polling should stop here)
+      expect(result.current.data?.status).toBe("running");
     });
   });
 

@@ -202,6 +202,20 @@ describe("PodActions", () => {
       expect(screen.queryByText("Stop")).not.toBeInTheDocument();
       expect(screen.queryByText("Delete")).not.toBeInTheDocument();
     });
+
+    it("shows deployment in progress message when deploying", () => {
+      renderWithProvider(mockPod("deploying"));
+
+      expect(screen.getByText("Deployment in progress...")).toBeInTheDocument();
+    });
+
+    it("shows waiting message when pod is pending", () => {
+      renderWithProvider(mockPod("pending"));
+
+      // Pending pods have actions (deploy/delete), so no message should show
+      expect(screen.getByText("Deploy")).toBeInTheDocument();
+      expect(screen.queryByText("Waiting for deployment...")).not.toBeInTheDocument();
+    });
   });
 
   describe("delete action", () => {

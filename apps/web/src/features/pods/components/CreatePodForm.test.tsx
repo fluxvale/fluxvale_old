@@ -233,4 +233,46 @@ describe("CreatePodForm", () => {
     // Slug should NOT be auto-updated anymore
     expect(slugInput.value).toBe("custom-slug");
   });
+
+  it("shows error message when cluster fetch fails", () => {
+    vi.mocked(hooks.useClusters).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("Failed to fetch clusters"),
+      isPending: false,
+      isError: true,
+      isSuccess: false,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.reject(new Error("Failed to fetch clusters")),
+    } as unknown as ReturnType<typeof hooks.useClusters>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText(/Failed to load clusters/i)).toBeInTheDocument();
+    expect(screen.getByText(/Error loading clusters/i)).toBeInTheDocument();
+  });
+
+  it("disables submit button when cluster fetch fails", () => {
+    vi.mocked(hooks.useClusters).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error("Failed to fetch clusters"),
+      isPending: false,
+      isError: true,
+      isSuccess: false,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.reject(new Error("Failed to fetch clusters")),
+    } as unknown as ReturnType<typeof hooks.useClusters>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    const clusterSelect = screen.getByLabelText(/Cluster/i);
+    expect(clusterSelect).toBeDisabled();
+  });
 });
