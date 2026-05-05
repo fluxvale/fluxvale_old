@@ -246,7 +246,7 @@ describe("CreatePodForm", () => {
       isStale: false,
       fetchStatus: "idle",
       refetch: vi.fn(),
-      promise: Promise.reject(new Error("Failed to fetch clusters")),
+      promise: Promise.resolve(undefined),
     } as unknown as ReturnType<typeof hooks.useClusters>);
 
     renderWithProviders(<CreatePodForm />);
@@ -267,7 +267,7 @@ describe("CreatePodForm", () => {
       isStale: false,
       fetchStatus: "idle",
       refetch: vi.fn(),
-      promise: Promise.reject(new Error("Failed to fetch clusters")),
+      promise: Promise.resolve(undefined),
     } as unknown as ReturnType<typeof hooks.useClusters>);
 
     renderWithProviders(<CreatePodForm />);
