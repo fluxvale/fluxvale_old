@@ -43,7 +43,7 @@ const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending"];
 
 export function PodDetailPage() {
   const navigate = useNavigate();
-  const { user } = useRequireAuth();
+  useRequireAuth();
   const { id } = useParams<{ id: string }>();
 
   // Track the target status based on the last lifecycle action
@@ -73,23 +73,15 @@ export function PodDetailPage() {
     // Note: mutations already invalidate queries via onSuccess, no need for refetch()
   };
 
-  // Loading state
-  if (podLoading) {
-    return (
-      <AuthenticatedLayout>
+  return (
+    <AuthenticatedLayout>
+      {podLoading ? (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center py-12">
             <Spinner size="lg" />
           </div>
         </main>
-      </AuthenticatedLayout>
-    );
-  }
-
-  // Error state - pod not found
-  if (podError || !pod) {
-    return (
-      <AuthenticatedLayout>
+      ) : podError || !pod ? (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
             <h2 className="text-lg font-semibold text-red-800 mb-2">Pod not found</h2>
@@ -104,172 +96,167 @@ export function PodDetailPage() {
             </Link>
           </div>
         </main>
-      </AuthenticatedLayout>
-    );
-  }
+      ) : (
+        <PodActionsProvider>
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {/* Breadcrumb */}
+            <div className="mb-6">
+              <Link
+                to="/pods"
+                className="text-sm text-gray-600 hover:text-indigo-600 transition-colors"
+              >
+                ← Back to Pods
+              </Link>
+            </div>
 
-  if (!user) return null;
+            {/* Header */}
+            <div className="flex items-start justify-between mb-8">
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">{pod.name}</h1>
+                <div className="flex items-center gap-3 mt-2">
+                  <PodStatusBadge status={pod.status} />
+                  {shouldPoll && (
+                    <span className="text-sm text-indigo-600">Polling for status updates...</span>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <PodActions
+                  pod={pod}
+                  onAction={(action) => {
+                    handleAction(action);
+                  }}
+                />
+              </div>
+            </div>
 
-  const cluster = clusters?.find((c) => c.id === pod.clusterId);
+            {/* Status message */}
+            {pod.status_message && (
+              <div className="mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
+                <p className="text-sm text-indigo-800">{pod.status_message}</p>
+              </div>
+            )}
 
-  return (
-    <PodActionsProvider>
-      <AuthenticatedLayout>
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Breadcrumb */}
-          <div className="mb-6">
-            <Link
-              to="/pods"
-              className="text-sm text-gray-600 hover:text-indigo-600 transition-colors"
-            >
-              ← Back to Pods
-            </Link>
-          </div>
+            {/* Details Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Main Info */}
+              <div className="lg:col-span-2 space-y-6">
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-4">Configuration</h2>
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">Image</dt>
+                      <dd className="mt-1 text-sm text-gray-900">{pod.image}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">Port</dt>
+                      <dd className="mt-1 text-sm text-gray-900">{pod.port}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">Subdomain</dt>
+                      <dd className="mt-1 text-sm text-gray-900">
+                        {pod.subdomain ? `${pod.subdomain}.fluxvale.dev` : "Not set"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm font-medium text-gray-500">Slug</dt>
+                      <dd className="mt-1 text-sm text-gray-900">{pod.slug}</dd>
+                    </div>
+                    {pod.namespace && (
+                      <div>
+                        <dt className="text-sm font-medium text-gray-500">Namespace</dt>
+                        <dd className="mt-1 text-sm text-gray-900">{pod.namespace}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
 
-          {/* Header */}
-          <div className="flex items-start justify-between mb-8">
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">{pod.name}</h1>
-              <div className="flex items-center gap-3 mt-2">
-                <PodStatusBadge status={pod.status} />
-                {shouldPoll && (
-                  <span className="text-sm text-indigo-600">Polling for status updates...</span>
+                {/* Environment Variables */}
+                {Object.keys(pod.env_vars).length > 0 && (
+                  <div className="bg-white rounded-lg border border-gray-200 p-6">
+                    <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                      Environment Variables
+                    </h2>
+                    <div className="space-y-2">
+                      {Object.entries(pod.env_vars).map(([key, value]) => (
+                        <div
+                          key={key}
+                          className="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0"
+                        >
+                          <code className="text-sm font-mono text-indigo-700 bg-indigo-50 px-2 py-1 rounded flex-shrink-0">
+                            {key}
+                          </code>
+                          <EnvVarValue value={value} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <PodActions
-                pod={pod}
-                onAction={(action) => {
-                  handleAction(action);
-                }}
-              />
-            </div>
-          </div>
 
-          {/* Status message */}
-          {pod.status_message && (
-            <div className="mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
-              <p className="text-sm text-indigo-800">{pod.status_message}</p>
-            </div>
-          )}
-
-          {/* Details Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Main Info */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">Configuration</h2>
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Image</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{pod.image}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Port</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{pod.port}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Subdomain</dt>
-                    <dd className="mt-1 text-sm text-gray-900">
-                      {pod.subdomain ? `${pod.subdomain}.fluxvale.dev` : "Not set"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-sm font-medium text-gray-500">Slug</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{pod.slug}</dd>
-                  </div>
-                  {pod.namespace && (
-                    <div>
-                      <dt className="text-sm font-medium text-gray-500">Namespace</dt>
-                      <dd className="mt-1 text-sm text-gray-900">{pod.namespace}</dd>
+              {/* Sidebar */}
+              <div className="space-y-6">
+                {/* Resources */}
+                <div className="bg-white rounded-lg border border-gray-200 p-6">
+                  <h2 className="text-lg font-semibold text-gray-900 mb-4">Resources</h2>
+                  <dl className="space-y-3">
+                    <div className="flex justify-between">
+                      <dt className="text-sm text-gray-500">CPU</dt>
+                      <dd className="text-sm font-medium text-gray-900">{pod.cpu_cores} cores</dd>
                     </div>
-                  )}
-                </dl>
-              </div>
+                    <div className="flex justify-between">
+                      <dt className="text-sm text-gray-500">Memory</dt>
+                      <dd className="text-sm font-medium text-gray-900">{pod.memory_mb} MB</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-sm text-gray-500">Storage</dt>
+                      <dd className="text-sm font-medium text-gray-900">
+                        {pod.storage_gb > 0 ? `${pod.storage_gb} GB` : "None"}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
 
-              {/* Environment Variables */}
-              {Object.keys(pod.env_vars).length > 0 && (
+                {/* Cluster */}
+                {(() => {
+                  const cluster = clusters?.find((c) => c.id === pod.clusterId);
+                  return cluster ? (
+                    <div className="bg-white rounded-lg border border-gray-200 p-6">
+                      <h2 className="text-lg font-semibold text-gray-900 mb-4">Cluster</h2>
+                      <p className="text-sm font-medium text-gray-900">{cluster.name}</p>
+                      <p className="text-sm text-gray-500">{cluster.region}</p>
+                    </div>
+                  ) : null;
+                })()}
+                {clustersError && (
+                  <div className="bg-amber-50 rounded-lg border border-amber-200 p-4">
+                    <p className="text-sm text-amber-800">Failed to load cluster details</p>
+                  </div>
+                )}
+
+                {/* Timestamps */}
                 <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 mb-4">
-                    Environment Variables
-                  </h2>
-                  <div className="space-y-2">
-                    {Object.entries(pod.env_vars).map(([key, value]) => (
-                      <div
-                        key={key}
-                        className="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0"
-                      >
-                        <code className="text-sm font-mono text-indigo-700 bg-indigo-50 px-2 py-1 rounded flex-shrink-0">
-                          {key}
-                        </code>
-                        <EnvVarValue value={value} />
-                      </div>
-                    ))}
-                  </div>
+                  <h2 className="text-lg font-semibold text-gray-900 mb-4">Timeline</h2>
+                  <dl className="space-y-3 text-sm">
+                    <div>
+                      <dt className="text-gray-500">Created</dt>
+                      <dd className="font-medium text-gray-900">
+                        {new Date(pod.inserted_at).toLocaleString()}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-gray-500">Last Updated</dt>
+                      <dd className="font-medium text-gray-900">
+                        {new Date(pod.updated_at).toLocaleString()}
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-              )}
-            </div>
-
-            {/* Sidebar */}
-            <div className="space-y-6">
-              {/* Resources */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">Resources</h2>
-                <dl className="space-y-3">
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-gray-500">CPU</dt>
-                    <dd className="text-sm font-medium text-gray-900">{pod.cpu_cores} cores</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-gray-500">Memory</dt>
-                    <dd className="text-sm font-medium text-gray-900">{pod.memory_mb} MB</dd>
-                  </div>
-                  <div className="flex justify-between">
-                    <dt className="text-sm text-gray-500">Storage</dt>
-                    <dd className="text-sm font-medium text-gray-900">
-                      {pod.storage_gb > 0 ? `${pod.storage_gb} GB` : "None"}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-
-              {/* Cluster */}
-              {cluster && (
-                <div className="bg-white rounded-lg border border-gray-200 p-6">
-                  <h2 className="text-lg font-semibold text-gray-900 mb-4">Cluster</h2>
-                  <p className="text-sm font-medium text-gray-900">{cluster.name}</p>
-                  <p className="text-sm text-gray-500">{cluster.region}</p>
-                </div>
-              )}
-              {clustersError && (
-                <div className="bg-amber-50 rounded-lg border border-amber-200 p-4">
-                  <p className="text-sm text-amber-800">Failed to load cluster details</p>
-                </div>
-              )}
-
-              {/* Timestamps */}
-              <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h2 className="text-lg font-semibold text-gray-900 mb-4">Timeline</h2>
-                <dl className="space-y-3 text-sm">
-                  <div>
-                    <dt className="text-gray-500">Created</dt>
-                    <dd className="font-medium text-gray-900">
-                      {new Date(pod.inserted_at).toLocaleString()}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-gray-500">Last Updated</dt>
-                    <dd className="font-medium text-gray-900">
-                      {new Date(pod.updated_at).toLocaleString()}
-                    </dd>
-                  </div>
-                </dl>
               </div>
             </div>
-          </div>
-        </main>
-      </AuthenticatedLayout>
-    </PodActionsProvider>
+          </main>
+        </PodActionsProvider>
+      )}
+    </AuthenticatedLayout>
   );
 }
