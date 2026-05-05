@@ -12,6 +12,7 @@ function shallowEqual(a: Record<string, string>, b: Record<string, string>): boo
 interface PodEnvVarEditorProps {
   value: Record<string, string>;
   onChange: (value: Record<string, string>) => void;
+  onErrorChange?: (hasError: boolean) => void;
   error?: string;
 }
 
@@ -49,7 +50,7 @@ function valueToRows(value: Record<string, string>, existingRows?: EnvVarRow[]):
   });
 }
 
-export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps) {
+export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEnvVarEditorProps) {
   const [rows, setRows] = useState<EnvVarRow[]>(() => valueToRows(value));
   const isInternalChangeRef = useRef(false);
   const prevValueRef = useRef(value);
@@ -123,6 +124,12 @@ export function PodEnvVarEditor({ value, onChange, error }: PodEnvVarEditorProps
         .filter((key, idx, arr) => arr.indexOf(key) !== idx),
     [rows]
   );
+
+  // Notify parent of validation errors
+  useEffect(() => {
+    onErrorChange?.(duplicateKeys.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onErrorChange is a callback that shouldn't trigger re-runs
+  }, [duplicateKeys]);
 
   return (
     <div className="space-y-3">

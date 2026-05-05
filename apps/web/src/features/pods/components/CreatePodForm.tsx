@@ -3,6 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ClusterAttributes, CreatePodPayload } from "@/api/pod-types";
 import { useCreatePod, useClusters } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
@@ -96,14 +97,18 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
   // Track which fields have been explicitly edited by user to disable auto-fill
   const [userEditedFields, setUserEditedFields] = useState<Set<string>>(new Set());
+  const [hasEnvVarError, setHasEnvVarError] = useState(false);
+
+  // Extract register return to preserve react-hook-form's onChange for touched state tracking
+  const nameField = register("name");
 
   // Auto-generate slug and subdomain from name
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
     const newSlug = generateSlug(newName);
 
-    // Use setValue instead of register().onChange for cleaner integration
-    setValue("name", newName, { shouldValidate: true });
+    // Call register's onChange first to preserve react-hook-form's touched state tracking
+    void nameField.onChange(e);
 
     // Only auto-fill if user hasn't explicitly edited these fields
     if (!userEditedFields.has("slug")) {
@@ -114,9 +119,14 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     }
   };
 
+  const queryClient = useQueryClient();
+
   const onSubmit = async (data: CreatePodFormData) => {
     try {
       await createPod.mutateAsync(data as CreatePodPayload);
+      // Wait for cache invalidation to complete before navigating
+      // This ensures the pod list will show the new pod immediately
+      await queryClient.invalidateQueries({ queryKey: ["pods"] });
       navigate("/pods");
     } catch {
       // Error is handled by the mutation's error state
@@ -133,7 +143,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <input
           type="text"
           id="name"
-          {...register("name")}
+          {...nameField}
           onChange={handleNameChange}
           className={cn(
             "w-full px-3 py-2 border rounded-md",
@@ -358,6 +368,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             <PodEnvVarEditor
               value={field.value}
               onChange={field.onChange}
+              onErrorChange={setHasEnvVarError}
               error={errors.env_vars?.message?.toString()}
             />
           )}
@@ -379,10 +390,14 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
       <div className="flex items-center gap-4">
         <button
           type="submit"
-          disabled={isSubmitting || createPod.isPending}
+          disabled={isSubmitting || createPod.isPending || hasEnvVarError}
           className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-md hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-not-allowed transition-colors"
         >
-          {isSubmitting || createPod.isPending ? "Creating..." : "Create Pod"}
+          {isSubmitting || createPod.isPending
+            ? "Creating..."
+            : hasEnvVarError
+              ? "Fix duplicate env vars"
+              : "Create Pod"}
         </button>
         <button
           type="button"

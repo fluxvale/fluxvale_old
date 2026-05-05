@@ -116,35 +116,45 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
 
   const pendingConfig = pendingAction ? actionConfigs[pendingAction] : null;
 
+  // Show message when pod is in a transitional state with no available actions
+  const isTransitional =
+    availableActions.length === 0 && (pod.status === "deploying" || pod.status === "pending");
+
   return (
     <>
       <div className="flex items-center gap-2 flex-wrap">
-        {availableActions.map((action) => {
-          const config = actionConfigs[action];
-          const mutation = mutations[action];
-          // Only show loading for this specific pod
-          // isAnyPodPending is true when ANY pod has this action in progress
-          const isLoading = mutation?.isAnyPodPending && mutation?.loadingPodId === pod.id;
-          // Show inline error for this specific action
-          const showInlineError = inlineErrorAction === action && actionError;
+        {isTransitional ? (
+          <span className="text-sm text-gray-500 italic">
+            {pod.status === "deploying" ? "Deployment in progress..." : "Waiting for deployment..."}
+          </span>
+        ) : (
+          availableActions.map((action) => {
+            const config = actionConfigs[action];
+            const mutation = mutations[action];
+            // Only show loading for this specific pod
+            // isAnyPodPending is true when ANY pod has this action in progress
+            const isLoading = mutation?.isAnyPodPending && mutation?.loadingPodId === pod.id;
+            // Show inline error for this specific action
+            const showInlineError = inlineErrorAction === action && actionError;
 
-          return (
-            <div key={action} className="flex flex-col gap-1">
-              <Button
-                onClick={() => handleAction(action)}
-                isLoading={isLoading}
-                loadingText="..."
-                variant={config.variant}
-                size={size}
-              >
-                {config.label}
-              </Button>
-              {showInlineError && (
-                <span className="text-xs text-red-600 max-w-[150px]">{actionError}</span>
-              )}
-            </div>
-          );
-        })}
+            return (
+              <div key={action} className="flex flex-col gap-1">
+                <Button
+                  onClick={() => handleAction(action)}
+                  isLoading={isLoading}
+                  loadingText="..."
+                  variant={config.variant}
+                  size={size}
+                >
+                  {config.label}
+                </Button>
+                {showInlineError && (
+                  <span className="text-xs text-red-600 max-w-[150px]">{actionError}</span>
+                )}
+              </div>
+            );
+          })
+        )}
       </div>
 
       {pendingConfig && (

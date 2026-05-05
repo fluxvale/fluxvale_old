@@ -42,7 +42,7 @@ const fallbackConfig = {
 };
 
 export function PodStatusBadge({ status, className }: PodStatusBadgeProps) {
-  const config = statusConfig[status as PodStatus] ?? fallbackConfig;
+  const config = statusConfig[status] ?? fallbackConfig;
 
   return (
     <span

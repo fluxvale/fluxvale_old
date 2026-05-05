@@ -2,8 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { CreatePodForm } from "./CreatePodForm";
 import * as hooks from "@/api/hooks";
+import { queryClient } from "@/lib/query-client";
 
 // Mock the hooks
 vi.mock("@/api/hooks", async () => {
@@ -56,12 +58,17 @@ describe("CreatePodForm", () => {
     } as ReturnType<typeof hooks.useClusters>);
   });
 
-  it("renders all form fields", () => {
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
+  // Helper to render with providers
+  function renderWithProviders(ui: React.ReactElement) {
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>{ui}</MemoryRouter>
+      </QueryClientProvider>
     );
+  }
+
+  it("renders all form fields", () => {
+    renderWithProviders(<CreatePodForm />);
 
     expect(screen.getByLabelText(/Pod Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Slug/i)).toBeInTheDocument();
@@ -74,11 +81,7 @@ describe("CreatePodForm", () => {
 
   it("allows manual entry of all fields", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     // User should be able to type in all fields
     const nameInput = screen.getByLabelText(/Pod Name/i);
@@ -90,11 +93,7 @@ describe("CreatePodForm", () => {
 
   it("shows validation error for invalid slug", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     const slugInput = screen.getByLabelText(/Slug/i);
     await user.clear(slugInput);
@@ -110,11 +109,7 @@ describe("CreatePodForm", () => {
 
   it("shows validation error for empty name", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     const submitButton = screen.getByRole("button", { name: /Create Pod/i });
     await user.click(submitButton);
@@ -127,11 +122,7 @@ describe("CreatePodForm", () => {
   it("has submit button that can be clicked", async () => {
     const user = userEvent.setup();
 
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     // The submit button should be present and clickable
     const submitButton = screen.getByRole("button", { name: /Create Pod/i });
@@ -161,11 +152,7 @@ describe("CreatePodForm", () => {
       variables: undefined,
     } as ReturnType<typeof hooks.useCreatePod>);
 
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     expect(screen.getByRole("button", { name: /Creating/i })).toBeDisabled();
   });
@@ -188,21 +175,13 @@ describe("CreatePodForm", () => {
       variables: undefined,
     } as ReturnType<typeof hooks.useCreatePod>);
 
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     expect(screen.getByText(/Creation failed/i)).toBeInTheDocument();
   });
 
   it("populates cluster select with available clusters", () => {
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     const clusterSelect = screen.getByLabelText(/Cluster/i);
     expect(clusterSelect).toHaveTextContent("Local");
@@ -210,11 +189,7 @@ describe("CreatePodForm", () => {
   });
 
   it("has default values for resources", () => {
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     // Check default port value
     const portInput = screen.getByLabelText(/Container Port/i) as HTMLInputElement;
@@ -223,11 +198,7 @@ describe("CreatePodForm", () => {
 
   it("auto-generates slug from name", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     const nameInput = screen.getByLabelText(/Pod Name/i);
     await user.type(nameInput, "My Test App");
@@ -239,11 +210,7 @@ describe("CreatePodForm", () => {
 
   it("stops auto-filling slug once user edits it manually", async () => {
     const user = userEvent.setup();
-    render(
-      <MemoryRouter>
-        <CreatePodForm />
-      </MemoryRouter>
-    );
+    renderWithProviders(<CreatePodForm />);
 
     const nameInput = screen.getByLabelText(/Pod Name/i);
     const slugInput = screen.getByLabelText(/Slug/i) as HTMLInputElement;
