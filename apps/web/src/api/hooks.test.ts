@@ -398,10 +398,7 @@ describe("Pod hooks", () => {
       vi.spyOn(Date, "now").mockImplementation(() => currentTime);
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       // Wait for initial data to load
       await waitFor(() => {
@@ -462,10 +459,7 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       // Wait for initial load
       await waitFor(() => {
