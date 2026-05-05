@@ -193,21 +193,25 @@ export const api = {
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/deploy`, {
         method: "PATCH",
         headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        body: JSON.stringify({ data: { type: "pod", id } }),
       }),
     stop: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/stop`, {
         method: "PATCH",
         headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        body: JSON.stringify({ data: { type: "pod", id } }),
       }),
     start: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/start`, {
         method: "PATCH",
         headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        body: JSON.stringify({ data: { type: "pod", id } }),
       }),
     destroyK8s: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/destroy-k8s`, {
         method: "PATCH",
         headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        body: JSON.stringify({ data: { type: "pod", id } }),
       }),
   },
   clusters: {
