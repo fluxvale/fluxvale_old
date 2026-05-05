@@ -184,7 +184,11 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
     case get(kubeconfig, namespace, name) do
       {:ok, deployment} ->
         # Modify the spec directly
-        updated = put_in(deployment, ["spec", "replicas"], replicas)
+        # Must strip managedFields before applying - Kubernetes rejects them in apply operations
+        updated =
+          deployment
+          |> Map.update("metadata", %{}, fn meta -> Map.delete(meta, "managedFields") end)
+          |> put_in(["spec", "replicas"], replicas)
 
         req = create_req(kubeconfig)
 
@@ -216,8 +220,11 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
         # Add/update a restart annotation with current timestamp
         restart_at = DateTime.to_iso8601(DateTime.utc_now())
 
+        # Must strip managedFields before applying - Kubernetes rejects them in apply operations
         updated =
-          update_in(deployment, ["spec", "template", "metadata", "annotations"], fn
+          deployment
+          |> Map.update("metadata", %{}, fn meta -> Map.delete(meta, "managedFields") end)
+          |> update_in(["spec", "template", "metadata", "annotations"], fn
             nil -> %{"fluxvale.io/restartedAt" => restart_at}
             ann -> Map.put(ann, "fluxvale.io/restartedAt", restart_at)
           end)
