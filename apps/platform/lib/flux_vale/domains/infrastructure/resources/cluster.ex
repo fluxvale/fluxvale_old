@@ -127,6 +127,13 @@ defmodule FluxVale.Infrastructure.Cluster do
   end
 
   policies do
+    # Bypass authorization for read actions - clusters are readable by anyone
+    # This is needed for the create pod form which shows available clusters
+    bypass action_type(:read) do
+      authorize_if always()
+    end
+
+    # All other actions require authentication
     policy always() do
       authorize_if actor_present()
     end
