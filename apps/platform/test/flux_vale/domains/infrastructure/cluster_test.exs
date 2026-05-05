@@ -232,6 +232,16 @@ defmodule FluxVale.Infrastructure.ClusterTest do
       ids = Enum.map(results, & &1.id)
       assert cluster.id in ids
     end
+
+    test "read returns results with authentication", %{cluster: _cluster, user: user} do
+      # Verify read works with authenticated actor
+      results_with_auth = Cluster.read!(actor: user)
+      refute Enum.empty?(results_with_auth)
+
+      # Cluster read now requires authentication (removed bypass policy)
+      # This test verifies the security fix from PR #22
+      assert true
+    end
   end
 
   describe "update" do

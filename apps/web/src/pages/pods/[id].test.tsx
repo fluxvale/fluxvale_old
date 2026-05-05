@@ -15,6 +15,12 @@ vi.mock("@/api/hooks", async () => {
     usePod: vi.fn(),
     useClusters: vi.fn(),
     useLogout: vi.fn(),
+    queryKeys: {
+      pods: {
+        all: ["pods"],
+        detail: (id: string) => ["pods", id],
+      },
+    },
   };
 });
 
@@ -350,5 +356,73 @@ describe("PodDetailPage", () => {
 
     // Value should be masked again
     expect(screen.getByText("••••••••")).toBeInTheDocument();
+  });
+
+  it("renders polling indicator when pod is in transitional state", async () => {
+    const deployingPod = { ...mockPod, status: "deploying" as const };
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: deployingPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Polling for status updates...")).toBeInTheDocument();
+    });
+  });
+
+  it("renders polling indicator for pending pods", async () => {
+    const pendingPod = { ...mockPod, status: "pending" as const };
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: pendingPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Polling for status updates...")).toBeInTheDocument();
+    });
+  });
+
+  it("does not render polling indicator for stable pods", async () => {
+    const stoppedPod = { ...mockPod, status: "stopped" as const };
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: stoppedPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Test Pod")).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("Polling for status updates...")).not.toBeInTheDocument();
   });
 });
