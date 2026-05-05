@@ -269,6 +269,72 @@ describe("CreatePodForm", () => {
     expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
   });
 
+  it("shows generic create error when error is not an Error instance", async () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: false,
+      isError: true,
+      error: "string error", // Not an Error instance
+      isSuccess: false,
+      isIdle: false,
+      status: "error",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 1,
+      failureReason: "string error",
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Should show generic error message when error is not an Error instance
+    expect(screen.getByText(/Failed to create pod/i)).toBeInTheDocument();
+  });
+
+  it("shows generic deploy error when error is not an Error instance", async () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue({ id: "pod-1" }),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: true,
+      isIdle: false,
+      status: "success",
+      data: { id: "pod-1" },
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    // Mock deploy error as string (not Error instance)
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: "deploy error string", // Not an Error instance
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 1,
+      failureReason: "deploy error string",
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Should show generic deploy error message
+    expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
+  });
+
   it("populates cluster select with available clusters", () => {
     renderWithProviders(<CreatePodForm />);
 
