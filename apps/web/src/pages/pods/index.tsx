@@ -7,7 +7,20 @@ import { Spinner } from "@/components/ui/Spinner";
 
 export function PodListPage() {
   const { user } = useRequireAuth();
-  const { data: pods, isLoading, error, refetch } = usePods();
+
+  // Poll when any pods are in transitional states - usePods handles this internally
+  const {
+    data: pods,
+    isLoading,
+    error,
+    refetch,
+  } = usePods({
+    shouldPoll: true, // Enable polling - hook checks internally for transitional pods
+  });
+
+  // Show polling indicator when any pods are in transitional states
+  const hasTransitionalPods =
+    pods?.some((p) => ["pending", "deploying"].includes(p.status)) ?? false;
 
   // Loading state within authenticated layout
   if (isLoading) {
@@ -57,6 +70,11 @@ export function PodListPage() {
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Your Pods</h1>
               <p className="text-gray-600 mt-1">Manage your containerized applications</p>
+              {hasTransitionalPods && (
+                <span className="text-sm text-indigo-600 mt-1 block">
+                  Polling for status updates...
+                </span>
+              )}
             </div>
             <Link
               to="/pods/new"

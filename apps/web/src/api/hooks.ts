@@ -1,7 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
 import { withRelationships, fromJsonApi } from "./jsonapi";
-import type { CreatePodPayload, ClusterAttributes, PodWithRelationships } from "./pod-types";
+import type {
+  CreatePodPayload,
+  ClusterAttributes,
+  PodWithRelationships,
+  PodStatus,
+} from "./pod-types";
 
 export const queryKeys = {
   auth: {
@@ -79,29 +84,105 @@ export function useLogout() {
 
 // Pod hooks
 
-export function usePods() {
+interface UsePodsOptions {
+  /** Whether any pods are in transitional states and need polling */
+  shouldPoll?: boolean;
+}
+
+/**
+ * Hook to fetch all pods.
+ * Supports optional polling when any pods are in transitional states.
+ */
+export function usePods(options: UsePodsOptions = {}) {
+  const { shouldPoll = false } = options;
+
+  // Track when polling started for timeout calculation
+  const startTimeRef = { current: 0 };
+
   return useQuery({
     queryKey: queryKeys.pods.all,
     queryFn: async (): Promise<PodWithRelationships[]> => {
       const response = await api.pods.list();
       return response.data.map((r) =>
-        withRelationships(r, { cluster: "clusterId", user: "userId" })
+        withRelationships(r, { cluster: "clusterId" })
       ) as PodWithRelationships[];
+    },
+    // Enable polling when any pods are in transitional states
+    refetchInterval: (query) => {
+      const pods = query.state.data;
+      if (!shouldPoll || !pods) {
+        return false;
+      }
+      // Check if any pod is in a transitional state
+      const hasTransitionalPod = pods.some((p) => TRANSITIONAL_STATUSES.includes(p.status));
+      if (!hasTransitionalPod) {
+        return false;
+      }
+      // Check timeout
+      if (startTimeRef.current === 0) {
+        startTimeRef.current = Date.now();
+      }
+      if (Date.now() - startTimeRef.current > POLL_TIMEOUT_MS) {
+        return false;
+      }
+      return POLL_INTERVAL_MS;
     },
   });
 }
 
-export function usePod(id: string) {
+const TRANSITIONAL_STATUSES: PodStatus[] = ["pending", "deploying"];
+const POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
+const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
+
+interface UsePodOptions {
+  /** Whether to poll for status updates when pod is in a transitional state */
+  shouldPoll?: boolean;
+  /** Target status to poll for (stops polling when reached) */
+  targetStatus?: PodStatus;
+}
+
+/**
+ * Hook to fetch a single pod by ID.
+ * Supports optional polling for status updates during transitional states.
+ */
+export function usePod(id: string, options: UsePodOptions = {}) {
+  const { shouldPoll = false, targetStatus } = options;
+
+  // Track when polling started for timeout calculation
+  const startTimeRef = { current: 0 };
+
   return useQuery({
     queryKey: queryKeys.pods.detail(id),
     queryFn: async (): Promise<PodWithRelationships> => {
       const response = await api.pods.get(id);
       return withRelationships(response.data, {
         cluster: "clusterId",
-        user: "userId",
       }) as PodWithRelationships;
     },
     enabled: !!id,
+    // Enable polling when shouldPoll is true and pod is in transitional state
+    refetchInterval: (query) => {
+      const pod = query.state.data;
+      if (!shouldPoll || !pod || !TRANSITIONAL_STATUSES.includes(pod.status)) {
+        return false;
+      }
+      // Check timeout
+      if (startTimeRef.current === 0) {
+        startTimeRef.current = Date.now();
+      }
+      if (Date.now() - startTimeRef.current > POLL_TIMEOUT_MS) {
+        return false;
+      }
+      // Stop polling if target status reached
+      if (targetStatus && pod.status === targetStatus) {
+        return false;
+      }
+      // Stop polling on error status
+      if (pod.status === "error") {
+        return false;
+      }
+      return POLL_INTERVAL_MS;
+    },
   });
 }
 

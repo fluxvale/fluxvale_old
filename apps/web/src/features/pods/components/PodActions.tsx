@@ -123,7 +123,8 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
           const config = actionConfigs[action];
           const mutation = mutations[action];
           // Only show loading for this specific pod
-          const isLoading = mutation?.isPending && mutation?.loadingPodId === pod.id;
+          // isAnyPodPending is true when ANY pod has this action in progress
+          const isLoading = mutation?.isAnyPodPending && mutation?.loadingPodId === pod.id;
           // Show inline error for this specific action
           const showInlineError = inlineErrorAction === action && actionError;
 
@@ -159,7 +160,8 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
             setActionError(null);
           }}
           isLoading={
-            mutations[pendingAction]?.isPending && mutations[pendingAction]?.loadingPodId === pod.id
+            mutations[pendingAction]?.isAnyPodPending &&
+            mutations[pendingAction]?.loadingPodId === pod.id
           }
           error={actionError}
         />

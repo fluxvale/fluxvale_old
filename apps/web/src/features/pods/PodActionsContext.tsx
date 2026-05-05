@@ -5,7 +5,8 @@ import type { UseMutateAsyncFunction } from "@tanstack/react-query";
 export type ActionType = "deploy" | "start" | "stop" | "destroyK8s" | "delete";
 
 interface MutationState<TData = unknown> {
-  isPending: boolean;
+  /** True if ANY pod is being acted on (not specific to this pod). Use loadingPodId to check specific pod. */
+  isAnyPodPending: boolean;
   mutateAsync: UseMutateAsyncFunction<TData, Error, string, unknown>;
   error: Error | null;
   /** The ID of the pod currently being acted upon, or null if idle */
@@ -79,31 +80,31 @@ export function PodActionsProvider({ children }: PodActionsProviderProps) {
   const mutations = useMemo(
     () => ({
       deploy: {
-        isPending: deployMutation.isPending,
+        isAnyPodPending: deployMutation.isPending,
         mutateAsync: wrapMutateAsync(deployMutation.mutateAsync, "deploy"),
         error: deployMutation.error,
         loadingPodId: loadingPodIds.deploy,
       },
       stop: {
-        isPending: stopMutation.isPending,
+        isAnyPodPending: stopMutation.isPending,
         mutateAsync: wrapMutateAsync(stopMutation.mutateAsync, "stop"),
         error: stopMutation.error,
         loadingPodId: loadingPodIds.stop,
       },
       start: {
-        isPending: startMutation.isPending,
+        isAnyPodPending: startMutation.isPending,
         mutateAsync: wrapMutateAsync(startMutation.mutateAsync, "start"),
         error: startMutation.error,
         loadingPodId: loadingPodIds.start,
       },
       destroyK8s: {
-        isPending: destroyK8sMutation.isPending,
+        isAnyPodPending: destroyK8sMutation.isPending,
         mutateAsync: wrapMutateAsync(destroyK8sMutation.mutateAsync, "destroyK8s"),
         error: destroyK8sMutation.error,
         loadingPodId: loadingPodIds.destroyK8s,
       },
       delete: {
-        isPending: deleteMutation.isPending,
+        isAnyPodPending: deleteMutation.isPending,
         mutateAsync: wrapMutateAsync(deleteMutation.mutateAsync, "delete"),
         error: deleteMutation.error,
         loadingPodId: loadingPodIds.delete,

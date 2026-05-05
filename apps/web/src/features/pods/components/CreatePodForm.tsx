@@ -69,7 +69,7 @@ interface CreatePodFormProps {
 export function CreatePodForm({ className }: CreatePodFormProps) {
   const navigate = useNavigate();
   const createPod = useCreatePod();
-  const { data: clusters, isLoading: clustersLoading } = useClusters();
+  const { data: clusters, isLoading: clustersLoading, error: clustersError } = useClusters();
 
   const {
     register,
@@ -247,22 +247,35 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <select
           id="cluster_id"
           {...register("cluster_id")}
-          disabled={clustersLoading}
+          disabled={clustersLoading || !!clustersError}
           className={cn(
             "w-full px-3 py-2 border rounded-md",
-            errors.cluster_id
+            errors.cluster_id || clustersError
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
               : "border-gray-300 focus:border-blue-500 focus:ring-blue-500",
-            clustersLoading && "bg-gray-100"
+            (clustersLoading || clustersError) && "bg-gray-100"
           )}
         >
-          <option value="">{clustersLoading ? "Loading..." : "Select a cluster"}</option>
+          <option value="">
+            {clustersLoading
+              ? "Loading..."
+              : clustersError
+                ? "Error loading clusters"
+                : "Select a cluster"}
+          </option>
           {clusters?.map((cluster: ClusterAttributes) => (
             <option key={cluster.id} value={cluster.id}>
               {cluster.name} ({cluster.region})
             </option>
           ))}
         </select>
+        {clustersError && (
+          <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-md">
+            <p className="text-sm text-red-700">
+              Failed to load clusters. Please check your connection and try again.
+            </p>
+          </div>
+        )}
         {errors.cluster_id && (
           <p className="mt-1 text-sm text-red-600">{errors.cluster_id.message}</p>
         )}

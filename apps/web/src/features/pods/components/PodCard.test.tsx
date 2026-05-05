@@ -7,11 +7,31 @@ import type { PodWithRelationships } from "@/api/pod-types";
 
 // Mock the hooks used by PodActionsProvider
 vi.mock("@/api/hooks", () => ({
-  useDeployPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
-  useStopPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
-  useStartPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
-  useDeletePod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
-  useDestroyK8s: () => ({ mutateAsync: vi.fn(), isPending: false, error: null }),
+  useDeployPod: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    error: null,
+    variables: undefined,
+  }),
+  useStopPod: () => ({ mutateAsync: vi.fn(), isPending: false, error: null, variables: undefined }),
+  useStartPod: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    error: null,
+    variables: undefined,
+  }),
+  useDeletePod: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    error: null,
+    variables: undefined,
+  }),
+  useDestroyK8s: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+    error: null,
+    variables: undefined,
+  }),
 }));
 
 // Helper to render with PodActionsProvider and Router

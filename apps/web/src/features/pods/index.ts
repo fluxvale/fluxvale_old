@@ -10,3 +10,4 @@ export { usePollPodStatus } from "./hooks";
 
 // Context
 export { PodActionsProvider, usePodActionsContext } from "./PodActionsContext";
+export type { ActionType } from "./PodActionsContext";

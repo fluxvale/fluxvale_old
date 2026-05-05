@@ -96,14 +96,7 @@ export function ConfirmDialog({
 
         {/* Buttons */}
         <div className="flex items-center justify-end gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-            isLoading={isLoading}
-            loadingText={cancelLabel}
-          >
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={isLoading}>
             {cancelLabel}
           </Button>
           <Button

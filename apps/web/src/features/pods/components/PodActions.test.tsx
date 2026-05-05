@@ -263,27 +263,50 @@ describe("PodActions", () => {
 
     it("disables buttons during mutation execution", async () => {
       const user = userEvent.setup();
+
+      // Create a promise that never resolves to keep the mutation in pending state
       let resolveDeploy: (value: unknown) => void;
       const deployPromise = new Promise((resolve) => {
         resolveDeploy = resolve;
       });
       mockDeploy.mockReturnValue(deployPromise);
 
+      // Set up the mutation to be in pending state (isAnyPodPending will be true)
+      vi.mocked(hooks.useDeployPod).mockReturnValue({
+        mutateAsync: mockDeploy,
+        isPending: true, // This controls isAnyPodPending in the context
+        isError: false,
+        error: null,
+        isSuccess: false,
+        isIdle: false,
+        status: "pending",
+        data: undefined,
+        mutate: vi.fn(),
+        reset: vi.fn(),
+        submittedAt: Date.now(),
+        failureCount: 0,
+        failureReason: null,
+        variables: "pod-1", // Indicates this mutation is for pod-1
+      } as ReturnType<typeof hooks.useDeployPod>);
+
       renderWithProvider(mockPod("pending"));
 
-      const deployButton = screen.getByText("Deploy");
+      const deployButton = screen.getByRole("button", { name: "Deploy" });
 
-      // Button should be enabled initially
+      // Button should be enabled initially (before click, mutation not pending)
       expect(deployButton).not.toBeDisabled();
 
-      // Click deploy
+      // Click deploy - this will trigger the mutation and should disable the button
       await user.click(deployButton);
 
-      // After click, button should be disabled (loading state from provider)
-      // The provider tracks loadingPodId and disables the specific pod's button
+      // Wait for the mutation to be called
       await waitFor(() => {
         expect(mockDeploy).toHaveBeenCalledWith("pod-1");
       });
+
+      // After click, button should be disabled (loading state from provider)
+      // The provider tracks loadingPodId and disables the specific pod's button
+      expect(deployButton).toBeDisabled();
 
       // Resolve the promise
       resolveDeploy!({});

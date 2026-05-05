@@ -1,13 +1,33 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useRequireAuth } from "@/features/auth";
 import { usePod, useClusters } from "@/api/hooks";
-import { PodStatusBadge, PodActions, usePollPodStatus, PodActionsProvider } from "@/features/pods";
+import { PodStatusBadge, PodActions, PodActionsProvider, type ActionType } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 import { Icon } from "@/components/ui/Icon";
 import type { PodStatus } from "@/api/pod-types";
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
+
+// Sub-component to display cluster info
+function ClusterInfo({
+  clusters,
+  clusterId,
+}: {
+  clusters: { id: string; name: string; region: string }[] | undefined;
+  clusterId: string;
+}) {
+  const cluster = clusters?.find((c) => c.id === clusterId);
+  if (!cluster) return null;
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-6">
+      <h2 className="text-lg font-semibold text-gray-900 mb-4">Cluster</h2>
+      <p className="text-sm font-medium text-gray-900">{cluster.name}</p>
+      <p className="text-sm text-gray-500">{cluster.region}</p>
+    </div>
+  );
+}
 
 // Component to display env var values with mask/show toggle
 function EnvVarValue({ value }: { value: string }) {
@@ -46,32 +66,58 @@ export function PodDetailPage() {
   useRequireAuth();
   const { id } = useParams<{ id: string }>();
 
+  // Track polling session start time to prevent timeout circumvention
+  // Only reset when a new action is triggered, not on every render
+  const pollingSessionRef = useRef<{ id: string; target: PodStatus; startTime: number } | null>(
+    null
+  );
+
   // Track the target status based on the last lifecycle action
   const [pollTarget, setPollTarget] = useState<PodStatus>("running");
 
-  // Hooks must be called before any conditional returns
-  const { data: pod, isLoading: podLoading, error: podError } = usePod(id || "");
-  const { data: clusters, error: clustersError } = useClusters();
-
-  // Poll for status changes during transitional states
-  const shouldPoll = pod && TRANSITIONAL_STATUSES.includes(pod.status);
-  usePollPodStatus(shouldPoll ? id || "" : "", pollTarget);
+  // Determine if we should be polling based on current pod status
+  // This is computed from the query result below
+  const shouldPoll = (pod: { status: PodStatus } | undefined) =>
+    pod && TRANSITIONAL_STATUSES.includes(pod.status);
 
   // Handle lifecycle actions with appropriate polling targets
-  const handleAction = (action: "deploy" | "start" | "stop" | "destroyK8s" | "delete") => {
-    // Set the appropriate target status for polling
-    if (action === "stop") {
-      setPollTarget("stopped");
-    } else if (action === "delete" || action === "destroyK8s") {
-      // Navigate away after successful delete/destroy since pod no longer exists
-      // Note: This is called by PodActions only after the mutation succeeds
-      navigate("/pods");
-      return;
-    } else {
-      setPollTarget("running");
-    }
-    // Note: mutations already invalidate queries via onSuccess, no need for refetch()
-  };
+  const handleAction = useCallback(
+    (action: ActionType) => {
+      // Set the appropriate target status for polling
+      if (action === "stop") {
+        setPollTarget("stopped");
+      } else if (action === "delete" || action === "destroyK8s") {
+        // Navigate away after successful delete/destroy since pod no longer exists
+        // Note: This is called by PodActions only after the mutation succeeds
+        navigate("/pods");
+        return;
+      } else {
+        setPollTarget("running");
+      }
+      // Start a new polling session when an action is triggered
+      if (id) {
+        pollingSessionRef.current = {
+          id,
+          target: action === "stop" ? "stopped" : "running",
+          startTime: Date.now(),
+        };
+      }
+      // Note: mutations already invalidate queries via onSuccess, no need for refetch()
+    },
+    [id, navigate]
+  );
+
+  // Hooks must be called before any conditional returns
+  // Use the integrated polling in usePod instead of separate usePollPodStatus
+  const {
+    data: pod,
+    isLoading: podLoading,
+    error: podError,
+  } = usePod(id || "", {
+    shouldPoll: !!id,
+    targetStatus: pollTarget,
+  });
+  const { data: clusters, error: clustersError } = useClusters();
 
   return (
     <AuthenticatedLayout>
@@ -115,7 +161,7 @@ export function PodDetailPage() {
                 <h1 className="text-2xl font-bold text-gray-900">{pod.name}</h1>
                 <div className="flex items-center gap-3 mt-2">
                   <PodStatusBadge status={pod.status} />
-                  {shouldPoll && (
+                  {shouldPoll(pod) && (
                     <span className="text-sm text-indigo-600">Polling for status updates...</span>
                   )}
                 </div>
@@ -218,16 +264,7 @@ export function PodDetailPage() {
                 </div>
 
                 {/* Cluster */}
-                {(() => {
-                  const cluster = clusters?.find((c) => c.id === pod.clusterId);
-                  return cluster ? (
-                    <div className="bg-white rounded-lg border border-gray-200 p-6">
-                      <h2 className="text-lg font-semibold text-gray-900 mb-4">Cluster</h2>
-                      <p className="text-sm font-medium text-gray-900">{cluster.name}</p>
-                      <p className="text-sm text-gray-500">{cluster.region}</p>
-                    </div>
-                  ) : null;
-                })()}
+                <ClusterInfo clusters={clusters} clusterId={pod.clusterId} />
                 {clustersError && (
                   <div className="bg-amber-50 rounded-lg border border-amber-200 p-4">
                     <p className="text-sm text-amber-800">Failed to load cluster details</p>
