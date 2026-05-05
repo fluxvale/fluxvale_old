@@ -60,8 +60,15 @@ export function PodActionsProvider({ children }: PodActionsProviderProps) {
           const result = await mutateAsync(podId);
           return result;
         } finally {
-          // Always clear loading state, whether success or failure
-          setLoadingPodIds((prev) => ({ ...prev, [action]: null }));
+          // Only clear loading state if this specific pod is still the one being processed
+          // This prevents race conditions when multiple pods have the same action running concurrently
+          setLoadingPodIds((prev) => {
+            // If another mutation has started for this action type, don't clear it
+            if (prev[action] !== podId) {
+              return prev;
+            }
+            return { ...prev, [action]: null };
+          });
         }
       };
     },

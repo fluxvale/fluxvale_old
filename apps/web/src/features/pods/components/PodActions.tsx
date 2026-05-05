@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
 import { usePodActionsContext, type ActionType } from "../PodActionsContext";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
 
 interface PodActionsProps {
   pod: PodWithRelationships;
@@ -78,10 +78,13 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
   const { mutations } = usePodActionsContext();
 
   const availableActions = getAvailableActions(pod.status);
-  const buttonSizeClasses = size === "sm" ? "px-2 py-1 text-sm" : "px-4 py-2 text-base";
+
+  // Track which non-confirm action has an error to display inline
+  const [inlineErrorAction, setInlineErrorAction] = useState<ActionType | null>(null);
 
   const handleAction = (action: ActionType) => {
     setActionError(null);
+    setInlineErrorAction(null);
     const config = actionConfigs[action];
     if (config.requiresConfirm) {
       setPendingAction(action);
@@ -97,11 +100,16 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
     try {
       await mutation.mutateAsync(pod.id);
       setActionError(null);
+      setInlineErrorAction(null);
       onAction?.(action);
       setPendingAction(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : "An unexpected error occurred";
       setActionError(message);
+      // For non-confirm actions, show error inline
+      if (!actionConfigs[action].requiresConfirm) {
+        setInlineErrorAction(action);
+      }
       // Don't dismiss the dialog on error so user sees the error message
     }
   };
@@ -110,32 +118,30 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
 
   return (
     <>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         {availableActions.map((action) => {
           const config = actionConfigs[action];
           const mutation = mutations[action];
           // Only show loading for this specific pod
           const isLoading = mutation?.isPending && mutation?.loadingPodId === pod.id;
-
-          const variantClasses = {
-            primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
-            secondary: "bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:bg-gray-100",
-            danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
-          };
+          // Show inline error for this specific action
+          const showInlineError = inlineErrorAction === action && actionError;
 
           return (
-            <button
-              key={action}
-              onClick={() => handleAction(action)}
-              disabled={isLoading}
-              className={cn(
-                buttonSizeClasses,
-                "rounded-md font-medium transition-colors",
-                variantClasses[config.variant]
+            <div key={action} className="flex flex-col gap-1">
+              <Button
+                onClick={() => handleAction(action)}
+                isLoading={isLoading}
+                loadingText="..."
+                variant={config.variant}
+                size={size}
+              >
+                {config.label}
+              </Button>
+              {showInlineError && (
+                <span className="text-xs text-red-600 max-w-[150px]">{actionError}</span>
               )}
-            >
-              {isLoading ? "..." : config.label}
-            </button>
+            </div>
           );
         })}
       </div>

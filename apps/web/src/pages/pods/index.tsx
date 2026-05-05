@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { useRequireAuth } from "@/features/auth";
 import { usePods } from "@/api/hooks";
-import { PodCard } from "@/features/pods";
-import { PodActionsProvider } from "@/features/pods/PodActionsContext";
+import { PodCard, PodActionsProvider } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 

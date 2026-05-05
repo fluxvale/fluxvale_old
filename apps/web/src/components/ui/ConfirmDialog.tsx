@@ -1,4 +1,5 @@
 import { useEffect, useCallback } from "react";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 interface ConfirmDialogProps {
@@ -36,24 +37,25 @@ export function ConfirmDialog({
   );
 
   useEffect(() => {
+    let originalOverflow = "";
+
     if (isOpen) {
+      originalOverflow = document.body.style.overflow;
       document.addEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "hidden";
     }
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
+      // Only restore overflow if we actually changed it (when dialog was open)
+      // This prevents clobbering scroll locks from other modals
+      if (isOpen) {
+        document.body.style.overflow = originalOverflow;
+      }
     };
   }, [isOpen, handleKeyDown]);
 
   if (!isOpen) return null;
-
-  const variantClasses = {
-    primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
-    secondary: "bg-gray-600 text-white hover:bg-gray-700 disabled:bg-gray-300",
-    danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
-  };
 
   return (
     <div
@@ -94,25 +96,26 @@ export function ConfirmDialog({
 
         {/* Buttons */}
         <div className="flex items-center justify-end gap-3">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={onCancel}
-            disabled={isLoading}
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 disabled:opacity-50 transition-colors"
+            isLoading={isLoading}
+            loadingText={cancelLabel}
           >
             {cancelLabel}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant={confirmVariant}
+            size="sm"
             onClick={onConfirm}
-            disabled={isLoading}
-            className={cn(
-              "px-4 py-2 text-sm font-medium rounded-md transition-colors",
-              variantClasses[confirmVariant]
-            )}
+            isLoading={isLoading}
+            loadingText="Processing..."
           >
-            {isLoading ? "Processing..." : confirmLabel}
-          </button>
+            {confirmLabel}
+          </Button>
         </div>
       </div>
     </div>
