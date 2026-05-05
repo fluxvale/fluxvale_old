@@ -74,13 +74,11 @@ config :logger, :default_formatter,
   metadata: [:request_id]
 
 # Register JSON:API MIME type for proper content-type handling
+# Both json and json-api formats need to be registered
 config :mime, :types, %{
-  "application/vnd.api+json" => ["json-api"]
+  "application/vnd.api+json" => ["json-api"],
+  "application/json" => ["json"]
 }
-
-config :mime,
-  extensions: %{"json" => "application/vnd.api+json"},
-  types: %{"application/vnd.api+json" => ["json"]}
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason

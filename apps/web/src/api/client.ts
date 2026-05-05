@@ -82,8 +82,8 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
     // Critical headers override any caller-provided values
     const callerHeaders = options.headers ?? {};
     const criticalHeaders: Record<string, string> = {
-      Accept: "application/json",
-      ...(hasBody ? { "Content-Type": "application/json" } : {}),
+      Accept: "application/vnd.api+json",
+      ...(hasBody ? { "Content-Type": "application/vnd.api+json" } : {}),
       "X-Requested-With": "XMLHttpRequest",
     };
 
