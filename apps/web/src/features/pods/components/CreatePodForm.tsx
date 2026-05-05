@@ -290,10 +290,10 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <div className="p-3 bg-red-50 border border-red-200 rounded-md">
           <p className="text-sm text-red-600">
             {createPod.isError
-              ? createPod.error instanceof Error
+              ? createPod.error instanceof Error && createPod.error.message
                 ? createPod.error.message
                 : "Failed to create pod. Please try again."
-              : deployPod.error instanceof Error
+              : deployPod.error instanceof Error && deployPod.error.message
                 ? deployPod.error.message
                 : "Failed to deploy pod. Please try again."}
           </p>

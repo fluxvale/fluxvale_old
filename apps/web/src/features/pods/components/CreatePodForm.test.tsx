@@ -14,6 +14,7 @@ vi.mock("@/api/hooks", async () => {
     ...actual,
     useCreatePod: vi.fn(),
     useClusters: vi.fn(),
+    useDeployPod: vi.fn(),
   };
 });
 
@@ -56,6 +57,24 @@ describe("CreatePodForm", () => {
       refetch: vi.fn(),
       promise: Promise.resolve(mockClusters),
     } as ReturnType<typeof hooks.useClusters>);
+
+    // Default mock for useDeployPod (no error)
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
   });
 
   // Helper to render with providers
@@ -160,6 +179,94 @@ describe("CreatePodForm", () => {
     renderWithProviders(<CreatePodForm />);
 
     expect(screen.getByText(/Creation failed/i)).toBeInTheDocument();
+  });
+
+  it("shows deploy error message when deployPod fails", async () => {
+    // Mock deployPod to return error state
+    const mockDeployPod = vi.fn();
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue({ id: "pod-1" }),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: true,
+      isIdle: false,
+      status: "success",
+      data: { id: "pod-1" },
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    // We need to mock useDeployPod to return error state
+    const deployError = new Error("Kubernetes deployment failed: namespace not found");
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: mockDeployPod,
+      isPending: false,
+      isError: true,
+      error: deployError,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 1,
+      failureReason: deployError,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // The deploy error should be displayed
+    expect(screen.getByText(/Kubernetes deployment failed/i)).toBeInTheDocument();
+  });
+
+  it("shows generic deploy error when error message is not available", async () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue({ id: "pod-1" }),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: true,
+      isIdle: false,
+      status: "success",
+      data: { id: "pod-1" },
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    // Mock deploy error with no specific message
+    const deployError = new Error("");
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: deployError,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 1,
+      failureReason: deployError,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Should show generic error message
+    expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
   });
 
   it("populates cluster select with available clusters", () => {
