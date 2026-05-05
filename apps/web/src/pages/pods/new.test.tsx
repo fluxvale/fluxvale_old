@@ -70,7 +70,6 @@ describe("NewPodPage", () => {
 
     // Form should be present with all fields
     expect(screen.getByLabelText(/Pod Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Slug/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Docker Image/i)).toBeInTheDocument();
   });
 

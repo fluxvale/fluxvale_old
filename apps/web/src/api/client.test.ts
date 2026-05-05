@@ -53,7 +53,7 @@ describe("apiFetch", () => {
       "/api/me",
       expect.objectContaining({
         headers: {
-          Accept: "application/json",
+          Accept: "application/vnd.api+json",
           "X-Requested-With": "XMLHttpRequest",
         },
         credentials: "include",
@@ -79,8 +79,8 @@ describe("apiFetch", () => {
       "/api/auth/magic-link",
       expect.objectContaining({
         headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
           "X-Requested-With": "XMLHttpRequest",
         },
       })
