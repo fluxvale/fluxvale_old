@@ -37,7 +37,8 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
   }
 
   const contentType = response.headers.get("content-type");
-  const isJson = contentType?.includes("application/json") || contentType?.includes("application/vnd.api+json");
+  const isJson =
+    contentType?.includes("application/json") || contentType?.includes("application/vnd.api+json");
 
   if (!isJson) {
     throw new ApiError(
@@ -103,7 +104,9 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
 
     // Check for non-JSON responses (e.g., HTML error pages from proxies/CDNs)
     const contentType = response.headers.get("content-type");
-    const isJson = contentType?.includes("application/json") || contentType?.includes("application/vnd.api+json");
+    const isJson =
+      contentType?.includes("application/json") ||
+      contentType?.includes("application/vnd.api+json");
 
     if (!response.ok) {
       // Parse JSON:API error format: { errors: [{ title, detail, status, code }] }
