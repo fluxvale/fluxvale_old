@@ -36,10 +36,8 @@ export interface PodWithRelationships extends PodAttributes {
 
 export interface CreatePodPayload {
   name: string;
-  slug: string;
   image: string;
   port: number;
-  subdomain: string;
   cpu_cores: number;
   memory_mb: number;
   storage_gb: number;

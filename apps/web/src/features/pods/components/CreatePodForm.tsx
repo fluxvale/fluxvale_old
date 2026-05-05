@@ -9,8 +9,6 @@ import { useCreatePod, useDeployPod, useClusters } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
 import { cn } from "@/lib/utils";
 
-const slugRegex = /^[a-z0-9][a-z0-9-]*[a-z0-9]$/;
-
 // Docker image format: [registry/]name[:tag|@digest]
 // Allows: nginx, nginx:latest, myregistry.io/user/nginx:v1.2.3, nginx@sha256:abc123
 const dockerImageRegex =
@@ -18,13 +16,6 @@ const dockerImageRegex =
 
 const createPodSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  slug: z
-    .string()
-    .min(2, "Slug must be at least 2 characters")
-    .regex(
-      slugRegex,
-      "Slug must contain only lowercase letters, numbers, and hyphens (cannot start/end with hyphen)"
-    ),
   image: z
     .string()
     .min(1, "Docker image is required")
@@ -33,10 +24,6 @@ const createPodSchema = z.object({
       "Invalid Docker image format. Examples: nginx, nginx:alpine, myregistry.io/myapp:v1.0"
     ),
   port: z.number().int().min(1).max(65535),
-  subdomain: z
-    .string()
-    .min(2, "Subdomain must be at least 2 characters")
-    .regex(slugRegex, "Subdomain must contain only lowercase letters, numbers, and hyphens"),
   cpu_cores: z.number().min(0.25).max(4.0).step(0.25),
   memory_mb: z.number().int(),
   storage_gb: z.number().int().min(0),
@@ -54,14 +41,6 @@ const storageOptions = [
   { label: "5 GB", value: 5 },
   { label: "10 GB", value: 10 },
 ];
-
-function generateSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 interface CreatePodFormProps {
   className?: string;
@@ -83,10 +62,8 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     resolver: zodResolver(createPodSchema),
     defaultValues: {
       name: "",
-      slug: "",
       image: "",
       port: 80,
-      subdomain: "",
       cpu_cores: 0.5,
       memory_mb: 256,
       storage_gb: 0,
@@ -95,29 +72,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     },
   });
 
-  // Track which fields have been explicitly edited by user to disable auto-fill
-  const [userEditedFields, setUserEditedFields] = useState<Set<string>>(new Set());
   const [hasEnvVarError, setHasEnvVarError] = useState(false);
-
-  // Extract register return to preserve react-hook-form's onChange for touched state tracking
-  const nameField = register("name");
-
-  // Auto-generate slug and subdomain from name
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newName = e.target.value;
-    const newSlug = generateSlug(newName);
-
-    // Call register's onChange first to preserve react-hook-form's touched state tracking
-    void nameField.onChange(e);
-
-    // Only auto-fill if user hasn't explicitly edited these fields
-    if (!userEditedFields.has("slug")) {
-      setValue("slug", newSlug, { shouldValidate: true });
-    }
-    if (!userEditedFields.has("subdomain")) {
-      setValue("subdomain", newSlug, { shouldValidate: true });
-    }
-  };
 
   const queryClient = useQueryClient();
   const deployPod = useDeployPod();
@@ -125,6 +80,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
   const onSubmit = async (data: CreatePodFormData) => {
     try {
       // Step 1: Create the pod (saves to database)
+      // Backend auto-generates slug and subdomain
       const newPod = await createPod.mutateAsync(data as CreatePodPayload);
 
       // Step 2: Deploy to Kubernetes (creates actual K8s resources)
@@ -150,8 +106,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <input
           type="text"
           id="name"
-          {...nameField}
-          onChange={handleNameChange}
+          {...register("name")}
           className={cn(
             "w-full px-3 py-2 border rounded-md",
             errors.name
@@ -161,30 +116,6 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           placeholder="My Application"
         />
         {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
-      </div>
-
-      {/* Slug */}
-      <div>
-        <label htmlFor="slug" className="block text-sm font-medium text-gray-700 mb-1">
-          Slug
-        </label>
-        <input
-          type="text"
-          id="slug"
-          {...register("slug")}
-          onBlur={() => setUserEditedFields((prev) => new Set(prev).add("slug"))}
-          className={cn(
-            "w-full px-3 py-2 border rounded-md",
-            errors.slug
-              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-          )}
-          placeholder="my-application"
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          Used for internal identification. Lowercase letters, numbers, and hyphens only.
-        </p>
-        {errors.slug && <p className="mt-1 text-sm text-red-600">{errors.slug.message}</p>}
       </div>
 
       {/* Image */}
@@ -226,34 +157,6 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           )}
         />
         {errors.port && <p className="mt-1 text-sm text-red-600">{errors.port.message}</p>}
-      </div>
-
-      {/* Subdomain */}
-      <div>
-        <label htmlFor="subdomain" className="block text-sm font-medium text-gray-700 mb-1">
-          Subdomain
-        </label>
-        <div className="flex">
-          <input
-            type="text"
-            id="subdomain"
-            {...register("subdomain")}
-            onBlur={() => setUserEditedFields((prev) => new Set(prev).add("subdomain"))}
-            className={cn(
-              "flex-1 px-3 py-2 border border-r-0 rounded-l-md",
-              errors.subdomain
-                ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-            )}
-            placeholder="my-app"
-          />
-          <span className="px-3 py-2 bg-gray-100 border border-gray-300 rounded-r-md text-gray-600 text-sm">
-            .fluxvale.dev
-          </span>
-        </div>
-        {errors.subdomain && (
-          <p className="mt-1 text-sm text-red-600">{errors.subdomain.message}</p>
-        )}
       </div>
 
       {/* Cluster */}

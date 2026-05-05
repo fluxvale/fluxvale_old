@@ -102,18 +102,17 @@ defmodule FluxVale.Infrastructure.Pod do
     create :create do
       accept [
         :name,
-        :slug,
         :cluster_id,
         :image,
         :port,
         :cpu_cores,
         :memory_mb,
         :storage_gb,
-        :env_vars,
-        :subdomain
+        :env_vars
       ]
 
       change FluxVale.Infrastructure.Pod.SetUserFromActor
+      change FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain
     end
 
     # require_atomic? false is needed because env_vars uses EnvVarValues validation

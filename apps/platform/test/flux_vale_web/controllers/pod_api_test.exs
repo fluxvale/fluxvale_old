@@ -41,10 +41,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
           Map.merge(
             %{
               "name" => "Test App",
-              "slug" => "test-app",
               "image" => "nginx:alpine",
               "port" => 80,
-              "subdomain" => "test-app",
               "cpu_cores" => 0.5,
               "memory_mb" => 256,
               "cluster_id" => cluster.id
@@ -94,11 +92,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "User Pod",
-            slug: "user-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "user-pod"
+            port: 80
           },
           actor: user
         )
@@ -108,11 +104,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other Pod",
-            slug: "other-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-pod"
+            port: 80
           },
           actor: other_user
         )
@@ -138,11 +132,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Get Test Pod",
-            slug: "get-test-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "get-test-pod"
+            port: 80
           },
           actor: user
         )
@@ -167,11 +159,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other User Pod",
-            slug: "other-user-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-user-pod"
+            port: 80
           },
           actor: other_user
         )
@@ -198,7 +188,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
 
       body = json_response(conn, 201)
       assert body["data"]["attributes"]["name"] == "Test App"
-      assert body["data"]["attributes"]["slug"] == "test-app"
+      assert body["data"]["attributes"]["slug"] =~ "test-app"
 
       # Verify user_id was set from session
       pod_id = body["data"]["id"]
@@ -222,14 +212,25 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 400)
     end
 
-    test "returns 400 for invalid data", %{conn: conn, user: user, cluster: cluster} do
-      attrs = create_pod_attrs(cluster, %{"slug" => "Invalid Slug!"})
+    test "returns 400 for missing required fields", %{conn: conn, user: user, cluster: cluster} do
+      # Send payload without required 'image' field
+      attrs = %{
+        "data" => %{
+          "type" => "pod",
+          "attributes" => %{
+            "name" => "Missing Image",
+            "port" => 80,
+            "cluster_id" => cluster.id
+            # image is missing
+          }
+        }
+      }
 
       conn =
         conn
         |> authenticate(user)
         |> put_req_header("content-type", "application/vnd.api+json")
-        |> post("/api/json/pods", attrs)
+        |> post("/api/json/pods", Jason.encode!(attrs))
 
       # NOTE: AshJsonApi returns 400 for invalid attribute instead of 422
       assert response(conn, 400)
@@ -242,11 +243,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Update Test",
-            slug: "update-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "update-test"
+            port: 80
           },
           actor: user
         )
@@ -279,11 +278,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other User Update",
-            slug: "other-user-update",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-user-update"
+            port: 80
           },
           actor: other_user
         )
@@ -313,11 +310,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Delete Test",
-            slug: "delete-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "delete-test"
+            port: 80
           },
           actor: user
         )
@@ -344,11 +339,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other Delete",
-            slug: "other-delete",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-delete"
+            port: 80
           },
           actor: other_user
         )
@@ -369,11 +362,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Deploy Test",
-            slug: "deploy-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "deploy-test"
+            port: 80
           },
           actor: user
         )
@@ -400,11 +391,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other Deploy",
-            slug: "other-deploy",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-deploy"
+            port: 80
           },
           actor: other_user
         )
@@ -428,11 +417,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Stop Test",
-            slug: "stop-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "stop-test"
+            port: 80
           },
           actor: user
         )
@@ -465,11 +452,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other Stop",
-            slug: "other-stop",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-stop"
+            port: 80
           },
           actor: other_user
         )
@@ -493,11 +478,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Start Test",
-            slug: "start-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "start-test"
+            port: 80
           },
           actor: user
         )
@@ -530,11 +513,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other Start",
-            slug: "other-start",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-start"
+            port: 80
           },
           actor: other_user
         )
@@ -558,11 +539,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Destroy K8s Test",
-            slug: "destroy-k8s-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "destroy-k8s-test"
+            port: 80
           },
           actor: user
         )
@@ -595,11 +574,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Other Destroy K8s",
-            slug: "other-destroy-k8s",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "other-destroy-k8s"
+            port: 80
           },
           actor: other_user
         )
@@ -624,11 +601,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Destroy Running Test",
-            slug: "destroy-running-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "destroy-running-test"
+            port: 80
           },
           actor: user
         )
@@ -664,11 +639,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Running Lifecycle Test",
-            slug: "running-lifecycle-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "running-lifecycle-test"
+            port: 80
           },
           actor: user
         )
@@ -699,11 +672,9 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
         Pod.create!(
           %{
             name: "Unauth Lifecycle Test",
-            slug: "unauth-lifecycle-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "unauth-lifecycle-test"
+            port: 80
           },
           actor: user
         )
