@@ -739,13 +739,15 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert cluster.id in cluster_ids
     end
 
-    test "returns all clusters for unauthenticated requests", %{conn: conn, cluster: cluster} do
+    test "returns empty list for unauthenticated requests", %{conn: conn, cluster: cluster} do
       conn = get(conn, "/api/json/clusters")
-      # Returns 200 with all clusters - read policy allows public access
+      # Authentication is now required for cluster reads
+      # Unauthenticated users see empty list (401 would expose that clusters exist)
       assert response(conn, 200)
       body = json_response(conn, 200)
-      cluster_ids = Enum.map(body["data"], & &1["id"])
-      assert cluster.id in cluster_ids
+      assert body["data"] == []
+      # Verify the cluster exists but is not visible to unauthenticated users
+      refute cluster.id in Enum.map(body["data"], & &1["id"])
     end
   end
 

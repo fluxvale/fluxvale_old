@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
 import { withRelationships, fromJsonApi } from "./jsonapi";
@@ -97,7 +98,7 @@ export function usePods(options: UsePodsOptions = {}) {
   const { shouldPoll = false } = options;
 
   // Track when polling started for timeout calculation
-  const startTimeRef = { current: 0 };
+  const startTimeRef = useRef(0);
 
   return useQuery({
     queryKey: queryKeys.pods.all,
@@ -149,7 +150,7 @@ export function usePod(id: string, options: UsePodOptions = {}) {
   const { shouldPoll = false, targetStatus } = options;
 
   // Track when polling started for timeout calculation
-  const startTimeRef = { current: 0 };
+  const startTimeRef = useRef(0);
 
   return useQuery({
     queryKey: queryKeys.pods.detail(id),

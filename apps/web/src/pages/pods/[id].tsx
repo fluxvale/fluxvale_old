@@ -1,6 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRequireAuth } from "@/features/auth";
-import { usePod, useClusters } from "@/api/hooks";
+import { usePod, useClusters, queryKeys } from "@/api/hooks";
 import { PodStatusBadge, PodActions, PodActionsProvider, type ActionType } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
@@ -63,6 +64,7 @@ const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending"];
 
 export function PodDetailPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   useRequireAuth();
   const { id } = useParams<{ id: string }>();
 
@@ -82,13 +84,17 @@ export function PodDetailPage() {
 
   // Handle lifecycle actions with appropriate polling targets
   const handleAction = useCallback(
-    (action: ActionType) => {
+    async (action: ActionType) => {
       // Set the appropriate target status for polling
       if (action === "stop") {
         setPollTarget("stopped");
       } else if (action === "delete" || action === "destroyK8s") {
+        // Wait for cache invalidation before navigating to prevent stale data on list page
+        if (id) {
+          await queryClient.removeQueries({ queryKey: queryKeys.pods.detail(id) });
+          await queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+        }
         // Navigate away after successful delete/destroy since pod no longer exists
-        // Note: This is called by PodActions only after the mutation succeeds
         navigate("/pods");
         return;
       } else {
@@ -104,7 +110,7 @@ export function PodDetailPage() {
       }
       // Note: mutations already invalidate queries via onSuccess, no need for refetch()
     },
-    [id, navigate]
+    [id, navigate, queryClient]
   );
 
   // Hooks must be called before any conditional returns

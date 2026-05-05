@@ -8,9 +8,16 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
   - Examples: hidden-waterfall-1234, crimson-breeze-5678
 
   Format: <adjective>-<noun>-<4-digit-number>
+
+  Includes collision detection with up to 3 retry attempts.
   """
 
   use Ash.Resource.Change
+
+  alias FluxVale.Infrastructure.Pod
+
+  # Maximum retry attempts for collision detection
+  @max_retries 3
 
   # Haikunator-style adjectives (same as Heroku/Fly.io)
   @adjectives ~w(
@@ -38,15 +45,67 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
 
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
-    # Generate a unique haikunator-style slug
-    # Name is no longer used for slug generation - we create random memorable names
-    slug = generate_haikunate_slug()
-    subdomain = slug
+    cluster_id =
+      Ash.Changeset.get_argument(changeset, :cluster_id) ||
+        Ash.Changeset.get_attribute(changeset, :cluster_id)
 
-    changeset
-    |> Ash.Changeset.force_change_attribute(:slug, slug)
-    |> Ash.Changeset.force_change_attribute(:subdomain, subdomain)
+    case generate_unique_slug(cluster_id, @max_retries) do
+      {:ok, slug} ->
+        subdomain = slug
+
+        changeset
+        |> Ash.Changeset.force_change_attribute(:slug, slug)
+        |> Ash.Changeset.force_change_attribute(:subdomain, subdomain)
+
+      {:error, :collision} ->
+        # If we exhaust retries, let the DB unique constraint handle it
+        # The changeset will fail with a constraint error if there's still a collision
+        changeset
+    end
   end
+
+  @doc """
+  Generates a unique haikunate-style slug with collision detection.
+
+  Attempts up to `max_retries` times to find a slug that doesn't exist
+  for the given cluster.
+  """
+  @spec generate_unique_slug(String.t() | nil, non_neg_integer()) ::
+          {:ok, String.t()} | {:error, :collision}
+  def generate_unique_slug(cluster_id, retries_remaining \\ @max_retries)
+
+  def generate_unique_slug(_cluster_id, 0), do: {:error, :collision}
+
+  def generate_unique_slug(cluster_id, retries_remaining) do
+    slug = generate_haikunate_slug()
+
+    if slug_exists?(slug, cluster_id) do
+      generate_unique_slug(cluster_id, retries_remaining - 1)
+    else
+      {:ok, slug}
+    end
+  end
+
+  # Checks if a slug already exists for the given cluster.
+  # Uses a relaxed check - if we can't determine existence (e.g., no cluster_id),
+  # we assume it doesn't exist to allow the database constraint to handle it.
+  @spec slug_exists?(String.t(), String.t() | nil) :: boolean()
+  defp slug_exists?(slug, cluster_id) when is_binary(cluster_id) do
+    import Ash.Query
+
+    # Ash.exists? returns boolean() directly
+    # Returns true if any record matches, false otherwise
+    # On exception, return false to let DB constraint handle uniqueness
+    try do
+      Pod
+      |> filter(slug == ^slug and cluster_id == ^cluster_id)
+      |> Ash.exists?(authorize?: false)
+    rescue
+      _exception -> false
+    end
+  end
+
+  defp slug_exists?(_no_slug, nil), do: false
 
   @doc """
   Generates a haikunate-style slug: adjective-noun-####
