@@ -188,7 +188,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
 
       body = json_response(conn, 201)
       assert body["data"]["attributes"]["name"] == "Test App"
-      assert body["data"]["attributes"]["slug"] =~ "test-app"
+      # Slug is auto-generated in format: word-word-#### (e.g., "silver-fox-4821")
+      assert body["data"]["attributes"]["slug"] =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
 
       # Verify user_id was set from session
       pod_id = body["data"]["id"]

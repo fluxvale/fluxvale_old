@@ -1,61 +1,59 @@
 defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
   @moduledoc """
-  Generates URL-safe slug and subdomain from the pod name.
+  Generates URL-safe slug and subdomain using memorable word combinations.
 
-  This change automatically creates unique identifiers for the pod:
-  - slug: Used for internal identification and namespace naming
-  - subdomain: Used for external URL access
+  Similar to GitHub's repository name suggestions, this creates friendly,
+  pronounceable slugs that are easy to share and remember.
 
-  Both are derived from the pod name with a random suffix to ensure uniqueness.
+  Format: <adjective>-<noun>-<4-digit-number>
+  Example: silver-fox-4821, purple-mountain-7392
   """
 
   use Ash.Resource.Change
 
+  # Common adjectives for memorable names
+  @adjectives ~w(
+    silver golden purple blue green red yellow orange
+    happy calm brave bright swift clever wise gentle
+    sunny rainy snowy dusty misty silent
+  )
+
+  # Nature and tech nouns
+  @nouns ~w(
+    fox wolf bear eagle hawk deer owl
+    river mountain lake forest valley meadow
+    star moon sun cloud sky wave
+    crystal flame spark shadow echo
+  )
+
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
-    name = Ash.Changeset.get_attribute(changeset, :name)
+    # Generate a unique friendly slug
+    # Name is no longer used for slug generation - we create random memorable names
+    slug = generate_friendly_slug()
+    subdomain = slug
 
-    if is_nil(name) or name == "" do
-      changeset
-    else
-      base_slug = generate_base_slug(name)
-      random_suffix = generate_random_suffix()
-
-      slug = "#{base_slug}-#{random_suffix}"
-      subdomain = slug
-
-      changeset
-      |> Ash.Changeset.force_change_attribute(:slug, slug)
-      |> Ash.Changeset.force_change_attribute(:subdomain, subdomain)
-    end
+    changeset
+    |> Ash.Changeset.force_change_attribute(:slug, slug)
+    |> Ash.Changeset.force_change_attribute(:subdomain, subdomain)
   end
 
   @doc """
-  Generates a URL-safe base slug from a name.
-  Lowercase, replaces non-alphanumeric with hyphens, trims edges,
-  and removes trailing hyphens to avoid double hyphens with suffix.
-  """
-  @spec generate_base_slug(String.t()) :: String.t()
-  def generate_base_slug(name) do
-    name
-    |> String.downcase()
-    |> String.trim()
-    |> String.replace(~r/[^a-z0-9]+/, "-")
-    |> String.replace(~r/^-+|-+$/, "")
-    # Extra trim of trailing hyphens
-    |> String.replace(~r/-+$/, "")
-  end
+  Generates a friendly, memorable slug in the format: adjective-noun-####
 
-  @doc """
-  Generates a 6-character random alphanumeric suffix.
-  Only uses lowercase letters and numbers (no hyphens or special chars).
+  Examples: silver-fox-4821, purple-mountain-7392, brave-eagle-1234
   """
-  @spec generate_random_suffix() :: String.t()
-  def generate_random_suffix do
-    # Use only lowercase alphanumeric to avoid any issues
-    chars = "abcdefghijklmnopqrstuvwxyz0123456789"
-    char_list = String.graphemes(chars)
+  @spec generate_friendly_slug() :: String.t()
+  def generate_friendly_slug do
+    adjective = Enum.random(@adjectives)
+    noun = Enum.random(@nouns)
 
-    Enum.map_join(1..6, fn _i -> Enum.random(char_list) end)
+    formatted_number =
+      9999
+      |> :rand.uniform()
+      |> Integer.to_string()
+      |> String.pad_leading(4, "0")
+
+    "#{adjective}-#{noun}-#{formatted_number}"
   end
 end

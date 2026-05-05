@@ -66,12 +66,12 @@ defmodule FluxVale.Infrastructure.PodTest do
         )
 
       assert pod.name == "My App"
-      assert pod.slug =~ "my-app"
+      assert pod.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
       assert pod.cluster_id == cluster.id
       assert pod.user_id == user.id
       assert pod.image == "nginx:alpine"
       assert pod.port == 80
-      assert pod.subdomain =~ "my-app"
+      assert pod.subdomain == pod.slug
       assert pod.status == :pending
       assert pod.id
       assert pod.inserted_at
@@ -193,7 +193,8 @@ defmodule FluxVale.Infrastructure.PodTest do
           actor: user
         )
 
-      assert pod2.slug =~ "second"
+      # Pod should have a friendly slug format and be associated with correct cluster
+      assert pod2.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
       assert pod2.cluster_id == cluster2.id
     end
 
@@ -223,9 +224,9 @@ defmodule FluxVale.Infrastructure.PodTest do
           actor: user
         )
 
-      # Both pods should have slugs containing "same-name" but different random suffixes
-      assert pod1.slug =~ "same-name"
-      assert pod2.slug =~ "same-name"
+      # Both pods should have unique friendly slugs (word-word-#### format)
+      assert pod1.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+      assert pod2.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
       assert pod1.slug != pod2.slug
       assert pod1.subdomain != pod2.subdomain
     end
