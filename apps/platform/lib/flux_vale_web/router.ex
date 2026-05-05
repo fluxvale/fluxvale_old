@@ -11,7 +11,7 @@ defmodule FluxValeWeb.Router do
   end
 
   pipeline :api do
-    plug(:accepts, ["json"])
+    plug(:accepts, ["json", "json-api"])
     plug(:fetch_session)
     plug(FluxValeWeb.Plugs.Authenticate)
     plug(FluxValeWeb.Plugs.SetAshActor)
