@@ -762,5 +762,75 @@ describe("Pod hooks", () => {
 
       expect(api.pods.destroyK8s).toHaveBeenCalledWith("pod-1");
     });
+
+    it("handles destroyK8s error", async () => {
+      const error = new Error("Destroy failed");
+      vi.mocked(api.pods.destroyK8s).mockRejectedValue(error);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDestroyK8s(), { wrapper });
+
+      result.current.mutate("pod-1");
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      expect(result.current.error).toBe(error);
+    });
+
+    it("handles deploy error", async () => {
+      const error = new Error("Deploy failed");
+      vi.mocked(api.pods.deploy).mockRejectedValue(error);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDeployPod(), { wrapper });
+
+      result.current.mutate("pod-1");
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      expect(result.current.error).toBe(error);
+    });
+
+    it("handles start error", async () => {
+      const error = new Error("Start failed");
+      vi.mocked(api.pods.start).mockRejectedValue(error);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useStartPod(), { wrapper });
+
+      result.current.mutate("pod-1");
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      expect(result.current.error).toBe(error);
+    });
+
+    it("handles stop error", async () => {
+      const error = new Error("Stop failed");
+      vi.mocked(api.pods.stop).mockRejectedValue(error);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useStopPod(), { wrapper });
+
+      result.current.mutate("pod-1");
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      expect(result.current.error).toBe(error);
+    });
+
+    it("handles delete error", async () => {
+      const error = new Error("Delete failed");
+      vi.mocked(api.pods.delete).mockRejectedValue(error);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDeletePod(), { wrapper });
+
+      result.current.mutate("pod-1");
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      expect(result.current.error).toBe(error);
+    });
   });
 });
