@@ -10,6 +10,7 @@ import {
   usePod,
   useClusters,
   useCreatePod,
+  useUpdatePod,
   useDeletePod,
   useDeployPod,
   useStopPod,
@@ -33,6 +34,7 @@ vi.mock("./client", () => ({
       list: vi.fn(),
       get: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
       delete: vi.fn(),
       deploy: vi.fn(),
       stop: vi.fn(),
@@ -814,6 +816,57 @@ describe("Pod hooks", () => {
       });
 
       expect(api.pods.create).toHaveBeenCalledWith(expect.any(Object));
+    });
+  });
+
+  describe("useUpdatePod", () => {
+    it("updates pod and invalidates caches", async () => {
+      const updatedPod = mockPod("pod-1");
+      vi.mocked(api.pods.update).mockResolvedValue({
+        data: {
+          id: updatedPod.id,
+          type: "pod",
+          attributes: {
+            name: "Updated Pod Name",
+            slug: updatedPod.slug,
+            image: updatedPod.image,
+            port: 8080,
+            subdomain: updatedPod.subdomain,
+            status: updatedPod.status,
+            status_message: updatedPod.status_message,
+            cpu_cores: updatedPod.cpu_cores,
+            memory_mb: 512,
+            storage_gb: updatedPod.storage_gb,
+            env_vars: { KEY: "value" },
+            namespace: updatedPod.namespace,
+            inserted_at: updatedPod.inserted_at,
+            updated_at: updatedPod.updated_at,
+          },
+          relationships: {
+            cluster: { data: { id: updatedPod.clusterId, type: "cluster" } },
+            user: { data: { id: updatedPod.userId, type: "user" } },
+          },
+        },
+      });
+
+      const queryClient = createTestQueryClient();
+      const { wrapper } = createWrapper({ queryClient });
+      const { result } = renderHook(() => useUpdatePod(), { wrapper });
+
+      await result.current.mutateAsync({
+        id: "pod-1",
+        attrs: {
+          name: "Updated Pod Name",
+          image: "nginx:alpine",
+          port: 8080,
+          cpu_cores: 0.5,
+          memory_mb: 512,
+          storage_gb: 0,
+          env_vars: { KEY: "value" },
+        },
+      });
+
+      expect(api.pods.update).toHaveBeenCalledWith("pod-1", expect.any(Object));
     });
   });
 

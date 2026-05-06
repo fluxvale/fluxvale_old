@@ -128,6 +128,60 @@ describe("apiFetch", () => {
     await expect(apiFetch("/me")).rejects.toThrow("Unexpected empty response from server");
   });
 
+  it("preserves caller-provided Content-Type header", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: { id: "1" } }),
+    });
+
+    await apiFetch("/json/pods", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/vnd.api+json",
+        Accept: "application/vnd.api+json",
+      },
+      body: JSON.stringify({ data: { type: "pod" } }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "Content-Type": "application/vnd.api+json",
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("uses default Content-Type when caller does not specify", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders(),
+      json: () => Promise.resolve({ data: { id: "1" } }),
+    });
+
+    await apiFetch("/auth/magic-link", {
+      method: "POST",
+      body: JSON.stringify({ email: "test@example.com" }),
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/auth/magic-link",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
   describe("apiFetchVoid", () => {
     it("handles 204 No Content response without throwing", async () => {
       mockFetch.mockResolvedValueOnce({
@@ -269,5 +323,330 @@ describe("api.auth", () => {
         })
       );
     });
+  });
+});
+
+describe("api.pods", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = mockFetch as typeof fetch;
+    mockFetch.mockClear();
+  });
+
+  afterEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = originalFetch;
+  });
+
+  it("sends JSON:API headers for pod list", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: [] }),
+    });
+
+    await api.pods.list();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod get", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: {
+              name: "Test Pod",
+              image: "nginx:alpine",
+              status: "running",
+            },
+          },
+        }),
+    });
+
+    await api.pods.get("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod create", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: { name: "Test Pod", image: "nginx:alpine", status: "pending" },
+          },
+        }),
+    });
+
+    await api.pods.create({
+      name: "Test Pod",
+      image: "nginx:alpine",
+      port: 80,
+      cpu_cores: 0.5,
+      memory_mb: 256,
+      storage_gb: 0,
+      cluster_id: "cluster-1",
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod update", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: { name: "Updated Pod", image: "nginx:alpine", status: "running" },
+          },
+        }),
+    });
+
+    await api.pods.update("pod-1", {
+      name: "Updated Pod",
+      image: "nginx:alpine",
+      port: 80,
+      cpu_cores: 0.5,
+      memory_mb: 256,
+      storage_gb: 0,
+    });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod delete", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 204,
+      headers: createMockHeaders(),
+    });
+
+    await api.pods.delete("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1",
+      expect.objectContaining({
+        method: "DELETE",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod deploy", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: { name: "Test Pod", image: "nginx:alpine", status: "deploying" },
+          },
+        }),
+    });
+
+    await api.pods.deploy("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1/deploy",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod stop", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: { name: "Test Pod", image: "nginx:alpine", status: "stopped" },
+          },
+        }),
+    });
+
+    await api.pods.stop("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1/stop",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod start", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: { name: "Test Pod", image: "nginx:alpine", status: "running" },
+          },
+        }),
+    });
+
+    await api.pods.start("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1/start",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("sends JSON:API headers for pod destroy-k8s", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: {
+            id: "pod-1",
+            type: "pod",
+            attributes: { name: "Test Pod", image: "nginx:alpine", status: "pending" },
+          },
+        }),
+    });
+
+    await api.pods.destroyK8s("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/pods/pod-1/destroy-k8s",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+});
+
+describe("api.clusters", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = mockFetch as typeof fetch;
+    mockFetch.mockClear();
+  });
+
+  afterEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = originalFetch;
+  });
+
+  it("sends JSON:API headers for cluster list", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: [
+            {
+              id: "cluster-1",
+              type: "cluster",
+              attributes: { name: "Local Cluster", region: "local" },
+            },
+          ],
+        }),
+    });
+
+    await api.clusters.list();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/clusters",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
   });
 });

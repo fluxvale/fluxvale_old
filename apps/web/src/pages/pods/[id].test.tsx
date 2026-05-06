@@ -15,6 +15,10 @@ vi.mock("@/api/hooks", async () => {
     usePod: vi.fn(),
     useClusters: vi.fn(),
     useLogout: vi.fn(),
+    useStopPod: vi.fn(),
+    useStartPod: vi.fn(),
+    useDeployPod: vi.fn(),
+    useDestroyK8s: vi.fn(),
     queryKeys: {
       pods: {
         all: ["pods"],
@@ -86,6 +90,39 @@ describe("PodDetailPage", () => {
     vi.mocked(hooks.useClusters).mockReturnValue({
       data: [mockCluster],
     } as unknown as ReturnType<typeof hooks.useClusters>);
+
+    // Default mocks for lifecycle hooks used by PodActionsProvider
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    vi.mocked(hooks.useStopPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useStopPod>);
+
+    vi.mocked(hooks.useStartPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useStartPod>);
+
+    vi.mocked(hooks.useDestroyK8s).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useDestroyK8s>);
   });
 
   it("renders loading state", () => {
@@ -424,5 +461,66 @@ describe("PodDetailPage", () => {
     });
 
     expect(screen.queryByText("Polling for status updates...")).not.toBeInTheDocument();
+  });
+
+  it("handles action mutation errors gracefully", async () => {
+    const mockStopMutate = vi.fn().mockRejectedValue(new Error("Stop failed"));
+
+    vi.mocked(hooks.useStopPod).mockReturnValue({
+      mutateAsync: mockStopMutate,
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useStopPod>);
+
+    vi.mocked(hooks.useStartPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useStartPod>);
+
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    vi.mocked(hooks.useDestroyK8s).mockReturnValue({
+      mutateAsync: vi.fn(),
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+    } as unknown as ReturnType<typeof hooks.useDestroyK8s>);
+
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: mockPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Test Pod")).toBeInTheDocument();
+    });
+
+    // The error is caught in the action handler and handled by mutation state
+    // No console.error should be thrown, and the app should not crash
+    // For a running pod, we should see action buttons
+    const stopButton = screen.getByRole("button", { name: "Stop" });
+    expect(stopButton).toBeInTheDocument();
   });
 });

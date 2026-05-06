@@ -135,4 +135,79 @@ describe("ConfirmDialog", () => {
     // Reset for other tests
     document.body.style.overflow = "";
   });
+
+  it("auto-focuses first button when dialog opens", async () => {
+    render(<ConfirmDialog {...defaultProps} isOpen={true} />);
+
+    // Wait for focus to be set in next animation frame
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    // First focusable element (Cancel button) should have focus
+    const cancelButton = screen.getByText("Cancel");
+    expect(document.activeElement).toBe(cancelButton);
+  });
+
+  it("traps focus within dialog on Tab key", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmDialog {...defaultProps} isOpen={true} />);
+
+    // Wait for initial focus
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const cancelButton = screen.getByText("Cancel");
+    const confirmButton = screen.getByText("Confirm");
+
+    // Focus should start on cancel button
+    expect(document.activeElement).toBe(cancelButton);
+
+    // Tab to confirm button
+    await user.tab();
+    expect(document.activeElement).toBe(confirmButton);
+
+    // Tab again should wrap back to cancel (focus trap)
+    await user.tab();
+    expect(document.activeElement).toBe(cancelButton);
+  });
+
+  it("traps focus within dialog on Shift+Tab", async () => {
+    const user = userEvent.setup();
+    render(<ConfirmDialog {...defaultProps} isOpen={true} />);
+
+    // Wait for initial focus
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const cancelButton = screen.getByText("Cancel");
+    const confirmButton = screen.getByText("Confirm");
+
+    // Move to confirm button
+    await user.tab();
+    expect(document.activeElement).toBe(confirmButton);
+
+    // Shift+Tab should wrap back to cancel (focus trap)
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement).toBe(cancelButton);
+  });
+
+  it("restores previous focus when dialog closes", async () => {
+    // Create a trigger button outside the dialog
+    const triggerButton = document.createElement("button");
+    triggerButton.textContent = "Trigger";
+    document.body.appendChild(triggerButton);
+    triggerButton.focus();
+
+    const { unmount } = render(<ConfirmDialog {...defaultProps} isOpen={true} />);
+
+    // Wait for dialog to take focus
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement).not.toBe(triggerButton);
+
+    // Close the dialog
+    unmount();
+
+    // Focus should return to trigger button
+    expect(document.activeElement).toBe(triggerButton);
+
+    // Cleanup
+    document.body.removeChild(triggerButton);
+  });
 });
