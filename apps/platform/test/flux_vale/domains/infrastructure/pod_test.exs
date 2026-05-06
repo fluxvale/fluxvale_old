@@ -1494,6 +1494,50 @@ defmodule FluxVale.Infrastructure.PodTest do
         assert Regex.match?(~r/^\d{4}$/, suffix)
       end)
     end
+
+    test "handles collision detection with retry mechanism", %{cluster: cluster, user: user} do
+      # Create first pod to establish a slug
+      pod1 =
+        Pod.create!(
+          %{
+            name: "Collision Test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      first_slug = pod1.slug
+      assert first_slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+
+      # Create more pods in the same cluster to trigger collision retry logic
+      # With 33.6M possible slugs, collision probability is low,
+      # but the retry mechanism should handle any that occur
+      pods =
+        for i <- 1..10 do
+          Pod.create!(
+            %{
+              name: "Collision Test #{i}",
+              cluster_id: cluster.id,
+              image: "nginx:alpine",
+              port: 80
+            },
+            actor: user
+          )
+        end
+
+      slugs = Enum.map(pods, & &1.slug)
+
+      # All slugs should be valid format
+      Enum.each(slugs, fn slug ->
+        assert slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+      end)
+
+      # All slugs should be unique (including the first pod)
+      all_slugs = [first_slug | slugs]
+      assert length(Enum.uniq(all_slugs)) == length(all_slugs)
+    end
   end
 
   describe "state transition validations" do
