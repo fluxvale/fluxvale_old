@@ -78,21 +78,32 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
   const deployPod = useDeployPod();
 
   const onSubmit = async (data: CreatePodFormData) => {
+    let createdPodId: string | undefined;
+
     try {
       // Step 1: Create the pod (saves to database)
       // Backend auto-generates slug and subdomain
       const newPod = await createPod.mutateAsync(data as CreatePodPayload);
+      createdPodId = newPod?.data?.id;
+
+      if (!createdPodId) {
+        throw new Error("Failed to create pod: no pod ID returned");
+      }
 
       // Step 2: Deploy to Kubernetes (creates actual K8s resources)
-      if (newPod?.data?.id) {
-        await deployPod.mutateAsync(newPod.data.id);
-      }
+      await deployPod.mutateAsync(createdPodId);
 
       // Step 3: Wait for cache invalidation before navigating
       await queryClient.invalidateQueries({ queryKey: ["pods"] });
       navigate("/pods");
     } catch {
-      // Error is handled by the mutation's error state
+      // Error state is handled by the mutations' error states
+      // If we have a createdPodId but are in the catch block, deployment failed
+      // Navigate to pod detail where user can see error state and retry
+      if (createdPodId) {
+        await queryClient.invalidateQueries({ queryKey: ["pods", createdPodId] });
+        navigate(`/pods/${createdPodId}`);
+      }
     }
   };
 

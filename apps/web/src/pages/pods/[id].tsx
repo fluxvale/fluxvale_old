@@ -7,7 +7,7 @@ import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 import { Icon } from "@/components/ui/Icon";
 import type { PodStatus } from "@/api/pod-types";
-import { useState, useRef, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 
 // Sub-component to display cluster info
@@ -68,12 +68,6 @@ export function PodDetailPage() {
   useRequireAuth();
   const { id } = useParams<{ id: string }>();
 
-  // Track polling session start time to prevent timeout circumvention
-  // Only reset when a new action is triggered, not on every render
-  const pollingSessionRef = useRef<{ id: string; target: PodStatus; startTime: number } | null>(
-    null
-  );
-
   // Track the target status based on the last lifecycle action
   const [pollTarget, setPollTarget] = useState<PodStatus>("running");
 
@@ -99,14 +93,6 @@ export function PodDetailPage() {
         return;
       } else {
         setPollTarget("running");
-      }
-      // Start a new polling session when an action is triggered
-      if (id) {
-        pollingSessionRef.current = {
-          id,
-          target: action === "stop" ? "stopped" : "running",
-          startTime: Date.now(),
-        };
       }
       // Note: mutations already invalidate queries via onSuccess, no need for refetch()
     },
