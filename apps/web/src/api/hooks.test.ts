@@ -398,10 +398,7 @@ describe("Pod hooks", () => {
       vi.spyOn(Date, "now").mockImplementation(() => currentTime);
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       // Wait for initial data to load
       await waitFor(() => {
@@ -462,10 +459,7 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       // Wait for initial load
       await waitFor(() => {
@@ -512,10 +506,7 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       // Wait for initial load with deploying status
       await waitFor(() => {
@@ -557,10 +548,7 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.isSuccess).toBe(true);
@@ -706,7 +694,11 @@ describe("Pod hooks", () => {
     });
 
     it("handles pods with error status", async () => {
-      const errorPod = { ...mockPod("pod-1"), status: "error", status_message: "Deployment failed" };
+      const errorPod = {
+        ...mockPod("pod-1"),
+        status: "error",
+        status_message: "Deployment failed",
+      };
 
       vi.mocked(api.pods.get).mockResolvedValue({
         data: {
@@ -780,10 +772,7 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePods({ shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       await waitFor(() => {
         expect(result.current.isSuccess).toBe(true);
