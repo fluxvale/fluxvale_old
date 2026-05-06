@@ -116,17 +116,15 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
 
   const pendingConfig = pendingAction ? actionConfigs[pendingAction] : null;
 
-  // Show message when pod is in a transitional state with no available actions
-  const isTransitional =
-    availableActions.length === 0 && (pod.status === "deploying" || pod.status === "pending");
+  // Show message when pod is deploying (no actions available during deployment)
+  // Note: pending pods have deploy/delete actions, so they don't show this message
+  const isDeploying = pod.status === "deploying" && availableActions.length === 0;
 
   return (
     <>
       <div className="flex items-center gap-2 flex-wrap">
-        {isTransitional ? (
-          <span className="text-sm text-gray-500 italic">
-            {pod.status === "deploying" ? "Deployment in progress..." : "Waiting for deployment..."}
-          </span>
+        {isDeploying ? (
+          <span className="text-sm text-gray-500 italic">Deployment in progress...</span>
         ) : (
           availableActions.map((action) => {
             const config = actionConfigs[action];

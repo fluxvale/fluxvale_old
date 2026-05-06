@@ -78,34 +78,30 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
   const deployPod = useDeployPod();
 
   const onSubmit = async (data: CreatePodFormData) => {
-    let createdPodId: string | undefined;
+    // Step 1: Create the pod (saves to database)
+    // Backend auto-generates slug and subdomain
+    const newPod = await createPod.mutateAsync(data as CreatePodPayload);
+    const createdPodId = newPod?.data?.id;
 
-    /* istanbul ignore next - covered by integration tests, complex async flow */
+    if (!createdPodId) {
+      throw new Error("Failed to create pod: no pod ID returned");
+    }
+
+    // Step 2: Deploy to Kubernetes (creates actual K8s resources)
     try {
-      // Step 1: Create the pod (saves to database)
-      // Backend auto-generates slug and subdomain
-      const newPod = await createPod.mutateAsync(data as CreatePodPayload);
-      createdPodId = newPod?.data?.id;
-
-      if (!createdPodId) {
-        throw new Error("Failed to create pod: no pod ID returned");
-      }
-
-      // Step 2: Deploy to Kubernetes (creates actual K8s resources)
       await deployPod.mutateAsync(createdPodId);
 
       // Step 3: Wait for cache invalidation before navigating
       await queryClient.invalidateQueries({ queryKey: ["pods"] });
       navigate("/pods");
-    } catch {
-      /* istanbul ignore next - defensive: navigate to pod detail on deploy failure */
-      // Error state is handled by the mutations' error states
-      // If we have a createdPodId but are in the catch block, deployment failed
-      // Navigate to pod detail where user can see error state and retry
-      if (createdPodId) {
-        await queryClient.invalidateQueries({ queryKey: ["pods", createdPodId] });
-        navigate(`/pods/${createdPodId}`);
-      }
+    } catch (deployError) {
+      // Deployment failed - pod record is kept in database for retry/debugging
+      // Navigate to pod detail where user can see error state and retry deploy
+      // The pod remains in "pending" state until successfully deployed or deleted
+      await queryClient.invalidateQueries({ queryKey: ["pods", createdPodId] });
+      navigate(`/pods/${createdPodId}`);
+      // Re-throw so React Query's onError can still handle this if needed
+      throw deployError;
     }
   };
 

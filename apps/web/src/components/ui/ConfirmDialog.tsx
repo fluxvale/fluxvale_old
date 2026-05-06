@@ -1,6 +1,11 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+
+// Global counter for tracking open dialogs - prevents overflow clobbering
+// when multiple dialogs are open simultaneously
+let openDialogCount = 0;
+let originalOverflow = "";
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -36,21 +41,30 @@ export function ConfirmDialog({
     [onCancel]
   );
 
-  useEffect(() => {
-    let originalOverflow = "";
+  // Track if this dialog instance has incremented the counter
+  const hasLockedRef = useRef(false);
 
-    if (isOpen) {
-      originalOverflow = document.body.style.overflow;
+  useEffect(() => {
+    if (isOpen && !hasLockedRef.current) {
+      // First dialog to open - save original overflow
+      if (openDialogCount === 0) {
+        originalOverflow = document.body.style.overflow;
+      }
+      openDialogCount++;
+      hasLockedRef.current = true;
       document.addEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "hidden";
     }
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      // Only restore overflow if we actually changed it (when dialog was open)
-      // This prevents clobbering scroll locks from other modals
-      if (isOpen) {
-        document.body.style.overflow = originalOverflow;
+      if (hasLockedRef.current) {
+        openDialogCount--;
+        hasLockedRef.current = false;
+        // Only restore overflow when last dialog closes
+        if (openDialogCount === 0) {
+          document.body.style.overflow = originalOverflow;
+        }
       }
     };
   }, [isOpen, handleKeyDown]);

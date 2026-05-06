@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { PodStatus } from "@/api/pod-types";
 import { useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
+import { config } from "@/config";
 
 // Sub-component to display cluster info
 function ClusterInfo({
@@ -79,22 +80,27 @@ export function PodDetailPage() {
   // Handle lifecycle actions with appropriate polling targets
   const handleAction = useCallback(
     async (action: ActionType) => {
-      // Set the appropriate target status for polling
-      if (action === "stop") {
-        setPollTarget("stopped");
-      } else if (action === "delete" || action === "destroyK8s") {
-        // Wait for cache invalidation before navigating to prevent stale data on list page
-        if (id) {
-          await queryClient.removeQueries({ queryKey: queryKeys.pods.detail(id) });
-          await queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+      try {
+        // Set the appropriate target status for polling
+        if (action === "stop") {
+          setPollTarget("stopped");
+        } else if (action === "delete" || action === "destroyK8s") {
+          // Wait for cache invalidation before navigating to prevent stale data on list page
+          if (id) {
+            await queryClient.removeQueries({ queryKey: queryKeys.pods.detail(id) });
+            await queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+          }
+          // Navigate away after successful delete/destroy since pod no longer exists
+          navigate("/pods");
+          return;
+        } else {
+          setPollTarget("running");
         }
-        // Navigate away after successful delete/destroy since pod no longer exists
-        navigate("/pods");
-        return;
-      } else {
-        setPollTarget("running");
+        // Note: mutations already invalidate queries via onSuccess, no need for refetch()
+      } catch (error) {
+        // Errors from mutations bubble up here. Log for debugging - UI shows error via mutation state.
+        console.error("Action handler error:", error);
       }
-      // Note: mutations already invalidate queries via onSuccess, no need for refetch()
     },
     [id, navigate, queryClient]
   );
@@ -193,7 +199,7 @@ export function PodDetailPage() {
                     <div>
                       <dt className="text-sm font-medium text-gray-500">Subdomain</dt>
                       <dd className="mt-1 text-sm text-gray-900">
-                        {pod.subdomain ? `${pod.subdomain}.fluxvale.dev` : "Not set"}
+                        {pod.subdomain ? `${pod.subdomain}.${config.domain}` : "Not set"}
                       </dd>
                     </div>
                     <div>

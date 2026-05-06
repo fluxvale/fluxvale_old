@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
 import { withRelationships, fromJsonApi } from "./jsonapi";
@@ -23,6 +23,11 @@ export const queryKeys = {
 };
 
 export type { User };
+
+// Polling constants - moved to top of pod hooks section
+const TRANSITIONAL_STATUSES: PodStatus[] = ["pending", "deploying"];
+const POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
+const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
 
 /**
  * Hook to fetch current user session.
@@ -85,9 +90,11 @@ export function useLogout() {
 
 // Pod hooks
 
-interface UsePodsOptions {
+export interface UsePodsOptions {
   /** Whether any pods are in transitional states and need polling */
   shouldPoll?: boolean;
+  /** Key that changes when a new polling session should start (resets timeout) */
+  pollingKey?: string | number;
 }
 
 /**
@@ -95,10 +102,19 @@ interface UsePodsOptions {
  * Supports optional polling when any pods are in transitional states.
  */
 export function usePods(options: UsePodsOptions = {}) {
-  const { shouldPoll = false } = options;
+  const { shouldPoll = false, pollingKey } = options;
 
   // Track when polling started for timeout calculation
   const startTimeRef = useRef(0);
+  const previousKeyRef = useRef(pollingKey);
+
+  // Reset startTimeRef when pollingKey changes (new deployment started)
+  useEffect(() => {
+    if (pollingKey !== previousKeyRef.current) {
+      startTimeRef.current = 0;
+      previousKeyRef.current = pollingKey;
+    }
+  }, [pollingKey]);
 
   return useQuery({
     queryKey: queryKeys.pods.all,
@@ -131,15 +147,13 @@ export function usePods(options: UsePodsOptions = {}) {
   });
 }
 
-const TRANSITIONAL_STATUSES: PodStatus[] = ["pending", "deploying"];
-const POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
-const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
-
-interface UsePodOptions {
+export interface UsePodOptions {
   /** Whether to poll for status updates when pod is in a transitional state */
   shouldPoll?: boolean;
   /** Target status to poll for (stops polling when reached) */
   targetStatus?: PodStatus;
+  /** Key that changes when a new polling session should start (resets timeout) */
+  pollingKey?: string | number;
 }
 
 /**
@@ -147,10 +161,19 @@ interface UsePodOptions {
  * Supports optional polling for status updates during transitional states.
  */
 export function usePod(id: string, options: UsePodOptions = {}) {
-  const { shouldPoll = false, targetStatus } = options;
+  const { shouldPoll = false, targetStatus, pollingKey } = options;
 
   // Track when polling started for timeout calculation
   const startTimeRef = useRef(0);
+  const previousKeyRef = useRef(pollingKey);
+
+  // Reset startTimeRef when pollingKey changes (new deployment started)
+  useEffect(() => {
+    if (pollingKey !== previousKeyRef.current) {
+      startTimeRef.current = 0;
+      previousKeyRef.current = pollingKey;
+    }
+  }, [pollingKey]);
 
   return useQuery({
     queryKey: queryKeys.pods.detail(id),

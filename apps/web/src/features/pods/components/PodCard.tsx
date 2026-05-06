@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { PodWithRelationships } from "@/api/pod-types";
+import { config } from "@/config";
 import { PodStatusBadge } from "./PodStatusBadge";
 import { PodActions } from "./PodActions";
 
@@ -22,7 +23,9 @@ export function PodCard({ pod }: PodCardProps) {
             {pod.image} · Port {pod.port}
           </p>
           {pod.subdomain && (
-            <p className="text-sm text-gray-400 mt-1">{pod.subdomain}.fluxvale.dev</p>
+            <p className="text-sm text-gray-400 mt-1">
+              {pod.subdomain}.{config.domain}
+            </p>
           )}
         </div>
         <PodStatusBadge status={pod.status} className="ml-4 flex-shrink-0" />

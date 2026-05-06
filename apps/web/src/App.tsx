@@ -1,10 +1,14 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import type { ReactNode } from "react";
 import { queryClient } from "./lib/query-client";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { OfflineNotification } from "./components/OfflineNotification";
+
+// Lazy import ReactQueryDevtools only in development
+const ReactQueryDevtools = import.meta.env.DEV
+  ? (await import("@tanstack/react-query-devtools")).ReactQueryDevtools
+  : null;
 
 // Pages
 import { LoginPage } from "./pages/login";
@@ -92,7 +96,7 @@ function App() {
         </Routes>
         <OfflineNotification />
       </BrowserRouter>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {ReactQueryDevtools && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
   );
 }
