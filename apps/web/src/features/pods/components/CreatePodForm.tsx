@@ -119,7 +119,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.name
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
           )}
           placeholder="My Application"
         />
@@ -139,7 +139,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.image
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
           )}
           placeholder="nginx:alpine"
         />
@@ -161,7 +161,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.port
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
           )}
         />
         {errors.port && <p className="mt-1 text-sm text-red-600">{errors.port.message}</p>}
@@ -180,7 +180,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.cluster_id || clustersError
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-blue-500 focus:ring-blue-500",
+              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500",
             (clustersLoading || clustersError) && "bg-gray-100"
           )}
         >
@@ -223,7 +223,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             min={0.25}
             max={4}
             {...register("cpu_cores", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-indigo-500"
           />
           <input
             type="range"
@@ -244,7 +244,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           <select
             id="memory_mb"
             {...register("memory_mb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-indigo-500"
           >
             {memoryOptions.map((opt) => (
               <option key={opt} value={opt}>
@@ -262,7 +262,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           <select
             id="storage_gb"
             {...register("storage_gb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-blue-500 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-indigo-500"
           >
             {storageOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>

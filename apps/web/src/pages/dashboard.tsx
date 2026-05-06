@@ -8,8 +8,6 @@ export function DashboardPage() {
   const { user } = useRequireAuth();
   const { data: pods, isLoading } = usePods();
 
-  if (!user) return null;
-
   return (
     <AuthenticatedLayout>
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">

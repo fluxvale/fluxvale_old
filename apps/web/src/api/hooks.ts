@@ -4,6 +4,7 @@ import { api, ApiError, type User } from "./client";
 import { withRelationships, fromJsonApi } from "./jsonapi";
 import type {
   CreatePodPayload,
+  UpdatePodPayload,
   ClusterAttributes,
   PodWithRelationships,
   PodStatus,
@@ -226,6 +227,18 @@ export function useCreatePod() {
   return useMutation({
     mutationFn: (attrs: CreatePodPayload) => api.pods.create(attrs),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+export function useUpdatePod() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, attrs }: { id: string; attrs: UpdatePodPayload }) =>
+      api.pods.update(id, attrs),
+    onSuccess: (_data, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
     },
   });

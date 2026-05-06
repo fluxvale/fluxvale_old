@@ -6,7 +6,7 @@ import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 
 export function PodListPage() {
-  const { user } = useRequireAuth();
+  useRequireAuth();
 
   // Poll when any pods are in transitional states - usePods handles this internally
   const {
@@ -56,8 +56,6 @@ export function PodListPage() {
       </AuthenticatedLayout>
     );
   }
-
-  if (!user) return null;
 
   const isEmpty = !pods || pods.length === 0;
 

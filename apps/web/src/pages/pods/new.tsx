@@ -3,9 +3,7 @@ import { CreatePodForm } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 
 export function NewPodPage() {
-  const { user } = useRequireAuth();
-
-  if (!user) return null;
+  useRequireAuth();
 
   return (
     <AuthenticatedLayout>

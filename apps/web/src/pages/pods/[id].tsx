@@ -97,9 +97,9 @@ export function PodDetailPage() {
           setPollTarget("running");
         }
         // Note: mutations already invalidate queries via onSuccess, no need for refetch()
-      } catch (error) {
-        // Errors from mutations bubble up here. Log for debugging - UI shows error via mutation state.
-        console.error("Action handler error:", error);
+      } catch {
+        // Errors from mutations bubble up here but are handled via mutation state in UI
+        // No need to log - error is displayed to user through action error UI
       }
     },
     [id, navigate, queryClient]

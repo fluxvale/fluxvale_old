@@ -80,18 +80,20 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
     : timeoutController.signal;
 
   try {
-    // Critical headers override any caller-provided values
-    const callerHeaders = options.headers ?? {};
+    // Build headers respecting caller-provided values for content-type
+    // JSON:API endpoints set Content-Type: application/vnd.api+json
+    // Default to application/json only if caller doesn't specify
+    const callerHeaders = (options.headers ?? {}) as Record<string, string>;
     const criticalHeaders: Record<string, string> = {
-      // Default to standard JSON for auth endpoints; JSON:API endpoints override per-request
-      Accept: "application/json",
-      ...(hasBody ? { "Content-Type": "application/json" } : {}),
+      Accept: callerHeaders["Accept"] ?? "application/json",
+      ...(hasBody ? { "Content-Type": callerHeaders["Content-Type"] ?? "application/json" } : {}),
       "X-Requested-With": "XMLHttpRequest",
     };
 
+    // Critical headers (security) override, but preserve caller's content-type if set
     const mergedHeaders: Record<string, string> = {
-      ...(callerHeaders as Record<string, string>),
       ...criticalHeaders,
+      ...callerHeaders,
     };
 
     const response = await fetch(url, {

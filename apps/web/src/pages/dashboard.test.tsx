@@ -44,20 +44,6 @@ describe("DashboardPage", () => {
     } as ReturnType<typeof hooks.usePods>);
   });
 
-  it("returns null when blocked", () => {
-    vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
-      user: undefined,
-      isBlocked: true,
-      isAuthenticated: false,
-    });
-
-    const { wrapper } = createWrapper({ withRouter: true });
-    const { container } = render(<DashboardPage />, { wrapper });
-
-    // When blocked, page returns null (AuthenticatedLayout handles loading UI)
-    expect(container.firstChild).toBeNull();
-  });
-
   it("renders dashboard with user info", () => {
     vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
       user: mockUser,
