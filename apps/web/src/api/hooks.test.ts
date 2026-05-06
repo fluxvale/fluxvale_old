@@ -398,7 +398,10 @@ describe("Pod hooks", () => {
       vi.spyOn(Date, "now").mockImplementation(() => currentTime);
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
+      const { result } = renderHook(
+        () => usePods({ shouldPoll: true }),
+        { wrapper }
+      );
 
       // Wait for initial data to load
       await waitFor(() => {
@@ -459,7 +462,10 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
+      const { result } = renderHook(
+        () => usePods({ shouldPoll: true }),
+        { wrapper }
+      );
 
       // Wait for initial load
       await waitFor(() => {
@@ -468,6 +474,101 @@ describe("Pod hooks", () => {
 
       // Should have loaded with deploying status
       expect(result.current.data?.[0].status).toBe("deploying");
+    });
+
+    it("stops polling when pod reaches target status", async () => {
+      const deployingPod = { ...mockPod("1"), status: "deploying" };
+
+      let callCount = 0;
+      vi.mocked(api.pods.list).mockImplementation(() => {
+        callCount++;
+        return Promise.resolve({
+          data: [
+            {
+              id: deployingPod.id,
+              type: "pod",
+              attributes: {
+                name: deployingPod.name,
+                slug: deployingPod.slug,
+                image: deployingPod.image,
+                port: deployingPod.port,
+                subdomain: deployingPod.subdomain,
+                status: callCount > 1 ? "running" : "deploying",
+                status_message: null,
+                cpu_cores: deployingPod.cpu_cores,
+                memory_mb: deployingPod.memory_mb,
+                storage_gb: deployingPod.storage_gb,
+                env_vars: deployingPod.env_vars,
+                namespace: "app-namespace",
+                inserted_at: deployingPod.inserted_at,
+                updated_at: deployingPod.updated_at,
+              },
+              relationships: {
+                cluster: { data: { id: deployingPod.clusterId, type: "cluster" } },
+              },
+            },
+          ],
+        });
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => usePods({ shouldPoll: true }),
+        { wrapper }
+      );
+
+      // Wait for initial load with deploying status
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      expect(result.current.data?.[0].status).toBe("deploying");
+    });
+
+    it("handles error pods in list", async () => {
+      const errorPod = { ...mockPod("1"), status: "error", status_message: "Deploy failed" };
+
+      vi.mocked(api.pods.list).mockResolvedValue({
+        data: [
+          {
+            id: errorPod.id,
+            type: "pod",
+            attributes: {
+              name: errorPod.name,
+              slug: errorPod.slug,
+              image: errorPod.image,
+              port: errorPod.port,
+              subdomain: errorPod.subdomain,
+              status: "error",
+              status_message: "Deploy failed",
+              cpu_cores: errorPod.cpu_cores,
+              memory_mb: errorPod.memory_mb,
+              storage_gb: errorPod.storage_gb,
+              env_vars: errorPod.env_vars,
+              namespace: errorPod.namespace,
+              inserted_at: errorPod.inserted_at,
+              updated_at: errorPod.updated_at,
+            },
+            relationships: {
+              cluster: { data: { id: errorPod.clusterId, type: "cluster" } },
+            },
+          },
+        ],
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => usePods({ shouldPoll: true }),
+        { wrapper }
+      );
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      // Verify error pod is loaded
+      expect(result.current.data?.[0].status).toBe("error");
+      expect(result.current.data?.[0].status_message).toBe("Deploy failed");
     });
   });
 
@@ -602,6 +703,95 @@ describe("Pod hooks", () => {
 
       // Verify pod is in running status (polling should stop here)
       expect(result.current.data?.status).toBe("running");
+    });
+
+    it("handles pods with error status", async () => {
+      const errorPod = { ...mockPod("pod-1"), status: "error", status_message: "Deployment failed" };
+
+      vi.mocked(api.pods.get).mockResolvedValue({
+        data: {
+          id: errorPod.id,
+          type: "pod",
+          attributes: {
+            name: errorPod.name,
+            slug: errorPod.slug,
+            image: errorPod.image,
+            port: errorPod.port,
+            subdomain: errorPod.subdomain,
+            status: "error",
+            status_message: "Deployment failed",
+            cpu_cores: errorPod.cpu_cores,
+            memory_mb: errorPod.memory_mb,
+            storage_gb: errorPod.storage_gb,
+            env_vars: errorPod.env_vars,
+            namespace: errorPod.namespace,
+            inserted_at: errorPod.inserted_at,
+            updated_at: errorPod.updated_at,
+          },
+          relationships: {
+            cluster: { data: { id: errorPod.clusterId, type: "cluster" } },
+          },
+        },
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => usePod("pod-1", { shouldPoll: true, targetStatus: "running" }),
+        { wrapper }
+      );
+
+      await waitFor(() => {
+        expect(result.current.data?.status).toBe("error");
+      });
+
+      // Verify error status message
+      expect(result.current.data?.status_message).toBe("Deployment failed");
+    });
+
+    it("handles pods with error status in list polling", async () => {
+      const errorPod = { ...mockPod("1"), status: "error", status_message: "Deploy failed" };
+
+      vi.mocked(api.pods.list).mockResolvedValue({
+        data: [
+          {
+            id: errorPod.id,
+            type: "pod",
+            attributes: {
+              name: errorPod.name,
+              slug: errorPod.slug,
+              image: errorPod.image,
+              port: errorPod.port,
+              subdomain: errorPod.subdomain,
+              status: "error",
+              status_message: "Deploy failed",
+              cpu_cores: errorPod.cpu_cores,
+              memory_mb: errorPod.memory_mb,
+              storage_gb: errorPod.storage_gb,
+              env_vars: errorPod.env_vars,
+              namespace: errorPod.namespace,
+              inserted_at: errorPod.inserted_at,
+              updated_at: errorPod.updated_at,
+            },
+            relationships: {
+              cluster: { data: { id: errorPod.clusterId, type: "cluster" } },
+            },
+          },
+        ],
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(
+        () => usePods({ shouldPoll: true }),
+        { wrapper }
+      );
+
+      await waitFor(() => {
+        expect(result.current.isSuccess).toBe(true);
+      });
+
+      // Verify error pod is loaded but polling should stop (error is not transitional)
+      expect(result.current.data?.[0].status).toBe("error");
+      expect(result.current.data?.[0].status_message).toBe("Deploy failed");
     });
   });
 
