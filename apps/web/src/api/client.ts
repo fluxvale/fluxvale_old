@@ -1,5 +1,17 @@
+import type {
+  PodAttributes,
+  CreatePodPayload,
+  UpdatePodPayload,
+  ClusterAttributes,
+} from "./pod-types";
+import type { JsonApiResource } from "./jsonapi";
+
 const API_BASE = "/api";
 const REQUEST_TIMEOUT_MS = 10000; // 10 seconds - standard for API calls
+const JSON_API_CONTENT_TYPE = "application/vnd.api+json";
+
+type JsonApiPod = JsonApiResource<Omit<PodAttributes, "id">>;
+type JsonApiCluster = JsonApiResource<Omit<ClusterAttributes, "id">>;
 
 export class ApiError extends Error {
   status: number;
@@ -25,7 +37,8 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
   }
 
   const contentType = response.headers.get("content-type");
-  const isJson = contentType?.includes("application/json");
+  const isJson =
+    contentType?.includes("application/json") || contentType?.includes("application/vnd.api+json");
 
   if (!isJson) {
     throw new ApiError(
@@ -67,17 +80,20 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
     : timeoutController.signal;
 
   try {
-    // Critical headers override any caller-provided values
-    const callerHeaders = options.headers ?? {};
+    // Build headers respecting caller-provided values for content-type
+    // JSON:API endpoints set Content-Type: application/vnd.api+json
+    // Default to application/json only if caller doesn't specify
+    const callerHeaders = (options.headers ?? {}) as Record<string, string>;
     const criticalHeaders: Record<string, string> = {
-      Accept: "application/json",
-      ...(hasBody ? { "Content-Type": "application/json" } : {}),
+      Accept: callerHeaders["Accept"] ?? "application/json",
+      ...(hasBody ? { "Content-Type": callerHeaders["Content-Type"] ?? "application/json" } : {}),
       "X-Requested-With": "XMLHttpRequest",
     };
 
+    // Critical headers (security) override, but preserve caller's content-type if set
     const mergedHeaders: Record<string, string> = {
-      ...(callerHeaders as Record<string, string>),
       ...criticalHeaders,
+      ...callerHeaders,
     };
 
     const response = await fetch(url, {
@@ -91,7 +107,9 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
 
     // Check for non-JSON responses (e.g., HTML error pages from proxies/CDNs)
     const contentType = response.headers.get("content-type");
-    const isJson = contentType?.includes("application/json");
+    const isJson =
+      contentType?.includes("application/json") ||
+      contentType?.includes("application/vnd.api+json");
 
     if (!response.ok) {
       // Parse JSON:API error format: { errors: [{ title, detail, status, code }] }
@@ -160,5 +178,81 @@ export const api = {
         body: JSON.stringify({ token }),
       }),
     logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
+  },
+  pods: {
+    // JSON:API endpoints - explicitly set both Accept and Content-Type headers
+    list: () =>
+      apiFetch<{ data: JsonApiPod[] }>("/json/pods", {
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
+    get: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`, {
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
+    create: (attrs: CreatePodPayload) =>
+      apiFetch<{ data: JsonApiPod }>("/json/pods", {
+        method: "POST",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "pod", attributes: attrs } }),
+      }),
+    update: (id: string, attrs: UpdatePodPayload) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`, {
+        method: "PATCH",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "pod", id, attributes: attrs } }),
+      }),
+    delete: (id: string) =>
+      apiFetchVoid(`/json/pods/${id}`, {
+        method: "DELETE",
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
+    deploy: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/deploy`, {
+        method: "PATCH",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "pod", id } }),
+      }),
+    stop: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/stop`, {
+        method: "PATCH",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "pod", id } }),
+      }),
+    start: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/start`, {
+        method: "PATCH",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "pod", id } }),
+      }),
+    destroyK8s: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/destroy-k8s`, {
+        method: "PATCH",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "pod", id } }),
+      }),
+  },
+  clusters: {
+    list: () =>
+      apiFetch<{ data: JsonApiCluster[] }>("/json/clusters", {
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
   },
 };

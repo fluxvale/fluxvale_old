@@ -58,22 +58,20 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "My App",
-            slug: "my-app",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "my-app"
+            port: 80
           },
           actor: user
         )
 
       assert pod.name == "My App"
-      assert pod.slug == "my-app"
+      assert pod.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
       assert pod.cluster_id == cluster.id
       assert pod.user_id == user.id
       assert pod.image == "nginx:alpine"
       assert pod.port == 80
-      assert pod.subdomain == "my-app"
+      assert pod.subdomain == pod.slug
       assert pod.status == :pending
       assert pod.id
       assert pod.inserted_at
@@ -85,11 +83,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Defaults Test",
-            slug: "defaults-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "defaults-test"
+            port: 80
           },
           actor: user
         )
@@ -102,11 +98,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "CPU Test",
-            slug: "cpu-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "cpu-test"
+            port: 80
           },
           actor: user
         )
@@ -119,11 +113,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Memory Test",
-            slug: "memory-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "memory-test"
+            port: 80
           },
           actor: user
         )
@@ -136,11 +128,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Storage Test",
-            slug: "storage-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "storage-test"
+            port: 80
           },
           actor: user
         )
@@ -153,11 +143,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Env Test",
-            slug: "env-test",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "env-test"
+            port: 80
           },
           actor: user
         )
@@ -165,35 +153,10 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert pod.env_vars == %{}
     end
 
-    test "enforces unique slug per cluster", %{cluster: cluster, user: user} do
-      Pod.create!(
-        %{
-          name: "First",
-          slug: "unique-slug",
-          cluster_id: cluster.id,
-          image: "nginx:alpine",
-          port: 80,
-          subdomain: "unique-slug"
-        },
-        actor: user
-      )
-
-      assert_raise Invalid, ~r/has already been taken/, fn ->
-        Pod.create!(
-          %{
-            name: "Second",
-            slug: "unique-slug",
-            cluster_id: cluster.id,
-            image: "nginx:alpine",
-            port: 80,
-            subdomain: "unique-slug-2"
-          },
-          actor: user
-        )
-      end
-    end
-
-    test "allows same slug on different clusters", %{cluster: cluster, user: user} do
+    test "pods in different clusters have independent auto-generated slugs", %{
+      cluster: cluster,
+      user: user
+    } do
       cluster2 =
         Cluster.create!(
           %{
@@ -209,11 +172,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       Pod.create!(
         %{
           name: "First",
-          slug: "same-slug",
           cluster_id: cluster.id,
           image: "nginx:alpine",
-          port: 80,
-          subdomain: "same-slug"
+          port: 80
         },
         actor: user
       )
@@ -222,43 +183,56 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Second",
-            slug: "same-slug",
             cluster_id: cluster2.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "same-slug-2"
+            port: 80
           },
           actor: user
         )
 
-      assert pod2.slug == "same-slug"
+      # Pod should have a friendly slug format and be associated with correct cluster
+      assert pod2.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
       assert pod2.cluster_id == cluster2.id
     end
 
-    test "validates slug format", %{cluster: cluster, user: user} do
-      assert_raise Invalid, ~r/must contain only lowercase/, fn ->
+    test "auto-generates unique slugs for same name", %{cluster: cluster, user: user} do
+      pod1 =
         Pod.create!(
           %{
-            name: "Bad Slug",
-            slug: "Has Spaces!",
+            name: "Same Name",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "bad-slug"
+            port: 80
           },
           actor: user
         )
-      end
 
-      assert_raise Invalid, ~r/must contain only lowercase/, fn ->
+      pod2 =
         Pod.create!(
           %{
-            name: "Uppercase Slug",
-            slug: "UPPERCASE",
+            name: "Same Name",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "uppercase-slug"
+            port: 80
+          },
+          actor: user
+        )
+
+      # Both pods should have unique friendly slugs (word-word-#### format)
+      assert pod1.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+      assert pod2.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+      assert pod1.slug != pod2.slug
+      assert pod1.subdomain != pod2.subdomain
+    end
+
+    test "validates required fields", %{cluster: cluster, user: user} do
+      assert_raise Invalid, ~r/attribute name is required/, fn ->
+        Pod.create!(
+          %{
+            name: "",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
           },
           actor: user
         )
@@ -270,11 +244,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Bad Env Value",
-            slug: "bad-env-value",
             cluster_id: cluster.id,
             image: "nginx:alpine",
             port: 80,
-            subdomain: "bad-env-value",
             env_vars: %{"KEY" => 123}
           },
           actor: user
@@ -287,11 +259,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Bad Env Key",
-            slug: "bad-env-key",
             cluster_id: cluster.id,
             image: "nginx:alpine",
             port: 80,
-            subdomain: "bad-env-key",
             env_vars: %{123 => "value"}
           },
           actor: user
@@ -304,11 +274,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Empty Env",
-            slug: "empty-env",
             cluster_id: cluster.id,
             image: "nginx:alpine",
             port: 80,
-            subdomain: "empty-env",
             env_vars: %{}
           },
           actor: user
@@ -322,11 +290,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Good Env",
-            slug: "good-env",
             cluster_id: cluster.id,
             image: "nginx:alpine",
             port: 80,
-            subdomain: "good-env",
             env_vars: %{"DATABASE_URL" => "postgres://localhost/db", "PORT" => "3000"}
           },
           actor: user
@@ -341,11 +307,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Bad Port",
-            slug: "bad-port",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 0,
-            subdomain: "bad-port"
+            port: 0
           },
           actor: user
         )
@@ -355,11 +319,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Bad Port 2",
-            slug: "bad-port-2",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 65_536,
-            subdomain: "bad-port-2"
+            port: 65_536
           },
           actor: user
         )
@@ -369,11 +331,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Bad Port 3",
-            slug: "bad-port-3",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: -1,
-            subdomain: "bad-port-3"
+            port: -1
           },
           actor: user
         )
@@ -385,10 +345,8 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "No Image",
-            slug: "no-image",
             cluster_id: cluster.id,
-            port: 80,
-            subdomain: "no-image"
+            port: 80
           },
           actor: user
         )
@@ -400,30 +358,15 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "No Port",
-            slug: "no-port",
             cluster_id: cluster.id,
-            image: "nginx:alpine",
-            subdomain: "no-port"
+            image: "nginx:alpine"
           },
           actor: user
         )
       end
     end
 
-    test "requires subdomain", %{cluster: cluster, user: user} do
-      assert_raise Invalid, ~r/is required/, fn ->
-        Pod.create!(
-          %{
-            name: "No Subdomain",
-            slug: "no-subdomain",
-            cluster_id: cluster.id,
-            image: "nginx:alpine",
-            port: 80
-          },
-          actor: user
-        )
-      end
-    end
+    # Note: Subdomain is now auto-generated, so "requires subdomain" test removed
   end
 
   describe "read" do
@@ -446,11 +389,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Read Test Pod",
-            slug: "read-test-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "read-test-pod"
+            port: 80
           },
           actor: user
         )
@@ -465,9 +406,9 @@ defmodule FluxVale.Infrastructure.PodTest do
     end
 
     test "get_by_slug_and_cluster returns the pod", %{cluster: cluster, pod: pod, user: user} do
-      found = Pod.get_by_slug_and_cluster!("read-test-pod", cluster.id, actor: user)
+      found = Pod.get_by_slug_and_cluster!(pod.slug, cluster.id, actor: user)
       assert found.id == pod.id
-      assert found.slug == "read-test-pod"
+      assert found.slug == pod.slug
     end
 
     test "lists all pods", %{pod: pod, user: user} do
@@ -497,11 +438,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Update Test Pod",
-            slug: "update-test-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "update-test-pod"
+            port: 80
           },
           actor: user
         )
@@ -512,14 +451,14 @@ defmodule FluxVale.Infrastructure.PodTest do
     test "updates pod name", %{cluster: cluster, pod: pod, user: user} do
       Pod.update!(pod, %{name: "Updated Name"}, actor: user)
 
-      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id, actor: user)
+      updated = Pod.get_by_slug_and_cluster!(pod.slug, cluster.id, actor: user)
       assert updated.name == "Updated Name"
     end
 
     test "updates env_vars", %{cluster: cluster, pod: pod, user: user} do
       Pod.update!(pod, %{env_vars: %{"NEW_VAR" => "new_value"}}, actor: user)
 
-      updated = Pod.get_by_slug_and_cluster!("update-test-pod", cluster.id, actor: user)
+      updated = Pod.get_by_slug_and_cluster!(pod.slug, cluster.id, actor: user)
       assert updated.env_vars["NEW_VAR"] == "new_value"
     end
 
@@ -579,11 +518,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Destroy Test Pod",
-            slug: "destroy-test-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "destroy-test-pod"
+            port: 80
           },
           actor: user
         )
@@ -593,7 +530,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       Pod.destroy!(pod, actor: user)
 
       assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!("destroy-test-pod", cluster.id, actor: user)
+        Pod.get_by_slug_and_cluster!(pod.slug, cluster.id, actor: user)
       end
     end
   end
@@ -647,25 +584,26 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
-      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, spec ->
-        assert spec.subdomain == "deploy-test-pod"
-        assert spec.tls == false
-        assert spec.domain == "localhost"
-        {:ok, %{}}
-      end)
-
       pod =
         Pod.create!(
           %{
             name: "Deploy Test Pod",
-            slug: "deploy-test-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "deploy-test-pod"
+            port: 80
           },
           actor: user
         )
+
+      # Store the auto-generated subdomain for the ingress assertion
+      generated_subdomain = pod.subdomain
+
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.subdomain == generated_subdomain
+        assert spec.tls == false
+        assert spec.domain == "localhost"
+        {:ok, %{}}
+      end)
 
       assert pod.status == :pending
 
@@ -709,11 +647,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Storage Pod",
-            slug: "storage-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
             port: 80,
-            subdomain: "storage-pod",
             storage_gb: 5
           },
           actor: user
@@ -755,11 +691,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Env Pod",
-            slug: "env-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
             port: 80,
-            subdomain: "env-pod",
             env_vars: %{"DATABASE_URL" => "postgres://localhost/db"}
           },
           actor: user
@@ -789,11 +723,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Fail Pod",
-            slug: "fail-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "fail-pod"
+            port: 80
           },
           actor: user
         )
@@ -810,11 +742,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Running Pod",
-            slug: "running-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "running-pod"
+            port: 80
           },
           actor: user
         )
@@ -865,11 +795,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Stop Pod",
-            slug: "stop-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "stop-pod"
+            port: 80
           },
           actor: user
         )
@@ -901,11 +829,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Start Pod",
-            slug: "start-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "start-pod"
+            port: 80
           },
           actor: user
         )
@@ -926,11 +852,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Pending Pod",
-            slug: "pending-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "pending-pod"
+            port: 80
           },
           actor: user
         )
@@ -943,11 +867,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Pending Pod 2",
-            slug: "pending-pod-2",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "pending-pod-2"
+            port: 80
           },
           actor: user
         )
@@ -1019,11 +941,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Destroy K8s Pod",
-            slug: "destroy-k8s-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "destroy-k8s-pod"
+            port: 80
           },
           actor: user
         )
@@ -1046,11 +966,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Pending Destroy Pod",
-            slug: "pending-destroy-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "pending-destroy-pod"
+            port: 80
           },
           actor: user
         )
@@ -1071,11 +989,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Kubeconfig Fail Pod",
-            slug: "kubeconfig-fail-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "kubeconfig-fail-pod"
+            port: 80
           },
           actor: user
         )
@@ -1153,11 +1069,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Destroy Running Pod",
-            slug: "destroy-running-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "destroy-running-pod"
+            port: 80
           },
           actor: user
         )
@@ -1171,7 +1085,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       Pod.destroy!(running_pod, actor: user)
 
       assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!("destroy-running-pod", cluster.id, actor: user)
+        Pod.get_by_slug_and_cluster!(running_pod.slug, cluster.id, actor: user)
       end
     end
 
@@ -1188,11 +1102,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Destroy Fail Pod",
-            slug: "destroy-fail-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "destroy-fail-pod"
+            port: 80
           },
           actor: user
         )
@@ -1205,7 +1117,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       assert {:error, _error} = Pod.destroy(running_pod, actor: user)
 
-      pod_still_exists = Pod.get_by_slug_and_cluster!("destroy-fail-pod", cluster.id, actor: user)
+      pod_still_exists = Pod.get_by_slug_and_cluster!(running_pod.slug, cluster.id, actor: user)
       assert pod_still_exists.status == :running
     end
 
@@ -1232,11 +1144,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Missing Namespace Pod",
-            slug: "missing-namespace-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "missing-namespace-pod"
+            port: 80
           },
           actor: user
         )
@@ -1250,7 +1160,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       Pod.destroy!(running_pod, actor: user)
 
       assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!("missing-namespace-pod", cluster.id, actor: user)
+        Pod.get_by_slug_and_cluster!(running_pod.slug, cluster.id, actor: user)
       end
     end
   end
@@ -1308,11 +1218,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Retry Pod",
-            slug: "retry-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "retry-pod"
+            port: 80
           },
           actor: user
         )
@@ -1332,11 +1240,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Kubeconfig Error Pod",
-            slug: "kubeconfig-error-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "kubeconfig-error-pod"
+            port: 80
           },
           actor: user
         )
@@ -1372,11 +1278,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Relationship Pod",
-            slug: "relationship-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "relationship-pod"
+            port: 80
           },
           actor: user
         )
@@ -1389,11 +1293,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Relationship Pod 2",
-            slug: "relationship-pod-2",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "relationship-pod-2"
+            port: 80
           },
           actor: user
         )
@@ -1406,11 +1308,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Load Cluster Pod",
-            slug: "load-cluster-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "load-cluster-pod"
+            port: 80
           },
           actor: user
         )
@@ -1428,11 +1328,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Load User Pod",
-            slug: "load-user-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "load-user-pod"
+            port: 80
           },
           actor: user
         )
@@ -1451,11 +1349,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Load Both Pod",
-            slug: "load-both-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "load-both-pod"
+            port: 80
           },
           actor: user
         )
@@ -1477,17 +1373,164 @@ defmodule FluxVale.Infrastructure.PodTest do
                Pod.create(
                  %{
                    name: "Bad Cluster Pod",
-                   slug: "bad-cluster-pod",
                    cluster_id: non_existent_cluster_id,
                    image: "nginx:alpine",
-                   port: 80,
-                   subdomain: "bad-cluster-pod"
+                   port: 80
                  },
                  actor: user,
                  authorize?: false
                )
 
       assert Enum.any?(changeset.errors, fn error -> error.field == :cluster_id end)
+    end
+  end
+
+  describe "slug collision retry" do
+    setup do
+      user = Ash.Seed.seed!(User, %{email: "collision-test@example.com"})
+
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Collision Test Cluster",
+            slug: "collision-test-cluster",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://127.0.0.1"
+          },
+          actor: user
+        )
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    test "retries slug generation on collision", %{cluster: cluster, user: user} do
+      # Create first pod
+      pod1 =
+        Pod.create!(
+          %{
+            name: "Collision Test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      first_slug = pod1.slug
+      assert first_slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+
+      # With random 4-digit suffix, collision probability is extremely low
+      # (1/10,000 for same word combination)
+      # But we verify the mechanism works by creating many pods
+      slugs =
+        for i <- 1..20 do
+          pod =
+            Pod.create!(
+              %{
+                name: "Collision Test #{i}",
+                cluster_id: cluster.id,
+                image: "nginx:alpine",
+                port: 80
+              },
+              actor: user
+            )
+
+          pod.slug
+        end
+
+      # All slugs should be unique
+      unique_slugs = Enum.uniq([first_slug | slugs])
+      assert length(unique_slugs) == 21
+
+      # All should match the expected format
+      Enum.each(unique_slugs, fn slug ->
+        assert slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+      end)
+    end
+
+    test "creates pods with unique slugs even with same name prefix", %{
+      cluster: cluster,
+      user: user
+    } do
+      # Create multiple pods with same base name
+      pods =
+        for _i <- 1..5 do
+          Pod.create!(
+            %{
+              name: "Same Base Name",
+              cluster_id: cluster.id,
+              image: "nginx:alpine",
+              port: 80
+            },
+            actor: user
+          )
+        end
+
+      slugs = Enum.map(pods, & &1.slug)
+
+      # All slugs must be unique
+      assert length(Enum.uniq(slugs)) == 5
+
+      # Each slug should have different suffixes
+      suffixes =
+        Enum.map(slugs, fn slug ->
+          case Regex.run(~r/-(\d{4})$/, slug) do
+            [_full, suffix] -> suffix
+            nil -> nil
+          end
+        end)
+
+      # All should have 4-digit suffixes
+      Enum.each(suffixes, fn suffix ->
+        assert suffix
+        assert String.length(suffix) == 4
+        assert Regex.match?(~r/^\d{4}$/, suffix)
+      end)
+    end
+
+    test "handles collision detection with retry mechanism", %{cluster: cluster, user: user} do
+      # Create first pod to establish a slug
+      pod1 =
+        Pod.create!(
+          %{
+            name: "Collision Test",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      first_slug = pod1.slug
+      assert first_slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+
+      # Create more pods in the same cluster to trigger collision retry logic
+      # With 33.6M possible slugs, collision probability is low,
+      # but the retry mechanism should handle any that occur
+      pods =
+        for i <- 1..10 do
+          Pod.create!(
+            %{
+              name: "Collision Test #{i}",
+              cluster_id: cluster.id,
+              image: "nginx:alpine",
+              port: 80
+            },
+            actor: user
+          )
+        end
+
+      slugs = Enum.map(pods, & &1.slug)
+
+      # All slugs should be valid format
+      Enum.each(slugs, fn slug ->
+        assert slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
+      end)
+
+      # All slugs should be unique (including the first pod)
+      all_slugs = [first_slug | slugs]
+      assert length(Enum.uniq(all_slugs)) == length(all_slugs)
     end
   end
 
@@ -1518,11 +1561,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Pending Pod",
-            slug: "pending-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "pending-pod"
+            port: 80
           },
           actor: user
         )
@@ -1544,11 +1585,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Deploying Pod",
-            slug: "deploying-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "deploying-pod"
+            port: 80
           },
           actor: user
         )
@@ -1569,11 +1608,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Pending Pod",
-            slug: "pending-invalid-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "pending-invalid-pod"
+            port: 80
           },
           actor: user
         )
@@ -1591,11 +1628,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Running Pod",
-            slug: "running-invalid-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "running-invalid-pod"
+            port: 80
           },
           actor: user
         )
@@ -1615,11 +1650,9 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(
           %{
             name: "Error Test Pod",
-            slug: "error-test-pod",
             cluster_id: cluster.id,
             image: "nginx:alpine",
-            port: 80,
-            subdomain: "error-test-pod"
+            port: 80
           },
           actor: user
         )

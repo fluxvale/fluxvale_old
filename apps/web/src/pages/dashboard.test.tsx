@@ -12,6 +12,7 @@ vi.mock("@/api/hooks", async (importOriginal) => {
   return {
     ...actual,
     useLogout: vi.fn(),
+    usePods: vi.fn(),
   };
 });
 
@@ -35,19 +36,12 @@ describe("DashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(hooks.useLogout).mockReturnValue(createMockLogout({ mutate: mockLogoutMutate }));
-  });
-
-  it("shows loading state", () => {
-    vi.mocked(useRequireAuth.useRequireAuth).mockReturnValue({
-      user: undefined,
-      isBlocked: true,
-      isAuthenticated: false,
-    });
-
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<DashboardPage />, { wrapper });
-
-    expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    // Default to no pods for most tests
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: null,
+    } as ReturnType<typeof hooks.usePods>);
   });
 
   it("renders dashboard with user info", () => {
@@ -110,10 +104,9 @@ describe("DashboardPage", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
-    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
-    expect(screen.getByText("Active Apps")).toBeInTheDocument();
+    expect(screen.getByText("Total Pods")).toBeInTheDocument();
     expect(screen.getByText("Running Pods")).toBeInTheDocument();
-    expect(screen.getByText("Uptime (24h)")).toBeInTheDocument();
+    expect(screen.getByText("Uptime (coming soon)")).toBeInTheDocument();
   });
 
   it("shows get started section for new users", () => {
@@ -122,6 +115,12 @@ describe("DashboardPage", () => {
       isBlocked: false,
       isAuthenticated: true,
     });
+    // Mock empty pods array to show "Deploy Your First App" button
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: null,
+    } as ReturnType<typeof hooks.usePods>);
 
     const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });

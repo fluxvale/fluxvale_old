@@ -36,6 +36,14 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
 
   require Logger
 
+  # Strips server-managed fields from a Kubernetes resource before apply operations.
+  # Kubernetes rejects managedFields in apply operations - they must be removed.
+  # This helper ensures the resource can be successfully applied.
+  @spec strip_managed_fields(map()) :: map()
+  defp strip_managed_fields(resource) when is_map(resource) do
+    Map.update(resource, "metadata", %{}, fn meta -> Map.delete(meta, "managedFields") end)
+  end
+
   @typedoc "Simplified deployment specification"
   @type spec :: %{
           required(:image) => String.t(),
@@ -184,7 +192,11 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
     case get(kubeconfig, namespace, name) do
       {:ok, deployment} ->
         # Modify the spec directly
-        updated = put_in(deployment, ["spec", "replicas"], replicas)
+        # Must strip managedFields before applying - Kubernetes rejects them in apply operations
+        updated =
+          deployment
+          |> strip_managed_fields()
+          |> put_in(["spec", "replicas"], replicas)
 
         req = create_req(kubeconfig)
 
@@ -216,8 +228,11 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
         # Add/update a restart annotation with current timestamp
         restart_at = DateTime.to_iso8601(DateTime.utc_now())
 
+        # Must strip managedFields before applying - Kubernetes rejects them in apply operations
         updated =
-          update_in(deployment, ["spec", "template", "metadata", "annotations"], fn
+          deployment
+          |> strip_managed_fields()
+          |> update_in(["spec", "template", "metadata", "annotations"], fn
             nil -> %{"fluxvale.io/restartedAt" => restart_at}
             ann -> Map.put(ann, "fluxvale.io/restartedAt", restart_at)
           end)

@@ -127,6 +127,8 @@ defmodule FluxVale.Infrastructure.Cluster do
   end
 
   policies do
+    # All actions require authentication - only authenticated users can access clusters
+    # This covers both read (listing clusters for create pod form) and other actions
     policy always() do
       authorize_if actor_present()
     end

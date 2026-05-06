@@ -1,16 +1,23 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import type { ReactNode } from "react";
 import { queryClient } from "./lib/query-client";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { OfflineNotification } from "./components/OfflineNotification";
 
+// Lazy import ReactQueryDevtools only in development
+const ReactQueryDevtools = import.meta.env.DEV
+  ? (await import("@tanstack/react-query-devtools")).ReactQueryDevtools
+  : null;
+
 // Pages
 import { LoginPage } from "./pages/login";
 import { VerifyPage } from "./pages/auth/verify";
 import { DashboardPage } from "./pages/dashboard";
 import { NotFoundPage } from "./pages/404";
+import { PodListPage } from "./pages/pods";
+import { NewPodPage } from "./pages/pods/new";
+import { PodDetailPage } from "./pages/pods/[id]";
 
 /**
  * Wraps a route element with its own error boundary.
@@ -52,6 +59,30 @@ function App() {
               </RouteErrorBoundary>
             }
           />
+          <Route
+            path="/pods"
+            element={
+              <RouteErrorBoundary>
+                <PodListPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/pods/new"
+            element={
+              <RouteErrorBoundary>
+                <NewPodPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/pods/:id"
+            element={
+              <RouteErrorBoundary>
+                <PodDetailPage />
+              </RouteErrorBoundary>
+            }
+          />
 
           {/* 404 */}
           <Route
@@ -65,7 +96,7 @@ function App() {
         </Routes>
         <OfflineNotification />
       </BrowserRouter>
-      <ReactQueryDevtools initialIsOpen={false} />
+      {ReactQueryDevtools && <ReactQueryDevtools initialIsOpen={false} />}
     </QueryClientProvider>
   );
 }

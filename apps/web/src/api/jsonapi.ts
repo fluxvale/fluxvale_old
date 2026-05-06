@@ -14,10 +14,6 @@ export interface Relationship {
 
 export type Relationships = Record<string, Relationship>;
 
-export type RelationshipIds<TRelationships extends Relationships> = {
-  [K in keyof TRelationships as `${K & string}Id`]: string | string[];
-};
-
 /**
  * Flattens a JSON:API resource into a plain object.
  *
@@ -34,12 +30,18 @@ export function fromJsonApi<TAttributes>(
   } as { id: string } & TAttributes;
 }
 
-function extractRelationshipIds(rel: Relationship): string | string[] {
+function extractRelationshipIds(rel: Relationship): string | string[] | undefined {
+  // Guard against null/undefined relationship data
+  if (!rel.data) {
+    return undefined;
+  }
   if (Array.isArray(rel.data)) {
     return rel.data.map((d) => d.id);
   }
   return rel.data.id;
 }
+
+export type RelationshipMapping = Record<string, string>;
 
 /**
  * Flattens a JSON:API resource including relationships.
@@ -52,23 +54,36 @@ function extractRelationshipIds(rel: Relationship): string | string[] {
  *   relationships: { company: { data: { id: "2", type: "companies" } } }
  * };
  * withRelationships(resource); // { id: "1", name: "John", companyId: "2" }
+ *
+ * With explicit mapping:
+ * withRelationships(resource, { company: "companyId" });
+ * // { id: "1", name: "John", companyId: "2" }
  */
-export function withRelationships<TAttributes, TRelationships extends Relationships>(
-  resource: JsonApiResource<TAttributes> & { relationships?: TRelationships }
-): { id: string } & TAttributes & RelationshipIds<TRelationships> {
+export function withRelationships<
+  TAttributes,
+  TRelationships extends Relationships,
+  TMapping extends RelationshipMapping,
+>(
+  resource: JsonApiResource<TAttributes> & { relationships?: TRelationships },
+  mapping: TMapping
+): { id: string } & TAttributes & Partial<Record<TMapping[keyof TMapping], string>> {
   const flat = fromJsonApi(resource);
+  const relations = resource.relationships ?? ({} as TRelationships);
+  const mappedIds: Record<string, string> = {};
 
-  const relationEntries = Object.entries(resource.relationships ?? ({} as TRelationships)).map(
-    ([key, rel]) => [key, extractRelationshipIds(rel)]
-  );
-
-  const ids = relationEntries.map(([key, idOrIds]) => {
-    const suffix = Array.isArray(idOrIds) ? "Ids" : "Id";
-    return [`${key}${suffix}`, idOrIds];
-  });
+  for (const [relName, fieldName] of Object.entries(mapping)) {
+    const rel = relations[relName];
+    if (rel) {
+      const idOrIds = extractRelationshipIds(rel);
+      // Only set if we got a valid ID (skip if relationship data is null)
+      if (idOrIds !== undefined) {
+        mappedIds[fieldName] = Array.isArray(idOrIds) ? idOrIds[0] : idOrIds;
+      }
+    }
+  }
 
   return {
     ...flat,
-    ...Object.fromEntries(ids),
-  } as { id: string } & TAttributes & RelationshipIds<TRelationships>;
+    ...mappedIds,
+  } as { id: string } & TAttributes & Partial<Record<TMapping[keyof TMapping], string>>;
 }

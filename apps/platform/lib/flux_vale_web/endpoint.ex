@@ -51,6 +51,8 @@ defmodule FluxValeWeb.Endpoint do
   plug(Plug.RequestId)
   plug(Plug.Telemetry, event_prefix: [:phoenix, :endpoint])
 
+  # Configure parsers with json_decoder at Plug.Parsers level
+  # :json parser handles application/json, AshJsonApi handles application/vnd.api+json
   plug(Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json, AshJsonApi.Plug.Parser],
     pass: ["*/*"],

@@ -45,11 +45,7 @@ describe("fromJsonApi", () => {
 });
 
 describe("withRelationships", () => {
-  it("flattens resource with single relationship", () => {
-    interface UserAttributes {
-      name: string;
-    }
-
+  it("flattens resource with single relationship using explicit mapping", () => {
     const relationships: Relationships = {
       company: {
         data: { id: "2", type: "companies" },
@@ -62,7 +58,7 @@ describe("withRelationships", () => {
       relationships,
     };
 
-    const result = withRelationships<UserAttributes, typeof relationships>(resource);
+    const result = withRelationships(resource, { company: "companyId" });
 
     expect(result).toEqual({
       id: "1",
@@ -71,11 +67,7 @@ describe("withRelationships", () => {
     });
   });
 
-  it("flattens resource with multiple relationships", () => {
-    interface UserAttributes {
-      name: string;
-    }
-
+  it("flattens resource with multiple relationships using explicit mapping", () => {
     const relationships: Relationships = {
       company: {
         data: { id: "2", type: "companies" },
@@ -91,7 +83,7 @@ describe("withRelationships", () => {
       relationships,
     };
 
-    const result = withRelationships<UserAttributes, typeof relationships>(resource);
+    const result = withRelationships(resource, { company: "companyId", manager: "managerId" });
 
     expect(result).toEqual({
       id: "1",
@@ -101,11 +93,7 @@ describe("withRelationships", () => {
     });
   });
 
-  it("handles array relationships (hasMany)", () => {
-    interface UserAttributes {
-      name: string;
-    }
-
+  it("handles array relationships (hasMany) using explicit mapping", () => {
     const relationships: Relationships = {
       teams: {
         data: [
@@ -121,27 +109,45 @@ describe("withRelationships", () => {
       relationships,
     };
 
-    const result = withRelationships<UserAttributes, typeof relationships>(resource);
+    const result = withRelationships(resource, { teams: "teamId" });
 
     expect(result).toEqual({
       id: "1",
       name: "John",
-      teamsIds: ["2", "3"],
+      teamId: "2", // Takes first element for single relationships
     });
   });
 
   it("handles resource without relationships", () => {
-    interface UserAttributes {
-      name: string;
-    }
-
     const resource = {
       id: "1",
       attributes: { name: "John" },
     };
 
-    const result = withRelationships<UserAttributes, Relationships>(resource);
+    const result = withRelationships(resource, { company: "companyId" });
 
+    expect(result).toEqual({
+      id: "1",
+      name: "John",
+    });
+  });
+
+  it("handles null relationship data gracefully", () => {
+    const relationships: Relationships = {
+      company: {
+        data: null as unknown as { id: string; type: string },
+      },
+    };
+
+    const resource = {
+      id: "1",
+      attributes: { name: "John" },
+      relationships,
+    };
+
+    const result = withRelationships(resource, { company: "companyId" });
+
+    // Should not include companyId when relationship data is null
     expect(result).toEqual({
       id: "1",
       name: "John",
