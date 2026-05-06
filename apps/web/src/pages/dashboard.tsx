@@ -19,7 +19,7 @@ export function DashboardPage() {
         </div>
 
         <StatsGrid pods={pods} isLoading={isLoading} />
-        <GettingStartedCard email={user.email} pods={pods} isLoading={isLoading} />
+        <GettingStartedCard email={user?.email ?? ""} pods={pods} isLoading={isLoading} />
       </main>
     </AuthenticatedLayout>
   );
