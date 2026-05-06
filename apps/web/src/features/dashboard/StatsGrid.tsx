@@ -1,5 +1,5 @@
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { usePods } from "@/api/hooks";
+import type { PodWithRelationships } from "@/api/pod-types";
 
 interface StatCardProps {
   icon: IconName;
@@ -24,9 +24,12 @@ export function StatCard({ icon, iconBg, iconColor, value, label, isLoading }: S
   );
 }
 
-export function StatsGrid() {
-  const { data: pods, isLoading } = usePods();
+interface StatsGridProps {
+  pods: PodWithRelationships[] | undefined;
+  isLoading: boolean;
+}
 
+export function StatsGrid({ pods, isLoading }: StatsGridProps) {
   const totalPods = pods?.length ?? 0;
   const runningPods = pods?.filter((p) => p.status === "running").length ?? 0;
 

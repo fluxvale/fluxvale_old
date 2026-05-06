@@ -68,7 +68,6 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
 
     // Only sync if value actually changed using shallow comparison (react-hook-form creates new objects)
     if (!shallowEqual(value, prevValueRef.current)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRows((currentRows) => valueToRows(value, currentRows));
       prevValueRef.current = value;
     }

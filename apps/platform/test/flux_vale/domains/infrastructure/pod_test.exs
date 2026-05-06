@@ -153,9 +153,6 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert pod.env_vars == %{}
     end
 
-    # Note: Slug uniqueness test removed - slugs are now auto-generated with random suffixes
-    # ensuring uniqueness automatically
-
     test "pods in different clusters have independent auto-generated slugs", %{
       cluster: cluster,
       user: user
@@ -197,9 +194,6 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert pod2.slug =~ ~r/^[a-z]+-[a-z]+-\d{4}$/
       assert pod2.cluster_id == cluster2.id
     end
-
-    # Note: Slug format validation removed - slugs are now auto-generated
-    # Backend ensures uniqueness with random suffixes
 
     test "auto-generates unique slugs for same name", %{cluster: cluster, user: user} do
       pod1 =

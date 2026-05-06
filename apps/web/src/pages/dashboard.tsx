@@ -1,10 +1,12 @@
 import { useRequireAuth } from "@/features/auth";
+import { usePods } from "@/api/hooks";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { StatsGrid } from "@/features/dashboard/StatsGrid";
 import { GettingStartedCard } from "@/features/dashboard/GettingStartedCard";
 
 export function DashboardPage() {
   const { user } = useRequireAuth();
+  const { data: pods, isLoading } = usePods();
 
   if (!user) return null;
 
@@ -18,8 +20,8 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <StatsGrid />
-        <GettingStartedCard email={user.email} />
+        <StatsGrid pods={pods} isLoading={isLoading} />
+        <GettingStartedCard email={user.email} pods={pods} isLoading={isLoading} />
       </main>
     </AuthenticatedLayout>
   );

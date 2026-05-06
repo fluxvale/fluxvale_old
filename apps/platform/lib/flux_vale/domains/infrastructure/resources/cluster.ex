@@ -127,13 +127,8 @@ defmodule FluxVale.Infrastructure.Cluster do
   end
 
   policies do
-    # All actions require authentication - only authenticated users can list clusters
-    # The create pod form is behind auth, so this is the correct policy
-    policy action_type(:read) do
-      authorize_if actor_present()
-    end
-
-    # All other actions require authentication
+    # All actions require authentication - only authenticated users can access clusters
+    # This covers both read (listing clusters for create pod form) and other actions
     policy always() do
       authorize_if actor_present()
     end

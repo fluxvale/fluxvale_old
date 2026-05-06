@@ -10,6 +10,8 @@ export const queryClient = new QueryClient({
   },
 });
 
-// Attach to window for DevTools
-(window as unknown as { __TANSTACK_QUERY_CLIENT__: QueryClient }).__TANSTACK_QUERY_CLIENT__ =
-  queryClient;
+// Attach to window for DevTools (development only)
+if (import.meta.env.DEV) {
+  (window as unknown as { __TANSTACK_QUERY_CLIENT__: QueryClient }).__TANSTACK_QUERY_CLIENT__ =
+    queryClient;
+}

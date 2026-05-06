@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
-import { usePods } from "@/api/hooks";
+import type { PodWithRelationships } from "@/api/pod-types";
 
 interface GettingStartedCardProps {
   email: string;
+  pods: PodWithRelationships[] | undefined;
+  isLoading: boolean;
 }
 
-export function GettingStartedCard({ email }: GettingStartedCardProps) {
-  const { data: pods, isLoading } = usePods();
+export function GettingStartedCard({ email, pods, isLoading }: GettingStartedCardProps) {
   const hasPods = (pods?.length ?? 0) > 0;
 
   return (

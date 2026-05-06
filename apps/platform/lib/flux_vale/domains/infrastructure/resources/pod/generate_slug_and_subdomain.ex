@@ -58,9 +58,14 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
         |> Ash.Changeset.force_change_attribute(:subdomain, subdomain)
 
       {:error, :collision} ->
-        # If we exhaust retries, let the DB unique constraint handle it
-        # The changeset will fail with a constraint error if there's still a collision
-        changeset
+        # All retry attempts exhausted - add a user-friendly error to the changeset
+        # This is extremely unlikely (33.6M combinations, 50% collision at ~6,100 pods)
+        # but we provide a clear error message just in case
+        Ash.Changeset.add_error(
+          changeset,
+          field: :slug,
+          message: "unable to generate a unique name after #{@max_retries} attempts - please try again"
+        )
     end
   end
 
@@ -89,6 +94,24 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
   # Checks if a slug already exists for the given cluster.
   # Uses a relaxed check - if we can't determine existence (e.g., no cluster_id),
   # we assume it doesn't exist to allow the database constraint to handle it.
+  #
+  # ## Known Limitation: TOCTOU Race Condition
+  #
+  # This function performs a read-before-write check, which is inherently racy
+  # under high concurrency. Two simultaneous requests could both pass the
+  # slug_exists? check with the same generated slug, then one would fail on
+  # the DB unique constraint during insert.
+  #
+  # This is an accepted trade-off:
+  # 1. The DB identity constraint is the ultimate source of truth
+  # 2. The collision probability is extremely low (33.6M combinations)
+  # 3. The retry mechanism handles the common case (slug already taken by
+  #    a previous, committed transaction)
+  # 4. In the rare race case, the user gets a clear error and can retry
+  #
+  # For stronger guarantees, we would need application-level locking or
+  # a dedicated slug allocation service, which adds significant complexity
+  # for minimal benefit given the 33.6M namespace and retry logic.
   @spec slug_exists?(String.t(), String.t() | nil) :: boolean()
   defp slug_exists?(slug, cluster_id) when is_binary(cluster_id) do
     import Ash.Query
