@@ -431,5 +431,4 @@ describe("CreatePodForm", () => {
     // Verify navigation was called
     expect(mockNavigate).toHaveBeenCalledWith("/pods");
   });
-
 });

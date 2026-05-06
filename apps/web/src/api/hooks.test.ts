@@ -1017,31 +1017,33 @@ describe("Pod hooks", () => {
     it("usePods stops polling after timeout exceeded", async () => {
       // Mock pod in deploying state
       const deployingPod = { ...mockPod("1"), status: "deploying" };
-      
+
       vi.mocked(api.pods.list).mockResolvedValue({
-        data: [{
-          id: deployingPod.id,
-          type: "pod",
-          attributes: {
-            name: deployingPod.name,
-            slug: deployingPod.slug,
-            image: deployingPod.image,
-            port: deployingPod.port,
-            subdomain: deployingPod.subdomain,
-            status: "deploying",
-            status_message: null,
-            cpu_cores: deployingPod.cpu_cores,
-            memory_mb: deployingPod.memory_mb,
-            storage_gb: deployingPod.storage_gb,
-            env_vars: deployingPod.env_vars,
-            namespace: deployingPod.namespace,
-            inserted_at: deployingPod.inserted_at,
-            updated_at: deployingPod.updated_at,
+        data: [
+          {
+            id: deployingPod.id,
+            type: "pod",
+            attributes: {
+              name: deployingPod.name,
+              slug: deployingPod.slug,
+              image: deployingPod.image,
+              port: deployingPod.port,
+              subdomain: deployingPod.subdomain,
+              status: "deploying",
+              status_message: null,
+              cpu_cores: deployingPod.cpu_cores,
+              memory_mb: deployingPod.memory_mb,
+              storage_gb: deployingPod.storage_gb,
+              env_vars: deployingPod.env_vars,
+              namespace: deployingPod.namespace,
+              inserted_at: deployingPod.inserted_at,
+              updated_at: deployingPod.updated_at,
+            },
+            relationships: {
+              cluster: { data: { id: deployingPod.clusterId, type: "cluster" } },
+            },
           },
-          relationships: {
-            cluster: { data: { id: deployingPod.clusterId, type: "cluster" } },
-          },
-        }],
+        ],
       });
 
       // Mock time to simulate timeout
@@ -1053,7 +1055,7 @@ describe("Pod hooks", () => {
       const { result } = renderHook(() => usePods({ shouldPoll: true }), { wrapper });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      
+
       // Simulate time passing beyond 2 minute timeout
       currentTime = startTime + 120001;
 
@@ -1068,7 +1070,7 @@ describe("Pod hooks", () => {
 
     it("usePod stops polling when target status reached", async () => {
       const runningPod = { ...mockPod("1"), status: "running" };
-      
+
       vi.mocked(api.pods.get).mockResolvedValue({
         data: {
           id: runningPod.id,
@@ -1102,14 +1104,14 @@ describe("Pod hooks", () => {
       );
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      
+
       // Verify pod is in target status - polling should stop
       expect(result.current.data?.status).toBe("running");
     });
 
     it("usePod stops polling when pod has error status", async () => {
       const errorPod = { ...mockPod("1"), status: "error", status_message: "Failed" };
-      
+
       vi.mocked(api.pods.get).mockResolvedValue({
         data: {
           id: errorPod.id,
@@ -1137,13 +1139,10 @@ describe("Pod hooks", () => {
       });
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePod("pod-1", { shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePod("pod-1", { shouldPoll: true }), { wrapper });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      
+
       // Verify error status - polling should stop for error status
       expect(result.current.data?.status).toBe("error");
       expect(result.current.data?.status_message).toBe("Failed");
@@ -1151,7 +1150,7 @@ describe("Pod hooks", () => {
 
     it("usePod stops polling after timeout exceeded", async () => {
       const deployingPod = { ...mockPod("1"), status: "deploying" };
-      
+
       vi.mocked(api.pods.get).mockResolvedValue({
         data: {
           id: deployingPod.id,
@@ -1184,13 +1183,10 @@ describe("Pod hooks", () => {
       const dateNowSpy = vi.spyOn(Date, "now").mockImplementation(() => currentTime);
 
       const { wrapper } = createWrapper();
-      const { result } = renderHook(
-        () => usePod("pod-1", { shouldPoll: true }),
-        { wrapper }
-      );
+      const { result } = renderHook(() => usePod("pod-1", { shouldPoll: true }), { wrapper });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      
+
       // Simulate time passing beyond 2 minute timeout
       currentTime = startTime + 120001;
 
