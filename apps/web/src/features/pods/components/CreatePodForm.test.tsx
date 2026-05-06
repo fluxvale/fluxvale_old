@@ -18,6 +18,16 @@ vi.mock("@/api/hooks", async () => {
   };
 });
 
+// Mock useNavigate
+const mockNavigate = vi.fn();
+vi.mock("react-router-dom", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
 const mockClusters = [
   { id: "cluster-1", name: "Local", region: "local" },
   { id: "cluster-2", name: "Production", region: "us-east" },
@@ -392,4 +402,34 @@ describe("CreatePodForm", () => {
     const clusterSelect = screen.getByLabelText(/Cluster/i);
     expect(clusterSelect).toBeDisabled();
   });
+
+  it("renders CPU cores range slider with correct attributes", () => {
+    renderWithProviders(<CreatePodForm />);
+
+    // Find the CPU cores range input (the second input in the CPU section)
+    const cpuSection = screen.getByLabelText(/CPU Cores/i).closest("div");
+    const cpuSlider = cpuSection?.querySelector('input[type="range"]') as HTMLInputElement;
+
+    // Verify range input exists with correct attributes (covers line 226)
+    expect(cpuSlider).toHaveAttribute("type", "range");
+    expect(cpuSlider).toHaveAttribute("min", "0.25");
+    expect(cpuSlider).toHaveAttribute("max", "4");
+    expect(cpuSlider).toHaveAttribute("step", "0.25");
+    expect(cpuSlider).toHaveClass("w-full", "mt-2");
+  });
+
+  it("navigates back to pods list when cancel is clicked", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CreatePodForm />);
+
+    // Find and click the cancel button
+    const cancelButton = screen.getByRole("button", { name: /Cancel/i });
+    expect(cancelButton).toBeInTheDocument();
+
+    await user.click(cancelButton);
+
+    // Verify navigation was called
+    expect(mockNavigate).toHaveBeenCalledWith("/pods");
+  });
+
 });
