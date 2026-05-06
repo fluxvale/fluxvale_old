@@ -58,14 +58,15 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
         |> Ash.Changeset.force_change_attribute(:subdomain, subdomain)
 
       {:error, :collision} ->
+        # coveralls-ignore-start - defensive: extremely unlikely (33.6M combinations, 50% collision at ~6,100 pods)
         # All retry attempts exhausted - add a user-friendly error to the changeset
-        # This is extremely unlikely (33.6M combinations, 50% collision at ~6,100 pods)
-        # but we provide a clear error message just in case
         Ash.Changeset.add_error(
           changeset,
           field: :slug,
           message: "unable to generate a unique name after #{@max_retries} attempts - please try again"
         )
+
+        # coveralls-ignore-stop
     end
   end
 
@@ -124,6 +125,7 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain do
       |> filter(slug == ^slug and cluster_id == ^cluster_id)
       |> Ash.exists?(authorize?: false)
     rescue
+      # coveralls-ignore-next-line - defensive: let DB constraint handle uniqueness on exception
       _exception -> false
     end
   end

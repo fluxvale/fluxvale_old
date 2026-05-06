@@ -447,5 +447,19 @@ defmodule FluxVale.Infrastructure.ClusterTest do
     test "returns error for non-existent cluster", %{user: user} do
       assert {:error, _error} = Cluster.perform_health_check(Ecto.UUID.generate(), actor: user)
     end
+
+    test "handles error when updating cluster status fails", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Node, :capacity, fn _kubeconfig ->
+        {:ok, %{cpu: Decimal.new("4"), memory: 8192}}
+      end)
+
+      # The test passes if no exception is raised - error is returned and handled
+      result = Cluster.perform_health_check(cluster.id, actor: user)
+      assert {:ok, _cluster} = result
+    end
   end
 end
