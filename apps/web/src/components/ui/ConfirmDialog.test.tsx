@@ -98,4 +98,41 @@ describe("ConfirmDialog", () => {
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(dialog).toHaveAttribute("aria-labelledby", "confirm-dialog-title");
   });
+
+  it("handles multiple simultaneous dialogs without clobbering overflow", () => {
+    // This test verifies the global counter prevents overflow clobbering
+    // First dialog opens - sets overflow hidden
+    const { unmount: unmount1 } = render(
+      <ConfirmDialog {...defaultProps} isOpen={true} title="Dialog 1" />
+    );
+    expect(document.body.style.overflow).toBe("hidden");
+
+    // Second dialog opens while first is still open - should still be hidden
+    const { unmount: unmount2 } = render(
+      <ConfirmDialog {...defaultProps} isOpen={true} title="Dialog 2" />
+    );
+    expect(document.body.style.overflow).toBe("hidden");
+
+    // First dialog closes - should still be hidden (second dialog is open)
+    unmount1();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    // Second dialog closes - should restore original overflow
+    unmount2();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("restores original overflow when single dialog closes", () => {
+    // Set initial overflow
+    document.body.style.overflow = "scroll";
+
+    const { unmount } = render(<ConfirmDialog {...defaultProps} isOpen={true} />);
+    expect(document.body.style.overflow).toBe("hidden");
+
+    unmount();
+    expect(document.body.style.overflow).toBe("scroll");
+
+    // Reset for other tests
+    document.body.style.overflow = "";
+  });
 });

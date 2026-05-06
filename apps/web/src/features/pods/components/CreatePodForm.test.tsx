@@ -28,9 +28,22 @@ vi.mock("react-router-dom", async () => {
   };
 });
 
+// Mock useQueryClient
+const mockInvalidateQueries = vi.fn();
+vi.mock("@tanstack/react-query", async () => {
+  const actual =
+    await vi.importActual<typeof import("@tanstack/react-query")>("@tanstack/react-query");
+  return {
+    ...actual,
+    useQueryClient: vi.fn(() => ({
+      invalidateQueries: mockInvalidateQueries,
+    })),
+  };
+});
+
 const mockClusters = [
-  { id: "cluster-1", name: "Local", region: "local" },
-  { id: "cluster-2", name: "Production", region: "us-east" },
+  { id: "550e8400-e29b-41d4-a716-446655440001", name: "Local", region: "local" },
+  { id: "550e8400-e29b-41d4-a716-446655440002", name: "Production", region: "us-east" },
 ];
 
 describe("CreatePodForm", () => {
@@ -430,5 +443,245 @@ describe("CreatePodForm", () => {
 
     // Verify navigation was called
     expect(mockNavigate).toHaveBeenCalledWith("/pods");
+  });
+
+  it("navigates to pod detail when deploy fails after successful create", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-123" } });
+    const mockDeployMutateAsync = vi
+      .fn()
+      .mockRejectedValue(new Error("Kubernetes deployment failed"));
+
+    // Reset mocks
+    mockInvalidateQueries.mockClear();
+    mockNavigate.mockClear();
+
+    // Mock successful pod creation
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    // Mock deploy failure
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: mockDeployMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Fill in required fields
+    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
+    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
+
+    // Select cluster - use valid UUID format
+    const clusterSelect = screen.getByLabelText(/Cluster/i);
+    await user.selectOptions(clusterSelect, "550e8400-e29b-41d4-a716-446655440001");
+
+    // Submit form
+    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
+    await user.click(submitButton);
+
+    // Wait for create to be called
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalled();
+    });
+
+    // Wait for deploy to be called
+    await waitFor(() => {
+      expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-123");
+    });
+
+    // Wait for navigation to pod detail (deploy failure path)
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/pods/pod-123");
+    });
+
+    // Verify cache invalidation was called for the specific pod
+    await waitFor(() => {
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods", "pod-123"] });
+    });
+  });
+
+  it("navigates to pods list on successful create and deploy", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-456" } });
+    const mockDeployMutateAsync = vi.fn().mockResolvedValue(undefined);
+
+    // Reset mocks
+    mockInvalidateQueries.mockClear();
+    mockNavigate.mockClear();
+
+    // Mock successful pod creation
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    // Mock successful deploy
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: mockDeployMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Fill in required fields
+    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
+    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
+
+    // Select cluster - use valid UUID format
+    const clusterSelect = screen.getByLabelText(/Cluster/i);
+    await user.selectOptions(clusterSelect, "550e8400-e29b-41d4-a716-446655440001");
+
+    // Submit form
+    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
+    await user.click(submitButton);
+
+    // Wait for create and deploy to be called
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalled();
+    });
+
+    await waitFor(() => {
+      expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-456");
+    });
+
+    // Wait for navigation to pods list (success path)
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/pods");
+    });
+
+    // Verify cache invalidation was called for pods list
+    await waitFor(() => {
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods"] });
+    });
+  });
+
+  it("navigates to pods list on successful create and deploy", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync2 = vi.fn().mockResolvedValue({ data: { id: "pod-456" } });
+    const mockDeployMutateAsync2 = vi.fn().mockResolvedValue(undefined);
+
+    // Reset mocks
+    mockInvalidateQueries.mockClear();
+    mockNavigate.mockClear();
+
+    // Mock successful pod creation
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync2,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    // Mock successful deploy
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: mockDeployMutateAsync2,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Fill in required fields
+    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
+    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
+
+    // Select cluster - use valid UUID format
+    const clusterSelect = screen.getByLabelText(/Cluster/i);
+    await user.selectOptions(clusterSelect, "550e8400-e29b-41d4-a716-446655440001");
+
+    // Submit form
+    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
+    await user.click(submitButton);
+
+    // Wait for create and deploy to be called
+    await waitFor(() => {
+      expect(mockCreateMutateAsync2).toHaveBeenCalled();
+    });
+
+    await waitFor(() => {
+      expect(mockDeployMutateAsync2).toHaveBeenCalledWith("pod-456");
+    });
+
+    // Wait for navigation to pods list (success path)
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/pods");
+    });
+
+    // Verify cache invalidation was called for pods list
+    await waitFor(() => {
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods"] });
+    });
   });
 });

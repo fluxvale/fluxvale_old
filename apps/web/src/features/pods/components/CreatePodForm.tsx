@@ -94,14 +94,13 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
       // Step 3: Wait for cache invalidation before navigating
       await queryClient.invalidateQueries({ queryKey: ["pods"] });
       navigate("/pods");
-    } catch (deployError) {
+    } catch {
       // Deployment failed - pod record is kept in database for retry/debugging
       // Navigate to pod detail where user can see error state and retry deploy
       // The pod remains in "pending" state until successfully deployed or deleted
       await queryClient.invalidateQueries({ queryKey: ["pods", createdPodId] });
       navigate(`/pods/${createdPodId}`);
-      // Re-throw so React Query's onError can still handle this if needed
-      throw deployError;
+      // Error state is tracked by the deployPod mutation's error state
     }
   };
 
