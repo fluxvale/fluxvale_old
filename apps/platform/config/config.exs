@@ -112,8 +112,6 @@ config :spark,
   ]
 
 # Configure tailwind (the version is required)
-# Import environment specific config. This must remain at the bottom
-# of this file so it overrides the configuration defined above.
 config :tailwind,
   version: "4.1.12",
   flux_vale: [
@@ -124,4 +122,6 @@ config :tailwind,
     cd: Path.expand("..", __DIR__)
   ]
 
+# Import environment specific config. This must remain at the bottom
+# of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

@@ -52,8 +52,9 @@ describe("apiFetch", () => {
     expect(mockFetch).toHaveBeenCalledWith(
       "/api/me",
       expect.objectContaining({
+        // Default to standard JSON for auth endpoints (not JSON:API)
         headers: {
-          Accept: "application/vnd.api+json",
+          Accept: "application/json",
           "X-Requested-With": "XMLHttpRequest",
         },
         credentials: "include",
@@ -78,9 +79,10 @@ describe("apiFetch", () => {
     expect(mockFetch).toHaveBeenCalledWith(
       "/api/auth/magic-link",
       expect.objectContaining({
+        // Auth endpoints use standard JSON, not JSON:API content-type
         headers: {
-          Accept: "application/vnd.api+json",
-          "Content-Type": "application/vnd.api+json",
+          Accept: "application/json",
+          "Content-Type": "application/json",
           "X-Requested-With": "XMLHttpRequest",
         },
       })

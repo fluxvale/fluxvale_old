@@ -83,8 +83,9 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
     // Critical headers override any caller-provided values
     const callerHeaders = options.headers ?? {};
     const criticalHeaders: Record<string, string> = {
-      Accept: "application/vnd.api+json",
-      ...(hasBody ? { "Content-Type": "application/vnd.api+json" } : {}),
+      // Default to standard JSON for auth endpoints; JSON:API endpoints override per-request
+      Accept: "application/json",
+      ...(hasBody ? { "Content-Type": "application/json" } : {}),
       "X-Requested-With": "XMLHttpRequest",
     };
 
@@ -177,47 +178,79 @@ export const api = {
     logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
   },
   pods: {
-    list: () => apiFetch<{ data: JsonApiPod[] }>("/json/pods"),
-    get: (id: string) => apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`),
+    // JSON:API endpoints - explicitly set both Accept and Content-Type headers
+    list: () =>
+      apiFetch<{ data: JsonApiPod[] }>("/json/pods", {
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
+    get: (id: string) =>
+      apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`, {
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
     create: (attrs: CreatePodPayload) =>
       apiFetch<{ data: JsonApiPod }>("/json/pods", {
         method: "POST",
-        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
         body: JSON.stringify({ data: { type: "pod", attributes: attrs } }),
       }),
     update: (id: string, attrs: UpdatePodPayload) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
         body: JSON.stringify({ data: { type: "pod", id, attributes: attrs } }),
       }),
-    delete: (id: string) => apiFetchVoid(`/json/pods/${id}`, { method: "DELETE" }),
+    delete: (id: string) =>
+      apiFetchVoid(`/json/pods/${id}`, {
+        method: "DELETE",
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
     deploy: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/deploy`, {
         method: "PATCH",
-        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
         body: JSON.stringify({ data: { type: "pod", id } }),
       }),
     stop: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/stop`, {
         method: "PATCH",
-        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
         body: JSON.stringify({ data: { type: "pod", id } }),
       }),
     start: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/start`, {
         method: "PATCH",
-        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
         body: JSON.stringify({ data: { type: "pod", id } }),
       }),
     destroyK8s: (id: string) =>
       apiFetch<{ data: JsonApiPod }>(`/json/pods/${id}/destroy-k8s`, {
         method: "PATCH",
-        headers: { "Content-Type": JSON_API_CONTENT_TYPE },
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
         body: JSON.stringify({ data: { type: "pod", id } }),
       }),
   },
   clusters: {
-    list: () => apiFetch<{ data: JsonApiCluster[] }>("/json/clusters"),
+    list: () =>
+      apiFetch<{ data: JsonApiCluster[] }>("/json/clusters", {
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
   },
 };

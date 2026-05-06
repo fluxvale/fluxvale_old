@@ -61,7 +61,9 @@ export function PodActionsProvider({ children }: PodActionsProviderProps) {
           const result = await mutateAsync(podId);
           return result;
         } finally {
-          // Only clear loading state if this specific pod is still the one being processed
+          // IMPORTANT: Using `finally` without `catch` intentionally propagates errors to callers.
+          // This ensures errors bubble up to React Query's onError handlers and UI error boundaries.
+          // The finally block only clears loading state - it doesn't interfere with error propagation.
           // This prevents race conditions when multiple pods have the same action running concurrently
           setLoadingPodIds((prev) => {
             // If another mutation has started for this action type, don't clear it
