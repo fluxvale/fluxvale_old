@@ -55,7 +55,7 @@ make destroy-cluster
 ```
 
 ### Option 2: Use alternative ports (customize tfvars)
-Edit `infra/clusters/customer-apps/local/terraform.tfvars`:
+Edit `infra/opentofu/local/terraform.tfvars`:
 
 ```hcl
 http_port  = 8080  # Instead of 80

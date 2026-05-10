@@ -36,11 +36,10 @@ jobs:
               - '**/*.tfvars'
               - 'mise.toml'
             infra-helm:
-              - 'infra/platform/ingress/**'
-              - 'infra/platform/cert-manager/**'
+              - 'infra/helm/**'
               - 'mise.toml'
             infra-k8s:
-              - 'infra/apps/base/**'
+              - 'infra/kubernetes/templates/**'
               - 'mise.toml'
 
   platform-ci:

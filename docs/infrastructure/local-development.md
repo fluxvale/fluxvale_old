@@ -39,7 +39,7 @@ make destroy-cluster
 
 The target runs four steps in sequence:
 
-1. **OpenTofu init + apply** — Provisions a kind cluster via the `local-cluster` module
+1. **OpenTofu init + apply** — Provisions a kind cluster via the `kind` module
 2. **Write kubeconfig** — Saves credentials to `.kube/fluxvale-dev-kubeconfig.yaml`
 3. **Wait for nodes** — Blocks until all nodes report `Ready`
 4. **Install Traefik** — Deploys the ingress controller via Helm with `values-kind.yaml`
@@ -67,7 +67,7 @@ The target runs four steps in sequence:
 └─────────────────────────────────────────────────┘
 ```
 
-Default configuration (1 control-plane + 1 worker) is defined in `infra/clusters/customer-apps/local/terraform.tfvars`.
+Default configuration (1 control-plane + 1 worker) is defined in `infra/opentofu/local/terraform.tfvars`.
 
 ## Port Mapping
 
@@ -80,8 +80,8 @@ Host :443 ─► kind container :32443 ──► Traefik NodePort ──► HTTP
 
 The mapping is configured in two places that must agree:
 
-- **kind config** (`infra/clusters/modules/local-cluster/main.tf`): `container_port = 32080` / `32443`
-- **Traefik values** (`infra/platform/ingress/values-kind.yaml`): `nodePort: 32080` / `32443`
+- **kind config** (`infra/opentofu/modules/kind/main.tf`): `container_port = 32080` / `32443`
+- **Traefik values** (`infra/helm/traefik/values-kind.yaml`): `nodePort: 32080` / `32443`
 
 If you change the NodePort in one place, you must change it in the other.
 
@@ -114,7 +114,7 @@ curl http://localhost:9000/api/http/routers | jq .
 
 For local ingress routing to work, you need `/etc/hosts` entries (or a DNS rewrite tool). See the dedicated guide:
 
-- [Local DNS Setup](../../infra/docs/local-dns.md)
+- [Local DNS Setup](../../docs/infra/local-dns.md)
 
 Minimum `/etc/hosts` entries:
 
@@ -125,13 +125,13 @@ Minimum `/etc/hosts` entries:
 
 > **Note:** Infrastructure documentation lives in two locations:
 > - `docs/infrastructure/` — architecture and development guides (this directory)
-> - `infra/docs/` — operational runbooks collocated with infra code
+> - `docs/infra/` — operational runbooks
 >
-> Future infra docs should follow this split: architecture/guides in `docs/`, operational/reference material in `infra/docs/`.
+> Future infra docs should follow this split: architecture/guides in `docs/infrastructure/`, operational/reference material in `docs/infra/`.
 
 ## Customizing the Cluster
 
-Edit `infra/clusters/customer-apps/local/terraform.tfvars`:
+Edit `infra/opentofu/local/terraform.tfvars`:
 
 ```hcl
 cluster_name       = "fluxvale-dev"    # kind cluster name
@@ -183,7 +183,7 @@ Verify the port mapping chain:
 
 ```bash
 make destroy-cluster
-rm -rf infra/clusters/customer-apps/local/.terraform
+rm -rf infra/opentofu/local/.terraform
 make dev-cluster
 ```
 
@@ -191,9 +191,9 @@ make dev-cluster
 
 | File | Purpose |
 |------|---------|
-| `infra/clusters/modules/local-cluster/` | Reusable kind cluster module |
-| `infra/clusters/customer-apps/local/` | Local dev cluster config |
-| `infra/platform/ingress/values-kind.yaml` | Traefik Helm values for kind |
-| `infra/docs/local-dns.md` | DNS setup guide |
+| `infra/opentofu/modules/kind/` | Reusable kind cluster module |
+| `infra/opentofu/local/` | Local dev cluster config |
+| `infra/helm/traefik/values-kind.yaml` | Traefik Helm values for kind |
+| `docs/infra/local-dns.md` | DNS setup guide |
 | `Makefile` | `dev-cluster` / `destroy-cluster` targets |
 | `mise.toml` | Pinned tool versions |

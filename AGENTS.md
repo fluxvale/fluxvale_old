@@ -52,12 +52,13 @@ fluxvale/
 - **Purpose**: K8s cluster provisioning, platform services, app deployment templates
 - **Key Directories**:
   - `clusters/` — Cluster configs: `modules/` (reusable), `control-plane/`, `customer-apps/`
-  - `platform/` — Shared services: `ingress/` (Traefik), `cert-manager/`, `flux/`
-  - `apps/base/` — K8s manifest templates (Deployment, Service, Ingress, etc.)
+  - `helm/` — Helm values files (Traefik, cert-manager)
+  - `flux/` — FluxCD GitOps configuration
+  - `kubernetes/templates/` — K8s manifest templates (Deployment, Service, Ingress, etc.)
 - **Entry Points**:
   - `make dev-cluster` — Create local kind cluster
   - `make destroy-cluster` — Tear down local cluster
-  - `tofu apply` in `infra/clusters/customer-apps/local/` — Direct cluster management
+  - `tofu apply` in `infra/opentofu/local/` — Direct cluster management
 - **Tool Versions**: Managed via `mise.toml` (opentofu, kubectl, kind, helm, flux2)
 
 ## Cross-App Communication
@@ -176,11 +177,12 @@ The CI uses a hierarchical workflow pattern:
 
 ### When Working on Infrastructure
 
-- Cluster configs: `infra/clusters/` — Each environment is self-contained with its own state
-- Modules: `infra/clusters/modules/` — Reusable building blocks (local-cluster, k8s-cluster)
-- Platform services: `infra/platform/` — Helm values and FluxCD configuration
-- App templates: `infra/apps/base/` — K8s manifests the Deployer parameterizes
-- Documentation: `infra/docs/` — Local DNS setup, troubleshooting guides
+- Ansible playbooks: `infra/ansible/` — Server provisioning, inventory, roles
+- OpenTofu configs: `infra/opentofu/` — Local dev cluster (kind)
+- Helm values: `infra/helm/` — Traefik and cert-manager values files
+- FluxCD configs: `infra/flux/` — GitOps configuration
+- K8s templates: `infra/kubernetes/templates/` — K8s manifests the Deployer parameterizes
+- Documentation: `docs/infra/` — Local DNS setup, troubleshooting guides
 - Tool versions: Update `mise.toml` for all infra CLI tools
 - CI: Changes to `**/*.tf` or `**/*.tfvars` trigger the `infra-ci` workflow
 

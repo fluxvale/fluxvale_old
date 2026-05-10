@@ -12,7 +12,7 @@
 #   flux bootstrap git \
 #     --url=ssh://git@github.com/FluxVale/fluxvale.git \
 #     --branch=main \
-#     --path=infra/platform/flux \
+#     --path=infra/flux \
 #     --components=source-controller,kustomize-controller,helm-controller,notification-controller,image-reflector-controller,image-automation-controller \
 #     --private-key-file=<path-to-private-key>
 #
@@ -24,7 +24,7 @@
 # - image-reflector-controller: Scans image registries for new tags
 # - image-automation-controller: Updates Git repo with new image tags
 #
-# After bootstrap, FluxCD will watch the infra/platform/flux/ directory
+# After bootstrap, FluxCD will watch the infra/flux/ directory
 # and automatically apply any changes committed to the main branch.
 #
 # To verify FluxCD is running:

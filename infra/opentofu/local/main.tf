@@ -1,5 +1,5 @@
 module "cluster" {
-  source = "../../modules/local-cluster"
+  source = "../modules/kind"
 
   cluster_name       = var.cluster_name
   node_count         = var.node_count
