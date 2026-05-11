@@ -49,8 +49,6 @@ infra/
     └── local-dns.md          # /etc/hosts setup for local development
 ```
 
-> **Note:** Skeleton OpenTofu configs for cloud providers (`clusters/control-plane/*`, `clusters/customer-apps/staging`, `clusters/customer-apps/production`, `modules/k8s-cluster/`) remain from the original Ticket 1.0 infrastructure foundation. They are not used in the bare metal architecture and may be removed in a future cleanup.
-
 ---
 
 ## Bootstrap: Ansible
