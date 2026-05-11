@@ -57,7 +57,7 @@ jobs:
           helm repo add traefik https://traefik.github.io/charts
           helm repo update
           helm pull traefik/traefik --untar
-          for values_file in infra/platform/ingress/values-*.yaml; do
+          for values_file in infra/helm/traefik/values-*.yaml; do
             if [ -f "$values_file" ]; then
               echo "Linting $values_file against traefik/traefik chart"
               helm lint traefik -f "$values_file"
@@ -69,9 +69,9 @@ jobs:
           helm repo add cert-manager https://charts.jetstack.io
           helm repo update
           helm pull cert-manager/cert-manager --untar
-          if [ -f "infra/platform/cert-manager/values.yaml" ]; then
+          if [ -f "infra/helm/cert-manager/values.yaml" ]; then
             echo "Linting cert-manager values against jetstack/cert-manager chart"
-            helm lint cert-manager -f infra/platform/cert-manager/values.yaml
+            helm lint cert-manager -f infra/helm/cert-manager/values.yaml
           fi
 
   lint-k8s:
@@ -89,7 +89,7 @@ jobs:
           wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
           chmod a+x /usr/local/bin/yq
           
-          for f in infra/apps/base/*.yaml; do
+          for f in infra/kubernetes/templates/*.yaml; do
             echo "Checking YAML syntax: $f"
             yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML"
           done

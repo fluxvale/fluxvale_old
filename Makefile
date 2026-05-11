@@ -144,7 +144,7 @@ clean-web:
 # Infrastructure
 # ============================================================================
 
-LOCAL_CLUSTER_DIR := infra/clusters/customer-apps/local
+LOCAL_CLUSTER_DIR := infra/opentofu/local
 KUBECONFIG_FILE   := .kube/fluxvale-dev-kubeconfig.yaml
 
 dev-cluster:
@@ -167,7 +167,7 @@ dev-cluster:
 	KUBECONFIG=$(KUBECONFIG_FILE) helm repo update
 	KUBECONFIG=$(KUBECONFIG_FILE) helm upgrade --install traefik traefik/traefik \
 		--namespace traefik --create-namespace \
-		-f $(CURDIR)/infra/platform/ingress/values-kind.yaml
+		-f $(CURDIR)/infra/helm/traefik/values-kind.yaml
 	@echo ""
 	@echo "=== Setup Complete ==="
 	@echo ""
