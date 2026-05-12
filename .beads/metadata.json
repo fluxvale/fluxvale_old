@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "fluxvale",
+  "project_id": "98b72602-5efb-47bf-85e8-6ceed01e0456"
+}
