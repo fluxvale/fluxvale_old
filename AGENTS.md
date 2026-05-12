@@ -240,6 +240,23 @@ bd close <id>         # Complete work
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
 
+### New Engineer / Agent Onboarding
+
+If you are joining this project for the first time, set up Beads before claiming any work:
+
+```bash
+# 1. Install the Beads CLI (one-time, system-wide)
+curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash
+
+# 2. Bootstrap the database from the git remote
+# (Auto-clones issues, dependencies, and memories from refs/dolt/data)
+bd bootstrap
+```
+
+After `bd bootstrap`, run `bd prime` to load project context, then `bd ready` to find available tasks.
+
+**Note:** Dolt sync uses the same SSH transport as git. If you can `git push`, you can sync beads.
+
 ## Session Completion
 
 **When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
