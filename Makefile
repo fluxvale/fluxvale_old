@@ -1,7 +1,7 @@
 # FluxVale Monorepo - Development Makefile
 # Provides convenient shortcuts for common development tasks
 
-.PHONY: help install dev dev-platform dev-web test test-platform test-web ci ci-platform ci-web lint format generate-types clean dev-cluster destroy-cluster
+.PHONY: help install setup-agent-skills dev dev-platform dev-web test test-platform test-web ci ci-platform ci-web lint format generate-types clean dev-cluster destroy-cluster
 
 # Default target - show help
 help:
@@ -9,7 +9,8 @@ help:
 	@echo "=========================================="
 	@echo ""
 	@echo "Setup:"
-	@echo "  make install         Install dependencies in both apps"
+	@echo "  make install             Install dependencies in both apps"
+	@echo "  make setup-agent-skills  Symlink agent skills for Claude Code"
 	@echo ""
 	@echo "Development:"
 	@echo "  make dev             Start both platform and web dev servers"
@@ -50,6 +51,16 @@ install:
 	cd apps/platform && mix deps.get
 	@echo "Installing web dependencies..."
 	cd apps/web && npm install
+
+setup-agent-skills:
+	@echo "Setting up agent skills..."
+	@mkdir -p .claude/skills
+	@if [ -L .claude/skills/quality-gate ]; then \
+		echo "quality-gate skill already linked"; \
+	else \
+		ln -s $(CURDIR)/.agents/skills/quality-gate .claude/skills/quality-gate; \
+		echo "Linked quality-gate skill to .claude/skills/quality-gate"; \
+	fi
 
 # ============================================================================
 # Development

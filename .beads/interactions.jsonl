@@ -1,3 +1,4 @@
 {"id":"int-84973327","kind":"field_change","created_at":"2026-05-12T06:11:36.085344168Z","actor":"Terence Ponce","issue_id":"fluxvale-1sf","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Duplicate of fluxvale-0t1"}}
 {"id":"int-7ab04ffc","kind":"field_change","created_at":"2026-05-12T06:44:34.408752889Z","actor":"Terence Ponce","issue_id":"fluxvale-05f","extra":{"field":"priority","new_value":"2","old_value":"1"}}
 {"id":"int-94827feb","kind":"field_change","created_at":"2026-05-12T06:44:35.562654053Z","actor":"Terence Ponce","issue_id":"fluxvale-x9c","extra":{"field":"priority","new_value":"3","old_value":"2"}}
+{"id":"int-4aa503e0","kind":"field_change","created_at":"2026-05-17T10:43:33.386676346Z","actor":"Terence Ponce","issue_id":"fluxvale-4pz","extra":{"field":"status","new_value":"closed","old_value":"open"}}
