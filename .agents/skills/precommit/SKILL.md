@@ -41,11 +41,11 @@ Do you have a beads issue for this work?
 
 Did you change code?
 ├── Yes → Run full checklist (Steps 1-6)
-│         └── All green? → Commit, push, and create PR (Step 7)
+│         └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
 │         └── Any red?   → Fix first, then retry
 │
 └── No (docs only, beads only) → Run Step 4 + Step 5 only
-                                 └── Green? → Commit, push, and create PR (Step 7)
+                                 └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
 ```
 
 ## Step 0: Branch Safety Check
@@ -464,7 +464,7 @@ VERDICT: READY TO COMMIT
 
 ### Go/No-Go Rules
 
-- **All green (✅)** → Automatically push branch and create PR (Step 7)
+- **All green (✅)** → Automatically push branch, create PR (Step 7), then wait for CI checks to pass (Step 8) before declaring done
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
@@ -526,6 +526,52 @@ gh pr create --title "Setup Beads issue tracking" --body "..."
 ```
 
 **Any follow-up changes** can be added as new commits on the same branch and will be reflected in the same PR automatically.
+
+## Step 8: Wait for CI Checks to Pass
+
+After creating the PR, **wait for all GitHub Actions checks to pass** before declaring the work complete. This is the ultimate signal that the code is truly ready.
+
+### 8a: Check PR Status
+Use the GitHub CLI to poll for check status:
+
+```bash
+# Get the PR number first
+PR_NUMBER=$(gh pr view --json number --jq '.number')
+
+# Watch checks until they complete
+gh pr checks $PR_NUMBER --watch
+```
+
+Or check workflow runs directly:
+```bash
+# List runs for this branch
+gh run list --branch $(git branch --show-current) --limit 5
+
+# Watch the most recent run
+gh run watch $(gh run list --branch $(git branch --show-current) --limit 1 --json databaseId --jq '.[0].databaseId')
+```
+
+### 8b: What to Do If Checks Fail
+If any CI check fails:
+1. Read the failure logs: `gh run view <run-id>` or click the check in the PR
+2. Fix the issue locally
+3. Commit the fix: `git add -A && git commit -m "Fix <issue>"`
+4. Push: `git push`
+5. The fix automatically updates the existing PR
+6. Re-run Step 8a and wait again
+
+### 8c: Inform the Engineer
+**Only after all checks are green**, inform the engineer:
+
+> "Work is complete. All quality gates passed locally and all CI checks passed on the PR. Here's the summary:
+>
+> [paste the Step 6 report]
+>
+> **PR:** https://github.com/fluxvale/fluxvale/pull/XXX
+> **Branch:** $(git branch --show-current)
+> **Beads:** fluxvale-XXX (closed)"
+
+**Do not tell the engineer "I'm done" until CI checks have passed.** The precommit guard catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
 
 ## Post-Commit / Post-Push (MANDATORY)
 

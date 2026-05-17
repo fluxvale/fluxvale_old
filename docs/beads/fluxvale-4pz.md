@@ -36,7 +36,13 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 - PRs created via `gh pr create` with normal descriptive titles (not conventional commits)
 - Any follow-up changes are added as new commits in the same PR
 
-### 5. Commit Message Style
+### 5. Wait for CI Checks
+- Agent uses `gh pr checks` to poll until all GitHub Actions checks pass
+- If checks fail, agent fixes locally, commits, pushes, and waits again
+- Agent only informs the engineer that work is complete after CI is green
+- This is the ultimate signal that the code is truly ready
+
+### 6. Commit Message Style
 - Normal descriptive messages, not conventional commits
 - Present tense, no prefixes like `feat:`, `fix:`, `docs:`
 - Examples: `Add Pod Management UI`, `Fix magic link authentication`

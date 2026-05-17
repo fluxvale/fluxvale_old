@@ -311,7 +311,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 
 ## Session Completion
 
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
+**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until **CI checks pass on the PR**.
 
 **MANDATORY WORKFLOW:**
 
@@ -333,14 +333,20 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    ```bash
    gh pr create --title "..." --body "..."
    ```
-6. **Clean up** - Clear stashes, prune remote branches
-7. **Verify** - All changes committed AND pushed
-8. **Hand off** - Provide context for next session
+6. **Wait for CI checks** — Poll until all GitHub Actions checks pass:
+   ```bash
+   gh pr checks $(gh pr view --json number --jq '.number') --watch
+   ```
+   If checks fail, fix locally, commit, push, and wait again.
+7. **Clean up** - Clear stashes, prune remote branches
+8. **Verify** - All changes committed AND pushed AND CI passed
+9. **Hand off** - Inform the engineer that all checks passed and work is complete
 
 **CRITICAL RULES:**
 - **Never commit to `main`** — always create a feature branch
-- Work is NOT complete until `git push` succeeds
+- **Work is NOT complete until CI checks pass** — the precommit guard catches local issues; CI catches environment-specific issues
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
+- NEVER tell the engineer "I'm done" until CI checks have passed
 - If push fails, resolve and retry until it succeeds
 <!-- END BEADS INTEGRATION -->
