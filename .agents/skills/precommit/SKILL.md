@@ -218,54 +218,28 @@ Check based on what changed:
 
 This step ensures you do not reduce test coverage compared to `main`. **Run this for every app that had code changes.**
 
+We use a Rust-based precommit guard script located at `.agents/skills/precommit/scripts/precommit-guard/`. The script handles coverage extraction, baseline comparison, and report generation.
+
+### Prerequisites
+
+Ensure Rust is installed via `mise`:
+```bash
+mise install  # Installs rust from mise.toml if not already present
+```
+
 ### 3a: Extract Current Coverage
 
-**Platform:**
+Run the precommit guard to generate a report:
 ```bash
-python3 -c "
-import json, sys
-with open('apps/platform/cover/excoveralls.json') as f:
-    data = json.load(f)
-total = covered = 0
-for f in data['source_files']:
-    for c in f['coverage']:
-        if c is not None:
-            total += 1
-            if c > 0:
-                covered += 1
-pct = (covered / total * 100) if total else 0
-print(f'PLATFORM_COVERAGE={pct:.2f}')
-"
+cd .agents/skills/precommit/scripts/precommit-guard
+cargo run
 ```
 
-**Web:**
-```bash
-python3 -c "
-import json, sys
-with open('apps/web/coverage/coverage-final.json') as f:
-    data = json.load(f)
-total_s = found_s = 0
-total_f = found_f = 0
-total_b = found_b = 0
-for path, fd in data.items():
-    s = fd.get('s', {})
-    total_s += len(s)
-    found_s += sum(1 for v in s.values() if v > 0)
-    f = fd.get('f', {})
-    total_f += len(f)
-    found_f += sum(1 for v in f.values() if v > 0)
-    b = fd.get('b', {})
-    for branches in b.values():
-        total_b += len(branches)
-        found_b += sum(1 for v in branches if v > 0)
-# Weighted: 50% statements, 30% functions, 20% branches
-if total_s and total_f and total_b:
-    pct = (found_s/total_s*0.5 + found_f/total_f*0.3 + found_b/total_b*0.2) * 100
-else:
-    pct = 0
-print(f'WEB_COVERAGE={pct:.2f}')
-"
-```
+This will:
+- Extract Platform coverage from `apps/platform/cover/excoveralls.json`
+- Extract Web coverage from `apps/web/coverage/coverage-final.json` (weighted: 50% statements, 30% functions, 20% branches)
+- Compare against the baseline in `.coverage-baseline.json`
+- Print a pass/fail report
 
 ### 3b: Fetch Main Branch Baseline
 
@@ -293,12 +267,9 @@ cd ../..
 cd apps/web && npm ci && npm run test:coverage
 cd ../..
 
-# Save baseline
-python3 -c "
-import json
-baseline = {}
-# (run the same extraction scripts as 3a and store in baseline)
-" > .coverage-baseline.json
+# Save baseline via the Rust script
+cd .agents/skills/precommit/scripts/precommit-guard
+cargo run -- --save-baseline
 
 # Restore branch
 git checkout -
@@ -311,20 +282,22 @@ fi
 
 ### 3c: Compare and Enforce
 
-Parse both current and baseline coverage. **Coverage must stay the same or improve — any drop, even 0.01%, blocks the commit.**
+The Rust script enforces the rule automatically: **Coverage must stay the same or improve — any drop, even 0.01%, blocks the commit.**
 
-Example failure message:
+Example output:
 ```
-❌ Coverage regression detected:
-   Platform: 85.64% (current) vs 87.12% (main) → -1.48%
-   Web:      91.20% (current) vs 90.80% (main) → +0.40% ✓
+✅ Platform: 87.12% (main: 87.12%, delta: 0.00%)
+✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
+
+✅ VERDICT: READY TO COMMIT
 ```
 
-Example acceptable (at worst):
+Example failure:
 ```
-✅ Coverage held or improved:
-   Platform: 87.12% (current) vs 87.12% (main) → 0.00% ✓
-   Web:      91.20% (current) vs 90.80% (main) → +0.40% ✓
+❌ Platform: 85.64% (main: 87.12%, delta: -1.48%)
+✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
+
+❌ VERDICT: BLOCKED — Coverage regression detected
 ```
 
 If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 2-3.
