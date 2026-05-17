@@ -432,12 +432,12 @@ Documentation:
   (or: ⚠️  Updated apps/web/AGENTS.md with new query pattern)
   (or: ⚠️  Created docs/beads/fluxvale-435.md)
 
-VERDICT: READY TO COMMIT
+VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for CI)
 ```
 
 ### Go/No-Go Rules
 
-- **All green (✅)** → Automatically push branch, create PR (Step 7), then wait for CI checks to pass (Step 8) before declaring done
+- **All green (✅)** → Automatically push branch, create PR (Step 7), then **wait for CI checks to pass (Step 8) before declaring done**. Local gates passing does NOT mean the work is ready for review.
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
