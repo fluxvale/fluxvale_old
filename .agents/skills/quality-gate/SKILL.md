@@ -16,7 +16,7 @@ This skill lives in the repo at `.agents/skills/quality-gate/`. To activate it, 
 make setup-agent-skills
 ```
 
-This symlinks the skill into your agent's skills directory so it activates automatically when you ask to commit, push, or finish work.
+This creates a `.claude/skills/` directory at the project root and symlinks the skill there. Claude Code discovers skills from this local directory automatically.
 
 ## When to Use
 

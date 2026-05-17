@@ -54,12 +54,12 @@ install:
 
 setup-agent-skills:
 	@echo "Setting up agent skills..."
-	@mkdir -p ~/.claude/skills
-	@if [ -L ~/.claude/skills/quality-gate ]; then \
+	@mkdir -p .claude/skills
+	@if [ -L .claude/skills/quality-gate ]; then \
 		echo "quality-gate skill already linked"; \
 	else \
-		ln -s $(CURDIR)/.agents/skills/quality-gate ~/.claude/skills/quality-gate; \
-		echo "Linked quality-gate skill to ~/.claude/skills/quality-gate"; \
+		ln -s $(CURDIR)/.agents/skills/quality-gate .claude/skills/quality-gate; \
+		echo "Linked quality-gate skill to .claude/skills/quality-gate"; \
 	fi
 
 # ============================================================================
