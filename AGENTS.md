@@ -13,6 +13,8 @@ fluxvale/
 │   ├── clusters/         # K8s cluster configs (kind, DigitalOcean)
 │   ├── platform/         # Platform services (Traefik, cert-manager, FluxCD)
 │   └── apps/             # App manifest templates for Deployer
+├── .agents/skills/        # Agent skills shared across the team
+│   └── precommit/         # Pre-commit quality gate skill
 ├── .github/workflows/     # CI/CD configurations
 ├── .agent_notes/          # Project planning docs (symlinked)
 ├── CLAUDE.local.md        # Claude-specific notes (symlinked)
@@ -234,6 +236,7 @@ bd close <id>         # Complete work
 
 ### Rules
 
+- **Every unit of work MUST have a beads issue.** No exceptions. Create an issue before writing code.
 - Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
 - Run `bd prime` for detailed command reference and session close protocol
 - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
@@ -257,26 +260,88 @@ After `bd bootstrap`, run `bd prime` to load project context, then `bd ready` to
 
 **Note:** Dolt sync uses the same SSH transport as git. If you can `git push`, you can sync beads.
 
+## Agent Skills
+
+This repo includes agent skills in `.agents/skills/` that extend AI assistant capabilities with project-specific workflows.
+
+### Available Skills
+
+| Skill | Location | Purpose |
+|-------|----------|---------|
+| **precommit** | `.agents/skills/precommit/` | Quality gate checklist: tests, coverage, linting, beads sync, docs verification |
+
+### Installing Skills
+
+To make skills available to your agent, symlink them into your local skills directory:
+
+```bash
+# For Claude Code / Claude Desktop
+ln -s $(pwd)/.agents/skills/precommit ~/.claude/skills/precommit
+
+# For other agent frameworks, copy or link to their skill path
+```
+
+Once installed, the skill activates automatically when you ask to commit, push, or finish work.
+
+### Skill Philosophy
+
+Skills are **code-reviewed, versioned, and shared** just like any other project asset. If you improve a skill:
+1. Edit the skill in `.agents/skills/<name>/`
+2. Commit the change alongside the work that required the skill update
+3. Other engineers get the improved workflow on next pull
+
+## Starting Work
+
+**Before writing any code**, ensure the work is properly tracked.
+
+1. **Find or create a beads issue** - Every unit of work MUST have a beads issue. No exceptions.
+   - `bd ready` to see available work
+   - `bd update <id> --claim` to claim an existing issue
+   - `bd create --title "..." --priority P0` if no issue exists
+2. **Create a feature branch** named after the beads issue ID:
+   ```bash
+   git checkout -b fluxvale-435
+   ```
+3. **Create the beads task doc** in `docs/beads/` before or during development:
+   - `docs/beads/fluxvale-435.md` for standalone tasks
+   - `docs/beads/fluxvale-epic/fluxvale-435.md` for tasks within an epic
+   
+   The doc should capture: goal, context, decisions, and references.
+4. **Start coding.**
+
 ## Session Completion
 
 **When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
 
 **MANDATORY WORKFLOW:**
 
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
+1. **Run the precommit guard** (if code changed) - The precommit skill enforces:
+   - **Branch safety** — never commit to `main`; always use feature branches
+   - Quality gates (compile, lint, dialyzer, tests, typecheck, build)
+   - Coverage comparison against `main` (zero tolerance for any drop)
+   - Beads issue status sync
+   - Documentation sync verification (AGENTS.md + beads task docs in `docs/beads/`)
+   - **Engineer approval** — ask before pushing and creating a PR
+2. **File issues for remaining work** - Create issues for anything that needs follow-up
 3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
+4. **Ask for approval** — Present the precommit report and ask the engineer:
+   > "May I push this branch and create a pull request?"
+5. **PUSH TO REMOTE** — Only after explicit engineer approval:
    ```bash
-   git pull --rebase
-   git push
+   git push -u origin $(git branch --show-current)
    git status  # MUST show "up to date with origin"
    ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
+6. **Create PR** — Only after explicit engineer approval:
+   ```bash
+   gh pr create --title "..." --body "..."
+   ```
+7. **Clean up** - Clear stashes, prune remote branches
+8. **Verify** - All changes committed AND pushed
+9. **Hand off** - Provide context for next session
 
 **CRITICAL RULES:**
+- **Never commit to `main`** — always create a feature branch
+- **Never push without engineer approval** — always ask first
 - Work is NOT complete until `git push` succeeds
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push

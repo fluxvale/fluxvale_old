@@ -1,0 +1,561 @@
+---
+name: precommit
+description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Requires explicit engineer approval before creating PRs.
+---
+
+# Precommit Guard
+
+This skill guides you through a complete pre-commit/pre-push quality checklist for the FluxVale monorepo. **Never commit or push without running this checklist first.**
+
+## Installation
+
+This skill lives in the repo at `.agents/skills/precommit/`. To use it, symlink it into your agent's skills directory:
+
+```bash
+# For Claude Code / Claude Desktop
+ln -s $(pwd)/.agents/skills/precommit ~/.claude/skills/precommit
+```
+
+Once linked, the skill activates automatically when you ask to commit, push, or finish work.
+
+## When to Use
+
+Activate this skill whenever:
+- The user asks to commit, push, or "finish up"
+- The user says "I'm done", "wrap up", or "let's ship this"
+- Before any `git commit`, `git add`, or `git push` operation
+- At the end of any work session that involved code changes
+- When the user asks "are we ready to commit?"
+
+## Quick Decision Tree
+
+```
+Are you on main?
+├── Yes → Create feature branch (Step 0), then continue
+└── No  → Continue
+
+Do you have a beads issue for this work?
+├── Yes → Use it as the branch name (Step 0b)
+└── No  → Create and claim one NOW (Step 0b)
+
+Did you change code?
+├── Yes → Run full checklist (Steps 1-6)
+│         └── All green? → Ask engineer for approval (Step 7)
+│         └── Any red?   → Fix first, then retry
+│
+└── No (docs only, beads only) → Run Step 4 + Step 5 only
+                                 └── Green? → Ask engineer for approval (Step 7)
+```
+
+## Step 0: Branch Safety Check
+
+**Never commit directly to `main`.** All work must happen on a feature branch.
+
+### 0a: Check Current Branch
+```bash
+git branch --show-current
+```
+
+- **If on `main`:** Create a feature branch immediately:
+  ```bash
+  git checkout -b <branch-name>
+  ```
+
+### 0b: Beads Task Requirement — All Work Must Be Tracked
+
+**Every unit of work MUST have a corresponding beads issue.** No exceptions.
+
+Before creating a branch, verify you have a beads issue:
+
+```bash
+bd ready          # See available work
+bd show <id>      # View issue details
+```
+
+If you already claimed an issue for this work, use its ID as the branch name.
+
+If there is **no beads issue** for the current work:
+
+1. **Create one immediately:**
+   ```bash
+   bd create --title "<short description>" --priority <P0|P1|P2>
+   ```
+
+2. **Claim it:**
+   ```bash
+   bd update <new-id> --claim
+   ```
+
+3. **Then proceed to create the branch.**
+
+**Do not write a single line of code until the work is tracked in beads.** This rule exists so that:
+- Work history is searchable and auditable
+- Context is preserved for future engineers
+- The roadmap reflects reality
+- Pull requests can reference the issue that motivated them
+
+### 0c: Branch Naming
+
+**Use the beads issue ID as the branch name.**
+
+Once you have a beads issue (e.g., `fluxvale-435`), name the branch exactly after the issue ID:
+
+```bash
+git checkout -b fluxvale-435
+```
+
+The branch name and the beads issue ID are one-to-one. This makes it trivial to trace any branch back to its original task, requirements, and discussion.
+
+**Never** use prefix-based names like `feat/...`, `fix/...`, or `docs/...`. **Never** use descriptive names when a beads ID exists.
+
+### 0d: Verify Branch is Up to Date
+```bash
+git fetch origin
+git status
+```
+
+If the branch is behind `origin/main`, rebase first:
+```bash
+git pull --rebase origin main
+```
+
+### 0b: Verify Branch is Up to Date
+```bash
+git fetch origin
+git status
+```
+
+If the branch is behind `origin/main`, rebase first:
+```bash
+git pull --rebase origin main
+```
+
+## Step 1: Detect Changed Apps
+
+First, determine what changed relative to `main`:
+
+```bash
+git diff --name-only origin/main...HEAD
+```
+
+Also check unstaged/uncommitted changes:
+```bash
+git status --short
+```
+
+Categorize every changed path:
+
+| Pattern | App/Area |
+|---------|----------|
+| `apps/platform/**` | Platform (Elixir/Phoenix) |
+| `apps/web/**` | Web (React/Vite) |
+| `infra/**/*.tf`, `infra/**/*.tfvars`, `mise.toml` | Infra (OpenTofu) |
+| `infra/helm/**` | Infra (Helm) |
+| `infra/kubernetes/templates/**` | Infra (K8s) |
+| `AGENTS.md`, `apps/**/AGENTS.md` | Agent docs |
+| `README.md`, `docs/**` | Human docs |
+| `.beads/**` | Beads metadata |
+
+## Step 2: Run Quality Gates
+
+Run checks **only for apps that had changes**. If no code changes in an app, skip its gates.
+
+### Platform Quality Gates
+
+```bash
+cd apps/platform
+MIX_ENV=test mix deps.get --only test
+mix compile --warnings-as-errors
+mix lint.ci
+mix dialyzer
+mix coveralls.json
+```
+
+**Failure conditions:**
+- `compile --warnings-as-errors` exits non-zero
+- `lint.ci` (formatter or credo) exits non-zero
+- `dialyzer` exits non-zero
+- `coveralls.json` exits non-zero
+
+### Web Quality Gates
+
+```bash
+cd apps/web
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm run test:coverage
+npm run build
+```
+
+**Failure conditions:**
+- Any of the above exits non-zero
+
+### Infrastructure Quality Gates
+
+Check based on what changed:
+
+- **OpenTofu files changed** (`**/*.tf`, `**/*.tfvars`):
+  ```bash
+  cd infra/opentofu/local  # or relevant workspace
+  tofu fmt -check -recursive
+  tofu validate
+  ```
+
+- **Helm values changed** (`infra/helm/**`):
+  ```bash
+  helm lint <chart-path>
+  ```
+
+- **K8s templates changed** (`infra/kubernetes/templates/**`):
+  Validate YAML syntax (e.g., with `kubectl apply --dry-run=client` or `yamllint`)
+
+## Step 3: Capture & Compare Coverage
+
+This step ensures you do not reduce test coverage compared to `main`. **Run this for every app that had code changes.**
+
+### 3a: Extract Current Coverage
+
+**Platform:**
+```bash
+python3 -c "
+import json, sys
+with open('apps/platform/cover/excoveralls.json') as f:
+    data = json.load(f)
+total = covered = 0
+for f in data['source_files']:
+    for c in f['coverage']:
+        if c is not None:
+            total += 1
+            if c > 0:
+                covered += 1
+pct = (covered / total * 100) if total else 0
+print(f'PLATFORM_COVERAGE={pct:.2f}')
+"
+```
+
+**Web:**
+```bash
+python3 -c "
+import json, sys
+with open('apps/web/coverage/coverage-final.json') as f:
+    data = json.load(f)
+total_s = found_s = 0
+total_f = found_f = 0
+total_b = found_b = 0
+for path, fd in data.items():
+    s = fd.get('s', {})
+    total_s += len(s)
+    found_s += sum(1 for v in s.values() if v > 0)
+    f = fd.get('f', {})
+    total_f += len(f)
+    found_f += sum(1 for v in f.values() if v > 0)
+    b = fd.get('b', {})
+    for branches in b.values():
+        total_b += len(branches)
+        found_b += sum(1 for v in branches if v > 0)
+# Weighted: 50% statements, 30% functions, 20% branches
+if total_s and total_f and total_b:
+    pct = (found_s/total_s*0.5 + found_f/total_f*0.3 + found_b/total_b*0.2) * 100
+else:
+    pct = 0
+print(f'WEB_COVERAGE={pct:.2f}')
+"
+```
+
+### 3b: Fetch Main Branch Baseline
+
+Check for a stored baseline first:
+```bash
+cat .coverage-baseline.json 2>/dev/null || echo "No local baseline"
+```
+
+If no baseline exists, **create one by running coverage on main**:
+```bash
+# Save current state
+STASHED=$(git stash list | head -1)
+if [ -n "$(git status --porcelain)" ]; then
+    git stash push -m "precommit-guard-stash"
+fi
+
+# Checkout main and run coverage
+git checkout main
+
+# Platform baseline
+cd apps/platform && MIX_ENV=test mix deps.get --only test && mix coveralls.json
+cd ../..
+
+# Web baseline
+cd apps/web && npm ci && npm run test:coverage
+cd ../..
+
+# Save baseline
+python3 -c "
+import json
+baseline = {}
+# (run the same extraction scripts as 3a and store in baseline)
+" > .coverage-baseline.json
+
+# Restore branch
+git checkout -
+
+# Restore stash if we stashed
+if [ -z "$STASHED" ] && [ -n "$(git stash list | head -1)" ]; then
+    git stash pop
+fi
+```
+
+### 3c: Compare and Enforce
+
+Parse both current and baseline coverage. **Coverage must stay the same or improve — any drop, even 0.01%, blocks the commit.**
+
+Example failure message:
+```
+❌ Coverage regression detected:
+   Platform: 85.64% (current) vs 87.12% (main) → -1.48%
+   Web:      91.20% (current) vs 90.80% (main) → +0.40% ✓
+```
+
+Example acceptable (at worst):
+```
+✅ Coverage held or improved:
+   Platform: 87.12% (current) vs 87.12% (main) → 0.00% ✓
+   Web:      91.20% (current) vs 90.80% (main) → +0.40% ✓
+```
+
+If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 2-3.
+
+### 3d: Coverage Exceptions — Defensive / Unreachable Code
+
+There is one legitimate exception: **defensive programming branches that are extremely difficult or impossible to trigger in tests** (e.g., network partition handlers, defensive `{:error, _}` matches, system-level failure modes).
+
+If you encounter such code:
+
+1. **You MUST inform the engineer explicitly** before deciding to skip tests:
+   > "The new error handler on line 42 drops coverage by 0.03%. This is defensive code for a database connection failure that would require mocking the Postgrex adapter at the TCP level. I recommend marking it with a coverage ignore and documenting the justification rather than writing a brittle mock test. Do you approve?"
+
+2. **If approved**, mark it properly:
+   - **Platform (Elixir):** Use `coveralls-ignore` comments with a justification:
+     ```elixir
+     # coveralls-ignore-start - defensive: would require complex mocking to trigger
+     {:error, _reason} ->
+       # Still return 200 to prevent email enumeration
+       json(conn, %{status: "ok", message: "If an account exists, a magic link has been sent"})
+     # coveralls-ignore-stop
+     ```
+   - **Web (TypeScript):** Use Istanbul ignore comments with a justification:
+     ```typescript
+     /* istanbul ignore next -- defensive: unreachable unless localStorage is disabled in a headless browser */
+     if (!window.localStorage) {
+       return fallbackStorage;
+     }
+     ```
+
+3. **After adding ignore annotations**, re-run coverage. The drop should now be resolved.
+
+**Rule:** Never silently skip tests. Always ask, justify, and document.
+
+## Step 4: Verify Beads Status
+
+FluxVale uses `bd` (beads) for issue tracking. Before committing, ensure work tracking is accurate.
+
+### 4a: Check Claimed Work
+```bash
+bd ready
+```
+
+Look for issues with `◐ in_progress` status claimed by you.
+
+### 4b: Update Completed Work
+If you finished a task:
+```bash
+# If the issue is complete
+bd close <issue-id>
+
+# If partially done, update status
+bd update <issue-id> --status <status>
+```
+
+### 4c: Ensure Linked Epics/Tasks
+If your changes relate to an open epic or task, verify the parent issue reflects progress. Add a comment if needed:
+```bash
+bd comment <issue-id> "Implemented X in commit <sha>"
+```
+
+**Do not commit if beads is out of sync with reality.** Close or update issues first.
+
+## Step 5: Documentation Sync
+
+Check if code changes require documentation updates. **If docs are stale, update them before committing.**
+
+| If you changed... | You must update... |
+|-------------------|-------------------|
+| `apps/platform/lib/flux_vale/**` (domain logic) | `apps/platform/AGENTS.md` if patterns changed |
+| `apps/platform/lib/flux_vale_web/**` (web layer) | `apps/platform/AGENTS.md` if APIs/LiveView patterns changed |
+| `apps/web/src/api/**` | `apps/web/AGENTS.md` if API client patterns changed |
+| `apps/web/src/pages/**` or `src/components/**` | `apps/web/AGENTS.md` if new UI patterns introduced |
+| Cross-app communication | Root `AGENTS.md` |
+| `infra/**/*.tf`, cluster setup | `docs/infra/**` or root `AGENTS.md` Infra section |
+| `README.md` content | Human-facing `README.md` |
+
+**Rule of thumb:** If another engineer (or future you) would need to know something to work in this area, document it in the relevant `AGENTS.md`.
+
+### 5b: Beads Task Documentation
+
+**Every beads issue MUST have a corresponding document in `docs/beads/`.** This ensures the work, decisions, and context are captured alongside the code.
+
+Before committing, verify the doc exists for your current beads issue:
+
+```bash
+# Check for a doc matching the current branch (beads issue ID)
+ls docs/beads/$(git branch --show-current).md 2>/dev/null || \
+  ls docs/beads/*/$(git branch --show-current).md 2>/dev/null || \
+  echo "No beads task doc found"
+```
+
+**If no doc exists, create one before committing.** The doc should live at:
+- `docs/beads/fluxvale-xxx.md` — for standalone tasks (no epic)
+- `docs/beads/fluxvale-epic/fluxvale-xxx.md` — for tasks within an epic
+
+**Minimum content for a new beads task doc:**
+- **Goal** — What this task achieves in one sentence
+- **Context** — Why this task exists, what problem it solves
+- **Decisions** — Any architectural or design decisions made during implementation
+- **Reference** — Links to relevant code, PRs, or other docs
+
+**If a doc exists but is incomplete or stale, update it.** The doc should reflect the final state of the implementation, not just the plan.
+
+**Do not commit if the beads task doc is missing or stale.** Create or update it first.
+
+## Step 6: Final Report & Go/No-Go
+
+Produce a concise summary:
+
+```
+=== Precommit Guard Report ===
+
+Changed Apps: [platform] [web] [infra]
+
+Quality Gates:
+  ✅ Platform: compile, lint, dialyzer, tests
+  ✅ Web: lint, format, typecheck, tests, build
+  ⏭ Infra: no code changes
+
+Coverage:
+  ✅ Platform: 87.12% (main: 87.12%, delta: 0.00%)
+  ✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
+
+Beads:
+  ✅ No claimed in-progress issues
+  (or: ⚠️  Issue fluxvale-123 still in_progress — closed it)
+
+Documentation:
+  ✅ AGENTS.md up to date
+  ✅ Beads task doc exists and is current: docs/beads/fluxvale-435.md
+  (or: ⚠️  Updated apps/web/AGENTS.md with new query pattern)
+  (or: ⚠️  Created docs/beads/fluxvale-435.md)
+
+VERDICT: READY TO COMMIT
+```
+
+### Go/No-Go Rules
+
+- **All green (✅)** → Present the report to the engineer and ask for approval to push & create PR (Step 7)
+- **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
+- **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
+  - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
+- **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
+- **Beads out of sync** → Update beads first
+- **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 5b)
+- **Docs stale** → Update docs first
+
+### Commit Message Guidance
+
+When committing, follow the project's style — **normal descriptive messages**, not conventional commits.
+
+**Examples from the project's history:**
+- `Add Pod Management UI`
+- `Fix magic link authentication`
+- `Reorganize infra/ directory by tool`
+- `Setup Beads issue tracking and restructure roadmap for revenue-first launch`
+
+**Rules:**
+- Use present tense ("Add feature" not "Added feature")
+- Write a short, descriptive sentence that explains what the commit does
+- **Do NOT** use prefixes like `feat:`, `fix:`, `docs:`, `chore:`, etc.
+- **Do NOT** use scope parentheses like `feat(pods):`
+- If a beads issue is relevant, reference it naturally in the message body, not as a prefix:
+  ```
+  Add Pod Management UI
+
+  Implements the pods list, detail, and creation pages.
+  Related to fluxvale-435.
+  ```
+- Keep the "why" in the message body if it helps reviewers understand the change
+
+## Step 7: Engineer Approval for Push & PR
+
+After the precommit report shows all green, **do NOT push automatically.** You MUST ask the engineer for explicit approval first.
+
+### 7a: Present the Precommit Report
+Show the full Step 6 report and ask:
+
+> "All quality gates passed. Coverage held/improved. Beads and docs are in sync. Here's the summary:
+>
+> [paste the full report]
+>
+> **May I push this branch and create a pull request?**"
+
+### 7b: If Approved — Push
+```bash
+git push -u origin $(git branch --show-current)
+```
+
+### 7c: If Approved — Create PR via GitHub CLI
+```bash
+gh pr create --title "<descriptive title>" --body "$(cat <<'EOF'
+## Summary
+- What changed and why
+- Link to related beads issue if applicable: fluxvale-XXX
+- Any notes for reviewers
+EOF
+)"
+```
+
+**PR title style:** Use the same normal descriptive style as commit messages. Match the PR title to the branch's purpose:
+
+```
+gh pr create --title "Add Pod Management UI" --body "..."
+gh pr create --title "Fix magic link authentication" --body "..."
+gh pr create --title "Setup Beads issue tracking" --body "..."
+```
+
+**Do not create the PR without explicit engineer approval.** Wait for a "yes" or "go ahead" before executing `git push` or `gh pr create`.
+
+## Post-Commit / Post-Push (MANDATORY)
+
+After the engineer approves and you push:
+
+```bash
+git status  # MUST show "up to date with origin"
+```
+
+If push fails, resolve and retry until it succeeds. **Work is NOT complete until `git push` succeeds.**
+
+## Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| `mix dialyzer` takes too long | It caches PLTs; subsequent runs are faster. Do not skip. |
+| `npm ci` fails | Ensure you're in `apps/web/`, not monorepo root |
+| Coverage baseline creation is slow | It's a one-time cost. After `.coverage-baseline.json` exists, comparisons are instant. |
+| Can't find `bd` command | Run `bd bootstrap` first (see root `AGENTS.md`) |
+| `git stash` conflicts during baseline | Use `git stash push -m "precommit"` and carefully resolve after popping |
+
+## One-Line Usage
+
+For power users, the full checklist can be triggered with:
+```
+Run the precommit guard
+```
