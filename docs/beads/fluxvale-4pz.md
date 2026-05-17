@@ -1,4 +1,4 @@
-# Add precommit agent skill for quality gates and workflow enforcement
+# Add quality gate agent skill for quality gates and workflow enforcement
 
 **Beads ID:** `fluxvale-4pz`  
 **Date:** May 17, 2026  
@@ -16,8 +16,8 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 ## Decisions
 
 ### 1. Skill Location
-- Stored in `.agents/skills/precommit/SKILL.md` within the repo
-- Symlinked to `~/.claude/skills/precommit/` for Claude Code discovery
+- Stored in `.agents/skills/quality-gate/SKILL.md` within the repo
+- Symlinked to `~/.claude/skills/quality-gate/` for Claude Code discovery
 - Versioned alongside the code it governs
 
 ### 2. Coverage Policy: Zero Tolerance
@@ -25,21 +25,21 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 - Defensive/unreachable code may use coverage ignores **only after explicit engineer approval**
 - Platform uses `excoveralls.json`, Web uses `coverage-final.json`
 
-### 3. Tooling: Rust-Based Precommit Guard
-- Chose Rust for the precommit guard script over Python/Node.js
+### 3. Tooling: Rust-Based Quality Gate
+- Chose Rust for the quality gate script over Python/Node.js
 - Rust is already planned for the future CLI client, so this establishes the toolchain
-- Script lives at `.agents/skills/precommit/scripts/precommit-guard/`
-- Added `rust = "1.85.0"` to `mise.toml` for version management
+- Script lives at `.agents/skills/quality-gate/scripts/quality-gate/`
+- Added `rust = "1.95.0"` to `mise.toml` for version management
 - Script handles coverage extraction, baseline comparison, and report generation
 
 ### 5. Beads Integration
 - Every unit of work MUST have a beads issue before coding starts
-- Branch names use the beads ID plus a short description (e.g., `435-add-precommit-agent-skill`)
+- Branch names use the beads ID plus a short description (e.g., `435-add-quality-gate-agent-skill`)
 - Every beads issue MUST have a doc in `docs/beads/`
 
 ### 6. Automatic Push & PR
 - Agent automatically pushes the branch and creates a PR when all quality gates pass
-- No explicit engineer approval required — the precommit guard is the gate
+- No explicit engineer approval required — the quality gate is the gate
 - PRs created via `gh pr create` with normal descriptive titles (not conventional commits)
 - Any follow-up changes are added as new commits in the same PR
 
@@ -57,7 +57,7 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 
 ## Reference
 
-- Skill file: `.agents/skills/precommit/SKILL.md`
+- Skill file: `.agents/skills/quality-gate/SKILL.md`
 - Updated root docs: `AGENTS.md`
 - Beads docs directory: `docs/beads/`
 - CI workflows: `.github/workflows/ci.yml`, `platform-ci.yml`, `web-ci.yml`

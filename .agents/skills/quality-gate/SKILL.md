@@ -1,20 +1,20 @@
 ---
-name: precommit
+name: quality-gate
 description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
 when_to_use: Activate when the user asks to commit, push, or finish work, or at the end of any session with code changes.
 ---
 
-# Precommit Guard
+# Quality Gate
 
-This skill guides you through a complete pre-commit/pre-push quality checklist for the FluxVale monorepo. **Never commit or push without running this checklist first.**
+This skill guides you through a complete quality gate checklist for the FluxVale monorepo. **Never commit or push without running this checklist first.**
 
 ## Installation
 
-This skill lives in the repo at `.agents/skills/precommit/`. To use it, symlink it into your agent's skills directory:
+This skill lives in the repo at `.agents/skills/quality-gate/`. To use it, symlink it into your agent's skills directory:
 
 ```bash
 # For Claude Code / Claude Desktop
-ln -s $(pwd)/.agents/skills/precommit ~/.claude/skills/precommit
+ln -s $(pwd)/.agents/skills/quality-gate ~/.claude/skills/quality-gate
 ```
 
 Once linked, the skill activates automatically when you ask to commit, push, or finish work.
@@ -102,7 +102,7 @@ If there is **no beads issue** for the current work:
 Drop the `fluxvale-` prefix (it's redundant — this is the FluxVale repo). Use the numeric ID followed by a short kebab-case description:
 
 ```bash
-git checkout -b 435-add-precommit-agent-skill
+git checkout -b 435-add-quality-gate-agent-skill
 git checkout -b 22-pod-management-ui
 git checkout -b 14-fix-magic-link-auth
 ```
@@ -218,7 +218,7 @@ Check based on what changed:
 
 This step ensures you do not reduce test coverage compared to `main`. **Run this for every app that had code changes.**
 
-We use a Rust-based precommit guard script located at `.agents/skills/precommit/scripts/precommit-guard/`. The script handles coverage extraction, baseline comparison, and report generation.
+We use a Rust-based quality gate script located at `.agents/skills/quality-gate/scripts/quality-gate/`. The script handles coverage extraction, baseline comparison, and report generation.
 
 ### Prerequisites
 
@@ -229,9 +229,9 @@ mise install  # Installs rust from mise.toml if not already present
 
 ### 3a: Extract Current Coverage
 
-Run the precommit guard to generate a report:
+Run the quality gate to generate a report:
 ```bash
-cd .agents/skills/precommit/scripts/precommit-guard
+cd .agents/skills/quality-gate/scripts/quality-gate
 cargo run
 ```
 
@@ -253,7 +253,7 @@ If no baseline exists, **create one by running coverage on main**:
 # Save current state
 STASHED=$(git stash list | head -1)
 if [ -n "$(git status --porcelain)" ]; then
-    git stash push -m "precommit-guard-stash"
+    git stash push -m "quality-gate-stash"
 fi
 
 # Checkout main and run coverage
@@ -268,7 +268,7 @@ cd apps/web && npm ci && npm run test:coverage
 cd ../..
 
 # Save baseline via the Rust script
-cd .agents/skills/precommit/scripts/precommit-guard
+cd .agents/skills/quality-gate/scripts/quality-gate
 cargo run -- --save-baseline
 
 # Restore branch
@@ -472,7 +472,7 @@ When committing, follow the project's style — **normal descriptive messages**,
 
 ## Step 7: Push & Create PR
 
-After the precommit report shows all green, **proceed automatically.** Push the branch and create the PR without asking for approval.
+After the quality gate report shows all green, **proceed automatically.** Push the branch and create the PR without asking for approval.
 
 ### 7a: Push
 ```bash
@@ -547,7 +547,7 @@ If any CI check fails:
 
 **The engineer will review the code and explicitly tell you when the task is accomplished.** "Done" in this context means "ready for your review" — the final call on whether the work is complete belongs to the engineer.
 
-**Do not hand off until CI checks have passed.** The precommit guard catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
+**Do not hand off until CI checks have passed.** The quality gate catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
 
 ## Post-Commit / Post-Push (MANDATORY)
 
@@ -567,11 +567,11 @@ If push fails, resolve and retry until it succeeds. **Work is NOT complete until
 | `npm ci` fails | Ensure you're in `apps/web/`, not monorepo root |
 | Coverage baseline creation is slow | It's a one-time cost. After `.coverage-baseline.json` exists, comparisons are instant. |
 | Can't find `bd` command | Run `bd bootstrap` first (see root `AGENTS.md`) |
-| `git stash` conflicts during baseline | Use `git stash push -m "precommit"` and carefully resolve after popping |
+| `git stash` conflicts during baseline | Use `git stash push -m "quality-gate"` and carefully resolve after popping |
 
 ## One-Line Usage
 
 For power users, the full checklist can be triggered with:
 ```
-Run the precommit guard
+Run the quality gate
 ```

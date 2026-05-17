@@ -14,7 +14,7 @@ fluxvale/
 │   ├── platform/         # Platform services (Traefik, cert-manager, FluxCD)
 │   └── apps/             # App manifest templates for Deployer
 ├── .agents/skills/        # Agent skills shared across the team
-│   └── precommit/         # Pre-commit quality gate skill
+│   └── quality-gate/      # Quality gate skill
 ├── .github/workflows/     # CI/CD configurations
 ├── .agent_notes/          # Project planning docs (symlinked)
 ├── CLAUDE.local.md        # Claude-specific notes (symlinked)
@@ -268,7 +268,7 @@ This repo includes agent skills in `.agents/skills/` that extend AI assistant ca
 
 | Skill | Location | Purpose |
 |-------|----------|---------|
-| **precommit** | `.agents/skills/precommit/` | Quality gate checklist: tests, coverage, linting, beads sync, docs verification |
+| **quality-gate** | `.agents/skills/quality-gate/` | Quality gate checklist: tests, coverage, linting, beads sync, docs verification |
 
 ### Installing Skills
 
@@ -276,7 +276,7 @@ To make skills available to your agent, symlink them into your local skills dire
 
 ```bash
 # For Claude Code / Claude Desktop
-ln -s $(pwd)/.agents/skills/precommit ~/.claude/skills/precommit
+ln -s $(pwd)/.agents/skills/quality-gate ~/.claude/skills/quality-gate
 
 # For other agent frameworks, copy or link to their skill path
 ```
@@ -300,7 +300,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    - `bd create --title "..." --priority P0` if no issue exists
 2. **Create a feature branch** using the beads ID plus a short description:
    ```bash
-   git checkout -b 435-add-precommit-agent-skill
+   git checkout -b 435-add-quality-gate-agent-skill
    ```
 3. **Create the beads task doc** in `docs/beads/` before or during development:
    - `docs/beads/fluxvale-435.md` for standalone tasks
@@ -315,7 +315,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 
 **MANDATORY WORKFLOW:**
 
-1. **Run the precommit guard** (if code changed) - The precommit skill enforces:
+1. **Run the quality gate** (if code changed) - The quality gate skill enforces:
    - **Branch safety** — never commit to `main`; always use feature branches
    - Quality gates (compile, lint, dialyzer, tests, typecheck, build)
    - Coverage comparison against `main` (zero tolerance for any drop)
@@ -344,7 +344,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 
 **CRITICAL RULES:**
 - **Never commit to `main`** — always create a feature branch
-- **Work is NOT ready for review until CI checks pass** — the precommit guard catches local issues; CI catches environment-specific issues
+- **Work is NOT ready for review until CI checks pass** — the quality gate catches local issues; CI catches environment-specific issues
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
 - NEVER hand off until CI checks have passed
