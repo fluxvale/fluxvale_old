@@ -1,0 +1,213 @@
+---
+name: pr-approval
+description: Handles the PR approval workflow when an engineer is satisfied with changes. Closes the beads task, updates metadata and docs, pushes the changes to the PR, merges it, cleans up the branch, and confirms completion.
+when_to_use: Activate when the engineer says they approve a PR, consider the work done, or tells you to merge a PR they have reviewed.
+---
+
+# PR Approval Workflow
+
+This skill handles the end-to-end approval and merge flow for a reviewed PR. It ensures beads state, task documentation, and the codebase stay in sync.
+
+## When to Use
+
+Activate this skill whenever the engineer indicates satisfaction with a PR, using phrases like:
+- "I approve these changes"
+- "This looks good, merge it"
+- "Ship it"
+- "The work is done"
+- "Merge the PR"
+- "I'm happy with this"
+
+## Quick Decision Tree
+
+```
+Engineer approves a PR
+├── Identify PR and beads issue
+│   └── From current branch, PR context, or ask if ambiguous
+│
+├── Close the beads task
+│   └── bd close <issue-id> --reason "Merged via PR #N"
+│
+├── Update artifacts
+│   ├── Re-export beads metadata (bd export -o .beads/issues.jsonl)
+│   └── Update docs/beads/<issue-id>.md with completion summary
+│
+├── Commit and push
+│   └── git add -A && git commit && git push
+│
+├── Merge the PR
+│   └── gh pr merge --squash or --merge (use squash by default)
+│
+└── Clean up
+    ├── Switch to main
+    ├── Pull latest
+    └── Delete the feature branch
+```
+
+## Step 1: Identify the PR and Beads Issue
+
+Determine which PR the engineer is approving. Use context in this priority order:
+
+1. **Current branch** (if on a feature branch): extract the beads ID from the branch name. Branches follow the pattern `<id>-<description>`, e.g. `p85-restructure-server-provisioning-epic` → `fluxvale-p85`.
+2. **Recent PR activity**: if the conversation was about a specific PR, use that PR number.
+3. **Ask the engineer** if ambiguous: "Which PR are you approving?"
+
+Once identified, retrieve the beads issue:
+```bash
+bd show <issue-id> --format json | jq -r '.[0].title, .[0].status'
+```
+
+## Step 2: Close the Beads Task
+
+Close the issue with a reference to the PR:
+```bash
+bd close <issue-id> --reason "Merged via PR #N"
+```
+
+If the issue is already closed, note this and proceed.
+
+## Step 3: Update Artifacts
+
+### 3a: Re-export Beads Metadata
+
+The `bd close` command updates the Dolt database but does not automatically update the passive JSONL export. Re-export so the committed metadata reflects the closed state:
+
+```bash
+bd export -o .beads/issues.jsonl
+```
+
+This updates `.beads/issues.jsonl` (the issue list) and `.beads/interactions.jsonl` (the close interaction was already written by `bd close`).
+
+### 3b: Update the Beads Task Document
+
+Append a completion section to the task document in `docs/beads/`:
+
+```bash
+# Identify the doc file
+DOC="docs/beads/<issue-id>.md"
+```
+
+Append a "Completion" section at the bottom:
+```markdown
+## Completion
+
+- **Status:** Closed
+- **Closed at:** YYYY-MM-DD
+- **Merged via:** PR #N
+- **Outcome:** Brief summary of what was delivered
+```
+
+Example:
+```markdown
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-05-17
+- **Merged via:** PR #26
+- **Outcome:** Restructured the Server Provisioning epic into 16 reviewable child issues and updated the quality-gate skill with a Beads Project Management Exemption.
+```
+
+## Step 4: Commit and Push
+
+Stage all changes (metadata export + doc update) and commit:
+
+```bash
+git add -A
+git commit -m "Mark <issue-id> as closed and update task doc"
+
+PR #N — <issue-id> completion
+
+- Re-export beads metadata to reflect closed status
+- Update docs/beads/<issue-id>.md with completion summary
+```
+
+Push to the feature branch. This adds the commit to the open PR:
+```bash
+git push
+```
+
+## Step 5: Merge the PR
+
+Use the GitHub CLI to merge. Default to **squash merge** unless the PR has multiple logically distinct commits that should be preserved:
+
+```bash
+# Squash merge (default for single-purpose PRs)
+gh pr merge --squash --delete-branch=false
+
+# Or standard merge (if the PR has multiple independent commits worth preserving)
+gh pr merge --merge --delete-branch=false
+```
+
+**Always use `--delete-branch=false`** because the branch deletion step is handled explicitly in Step 6 to ensure proper cleanup order.
+
+If `gh pr merge` fails because the PR has unreviewed changes or branch protection rules, report the error and ask the engineer to merge manually or adjust settings.
+
+## Step 6: Clean Up
+
+After the PR is merged:
+
+```bash
+# Switch to main
+git checkout main
+
+# Pull the merged changes
+git pull origin main
+
+# Verify main is up to date
+git status  # should be clean
+
+# Delete the local feature branch
+git branch -d <branch-name>
+
+# Delete the remote feature branch (if not already deleted by GitHub)
+git push origin --delete <branch-name> 2>/dev/null || echo "Remote branch already deleted"
+```
+
+## Step 7: Confirm to the Engineer
+
+Provide a concise completion summary:
+
+> ✅ **All done.**
+>
+> - **Beads issue** `<issue-id>` marked as closed
+> - **Task doc** updated with completion summary
+> - **PR #N** merged
+> - **Branch** `<branch-name>` deleted
+> - **Main** is up to date
+>
+> You're ready for the next task.
+
+## Edge Cases
+
+### PR Already Merged
+If the engineer already merged the PR manually before saying "approve":
+- Skip Step 5 (merge)
+- Proceed directly to Step 6 (cleanup)
+- The metadata/doc commit will need to be pushed to main directly (fast-follow PR) or committed on main if no branch protection prevents it
+
+### Branch Protection Blocks Merge
+If `gh pr merge` fails due to branch protection:
+- Report the specific error
+- Ask the engineer to merge manually or adjust protection rules
+- After manual merge, proceed to Step 6
+
+### No beads issue found
+If the PR has no associated beads issue:
+- **Do not proceed.**
+- Remind the engineer: "Every unit of work must have a beads issue. Should I create one retroactively before closing this out?"
+
+### Beads doc missing
+If `docs/beads/<issue-id>.md` does not exist:
+- Create it with a minimal structure (Goal, Context, Decisions, Reference, Completion)
+- Note in the commit that the doc was created retroactively
+
+## One-Line Usage
+
+For power users, the approval workflow can be triggered with:
+```
+Approve and merge this PR
+```
+Or:
+```
+This work is done — close it out
+```
