@@ -132,7 +132,19 @@ git checkout -b 14-fix-magic-link-auth
 
 This makes branches readable in `git branch` listings while still tracing directly back to the beads issue.
 
-**Never** use prefix-based names like `feat/...`, `fix/...`, or `docs/....` **Never** use the full `fluxvale-` prefix in branch names.
+**Never** use the full `fluxvale-` prefix in branch names.
+
+### Code Branch Naming
+
+For code work with a beads issue, prefer the `<id>-<description>` format above. You may also use conventional prefixes for the type of change:
+
+```bash
+git checkout -b feat/435-add-quality-gate-agent-skill
+git checkout -b fix/14-magic-link-auth
+git checkout -b chore/update-dependencies
+```
+
+Allowed prefixes for code branches: `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/`
 
 ### PM-Only Branch Naming
 
@@ -144,7 +156,7 @@ git checkout -b pm/close-superseded-issues-k7d-v5n
 git checkout -b pm/update-m71-dependencies
 ```
 
-This makes PM branches immediately recognizable in `git branch` listings and groups them together. The `pm/` prefix is the **only** prefix allowed in this repo.
+This makes PM branches immediately recognizable in `git branch` listings and groups them together.
 
 ### 0d: Verify Branch is Up to Date
 ```bash

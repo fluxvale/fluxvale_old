@@ -50,16 +50,17 @@ Determine which PR the engineer is approving. Use context in this priority order
 
 1. **Current branch** (if on a feature branch): 
    - Branches starting with `<id>-` (e.g., `p85-restructure-server-provisioning-epic`) → beads ID is `fluxvale-p85`
+   - Branches starting with `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/` → check for embedded beads ID or ask
    - Branches starting with `pm/` (e.g., `pm/restructure-server-provisioning-epic`) → **PM-only branch, no beads ID**
 2. **Recent PR activity**: if the conversation was about a specific PR, use that PR number.
 3. **Ask the engineer** if ambiguous: "Which PR are you approving?"
 
-For non-PM branches, retrieve the beads issue:
+For branches with a beads ID, retrieve the issue:
 ```bash
 bd show <issue-id> --format json | jq -r '.[0].title, .[0].status'
 ```
 
-For PM branches, skip beads retrieval — there may be no associated issue.
+For `pm/` branches, skip beads retrieval — there may be no associated issue.
 
 ## Step 2: Close the Beads Task (if applicable)
 
