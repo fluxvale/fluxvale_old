@@ -1,6 +1,7 @@
 ---
 name: precommit
 description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Requires explicit engineer approval before creating PRs.
+when_to_use: Activate when the user asks to commit, push, or finish work, or at the end of any session with code changes.
 ---
 
 # Precommit Guard
