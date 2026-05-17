@@ -48,17 +48,26 @@ Engineer approves a PR
 
 Determine which PR the engineer is approving. Use context in this priority order:
 
-1. **Current branch** (if on a feature branch): extract the beads ID from the branch name. Branches follow the pattern `<id>-<description>`, e.g. `p85-restructure-server-provisioning-epic` → `fluxvale-p85`.
+1. **Current branch** (if on a feature branch): 
+   - Branches starting with `<id>-` (e.g., `p85-restructure-server-provisioning-epic`) → beads ID is `fluxvale-p85`
+   - Branches starting with `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/` → check for embedded beads ID or ask
+   - Branches starting with `pm/` (e.g., `pm/restructure-server-provisioning-epic`) → **PM-only branch, no beads ID**
 2. **Recent PR activity**: if the conversation was about a specific PR, use that PR number.
 3. **Ask the engineer** if ambiguous: "Which PR are you approving?"
 
-Once identified, retrieve the beads issue:
+For branches with a beads ID, retrieve the issue:
 ```bash
 bd show <issue-id> --format json | jq -r '.[0].title, .[0].status'
 ```
 
-## Step 2: Close the Beads Task
+For `pm/` branches, skip beads retrieval — there may be no associated issue.
 
+## Step 2: Close the Beads Task (if applicable)
+
+If this is a **PM-only branch** (`pm/...`) or there is no associated beads issue:
+- **Skip this step.** PM-only work does not require a beads task to be closed.
+
+If there **is** a beads issue:
 Close the issue with a reference to the PR:
 ```bash
 bd close <issue-id> --reason "Merged via PR #N"
@@ -70,17 +79,20 @@ If the issue is already closed, note this and proceed.
 
 ### 3a: Re-export Beads Metadata
 
-The `bd close` command updates the Dolt database but does not automatically update the passive JSONL export. Re-export so the committed metadata reflects the closed state:
+For **all** PRs (including PM-only), re-export beads metadata so the passive JSONL export is in sync with the Dolt database:
 
 ```bash
 bd export -o .beads/issues.jsonl
 ```
 
-This updates `.beads/issues.jsonl` (the issue list) and `.beads/interactions.jsonl` (the close interaction was already written by `bd close`).
+This updates `.beads/issues.jsonl` and `.beads/interactions.jsonl` with any changes made during the session.
 
-### 3b: Update the Beads Task Document
+### 3b: Update the Beads Task Document (if applicable)
 
-Append a completion section to the task document in `docs/beads/`:
+If this is a **PM-only branch** (`pm/...`) or there is no beads issue:
+- **Skip this step.** No task doc to update.
+
+If there **is** a beads issue, append a completion section to the task document in `docs/beads/`:
 
 ```bash
 # Identify the doc file
@@ -165,12 +177,22 @@ git push origin --delete <branch-name> 2>/dev/null || echo "Remote branch alread
 
 ## Step 7: Confirm to the Engineer
 
-Provide a concise completion summary:
+Provide a concise completion summary. Adjust based on whether there was a beads issue:
 
+**With beads issue:**
 > ✅ **All done.**
 >
 > - **Beads issue** `<issue-id>` marked as closed
 > - **Task doc** updated with completion summary
+> - **PR #N** merged
+> - **Branch** `<branch-name>` deleted
+> - **Main** is up to date
+>
+> You're ready for the next task.
+
+**PM-only (no beads issue):**
+> ✅ **All done.**
+>
 > - **PR #N** merged
 > - **Branch** `<branch-name>` deleted
 > - **Main** is up to date
@@ -193,7 +215,8 @@ If `gh pr merge` fails due to branch protection:
 
 ### No beads issue found
 If the PR has no associated beads issue:
-- **Do not proceed.**
+- Check if the branch is a `pm/` branch. If yes, proceed normally — PM-only work does not require a beads issue.
+- If it's a code branch (`<id>-description`) without a matching beads ID, **do not proceed.**
 - Remind the engineer: "Every unit of work must have a beads issue. Should I create one retroactively before closing this out?"
 
 ### Beads doc missing

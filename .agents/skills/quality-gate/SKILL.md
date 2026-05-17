@@ -24,24 +24,28 @@ Are you on main?
 ├── Yes → Create feature branch (Step 0), then continue
 └── No  → Continue
 
-Do you have a beads issue for this work?
-├── Yes → Use it as the branch name (Step 0b)
-└── No  → Create and claim one NOW (Step 0b)
-
 What kind of changes are these?
 ├── Code changes (Elixir, TypeScript, infra, etc.)
+│   ├── Need a beads issue? (Step 0b)
+│   │   ├── Yes → Use it as the branch name (Step 0c)
+│   │   └── No  → Create and claim one NOW (Step 0b)
 │   └── Run full checklist (Steps 1-6)
 │       └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
 │       └── Any red?   → Fix first, then retry
 │
 ├── Documentation only (AGENTS.md, README, human docs)
+│   ├── Need a beads issue?
+│   │   ├── Yes → Use it as the branch name (Step 0c)
+│   │   └── No  → Create one or use pm/ branch (Step 0c)
 │   └── Run Step 4 + Step 5 only
 │       └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
 │
 └── Beads project management only (creating issues, closing issues,
     setting dependencies, restructuring epics)
-    └── Run Step 0 (branch safety) only
-        └── Optionally create a tracking issue, then commit, push, create PR (Step 7), wait for CI (Step 8)
+    ├── Beads issue optional. Create one if helpful, skip if trivial.
+    └── Use pm/<description> branch naming (Step 0c)
+        └── Run Step 0 (branch safety) only
+            └── Commit, push, create PR (Step 7), wait for CI (Step 8)
 ```
 
 ### Beads Project Management Exemption
@@ -56,8 +60,11 @@ When the **only** changes are beads metadata (`.beads/issues.jsonl`, `.beads/int
 
 **What is still required:**
 - **Branch safety** — never commit to `main`
-- **Tracking issue** — create a beads issue for the restructure work itself (e.g., `fluxvale-p85`) so the change is auditable
 - **Commit & PR** — stage the `.beads/` files, commit, push, and open a PR normally
+
+**What is optional:**
+- **Tracking issue** — for large restructures (e.g., splitting an epic) creating a beads issue helps auditability. For small changes (closing one superseded issue), skip it.
+- **Task doc** — not required. The `.beads/` metadata export is the artifact.
 
 **What is skipped:**
 - Code quality gates (compile, lint, tests, coverage)
@@ -125,7 +132,31 @@ git checkout -b 14-fix-magic-link-auth
 
 This makes branches readable in `git branch` listings while still tracing directly back to the beads issue.
 
-**Never** use prefix-based names like `feat/...`, `fix/...`, or `docs/....` **Never** use the full `fluxvale-` prefix in branch names.
+**Never** use the full `fluxvale-` prefix in branch names.
+
+### Code Branch Naming
+
+For code work with a beads issue, prefer the `<id>-<description>` format above. You may also use conventional prefixes for the type of change:
+
+```bash
+git checkout -b feat/435-add-quality-gate-agent-skill
+git checkout -b fix/14-magic-link-auth
+git checkout -b chore/update-dependencies
+```
+
+Allowed prefixes for code branches: `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/`
+
+### PM-Only Branch Naming
+
+For **beads project management only** (no code changes), use the `pm/` prefix with a descriptive kebab-case name:
+
+```bash
+git checkout -b pm/restructure-server-provisioning-epic
+git checkout -b pm/close-superseded-issues-k7d-v5n
+git checkout -b pm/update-m71-dependencies
+```
+
+This makes PM branches immediately recognizable in `git branch` listings and groups them together.
 
 ### 0d: Verify Branch is Up to Date
 ```bash
@@ -460,6 +491,7 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
 - **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
+  - *Exception:* Not required for beads project management only (see "Beads Project Management Exemption" above)
 - **Beads out of sync** → Update beads first
 - **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 5b)
   - *Exception:* Not required for beads project management only (see "Beads Project Management Exemption" above)
