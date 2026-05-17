@@ -28,14 +28,41 @@ Do you have a beads issue for this work?
 ├── Yes → Use it as the branch name (Step 0b)
 └── No  → Create and claim one NOW (Step 0b)
 
-Did you change code?
-├── Yes → Run full checklist (Steps 1-6)
-│         └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
-│         └── Any red?   → Fix first, then retry
+What kind of changes are these?
+├── Code changes (Elixir, TypeScript, infra, etc.)
+│   └── Run full checklist (Steps 1-6)
+│       └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
+│       └── Any red?   → Fix first, then retry
 │
-└── No (docs only, beads only) → Run Step 4 + Step 5 only
-                                 └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
+├── Documentation only (AGENTS.md, README, human docs)
+│   └── Run Step 4 + Step 5 only
+│       └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
+│
+└── Beads project management only (creating issues, closing issues,
+    setting dependencies, restructuring epics)
+    └── Run Step 0 (branch safety) only
+        └── Optionally create a tracking issue, then commit, push, create PR (Step 7), wait for CI (Step 8)
 ```
+
+### Beads Project Management Exemption
+
+When the **only** changes are beads metadata (`.beads/issues.jsonl`, `.beads/interactions.jsonl`) from project management work — such as creating new issues, closing old ones, setting dependencies, or restructuring an epic — the full quality gate does **not** apply.
+
+**What is exempt:**
+- Creating, closing, or updating beads issues
+- Setting `bd dep` relationships
+- Restructuring epics into child issues
+- Re-prioritizing or re-labeling issues
+
+**What is still required:**
+- **Branch safety** — never commit to `main`
+- **Tracking issue** — create a beads issue for the restructure work itself (e.g., `fluxvale-p85`) so the change is auditable
+- **Commit & PR** — stage the `.beads/` files, commit, push, and open a PR normally
+
+**What is skipped:**
+- Code quality gates (compile, lint, tests, coverage)
+- Documentation sync (no AGENTS.md or beads task doc required for the restructure itself)
+- Coverage comparison
 
 ## Step 0: Branch Safety Check
 
@@ -393,6 +420,8 @@ ls docs/beads/$(git branch --show-current).md 2>/dev/null || \
 
 **Do not commit if the beads task doc is missing or stale.** Create or update it first.
 
+*Exception:* A beads task doc is **not** required when the work is purely beads project management (creating/closing issues, setting dependencies, restructuring epics). In those cases, the `.beads/` metadata export is the artifact, and a separate task doc would be redundant. See the "Beads Project Management Exemption" section above.
+
 ## Step 6: Final Report & Go/No-Go
 
 Produce a concise summary:
@@ -433,6 +462,7 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 - **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
 - **Beads out of sync** → Update beads first
 - **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 5b)
+  - *Exception:* Not required for beads project management only (see "Beads Project Management Exemption" above)
 - **Docs stale** → Update docs first
 
 ### Commit Message Guidance
