@@ -298,9 +298,9 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    - `bd ready` to see available work
    - `bd update <id> --claim` to claim an existing issue
    - `bd create --title "..." --priority P0` if no issue exists
-2. **Create a feature branch** named after the beads issue ID:
+2. **Create a feature branch** using the beads ID plus a short description:
    ```bash
-   git checkout -b fluxvale-435
+   git checkout -b 435-add-precommit-agent-skill
    ```
 3. **Create the beads task doc** in `docs/beads/` before or during development:
    - `docs/beads/fluxvale-435.md` for standalone tasks

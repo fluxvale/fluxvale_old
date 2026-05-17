@@ -27,7 +27,7 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 
 ### 3. Beads Integration
 - Every unit of work MUST have a beads issue before coding starts
-- Branch names are beads issue IDs (e.g., `fluxvale-435`)
+- Branch names use the beads ID plus a short description (e.g., `435-add-precommit-agent-skill`)
 - Every beads issue MUST have a doc in `docs/beads/`
 
 ### 4. Engineer Approval Gate

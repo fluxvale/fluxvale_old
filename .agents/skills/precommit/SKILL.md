@@ -96,17 +96,19 @@ If there is **no beads issue** for the current work:
 
 ### 0c: Branch Naming
 
-**Use the beads issue ID as the branch name.**
+**Use the beads issue ID plus a short description as the branch name.**
 
-Once you have a beads issue (e.g., `fluxvale-435`), name the branch exactly after the issue ID:
+Drop the `fluxvale-` prefix (it's redundant — this is the FluxVale repo). Use the numeric ID followed by a short kebab-case description:
 
 ```bash
-git checkout -b fluxvale-435
+git checkout -b 435-add-precommit-agent-skill
+git checkout -b 22-pod-management-ui
+git checkout -b 14-fix-magic-link-auth
 ```
 
-The branch name and the beads issue ID are one-to-one. This makes it trivial to trace any branch back to its original task, requirements, and discussion.
+This makes branches readable in `git branch` listings while still tracing directly back to the beads issue.
 
-**Never** use prefix-based names like `feat/...`, `fix/...`, or `docs/...`. **Never** use descriptive names when a beads ID exists.
+**Never** use prefix-based names like `feat/...`, `fix/...`, or `docs/....` **Never** use the full `fluxvale-` prefix in branch names.
 
 ### 0d: Verify Branch is Up to Date
 ```bash
