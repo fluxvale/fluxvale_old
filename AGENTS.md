@@ -340,13 +340,14 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    If checks fail, fix locally, commit, push, and wait again.
 7. **Clean up** - Clear stashes, prune remote branches
 8. **Verify** - All changes committed AND pushed AND CI passed
-9. **Hand off** - Inform the engineer that all checks passed and work is complete
+9. **Hand off** - Inform the engineer that all checks passed and the work is ready for their review
 
 **CRITICAL RULES:**
 - **Never commit to `main`** — always create a feature branch
-- **Work is NOT complete until CI checks pass** — the precommit guard catches local issues; CI catches environment-specific issues
+- **Work is NOT ready for review until CI checks pass** — the precommit guard catches local issues; CI catches environment-specific issues
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
-- NEVER tell the engineer "I'm done" until CI checks have passed
+- NEVER hand off until CI checks have passed
+- The engineer will explicitly tell you when the task is accomplished — "done" means "ready for your review"
 - If push fails, resolve and retry until it succeeds
 <!-- END BEADS INTEGRATION -->

@@ -560,18 +560,21 @@ If any CI check fails:
 5. The fix automatically updates the existing PR
 6. Re-run Step 8a and wait again
 
-### 8c: Inform the Engineer
-**Only after all checks are green**, inform the engineer:
+### 8c: Hand Off for Engineer Review
+**Only after all checks are green**, inform the engineer that the work is ready for review:
 
-> "Work is complete. All quality gates passed locally and all CI checks passed on the PR. Here's the summary:
+> "All quality gates passed locally and all CI checks passed on the PR. The work is ready for your review.
 >
+> Here's the summary:
 > [paste the Step 6 report]
 >
 > **PR:** https://github.com/fluxvale/fluxvale/pull/XXX
 > **Branch:** $(git branch --show-current)
 > **Beads:** fluxvale-XXX (closed)"
 
-**Do not tell the engineer "I'm done" until CI checks have passed.** The precommit guard catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
+**The engineer will review the code and explicitly tell you when the task is accomplished.** "Done" in this context means "ready for your review" — the final call on whether the work is complete belongs to the engineer.
+
+**Do not hand off until CI checks have passed.** The precommit guard catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
 
 ## Post-Commit / Post-Push (MANDATORY)
 

@@ -39,8 +39,9 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 ### 5. Wait for CI Checks
 - Agent uses `gh pr checks` to poll until all GitHub Actions checks pass
 - If checks fail, agent fixes locally, commits, pushes, and waits again
-- Agent only informs the engineer that work is complete after CI is green
-- This is the ultimate signal that the code is truly ready
+- Agent only informs the engineer that work is ready for review after CI is green
+- The engineer will explicitly tell the agent when the task is accomplished
+- This is the ultimate signal that the code is ready for review
 
 ### 6. Commit Message Style
 - Normal descriptive messages, not conventional commits
