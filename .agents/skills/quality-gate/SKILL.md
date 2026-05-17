@@ -8,16 +8,6 @@ when_to_use: Activate when the user asks to commit, push, or finish work, or at 
 
 This skill guides you through a complete quality gate checklist for the FluxVale monorepo. **Never commit or push without running this checklist first.**
 
-## Installation
-
-This skill lives in the repo at `.agents/skills/quality-gate/`. To activate it, run:
-
-```bash
-make setup-agent-skills
-```
-
-This creates a `.claude/skills/` directory at the project root and symlinks the skill there. Claude Code discovers skills from this local directory automatically.
-
 ## When to Use
 
 Activate this skill whenever:
