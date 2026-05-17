@@ -5,7 +5,9 @@ use std::path::Path;
 
 #[derive(Debug, Deserialize)]
 struct ExcoverallsFile {
+    #[allow(dead_code)]
     name: String,
+    #[allow(dead_code)]
     source: String,
     coverage: Vec<Option<i64>>,
 }
@@ -17,6 +19,7 @@ struct ExcoverallsReport {
 
 #[derive(Debug, Deserialize)]
 struct VitestCoverageFile {
+    #[allow(dead_code)]
     path: String,
     #[serde(default)]
     s: HashMap<String, i64>,
@@ -26,7 +29,7 @@ struct VitestCoverageFile {
     b: HashMap<String, Vec<i64>>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 struct CoverageBaseline {
     platform: Option<f64>,
     web: Option<f64>,
