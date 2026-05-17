@@ -10,14 +10,13 @@ This skill guides you through a complete quality gate checklist for the FluxVale
 
 ## Installation
 
-This skill lives in the repo at `.agents/skills/quality-gate/`. To use it, symlink it into your agent's skills directory:
+This skill lives in the repo at `.agents/skills/quality-gate/`. To activate it, run:
 
 ```bash
-# For Claude Code / Claude Desktop
-ln -s $(pwd)/.agents/skills/quality-gate ~/.claude/skills/quality-gate
+make setup-agent-skills
 ```
 
-Once linked, the skill activates automatically when you ask to commit, push, or finish work.
+This symlinks the skill into your agent's skills directory so it activates automatically when you ask to commit, push, or finish work.
 
 ## When to Use
 

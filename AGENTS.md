@@ -276,7 +276,7 @@ To make skills available to your agent, symlink them into your local skills dire
 
 ```bash
 # For Claude Code / Claude Desktop
-ln -s $(pwd)/.agents/skills/quality-gate ~/.claude/skills/quality-gate
+make setup-agent-skills
 
 # For other agent frameworks, copy or link to their skill path
 ```
