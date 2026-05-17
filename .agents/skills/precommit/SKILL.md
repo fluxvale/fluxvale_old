@@ -1,6 +1,6 @@
 ---
 name: precommit
-description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Requires explicit engineer approval before creating PRs.
+description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
 when_to_use: Activate when the user asks to commit, push, or finish work, or at the end of any session with code changes.
 ---
 
@@ -41,11 +41,11 @@ Do you have a beads issue for this work?
 
 Did you change code?
 ├── Yes → Run full checklist (Steps 1-6)
-│         └── All green? → Ask engineer for approval (Step 7)
+│         └── All green? → Commit, push, and create PR (Step 7)
 │         └── Any red?   → Fix first, then retry
 │
 └── No (docs only, beads only) → Run Step 4 + Step 5 only
-                                 └── Green? → Ask engineer for approval (Step 7)
+                                 └── Green? → Commit, push, and create PR (Step 7)
 ```
 
 ## Step 0: Branch Safety Check
@@ -464,7 +464,7 @@ VERDICT: READY TO COMMIT
 
 ### Go/No-Go Rules
 
-- **All green (✅)** → Present the report to the engineer and ask for approval to push & create PR (Step 7)
+- **All green (✅)** → Automatically push branch and create PR (Step 7)
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
@@ -497,25 +497,16 @@ When committing, follow the project's style — **normal descriptive messages**,
   ```
 - Keep the "why" in the message body if it helps reviewers understand the change
 
-## Step 7: Engineer Approval for Push & PR
+## Step 7: Push & Create PR
 
-After the precommit report shows all green, **do NOT push automatically.** You MUST ask the engineer for explicit approval first.
+After the precommit report shows all green, **proceed automatically.** Push the branch and create the PR without asking for approval.
 
-### 7a: Present the Precommit Report
-Show the full Step 6 report and ask:
-
-> "All quality gates passed. Coverage held/improved. Beads and docs are in sync. Here's the summary:
->
-> [paste the full report]
->
-> **May I push this branch and create a pull request?**"
-
-### 7b: If Approved — Push
+### 7a: Push
 ```bash
 git push -u origin $(git branch --show-current)
 ```
 
-### 7c: If Approved — Create PR via GitHub CLI
+### 7b: Create PR via GitHub CLI
 ```bash
 gh pr create --title "<descriptive title>" --body "$(cat <<'EOF'
 ## Summary
@@ -534,11 +525,11 @@ gh pr create --title "Fix magic link authentication" --body "..."
 gh pr create --title "Setup Beads issue tracking" --body "..."
 ```
 
-**Do not create the PR without explicit engineer approval.** Wait for a "yes" or "go ahead" before executing `git push` or `gh pr create`.
+**Any follow-up changes** can be added as new commits on the same branch and will be reflected in the same PR automatically.
 
 ## Post-Commit / Post-Push (MANDATORY)
 
-After the engineer approves and you push:
+After pushing:
 
 ```bash
 git status  # MUST show "up to date with origin"

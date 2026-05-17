@@ -321,27 +321,24 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    - Coverage comparison against `main` (zero tolerance for any drop)
    - Beads issue status sync
    - Documentation sync verification (AGENTS.md + beads task docs in `docs/beads/`)
-   - **Engineer approval** — ask before pushing and creating a PR
+   - **Automatic push & PR** — when all gates pass, push and create PR without asking
 2. **File issues for remaining work** - Create issues for anything that needs follow-up
 3. **Update issue status** - Close finished work, update in-progress items
-4. **Ask for approval** — Present the precommit report and ask the engineer:
-   > "May I push this branch and create a pull request?"
-5. **PUSH TO REMOTE** — Only after explicit engineer approval:
+4. **PUSH TO REMOTE** — Automatically when all gates pass:
    ```bash
    git push -u origin $(git branch --show-current)
    git status  # MUST show "up to date with origin"
    ```
-6. **Create PR** — Only after explicit engineer approval:
+5. **Create PR** — Automatically when all gates pass:
    ```bash
    gh pr create --title "..." --body "..."
    ```
-7. **Clean up** - Clear stashes, prune remote branches
-8. **Verify** - All changes committed AND pushed
-9. **Hand off** - Provide context for next session
+6. **Clean up** - Clear stashes, prune remote branches
+7. **Verify** - All changes committed AND pushed
+8. **Hand off** - Provide context for next session
 
 **CRITICAL RULES:**
 - **Never commit to `main`** — always create a feature branch
-- **Never push without engineer approval** — always ask first
 - Work is NOT complete until `git push` succeeds
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push

@@ -30,10 +30,11 @@ The FluxVale monorepo has multiple apps (Platform/Elixir, Web/React, Infra/OpenT
 - Branch names use the beads ID plus a short description (e.g., `435-add-precommit-agent-skill`)
 - Every beads issue MUST have a doc in `docs/beads/`
 
-### 4. Engineer Approval Gate
-- Agent cannot push or create PRs without explicit engineer approval
-- Agent presents a full report and asks: "May I push this branch and create a pull request?"
+### 4. Automatic Push & PR
+- Agent automatically pushes the branch and creates a PR when all quality gates pass
+- No explicit engineer approval required — the precommit guard is the gate
 - PRs created via `gh pr create` with normal descriptive titles (not conventional commits)
+- Any follow-up changes are added as new commits in the same PR
 
 ### 5. Commit Message Style
 - Normal descriptive messages, not conventional commits
