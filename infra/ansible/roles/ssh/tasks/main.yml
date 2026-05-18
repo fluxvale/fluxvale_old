@@ -1,0 +1,81 @@
+---
+# tasks file for ssh
+
+- name: Ensure sshd is installed
+  ansible.builtin.package:
+    name: openssh-server
+    state: present
+
+- name: Ensure sshd service is running and enabled
+  ansible.builtin.service:
+    name: sshd
+    state: started
+    enabled: true
+
+- name: Harden SSH configuration
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?{{ item.key }}\\s+"
+    line: "{{ item.key }} {{ item.value }}"
+    state: present
+    backup: true
+    validate: "sshd -t -f %s"
+  loop:
+    - { key: "Port", value: "{{ ssh_port }}" }
+    - { key: "PermitRootLogin", value: "{{ ssh_permit_root_login }}" }
+    - { key: "PasswordAuthentication", value: "{{ ssh_password_authentication }}" }
+    - { key: "ChallengeResponseAuthentication", value: "{{ ssh_challenge_response_auth }}" }
+    - { key: "PubkeyAuthentication", value: "{{ ssh_pubkey_authentication }}" }
+    - { key: "PermitEmptyPasswords", value: "{{ ssh_permit_empty_passwords }}" }
+    - { key: "X11Forwarding", value: "{{ ssh_x11_forwarding }}" }
+    - { key: "MaxAuthTries", value: "{{ ssh_max_auth_tries }}" }
+    - { key: "ClientAliveInterval", value: "{{ ssh_client_alive_interval }}" }
+    - { key: "ClientAliveCountMax", value: "{{ ssh_client_alive_count_max }}" }
+    - { key: "LoginGraceTime", value: "{{ ssh_login_grace_time }}" }
+    - { key: "LogLevel", value: "{{ ssh_log_level }}" }
+    - { key: "KexAlgorithms", value: "{{ ssh_kex_algorithms }}" }
+    - { key: "Ciphers", value: "{{ ssh_ciphers }}" }
+    - { key: "MACs", value: "{{ ssh_macs }}" }
+  notify: "restart sshd"
+
+- name: Configure AllowUsers
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?AllowUsers\\s+"
+    line: "AllowUsers {{ ssh_allow_users | join(' ') }}"
+    state: "{{ 'present' if ssh_allow_users | length > 0 else 'absent' }}"
+    backup: true
+    validate: "sshd -t -f %s"
+  notify: "restart sshd"
+  when: ssh_allow_users | length > 0
+
+- name: Remove AllowUsers directive when empty
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?AllowUsers\\s+"
+    state: absent
+    backup: true
+    validate: "sshd -t -f %s"
+  notify: "restart sshd"
+  when: ssh_allow_users | length == 0
+
+- name: Configure AllowGroups
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?AllowGroups\\s+"
+    line: "AllowGroups {{ ssh_allow_groups | join(' ') }}"
+    state: "{{ 'present' if ssh_allow_groups | length > 0 else 'absent' }}"
+    backup: true
+    validate: "sshd -t -f %s"
+  notify: "restart sshd"
+  when: ssh_allow_groups | length > 0
+
+- name: Remove AllowGroups directive when empty
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^#?AllowGroups\\s+"
+    state: absent
+    backup: true
+    validate: "sshd -t -f %s"
+  notify: "restart sshd"
+  when: ssh_allow_groups | length == 0
