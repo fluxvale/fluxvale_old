@@ -1,0 +1,31 @@
+---
+# tasks file for ufw
+
+- name: Ensure ufw is installed
+  ansible.builtin.package:
+    name: ufw
+    state: present
+
+- name: Set default incoming policy
+  community.general.ufw:
+    direction: incoming
+    default: "{{ ufw_default_incoming }}"
+
+- name: Set default outgoing policy
+  community.general.ufw:
+    direction: outgoing
+    default: "{{ ufw_default_outgoing }}"
+
+- name: Allow configured ports
+  community.general.ufw:
+    rule: "{{ item.rule }}"
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ ufw_allowed_ports }}"
+  notify: "reload ufw"
+
+- name: Enable ufw
+  community.general.ufw:
+    state: enabled
+  when: ufw_enabled
