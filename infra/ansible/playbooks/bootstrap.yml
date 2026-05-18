@@ -16,7 +16,7 @@
     # Task 2.1: Base system hardening
     - ssh           # SSH hardening: key-only auth, secure ciphers, root password disable
     - k3s_prereqs   # k3s node prerequisites: swap disable, kernel modules, sysctl
-    # - ufw         # Default-deny firewall with 22/80/443 allow
+    - ufw         # Default-deny firewall with 22/80/443 allow
     # - fail2ban    # SSH brute-force protection
 
     # Task 2.2: k3s installation

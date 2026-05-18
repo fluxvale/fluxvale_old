@@ -1,0 +1,7 @@
+---
+# handlers file for ufw
+
+- name: Reload ufw
+  community.general.ufw:
+    state: reloaded
+  listen: "reload ufw"
