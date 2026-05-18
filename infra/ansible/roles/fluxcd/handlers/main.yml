@@ -1,0 +1,3 @@
+---
+# handlers file for fluxcd
+# (no handlers needed — flux install and kubectl handle state directly)

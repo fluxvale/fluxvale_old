@@ -1,0 +1,51 @@
+---
+# tasks file for fluxcd
+
+- name: Check installed flux version
+  ansible.builtin.command: "{{ fluxcd_binary_path }} --version"
+  register: fluxcd_installed_version
+  changed_when: false
+  ignore_errors: true
+
+- name: Download flux install script
+  ansible.builtin.get_url:
+    url: "{{ fluxcd_install_script_url }}"
+    dest: /tmp/flux-install.sh
+    mode: "0755"
+  when: fluxcd_installed_version.rc != 0 or fluxcd_version not in fluxcd_installed_version.stdout
+
+- name: Install flux CLI
+  ansible.builtin.command: /tmp/flux-install.sh
+  environment:
+    FLUX_VERSION: "{{ fluxcd_version }}"
+  changed_when: true
+  when: fluxcd_installed_version.rc != 0 or fluxcd_version not in fluxcd_installed_version.stdout
+
+- name: Install FluxCD controllers
+  ansible.builtin.command: >
+    {{ fluxcd_binary_path }} install
+    --components={{ fluxcd_components | join(',') }}
+    --network-policy=false
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  changed_when: true
+
+- name: Wait for FluxCD deployments to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    --all --for=condition=Available
+    --namespace=flux-system
+    --timeout=60s
+  register: fluxcd_wait
+  retries: 6
+  delay: 10
+  until: fluxcd_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+
+- name: Verify FluxCD health with flux check
+  ansible.builtin.command: "{{ fluxcd_binary_path }} check"
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
