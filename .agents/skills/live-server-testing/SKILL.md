@@ -17,6 +17,38 @@ Activate this skill whenever:
 - Modifying SSH, firewall, or network configuration on a remote host
 - The user says "test this on the server" or "run it against the real server"
 
+## Mandatory Permission Gate
+
+**You MUST ask for explicit user permission before executing any command that modifies a live server.**
+
+This is a hard rule. Even if the change is "obviously correct" or "just a package install," you must ask first. The user may have constraints you are unaware of (maintenance windows, other pending changes, observability concerns, change-control policies).
+
+### What Requires Permission
+- Running Ansible playbooks **without `--check`** against a remote host
+- `tofu apply` or any infrastructure-as-code apply operation
+- `kubectl apply`, `helm install/upgrade` against a non-local cluster
+- Any SSH command that modifies files, installs software, or restarts services
+- Any database migration or schema change on a remote database
+
+### What Does NOT Require Permission (dry-run / read-only)
+- `ansible-playbook --check`, `tofu plan`, `kubectl --dry-run`
+- `kubectl get`, `ssh ... cat`, `systemctl status`
+- Local-only execution (kind cluster, local Docker, localhost)
+
+### Permission Protocol
+
+Before executing live, you must:
+
+1. **Load this skill** (`live-server-testing`) if it is not already active.
+2. **Present a clear summary** of what will change:
+   - Which server(s) are affected
+   - What commands will run
+   - What the expected outcome is
+   - What the rollback plan is
+3. **Ask explicitly:** "Do I have permission to execute these changes on the live server?"
+4. **Wait for explicit confirmation.** Do not proceed on assumptions, implied consent, or "go ahead" in a different context.
+5. **If denied or unclear:** Stick to dry-run only and report the results.
+
 ## The Golden Rule
 
 **Always maintain a backup path to the server.**

@@ -1,0 +1,52 @@
+---
+# tasks file for k3s
+
+- name: Check installed k3s version
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: k3s_installed_version
+  changed_when: false
+  ignore_errors: true
+
+- name: Download k3s install script
+  ansible.builtin.get_url:
+    url: "{{ k3s_install_script_url }}"
+    dest: /tmp/k3s-install.sh
+    mode: "0755"
+  when: k3s_installed_version.rc != 0 or k3s_version not in k3s_installed_version.stdout
+
+- name: Install k3s server
+  ansible.builtin.command: /tmp/k3s-install.sh
+  environment:
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
+    INSTALL_K3S_EXEC: "{{ k3s_server_exec }}"
+  changed_when: true
+  when: k3s_installed_version.rc != 0 or k3s_version not in k3s_installed_version.stdout
+
+- name: Ensure k3s service is enabled and running
+  ansible.builtin.systemd:
+    name: k3s
+    enabled: true
+    state: started
+
+- name: Wait for k3s node to be Ready
+  ansible.builtin.command: kubectl get node -o jsonpath='{.items[0].status.conditions[?(@.type=="Ready")].status}'
+  register: k3s_node_ready
+  retries: 12
+  delay: 10
+  until: k3s_node_ready.stdout == "True"
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ k3s_kubeconfig_src }}"
+
+- name: Ensure .kube directory exists for root
+  ansible.builtin.file:
+    path: /root/.kube
+    state: directory
+    mode: "0755"
+
+- name: Symlink kubeconfig to predictable path
+  ansible.builtin.file:
+    src: "{{ k3s_kubeconfig_src }}"
+    dest: "{{ k3s_kubeconfig_dest }}"
+    state: link
+    force: true
