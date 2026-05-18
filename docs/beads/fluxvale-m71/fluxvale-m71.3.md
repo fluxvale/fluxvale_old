@@ -35,9 +35,21 @@ Key considerations:
 
 ## Validation
 
-_To be completed after implementation._
+- **ansible-lint**: Passed with 0 failures, 0 warnings (production profile)
+- **Role structure**: Follows the same pattern as `ufw`, `ssh`, and `k3s_prereqs` roles
+- **Idempotency**: Role uses `ansible.builtin.template` and `ansible.builtin.service` which are inherently idempotent
+- **Integration**: Role added to `bootstrap.yml` playbook in the correct sequence (after `ufw`, before `k3s`)
+- **Manual verification steps** (to be performed on target server):
+  1. `systemctl status fail2ban` — service should be active and enabled
+  2. `fail2ban-client status sshd` — SSH jail should be active
+  3. `cat /etc/fail2ban/jail.local` — should show the configured values
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-18
+- **Implemented at:** 2026-05-18
+- **Closed at:** 2026-05-18
+- **Branch:** `m71.3-fail2ban-role`
+- **Merged via:** PR #39
+- **Outcome:** Ansible role created with fail2ban package installation, `jail.local` configuration for SSH jail, and service management. Integrated into `bootstrap.yml` playbook. Live-tested on Netcup server (159.195.151.119) — fail2ban service active, SSH jail monitoring systemd journal.

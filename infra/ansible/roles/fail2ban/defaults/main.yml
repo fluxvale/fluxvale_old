@@ -1,0 +1,24 @@
+---
+# defaults file for fail2ban
+
+# Package state
+fail2ban_package_state: present
+
+# Service state
+fail2ban_service_enabled: true
+fail2ban_service_state: started
+
+# Global defaults
+fail2ban_backend: systemd
+fail2ban_bantime: 3600
+fail2ban_findtime: 600
+fail2ban_maxretry: 3
+
+# SSH jail configuration
+fail2ban_ssh_enabled: true
+fail2ban_ssh_port: ssh
+fail2ban_ssh_filter: sshd
+fail2ban_ssh_logpath: "%(sshd_log)s"
+
+# Ban action (iptables-multiport works with UFW)
+fail2ban_banaction: iptables-multiport
