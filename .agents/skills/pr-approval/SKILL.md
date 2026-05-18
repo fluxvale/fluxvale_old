@@ -10,13 +10,16 @@ This skill handles the end-to-end approval and merge flow for a reviewed PR. It 
 
 ## When to Use
 
-Activate this skill whenever the engineer indicates satisfaction with a PR, using phrases like:
+Activate this skill **only** when the engineer gives **explicit approval** to merge, using unambiguous phrases like:
 - "I approve these changes"
 - "This looks good, merge it"
 - "Ship it"
-- "The work is done"
 - "Merge the PR"
 - "I'm happy with this"
+
+**Do NOT activate this skill** for vague or informal statements like "looks good", "let's get this merged", or "CI passed". When in doubt, ask for explicit approval before merging.
+
+See `branch-hygiene` skill for the full merge approval policy.
 
 ## Quick Decision Tree
 

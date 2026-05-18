@@ -85,6 +85,8 @@ git branch --show-current
   git checkout -b <branch-name>
   ```
 
+- **If NOT on `main`:** Load the `branch-hygiene` skill and switch to `main` first. **Never create a branch from a feature branch.**
+
 ### 0b: Beads Task Requirement — All Work Must Be Tracked
 
 **Every unit of work MUST have a corresponding beads issue.** No exceptions.
@@ -597,6 +599,8 @@ If any CI check fails:
 > **Beads:** fluxvale-XXX (closed)"
 
 **The engineer will review the code and explicitly tell you when the task is accomplished.** "Done" in this context means "ready for your review" — the final call on whether the work is complete belongs to the engineer.
+
+**Do not merge the PR yourself.** Wait for the engineer to give explicit approval, then load the `pr-approval` skill to handle the merge. See the `branch-hygiene` skill for the merge approval policy.
 
 **Do not hand off until CI checks have passed.** The quality gate catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
 
