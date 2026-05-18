@@ -19,10 +19,6 @@ fail2ban_ssh_enabled: true
 fail2ban_ssh_port: ssh
 fail2ban_ssh_filter: sshd
 fail2ban_ssh_logpath: "%(sshd_log)s"
-fail2ban_ssh_backend: "%(fail2ban_backend)s"
-fail2ban_ssh_bantime: "%(fail2ban_bantime)s"
-fail2ban_ssh_findtime: "%(fail2ban_findtime)s"
-fail2ban_ssh_maxretry: "%(fail2ban_maxretry)s"
 
 # Ban action (iptables-multiport works with UFW)
 fail2ban_banaction: iptables-multiport
