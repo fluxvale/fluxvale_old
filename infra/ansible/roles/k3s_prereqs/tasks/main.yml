@@ -4,7 +4,7 @@
 - name: Disable swap immediately
   ansible.builtin.command: swapoff -a
   changed_when: true
-  when: ansible_swaptotal_mb > 0
+  when: ansible_facts['swaptotal_mb'] > 0
 
 - name: Remove swap from /etc/fstab
   ansible.posix.mount:
@@ -14,7 +14,7 @@
   loop:
     - none
     - swap
-  when: ansible_swaptotal_mb > 0
+  when: ansible_facts['swaptotal_mb'] > 0
 
 - name: Ensure kernel modules are loaded
   community.general.modprobe:
