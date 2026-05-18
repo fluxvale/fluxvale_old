@@ -1,0 +1,29 @@
+# {{ ansible_managed }}
+# fail2ban jail.local — SSH brute-force protection
+# See https://www.fail2ban.org/wiki/index.php/Main_Page
+
+[DEFAULT]
+# Ban action
+banaction = {{ fail2ban_banaction }}
+
+# Backend for monitoring log files
+backend = {{ fail2ban_backend }}
+
+# Default ban time in seconds
+bantime = {{ fail2ban_bantime }}
+
+# Time window in seconds to count failures
+findtime = {{ fail2ban_findtime }}
+
+# Max retry attempts before ban
+maxretry = {{ fail2ban_maxretry }}
+
+[sshd]
+enabled = {{ "true" if fail2ban_ssh_enabled else "false" }}
+port = {{ fail2ban_ssh_port }}
+filter = {{ fail2ban_ssh_filter }}
+logpath = {{ fail2ban_ssh_logpath }}
+backend = {{ fail2ban_ssh_backend }}
+bantime = {{ fail2ban_ssh_bantime }}
+findtime = {{ fail2ban_ssh_findtime }}
+maxretry = {{ fail2ban_ssh_maxretry }}
