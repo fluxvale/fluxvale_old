@@ -2,9 +2,9 @@
 # tasks file for namespaces
 
 - name: Create Kubernetes namespaces
-  ansible.builtin.command: >
-    kubectl create namespace {{ item }}
-    --dry-run=client -o yaml | kubectl apply -f -
+  ansible.builtin.shell: |
+    set -o pipefail
+    kubectl create namespace {{ item }} --dry-run=client -o yaml | kubectl apply -f -
   environment:
     KUBECONFIG: "{{ namespaces_kubeconfig }}"
   loop: "{{ namespaces_list }}"
