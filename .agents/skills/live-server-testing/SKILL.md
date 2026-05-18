@@ -1,0 +1,175 @@
+---
+name: live-server-testing
+description: Safety-first workflow for testing infrastructure changes against live servers. Covers check mode limitations, session management, rollback procedures, and validation commands.
+when_to_use: Activate when the user wants to test Ansible/Terraform/K8s changes against a production or staging server, or when running any infra tool that could affect remote access.
+---
+
+# Live Server Testing Workflow
+
+This skill enforces a safety-first approach when testing infrastructure changes against real, live servers. The goal is simple: **never lose access to a server because of a change you made.**
+
+## When to Use
+
+Activate this skill whenever:
+- Running Ansible playbooks against a remote server
+- Applying Terraform/OpenTofu changes to cloud infrastructure
+- Applying K8s manifests that could affect networking or ingress
+- Modifying SSH, firewall, or network configuration on a remote host
+- The user says "test this on the server" or "run it against the real server"
+
+## The Golden Rule
+
+**Always maintain a backup path to the server.**
+
+If you have only one way in (one SSH session, one IP, one key), and your change breaks it, you're locked out. Every test must have a recovery plan.
+
+## Pre-Test Checklist
+
+Before running any change against a live server:
+
+- [ ] **Existing session open:** You have an active SSH/console session to the server
+- [ ] **Key access verified:** Password auth is not your only access method
+- [ ] **Backups exist:** Config files are backed up (Ansible's `backup: true`, Terraform state, etc.)
+- [ ] **Change is scoped:** You're using `--limit`, `--target`, or equivalent to limit blast radius
+- [ ] **Dry-run done:** Check mode/plan mode executed first (with known limitations)
+
+## Step 1: Dry-Run / Check Mode
+
+Always start with a dry-run, but understand its limitations.
+
+### Ansible
+```bash
+ansible-playbook -i inventory.yml playbooks/bootstrap.yml --limit <region> --check
+```
+
+**Known limitations:**
+- `package` module may fail with "python3-apt must be installed" — it auto-installs in normal mode
+- `service` module may report changes that won't actually happen
+- Handlers don't run in check mode
+- Tasks with `when: result is changed` may behave differently
+
+**Do not treat check mode as a guarantee.** It's a smoke test, not proof.
+
+### Terraform / OpenTofu
+```bash
+tofu plan
+```
+
+Review the plan carefully. Look for changes to:
+- SSH access (security groups, firewall rules)
+- Network interfaces
+- State that could cause recreation
+
+### Kubectl
+```bash
+kubectl apply --dry-run=client -f manifest.yaml
+kubectl diff -f manifest.yaml
+```
+
+`--dry-run=server` is more accurate but still not 100%.
+
+## Step 2: Execute the Change
+
+Run the actual change, but keep your existing session open.
+
+```bash
+ansible-playbook -i inventory.yml playbooks/bootstrap.yml --limit <region>
+```
+
+**Watch for:**
+- Tasks that restart services (sshd, networking, firewall)
+- Tasks with `validate:` directives — if they fail, the change was blocked
+- Failed tasks that left the system in a half-applied state
+
+## Step 3: Validation — The Critical Step
+
+**Do not skip this.** Many outages happen because someone ran a playbook, saw "ok=3 changed=2", and walked away.
+
+### 3a: Verify the intended change worked
+```bash
+# For SSH changes:
+ssh root@<server-ip> "grep PasswordAuthentication /etc/ssh/sshd_config"
+
+# For package installations:
+ssh root@<server-ip> "systemctl status <service>"
+
+# For firewall changes:
+ssh root@<server-ip> "ufw status"
+```
+
+### 3b: Verify you still have access
+**Open a NEW terminal/window** and connect:
+```bash
+ssh root@<server-ip>
+```
+
+**Why a new terminal?** Your existing session may still work because it was established before the change. A new connection tests the post-change state.
+
+### 3c: Verify no unintended side effects
+```bash
+# Check services are still running
+ssh root@<server-ip> "systemctl --failed"
+
+# Check disk space (logs from failed tasks can fill disks)
+ssh root@<server-ip> "df -h"
+
+# Check for backup files left behind
+ssh root@<server-ip> "ls -la /etc/ssh/sshd_config*"
+```
+
+## Step 4: Cleanup
+
+After successful validation:
+
+- [ ] Close the NEW terminal (confirms the connection was real)
+- [ ] Keep the ORIGINAL session open until you're 100% confident
+- [ ] Clean up backup files if desired:
+  ```bash
+  ssh root@<server-ip> "rm -f /etc/ssh/sshd_config.*~"
+  ```
+
+## Emergency Rollback
+
+If you lose access:
+
+### Scenario: SSH locked out
+1. **Use your cloud provider's console** (VNC, serial console, rescue mode)
+2. **Mount the disk** and edit `/etc/ssh/sshd_config` directly
+3. **Restart sshd** from the console
+4. **Never happened?** Add a second key or a secondary access method before the next change
+
+### Scenario: Firewall blocked everything
+1. **Cloud provider console** → disable firewall/reset security groups
+2. **Or rescue mode** → disable UFW/iptables from chroot
+
+### Scenario: Ansible left system in broken state
+1. **Rescue mode** or console access
+2. **Restore from backups** if available
+3. **Or manually undo** the specific changes
+
+## Risk Matrix
+
+| Change Type | Risk Level | Required Safety |
+|---|---|---|
+| Adding a monitoring exporter | Low | Check mode + status check |
+| Installing packages | Low-Medium | Check mode + service status |
+| SSH hardening | **High** | Check mode + NEW session test + backup session |
+| Firewall rules | **High** | Check mode + NEW session test + console access ready |
+| Network config | **Critical** | Check mode + NEW session test + console access + off-hours |
+| K8s ingress changes | Medium | Dry-run + diff + test endpoint |
+
+## Anti-Patterns (Never Do These)
+
+- ❌ Run a playbook against all servers at once (`--limit all` for untested changes)
+- ❌ Close your only SSH session before testing a new connection
+- ❌ Run without `--limit` on the first test
+- ❌ Skip validation because "it worked last time"
+- ❌ Apply changes during peak hours without a maintenance window
+
+## One-Line Usage
+
+```
+Test the SSH hardening role on the nuremberg server
+```
+
+The skill will enforce: dry-run → execute with open session → validate with new connection → cleanup.
