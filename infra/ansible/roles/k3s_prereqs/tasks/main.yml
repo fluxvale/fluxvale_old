@@ -1,0 +1,40 @@
+---
+# tasks file for k3s_prereqs
+
+- name: Disable swap immediately
+  ansible.builtin.command: swapoff -a
+  changed_when: true
+  when: ansible_facts['swaptotal_mb'] > 0
+
+- name: Remove swap from /etc/fstab
+  ansible.posix.mount:
+    name: "{{ item }}"
+    fstype: swap
+    state: absent
+  loop:
+    - none
+    - swap
+  when: ansible_facts['swaptotal_mb'] > 0
+
+- name: Ensure kernel modules are loaded
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ k3s_prereqs_kernel_modules }}"
+
+- name: Ensure kernel modules persist across reboots
+  ansible.builtin.lineinfile:
+    path: /etc/modules-load.d/k3s.conf
+    line: "{{ item }}"
+    create: true
+    mode: "0644"
+  loop: "{{ k3s_prereqs_kernel_modules }}"
+
+- name: Apply sysctl settings for Kubernetes networking
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-k8s.conf
+    reload: true
+  loop: "{{ k3s_prereqs_sysctl_settings }}"

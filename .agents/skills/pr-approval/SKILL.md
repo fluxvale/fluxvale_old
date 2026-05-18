@@ -28,6 +28,11 @@ Engineer approves a PR
 ├── Identify PR and beads issue
 │   └── From current branch, PR context, or ask if ambiguous
 │
+├── Pre-merge verification (MANDATORY)
+│   ├── Beads task/epic status: must be closed
+│   └── Task doc in docs/beads/: must have a "Completion" section marked done
+│       └── If either is missing → do them NOW before merge
+│
 ├── Close the beads task
 │   └── bd close <issue-id> --reason "Merged via PR #N"
 │
@@ -65,7 +70,39 @@ bd show <issue-id> --format json | jq -r '.[0].title, .[0].status'
 
 For `pm/` branches, skip beads retrieval — there may be no associated issue.
 
-## Step 2: Close the Beads Task (if applicable)
+## Step 2: Pre-Merge Verification (MANDATORY)
+
+**Before merging the PR, you MUST verify that both the beads issue and its task document are marked as done.** Do not proceed to merge until both conditions are satisfied.
+
+### 2a: Verify Beads Task/Epic Status
+
+Check the status of the associated beads issue:
+```bash
+bd show <issue-id> --format json | jq -r '.[0].status'
+```
+
+- **If the status is `closed`** → proceed.
+- **If the status is `in_progress` or `open`** → close it now:
+  ```bash
+  bd close <issue-id> --reason "Merged via PR #N"
+  ```
+- **If there is no beads issue** (PM-only branch) → skip this check.
+
+### 2b: Verify Task Document is Marked Done
+
+Check the task document in `docs/beads/`:
+```bash
+grep -i "completion\|status.*done\|status.*closed" docs/beads/<issue-id>.md
+```
+
+- **If the doc has a "Completion" section with "Closed" or "Done" status** → proceed.
+- **If the doc is missing a completion section** → update it (see Step 4b).
+- **If the doc does not exist** → create it with a completion section (see Step 4b and Edge Cases).
+- **If there is no beads issue** (PM-only branch) → skip this check.
+
+**Do NOT merge the PR until both 2a and 2b are green.**
+
+## Step 3: Close the Beads Task (if applicable)
 
 If this is a **PM-only branch** (`pm/...`) or there is no associated beads issue:
 - **Skip this step.** PM-only work does not require a beads task to be closed.
@@ -78,9 +115,9 @@ bd close <issue-id> --reason "Merged via PR #N"
 
 If the issue is already closed, note this and proceed.
 
-## Step 3: Update Artifacts
+## Step 4: Update Artifacts
 
-### 3a: Re-export Beads Metadata
+### 4a: Re-export Beads Metadata
 
 For **all** PRs (including PM-only), re-export beads metadata so the passive JSONL export is in sync with the Dolt database:
 
@@ -90,7 +127,7 @@ bd export -o .beads/issues.jsonl
 
 This updates `.beads/issues.jsonl` and `.beads/interactions.jsonl` with any changes made during the session.
 
-### 3b: Update the Beads Task Document (if applicable)
+### 4b: Update the Beads Task Document (if applicable)
 
 If this is a **PM-only branch** (`pm/...`) or there is no beads issue:
 - **Skip this step.** No task doc to update.
@@ -122,7 +159,7 @@ Example:
 - **Outcome:** Restructured the Server Provisioning epic into 16 reviewable child issues and updated the quality-gate skill with a Beads Project Management Exemption.
 ```
 
-## Step 4: Commit and Push
+## Step 5: Commit and Push
 
 Stage all changes (metadata export + doc update) and commit:
 
@@ -141,7 +178,7 @@ Push to the feature branch. This adds the commit to the open PR:
 git push
 ```
 
-## Step 5: Merge the PR
+## Step 6: Merge the PR
 
 Use the GitHub CLI to merge. Default to **squash merge** unless the PR has multiple logically distinct commits that should be preserved:
 
@@ -153,11 +190,11 @@ gh pr merge --squash --delete-branch=false
 gh pr merge --merge --delete-branch=false
 ```
 
-**Always use `--delete-branch=false`** because the branch deletion step is handled explicitly in Step 6 to ensure proper cleanup order.
+**Always use `--delete-branch=false`** because the branch deletion step is handled explicitly in Step 7 to ensure proper cleanup order.
 
 If `gh pr merge` fails because the PR has unreviewed changes or branch protection rules, report the error and ask the engineer to merge manually or adjust settings.
 
-## Step 6: Clean Up
+## Step 7: Clean Up
 
 After the PR is merged:
 
@@ -178,7 +215,7 @@ git branch -d <branch-name>
 git push origin --delete <branch-name> 2>/dev/null || echo "Remote branch already deleted"
 ```
 
-## Step 7: Confirm to the Engineer
+## Step 8: Confirm to the Engineer
 
 Provide a concise completion summary. Adjust based on whether there was a beads issue:
 
@@ -206,15 +243,15 @@ Provide a concise completion summary. Adjust based on whether there was a beads 
 
 ### PR Already Merged
 If the engineer already merged the PR manually before saying "approve":
-- Skip Step 5 (merge)
-- Proceed directly to Step 6 (cleanup)
+- Skip Step 6 (merge)
+- Proceed directly to Step 7 (cleanup)
 - The metadata/doc commit will need to be pushed to main directly (fast-follow PR) or committed on main if no branch protection prevents it
 
 ### Branch Protection Blocks Merge
 If `gh pr merge` fails due to branch protection:
 - Report the specific error
 - Ask the engineer to merge manually or adjust protection rules
-- After manual merge, proceed to Step 6
+- After manual merge, proceed to Step 7
 
 ### No beads issue found
 If the PR has no associated beads issue:

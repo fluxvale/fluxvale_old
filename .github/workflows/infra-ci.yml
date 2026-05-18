@@ -113,6 +113,11 @@ jobs:
         run: |
           pip install ansible-lint
 
+      - name: Install Ansible collections
+        run: |
+          cd infra/ansible
+          ansible-galaxy collection install -r requirements.yml
+
       - name: Lint Ansible roles and playbooks
         run: |
           cd infra/ansible

@@ -1,0 +1,7 @@
+---
+# Ansible collection requirements for FluxVale infrastructure
+collections:
+  - name: ansible.posix
+    version: ">=1.5.0"
+  - name: community.general
+    version: ">=8.0.0"
