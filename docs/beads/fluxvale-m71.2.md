@@ -21,3 +21,21 @@ Key consideration: UFW must be configured before k3s and platform services are i
 - Precedes: `fluxvale-m71.3` (fail2ban), `fluxvale-m71.5` (k3s single-node server)
 - Related tasks: `fluxvale-m71.1` (k3s prerequisites), `fluxvale-m71.4` (SSH hardening)
 - UFW docs: https://help.ubuntu.com/community/UFW
+
+## Validation
+
+Dry-run executed on live Netcup server (159.195.151.119) via `ansible-playbook --check` (expected failure on uninstalled UFW), followed by actual run.
+
+Results:
+- UFW installed and enabled successfully
+- `ufw status verbose` shows:
+  - Status: active
+  - Default: deny (incoming), allow (outgoing), deny (routed)
+  - 22/tcp LIMIT IN (rate limiting for SSH)
+  - 80/tcp ALLOW IN (HTTP)
+  - 443/tcp ALLOW IN (HTTPS)
+  - IPv4 and IPv6 rules both present
+- New SSH connection works after UFW activation
+- `systemctl --failed` shows 0 failed services
+- Raw iptables rules confirm rate limiting (`recent: UPDATE seconds: 30 hit_count: 6`)
+- Idempotency verified by re-running the role — all tasks returned `ok` (no changes)
