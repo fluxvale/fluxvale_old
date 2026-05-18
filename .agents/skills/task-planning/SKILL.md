@@ -29,13 +29,13 @@ This rule exists so that:
 
 ## Step 1: Check for Existing Plan
 
-Before creating anything, check if a beads task doc already exists:
+Before creating anything, check if a beads task doc already exists. Remember that tasks belonging to an epic live inside the epic directory:
 
 ```bash
-# Check root-level docs
+# Check root-level docs (standalone tasks)
 ls docs/beads/fluxvale-<id>.md 2>/dev/null
 
-# Check epic subdirectory
+# Check epic subdirectory (tasks within an epic)
 ls docs/beads/fluxvale-<epic>/fluxvale-<id>.md 2>/dev/null
 ```
 
@@ -51,6 +51,8 @@ Create a markdown file at the correct location:
 |-----------|------|
 | Standalone task (no epic) | `docs/beads/fluxvale-<id>.md` |
 | Task within an epic | `docs/beads/fluxvale-<epic>/fluxvale-<id>.md` |
+
+**Epic directory rule:** If a task or subtask belongs to a specific epic (e.g., `fluxvale-m71`), its planning document MUST be placed inside the epic directory (e.g., `docs/beads/fluxvale-m71/fluxvale-m71.3.md`). This keeps all related work grouped together and makes the `docs/beads/` directory navigable at scale.
 
 **Example:**
 ```bash
