@@ -34,3 +34,10 @@ Task 2.2b in the Server Provisioning epic. After k3s is installed (2.2a), the cl
 - Role: `infra/ansible/roles/namespaces/`
 - Playbook: `infra/ansible/playbooks/bootstrap.yml`
 - Parent epic: `fluxvale-m71` — Server Provisioning (Ticket 2.0)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-05-18
+- **Merged via:** PR #42
+- **Outcome:** Created the `namespaces` Ansible role that creates `fluxvale-staging`, `fluxvale-production`, `platform`, and `monitoring` namespaces on the k3s cluster, with a ResourceQuota applied to `fluxvale-staging`. Role integrated into the bootstrap playbook and tested successfully on the live Netcup server.
