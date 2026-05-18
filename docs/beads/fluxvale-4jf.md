@@ -31,5 +31,8 @@ The `quality-gate` skill already enforces that a beads task doc must exist *befo
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-18
+- **Closed at:** 2026-05-18
+- **Merged via:** PR #38
+- **Outcome:** Created `.agents/skills/task-planning/SKILL.md` with full planning workflow. Updated `AGENTS.md` to include the skill in the Available Skills table. Also relocated all m71 task docs into `docs/beads/fluxvale-m71/` epic subdirectory and updated the skill with explicit epic directory guidance.
