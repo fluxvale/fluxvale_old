@@ -16,6 +16,7 @@ jobs:
       infra-opentofu: ${{ steps.filter.outputs.infra-opentofu }}
       infra-helm: ${{ steps.filter.outputs.infra-helm }}
       infra-k8s: ${{ steps.filter.outputs.infra-k8s }}
+      infra-ansible: ${{ steps.filter.outputs.infra-ansible }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,6 +41,10 @@ jobs:
               - 'mise.toml'
             infra-k8s:
               - 'infra/kubernetes/templates/**'
+              - 'mise.toml'
+            infra-ansible:
+              - 'infra/ansible/**'
+              - '.github/workflows/infra-ci.yml'
               - 'mise.toml'
 
   platform-ci:
@@ -69,7 +74,8 @@ jobs:
       ${{
         needs.check-changes.outputs.infra-opentofu == 'true' ||
         needs.check-changes.outputs.infra-helm == 'true' ||
-        needs.check-changes.outputs.infra-k8s == 'true'
+        needs.check-changes.outputs.infra-k8s == 'true' ||
+        needs.check-changes.outputs.infra-ansible == 'true'
       }}
     uses: ./.github/workflows/infra-ci.yml
     with:
@@ -77,6 +83,7 @@ jobs:
       lint-opentofu: ${{ needs.check-changes.outputs.infra-opentofu == 'true' }}
       lint-helm: ${{ needs.check-changes.outputs.infra-helm == 'true' }}
       lint-k8s: ${{ needs.check-changes.outputs.infra-k8s == 'true' }}
+      lint-ansible: ${{ needs.check-changes.outputs.infra-ansible == 'true' }}
 
   wait-for-codecov:
     name: Wait for Codecov
