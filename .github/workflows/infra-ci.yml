@@ -15,6 +15,9 @@ on:
       lint-k8s:
         required: true
         type: boolean
+      lint-ansible:
+        required: true
+        type: boolean
 
 jobs:
   lint-opentofu:
@@ -93,3 +96,24 @@ jobs:
             echo "Checking YAML syntax: $f"
             yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML"
           done
+
+  lint-ansible:
+    if: inputs.lint-ansible
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Setup mise
+        uses: jdx/mise-action@v2
+
+      - name: Install ansible-lint
+        run: |
+          pip install ansible-lint
+
+      - name: Lint Ansible roles and playbooks
+        run: |
+          cd infra/ansible
+          ansible-lint roles/ playbooks/

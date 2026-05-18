@@ -9,12 +9,13 @@
 #
 - name: Bootstrap FluxVale server
   hosts: all
-  become: yes
-  gather_facts: yes
+  become: true
+  gather_facts: true
 
   roles:
     # Task 2.1: Base system hardening
-    # - common    # SSH hardening, UFW, fail2ban, swap disable
+    - ssh       # SSH hardening: key-only auth, secure ciphers, root password disable
+    # - common    # UFW, fail2ban, swap disable
 
     # Task 2.2: k3s installation
     # - k3s       # Install k3s with --cluster-init, fetch kubeconfig
