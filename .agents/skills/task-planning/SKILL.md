@@ -1,0 +1,247 @@
+---
+name: task-planning
+description: Instructs the agent to create a planning document under docs/beads/ before starting implementation work, so the plan can be discussed with the user/engineer first.
+when_to_use: Activate whenever the user asks to start work on a beads issue, or when claiming a new task, or when the user says "let's plan this first".
+---
+
+# Task Planning
+
+This skill ensures every piece of work is **planned before it is built**. It forces a pause between "we agreed to do this" and "the first line of code is written."
+
+## When to Use
+
+Activate this skill whenever:
+- The user says "let's work on X" or "start task Y"
+- You claim a new beads issue (`bd update <id> --claim`)
+- The user says "plan this out first" or "let's design this"
+- You're about to create a new branch and start coding
+- The user asks "what's the plan for this?"
+
+## Rule: Plan Before You Code
+
+**Never write implementation code until a planning document exists in `docs/beads/` and the user has seen it.**
+
+This rule exists so that:
+- The user can correct misunderstandings before time is wasted
+- Decisions are captured for future engineers
+- Scope creep is caught early
+- The agent doesn't charge ahead with a wrong assumption
+
+## Step 1: Check for Existing Plan
+
+Before creating anything, check if a beads task doc already exists:
+
+```bash
+# Check root-level docs
+ls docs/beads/fluxvale-<id>.md 2>/dev/null
+
+# Check epic subdirectory
+ls docs/beads/fluxvale-<epic>/fluxvale-<id>.md 2>/dev/null
+```
+
+- **If a doc exists and is complete** → Show the user a brief summary and ask if anything has changed
+- **If a doc exists but is stale/incomplete** → Update it with current understanding
+- **If no doc exists** → Create one now (Step 2)
+
+## Step 2: Create the Planning Document
+
+Create a markdown file at the correct location:
+
+| Task type | Path |
+|-----------|------|
+| Standalone task (no epic) | `docs/beads/fluxvale-<id>.md` |
+| Task within an epic | `docs/beads/fluxvale-<epic>/fluxvale-<id>.md` |
+
+**Example:**
+```bash
+# For task m71.3 within epic m71
+cat > docs/beads/fluxvale-m71/fluxvale-m71.3.md << 'EOF'
+# beads Task: m71.3 — fail2ban
+
+## Goal
+Create an Ansible role that configures fail2ban for SSH brute-force protection.
+
+## Context
+This is Task 2.1d of the Server Provisioning epic (m71). It follows SSH hardening (m71.4) and UFW (m71.2), and precedes k3s installation (m71.5).
+
+## Decisions
+
+- **Separate role**: Following the pattern of m71.1, m71.2, m71.4.
+- **SSH jail only**: Scope limited to brute-force protection.
+- **Backend**: systemd (Debian 12 default).
+- **Ban action**: iptables-multiport (works with UFW).
+- **Defaults**: maxretry=3, findtime=600, bantime=3600.
+
+## References
+- Parent epic: fluxvale-m71
+- Precedes: fluxvale-m71.5
+- Related: fluxvale-m71.1, fluxvale-m71.2, fluxvale-m71.4
+- fail2ban docs: https://www.fail2ban.org/wiki/index.php/Main_Page
+
+## Validation
+
+_To be completed after implementation._
+
+## Completion
+
+- **Status:** In Progress
+- **Claimed at:** YYYY-MM-DD
+EOF
+```
+
+## Required Sections
+
+Every planning document MUST include these sections:
+
+### Goal
+One sentence describing what this task achieves.
+
+> Good: "Create an Ansible role that configures fail2ban for SSH brute-force protection."
+> Bad: "Work on fail2ban."
+
+### Context
+Why this task exists, what problem it solves, where it fits in the roadmap.
+
+- What epic or larger goal does this belong to?
+- What tasks precede or follow this one?
+- What are the key technical constraints?
+
+### Decisions
+Any architectural or design decisions made **during planning** (before coding).
+
+- Technology choices
+- Scope boundaries (what's IN and what's OUT)
+- Integration points with existing code
+- Default values or configuration choices
+
+It's okay if this section starts sparse — you will add to it as implementation reveals new decisions.
+
+### References
+Links to relevant code, PRs, documentation, or other beads issues.
+
+### Validation
+How you will verify this work is correct.
+
+- Test commands
+- Expected output
+- Manual verification steps
+- CI checks that must pass
+
+If you don't know the validation steps yet, write "_To be determined during implementation._"
+
+### Completion
+Status tracking:
+
+```markdown
+## Completion
+
+- **Status:** In Progress
+- **Claimed at:** YYYY-MM-DD
+- **Closed at:** YYYY-MM-DD
+- **Merged via:** PR #XX
+- **Outcome:** One-line summary of what was delivered
+```
+
+## Step 3: Present the Plan to the User
+
+After creating the document, **show the user a summary of the plan** — not the full raw markdown unless they ask for it.
+
+**What to present:**
+1. The **Goal** (1 sentence)
+2. The **Decisions** section — this is what the user is most likely to disagree with
+3. Any open questions or unknowns
+
+**Example presentation:**
+> Here's the plan for fail2ban (fluxvale-m71.3):
+>
+> **Goal:** Create an Ansible role that configures fail2ban for SSH brute-force protection.
+>
+> **Key decisions:**
+> - SSH jail only (no HTTP/HTTPS jails — post-launch scope)
+> - maxretry=3, findtime=600s, bantime=3600s
+> - systemd backend (Debian 12 default)
+> - iptables-multiport ban action (integrates with existing UFW)
+>
+> **Open question:** Should we also whitelist the engineer's home IP to prevent accidental self-lockout?
+
+## Step 4: Wait for User Confirmation
+
+**Do NOT proceed to implementation until the user responds.** The user may:
+- Approve the plan as-is → Proceed to Step 5
+- Request changes → Update the doc, go back to Step 3
+- Add constraints → Update Decisions, proceed
+- Ask follow-up questions → Answer, then proceed
+
+**If the user explicitly says "skip planning, just do it"** → Document that decision in the planning doc under Decisions (`- **Planning waived:** User requested immediate implementation.`) and proceed.
+
+## Step 5: Update the Doc During Implementation
+
+As you build, update the planning document with new information:
+
+- Add new decisions as you make them
+- Fill in the Validation section once you know how to test
+- Update Completion status when done
+
+**The planning doc is a living document.** It should reflect the final state of the implementation, not just the initial plan.
+
+## Step 6: Finalize on Completion
+
+When the task is done, ensure the doc is complete:
+
+- All Decisions documented
+- Validation section filled with actual results
+- Completion block updated with closed date, PR number, and outcome
+
+## One-Line Usage
+
+To trigger this skill:
+```
+Let's plan this first
+```
+
+Or simply claim an issue and the skill will guide you:
+```bash
+bd update <id> --claim
+```
+
+## Edge Cases
+
+### The user says "just start coding"
+Respect the user's authority, but capture the plan retroactively:
+1. Create the planning document with what you know
+2. Add a Decision: `User requested immediate implementation; plan captured retroactively`
+3. Proceed with implementation
+4. Fill in Validation and Completion as you go
+
+### The task is tiny (one-liner)
+Even small tasks benefit from a minimal plan. Create a concise doc:
+```markdown
+# beads Task: xxx — One-line fix
+
+## Goal
+Fix typo in error message.
+
+## Context
+Part of fluxvale-yyy.
+
+## Decisions
+- Direct edit, no tests needed (typo only)
+
+## Validation
+- Visual confirmation in UI
+
+## Completion
+- **Status:** In Progress
+```
+
+### Multiple related tasks
+If you're starting several tasks at once, create planning docs in parallel using subagents, then present them together.
+
+## Verification Checklist
+
+Before writing code, confirm:
+- [ ] Beads issue claimed (`bd update <id> --claim`)
+- [ ] Planning document exists in `docs/beads/`
+- [ ] Document has Goal, Context, Decisions, References, Validation, Completion sections
+- [ ] User has seen the plan and given approval (or waived planning)
+- [ ] Branch created from `main` (see `branch-hygiene` skill)
