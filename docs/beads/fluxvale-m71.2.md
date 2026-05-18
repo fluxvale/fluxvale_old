@@ -39,3 +39,5 @@ Results:
 - `systemctl --failed` shows 0 failed services
 - Raw iptables rules confirm rate limiting (`recent: UPDATE seconds: 30 hit_count: 6`)
 - Idempotency verified by re-running the role — all tasks returned `ok` (no changes)
+- Full `bootstrap.yml` playbook (ssh + k3s_prereqs + ufw) executed successfully on live server:
+  - `ok=14, changed=0, failed=0` — all roles are idempotent and coexist cleanly
