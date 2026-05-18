@@ -243,6 +243,56 @@ Other docs:
 - The backend must be running to generate types for the frontend
 - Both apps have their own `.gitignore`, linting configs, and CI workflows
 
+## Live Server Execution Rule (Hard / Mandatory)
+
+**You MUST ask for explicit user permission before executing any command that modifies a live server.**
+
+This rule applies to any remote execution that changes state on a real server (production, staging, or any infrastructure not running on your local machine).
+
+### What Requires Permission
+
+- Running Ansible playbooks without `--check` against a remote host
+- `tofu apply` or any infrastructure-as-code apply operation
+- `kubectl apply`, `helm install/upgrade` against a non-local cluster
+- Any SSH command that modifies files, installs software, or restarts services
+- Any database migration or schema change on a remote database
+
+### What Does NOT Require Permission
+
+- **Dry-run / check mode** (`ansible-playbook --check`, `tofu plan`, `kubectl --dry-run`)
+- **Read-only inspection** (`kubectl get`, `ssh ... cat`, `systemctl status`)
+- **Local-only execution** (kind cluster, local Docker, localhost)
+
+### The Permission Protocol
+
+Before executing live, you must:
+
+1. **Load the `live-server-testing` skill** if it is not already active.
+2. **Present a clear summary** of what will change:
+   - Which server(s) are affected
+   - What commands will run
+   - What the expected outcome is
+   - What the rollback plan is
+3. **Ask explicitly:** "Do I have permission to execute these changes on the live server?"
+4. **Wait for explicit confirmation.** Do not proceed on assumptions, implied consent, or "go ahead" in a different context.
+5. **If denied or unclear:** Stick to dry-run only and report the results.
+
+### Why This Rule Exists
+
+The `live-server-testing` skill covers *how* to execute safely (check mode, backups, validation). This rule covers *whether* you are allowed to execute at all. Both are mandatory.
+
+**Violation example:** Running `ansible-playbook` without `--check` against a production server without asking first — even if the playbook is correct — is a policy violation because the user may have constraints you are unaware of (maintenance windows, other pending changes, observability concerns).
+
+### Skill Mapping
+
+| Situation | Required Skill | Triggers On |
+|---|---|---|
+| Planning any work | `task-planning` | Starting a beads issue |
+| Executing against a live server | `live-server-testing` | Any remote state-changing command |
+| Committing code | `quality-gate` | End of work session |
+
+If a task involves live server execution, `task-planning` should note it in the Decisions, and `live-server-testing` must be loaded before execution.
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
 

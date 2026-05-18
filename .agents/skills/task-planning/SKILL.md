@@ -247,3 +247,4 @@ Before writing code, confirm:
 - [ ] Document has Goal, Context, Decisions, References, Validation, Completion sections
 - [ ] User has seen the plan and given approval (or waived planning)
 - [ ] Branch created from `main` (see `branch-hygiene` skill)
+- [ ] **Live server execution flagged** — If the plan involves executing commands on a remote/live server (Ansible, Terraform, kubectl against real infrastructure), add a Decision note: `⚠️ Live server execution required — must ask for permission before applying (see AGENTS.md Live Server Execution Rule)`. This ensures the agent does not silently proceed to real execution later.
