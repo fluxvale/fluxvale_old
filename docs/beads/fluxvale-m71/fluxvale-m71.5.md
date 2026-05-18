@@ -53,5 +53,5 @@ Executed on live Netcup server (159.195.151.119):
 - **Status:** Closed
 - **Claimed at:** 2026-05-18
 - **Closed at:** 2026-05-18
-- **Merged via:** (pending — PR to be created by quality gate)
-- **Outcome:** Created `infra/ansible/roles/k3s/` with idempotent installation of k3s v1.36.0+k3s1 with `--cluster-init` and `--disable traefik`. Validated live on Netcup server — node Ready, kubeconfig symlinked.
+- **Merged via:** PR #40
+- **Outcome:** Created `infra/ansible/roles/k3s/` with idempotent installation of k3s v1.36.0+k3s1 with `--cluster-init` and `--disable traefik`. Validated live on Netcup server (159.195.151.119) — node Ready, kubeconfig symlinked, smoke test passed.
