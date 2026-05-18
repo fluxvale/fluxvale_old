@@ -46,8 +46,10 @@ Key considerations:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-18
 - **Implemented at:** 2026-05-18
+- **Closed at:** 2026-05-18
 - **Branch:** `m71.3-fail2ban-role`
-- **Outcome:** Ansible role created with fail2ban package installation, `jail.local` configuration for SSH jail, and service management. Integrated into `bootstrap.yml` playbook.
+- **Merged via:** PR #39
+- **Outcome:** Ansible role created with fail2ban package installation, `jail.local` configuration for SSH jail, and service management. Integrated into `bootstrap.yml` playbook. Live-tested on Netcup server (159.195.151.119) — fail2ban service active, SSH jail monitoring systemd journal.
