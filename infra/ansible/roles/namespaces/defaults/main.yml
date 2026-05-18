@@ -1,0 +1,21 @@
+---
+# defaults file for namespaces
+
+# Kubeconfig path on the server
+namespaces_kubeconfig: "/root/.kube/config"
+
+# Namespaces to create
+namespaces_list:
+  - fluxvale-staging
+  - fluxvale-production
+  - platform
+  - monitoring
+
+# ResourceQuota for the staging namespace
+namespaces_staging_resource_quota:
+  hard:
+    requests.cpu: "4"
+    requests.memory: "8Gi"
+    limits.cpu: "8"
+    limits.memory: "16Gi"
+    pods: "30"

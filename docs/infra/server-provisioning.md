@@ -66,11 +66,17 @@ The bootstrap playbook applies roles in sequence:
    - Configures secure ciphers, MACs, and KEX algorithms
    - Reduces `MaxAuthTries` to 3
 
-2. **(Future roles)**
-   - `common` — UFW, fail2ban, swap disable
-   - `k3s` — Install k3s with `--cluster-init`
-   - `fluxcd` — Bootstrap FluxCD
-   - `platform` — Traefik, cert-manager, CloudNativePG
+2. **`k3s` — Install k3s with `--cluster-init`**
+
+3. **`namespaces` — Create K8s namespaces**
+   - `fluxvale-staging` (with ResourceQuota)
+   - `fluxvale-production`
+   - `platform` (for Traefik, cert-manager, CloudNativePG)
+   - `monitoring` (for Grafana Alloy)
+
+4. **(Future roles)**
+    - `fluxcd` — Bootstrap FluxCD
+    - `platform` — Traefik, cert-manager, CloudNativePG
 
 ## Security Notes
 
