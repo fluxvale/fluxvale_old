@@ -24,6 +24,13 @@ During work on `fluxvale-m71.4` (SSH hardening), we needed to add Ansible CI lin
   - `quality-gate` skill: references branch-hygiene at branch creation and hand-off steps
   - `pr-approval` skill: clarifies when it should be activated (only after explicit approval)
 
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-05-18
+- **Merged via:** PR #32
+- **Outcome:** Created `.agents/skills/branch-hygiene/SKILL.md` with three hard rules, updated `quality-gate` and `pr-approval` skills to reference it.
+
 ## References
 - Prevents recurrence of: m71.4 + ii2 branch pollution incident
 - Related skills: `quality-gate`, `pr-approval`
