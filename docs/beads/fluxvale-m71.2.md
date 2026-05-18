@@ -41,3 +41,10 @@ Results:
 - Idempotency verified by re-running the role — all tasks returned `ok` (no changes)
 - Full `bootstrap.yml` playbook (ssh + k3s_prereqs + ufw) executed successfully on live server:
   - `ok=14, changed=0, failed=0` — all roles are idempotent and coexist cleanly
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-05-18
+- **Merged via:** PR #37
+- **Outcome:** Created `infra/ansible/roles/ufw/` with default-deny incoming, allow 22/80/443, SSH rate limiting. Role integrated into bootstrap playbook and validated live on Netcup server (159.195.151.119).
