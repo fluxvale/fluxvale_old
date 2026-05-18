@@ -1,0 +1,40 @@
+---
+# tasks file for namespaces
+
+- name: Create Kubernetes namespaces
+  ansible.builtin.shell: |
+    set -o pipefail
+    kubectl create namespace {{ item }} --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ namespaces_kubeconfig }}"
+  loop: "{{ namespaces_list }}"
+  changed_when: true
+
+- name: Apply ResourceQuota to staging namespace
+  ansible.builtin.command: >
+    kubectl -n fluxvale-staging apply -f -
+  args:
+    stdin: |
+      apiVersion: v1
+      kind: ResourceQuota
+      metadata:
+        name: staging-quota
+        namespace: fluxvale-staging
+      spec:
+        hard:
+          requests.cpu: "4"
+          requests.memory: "8Gi"
+          limits.cpu: "8"
+          limits.memory: "16Gi"
+          pods: "30"
+  environment:
+    KUBECONFIG: "{{ namespaces_kubeconfig }}"
+  changed_when: true
+
+- name: Verify namespaces exist
+  ansible.builtin.command: >
+    kubectl get namespace {{ item }}
+  environment:
+    KUBECONFIG: "{{ namespaces_kubeconfig }}"
+  loop: "{{ namespaces_list }}"
+  changed_when: false

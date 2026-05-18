@@ -20,10 +20,11 @@
     - fail2ban    # SSH brute-force protection
 
     # Task 2.2: k3s installation
-    - k3s       # Install k3s with --cluster-init, fetch kubeconfig
+    - k3s         # Install k3s with --cluster-init, fetch kubeconfig
+    - namespaces  # Create fluxvale-staging, fluxvale-production, platform, monitoring
 
     # Task 2.3: FluxCD operator
-    - fluxcd    # Install FluxCD controllers on k3s
+    - fluxcd      # Install FluxCD controllers on k3s
 
     # Task 2.4–2.6: Platform Helm charts
     # - platform  # Traefik, cert-manager, CloudNativePG
