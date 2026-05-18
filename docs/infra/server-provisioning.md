@@ -2,6 +2,8 @@
 
 This guide covers provisioning a bare Debian server into a k3s node using Ansible.
 
+> **Agent skills:** For the automated workflow, see `.agents/skills/ansible-provisioning/` (inventory setup, SSH verification, playbook execution) and `.agents/skills/live-server-testing/` (safety checks for live server changes).
+
 ## Prerequisites
 
 - A Debian server (e.g., Netcup RS 2000 G12)

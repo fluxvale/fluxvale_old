@@ -292,6 +292,10 @@ This repo includes agent skills in `.agents/skills/` that extend AI assistant ca
 | Skill | Location | Purpose |
 |-------|----------|---------|
 | **quality-gate** | `.agents/skills/quality-gate/` | Quality gate checklist: tests, coverage, linting, beads sync, docs verification |
+| **branch-hygiene** | `.agents/skills/branch-hygiene/` | Prevents branch pollution and unauthorized merges |
+| **pr-approval** | `.agents/skills/pr-approval/` | End-to-end PR approval and merge workflow |
+| **ansible-provisioning** | `.agents/skills/ansible-provisioning/` | Server provisioning with Ansible: inventory setup, SSH verification, playbook execution |
+| **live-server-testing** | `.agents/skills/live-server-testing/` | Safety-first workflow for testing infrastructure against live servers |
 
 ### Installing Skills
 
