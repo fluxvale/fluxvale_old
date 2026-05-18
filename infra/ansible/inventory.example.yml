@@ -1,0 +1,32 @@
+---
+# Ansible inventory example for FluxVale server provisioning
+#
+# Copy this file to inventory.yml and customise it for your infrastructure.
+# Each region is an independent k3s cluster.
+#
+# Usage:
+#   cp inventory.example.yml inventory.yml
+#   # Edit inventory.yml with your server details
+#   ansible-playbook -i inventory.yml playbooks/bootstrap.yml --limit <region>
+#
+all:
+  children:
+    # Example: a single-node cluster in one region
+    region1:
+      hosts:
+        server-01:
+          ansible_host: "{{ region1_server_ip }}"
+          ansible_user: root
+      vars:
+        region: region1
+        region1_server_ip: "192.0.2.10"  # Replace with your server's IP
+
+    # Add more regions as needed:
+    # region2:
+    #   hosts:
+    #     server-02:
+    #       ansible_host: "{{ region2_server_ip }}"
+    #       ansible_user: root
+    #   vars:
+    #     region: region2
+    #     region2_server_ip: "203.0.113.5"

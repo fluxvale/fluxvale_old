@@ -184,9 +184,32 @@ The CI uses a hierarchical workflow pattern:
 - Helm values: `infra/helm/` — Traefik and cert-manager values files
 - FluxCD configs: `infra/flux/` — GitOps configuration
 - K8s templates: `infra/kubernetes/templates/` — K8s manifests the Deployer parameterizes
-- Documentation: `docs/infra/` — Local DNS setup, troubleshooting guides
+- Documentation: `docs/infra/` — Local DNS setup, server provisioning, troubleshooting guides
 - Tool versions: Update `mise.toml` for all infra CLI tools
 - CI: Changes to `**/*.tf` or `**/*.tfvars` trigger the `infra-ci` workflow
+
+#### Server Provisioning with Ansible
+
+To provision a server (e.g., Netcup RS 2000 G12 running Debian):
+
+1. **Install tools:**
+   ```bash
+   mise install
+   ```
+
+2. **Create your inventory:**
+   ```bash
+   cd infra/ansible
+   cp inventory.example.yml inventory.yml
+   # Edit inventory.yml with your server IP, hostname, and region
+   ```
+
+3. **Run the bootstrap playbook:**
+   ```bash
+   ansible-playbook -i inventory.yml playbooks/bootstrap.yml --limit <region>
+   ```
+
+See `docs/infra/server-provisioning.md` for the full guide.
 
 ## Architecture Decision Records
 

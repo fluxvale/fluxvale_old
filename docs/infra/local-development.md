@@ -123,11 +123,7 @@ Minimum `/etc/hosts` entries:
 127.0.0.1 app.fluxvale.local
 ```
 
-> **Note:** Infrastructure documentation lives in two locations:
-> - `docs/infrastructure/` — architecture and development guides (this directory)
-> - `docs/infra/` — operational runbooks
->
-> Future infra docs should follow this split: architecture/guides in `docs/infrastructure/`, operational/reference material in `docs/infra/`.
+> **Note:** Infrastructure documentation lives in `docs/infra/` — architecture, development guides, and operational runbooks.
 
 ## Customizing the Cluster
 

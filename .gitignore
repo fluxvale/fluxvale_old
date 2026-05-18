@@ -9,6 +9,12 @@
 # Infrastructure artifacts
 .kube/
 
+# Ansible local files (copy from inventory.example.yml)
+/infra/ansible/inventory.yml
+/infra/ansible/*.vault.yml
+/infra/ansible/vault.yml
+/infra/ansible/*.retry
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db
