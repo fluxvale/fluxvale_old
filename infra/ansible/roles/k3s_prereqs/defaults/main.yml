@@ -1,0 +1,16 @@
+---
+# defaults file for k3s-prereqs
+
+# Kernel modules to load for container networking
+k3s_prereqs_kernel_modules:
+  - overlay
+  - br_netfilter
+
+# Sysctl settings required for Kubernetes networking
+k3s_prereqs_sysctl_settings:
+  - name: net.bridge.bridge-nf-call-iptables
+    value: 1
+  - name: net.bridge.bridge-nf-call-ip6tables
+    value: 1
+  - name: net.ipv4.ip_forward
+    value: 1
