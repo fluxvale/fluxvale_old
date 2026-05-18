@@ -21,3 +21,10 @@ Key consideration: k3s will fail to start if swap is enabled or if the `br_netfi
 - Precedes: `fluxvale-m71.5` (k3s single-node server)
 - Related tasks: `fluxvale-m71.2` (UFW), `fluxvale-m71.3` (fail2ban), `fluxvale-m71.4` (SSH hardening)
 - Upstream docs: https://docs.k3s.io/installation/requirements, https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/#before-you-begin
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-05-18
+- **Merged via:** PR #36
+- **Outcome:** Created the `k3s_prereqs` Ansible role with idempotent tasks for swap disable, kernel module loading (`overlay`, `br_netfilter`), and sysctl settings for Kubernetes networking. Verified live on Netcup server (159.195.151.119) — all checks passed.
