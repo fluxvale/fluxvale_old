@@ -21,7 +21,7 @@ This task focuses on making the **existing single cluster** serve both productio
 
 - **Single Traefik instance with multiple entrypoints**: Since there is only one k3s cluster, we add `staging` (8080) and `stagingsecure` (8443) entrypoints to the existing Traefik deployment rather than installing a second Traefik. This is the pragmatic path until `fluxvale-v5n` (three-cluster install) is implemented.
 - **NodePort + socat forwarding (not hostPort)**: The current Traefik pod runs as non-root (UID 65532, `drop ALL` capabilities). Binding to privileged ports via `hostPort` would require `NET_BIND_SERVICE` capability or root privileges, weakening the security posture. Keeping NodePort and adding host-level `socat` systemd services preserves the existing hardening.
-- **socat systemd services for port forwarding**: Four systemd services (`traefik-port-forward-{80,443,8080,8443}`) run `socat TCP-LISTEN:<host_port>,fork,reuseaddr TCP:127.0.0.1:<node_port>` to forward traffic from standard ports to Traefik NodePorts. This is more reliable than iptables REDIRECT in a kube-router environment, where iptables OUTPUT/PREROUTING REDIRECT rules conflict with KUBE-SERVICES/KUBE-NODEPORTS chain processing.
+- **socat systemd services for port forwarding**: Four systemd services (`traefik-port-forward-{80,443,8080,8443}`) run `socat TCP-LISTEN:<host_port>,fork,reuseaddr TCP:127.0.0.1:<node_port>` to forward traffic from standard ports to Traefik NodePorts. This is more reliable than iptables REDIRECT in a kube-router environment, where iptables OUTPUT/PREROUTING REDIRECT rules conflict with KUBE-SERVICES/KUBE-NODEPORTS chain processing. Performance note: `fork` spawns a new process per TCP connection — fine for current single-node traffic, but a known bottleneck if traffic scales before the three-cluster architecture (`fluxvale-v5n`) lands.
 - **UFW changes in existing `ufw` role**: Add 8080/tcp and 8443/tcp to `ufw_allowed_ports` in `defaults/main.yml`.
 - **New Ansible role `traefik_routing`**: A focused role that handles the Helm upgrade (to pick up new entrypoints), iptables rules, and IngressRoute manifest application. Keeping it separate from the `traefik` role (which is closed/complete) follows the project's small-role pattern. Role name uses underscores per `ansible-lint` requirements.
 - **UFW changes in existing `ufw` role**: Add 8080/tcp and 8443/tcp to `ufw_allowed_ports` in `defaults/main.yml`. The `traefik_routing` role will run after `ufw` in the bootstrap playbook, so the ports are open when iptables rules are applied.
@@ -92,8 +92,8 @@ Executed on live Netcup server (159.195.151.119) on 2026-05-19:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-19
-- **Closed at:** _TBD_
-- **Merged via:** _TBD_
-- **Outcome:** Configured Traefik with staging/production entrypoints via Helm upgrade; replaced iptables REDIRECT approach with `socat` systemd port-forwarding services due to kube-router incompatibilities; applied baseline IngressRoute CRDs for `fluxvale-production` and `fluxvale-staging`; validated live on Netcup server.
+- **Closed at:** 2026-05-20
+- **Merged via:** PR #49
+- **Outcome:** Configured Traefik with staging/production entrypoints via Helm upgrade; replaced iptables REDIRECT approach with `socat` systemd port-forwarding services due to kube-router incompatibilities; applied baseline IngressRoute CRDs for `fluxvale-production` and `fluxvale-staging`; validated live on Netcup server. Post-review fixes: corrected HostRegexp syntax to Traefik v3 standard (`HostRegexp(\`.*\`)`); removed create-only guard on IngressRoute tasks so manifest edits apply on re-run; removed `tls`/`certResolver` from baseline routes to avoid premature Let's Encrypt certificate requests before cert-manager is configured.

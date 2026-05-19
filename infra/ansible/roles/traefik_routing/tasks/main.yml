@@ -69,20 +69,15 @@
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
 
 # --- IngressRoute CRDs ---
+# Note: kubectl apply is idempotent. We use changed_when with the stdout
+# to detect actual changes. The manifest should remain lightweight; for
+# material changes consider FluxCD or kubectl replace.
+
 - name: Copy production IngressRoute manifest to server
   ansible.builtin.copy:
     src: "{{ traefik_routing_production_ingressroute_local }}"
     dest: "{{ traefik_routing_production_ingressroute_remote }}"
     mode: "0644"
-
-- name: Check if production IngressRoute exists
-  ansible.builtin.command: >
-    kubectl get ingressroute fluxvale-production-baseline -n fluxvale-production
-  environment:
-    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
-  register: traefik_routing_prod_check
-  failed_when: false
-  changed_when: false
 
 - name: Apply production IngressRoute CRD
   ansible.builtin.command: >
@@ -90,8 +85,7 @@
   environment:
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
   register: traefik_routing_prod_ingressroute
-  when: traefik_routing_prod_check.rc != 0
-  changed_when: true
+  changed_when: "'unchanged' not in traefik_routing_prod_ingressroute.stdout"
 
 - name: Copy staging IngressRoute manifest to server
   ansible.builtin.copy:
@@ -99,23 +93,13 @@
     dest: "{{ traefik_routing_staging_ingressroute_remote }}"
     mode: "0644"
 
-- name: Check if staging IngressRoute exists
-  ansible.builtin.command: >
-    kubectl get ingressroute fluxvale-staging-baseline -n fluxvale-staging
-  environment:
-    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
-  register: traefik_routing_staging_check
-  failed_when: false
-  changed_when: false
-
 - name: Apply staging IngressRoute CRD
   ansible.builtin.command: >
     kubectl apply -f {{ traefik_routing_staging_ingressroute_remote }}
   environment:
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
   register: traefik_routing_staging_ingressroute
-  when: traefik_routing_staging_check.rc != 0
-  changed_when: true
+  changed_when: "'unchanged' not in traefik_routing_staging_ingressroute.stdout"
 
 - name: Verify production IngressRoute exists
   ansible.builtin.command: >

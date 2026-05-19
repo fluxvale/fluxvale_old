@@ -15,10 +15,8 @@ spec:
     - stagingsecure
   routes:
     # Default catch-all — returns Traefik 404 until real apps are deployed
-    - match: HostRegexp(`.*`, `{host:.+}`)
+    - match: HostRegexp(`.*`)
       kind: Rule
       services:
         - name: noop
           port: 80
-  tls:
-    certResolver: letsencrypt
