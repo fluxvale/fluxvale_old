@@ -36,12 +36,18 @@
   environment:
     KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
 
+- name: Copy Traefik values file to server
+  ansible.builtin.copy:
+    src: "{{ traefik_values_local_path }}"
+    dest: "{{ traefik_values_remote_path }}"
+    mode: "0644"
+
 - name: Install or upgrade Traefik via Helm
   ansible.builtin.command: >
     {{ traefik_helm_binary_path }} upgrade --install {{ traefik_release_name }} {{ traefik_repo_name }}/traefik
     --namespace {{ traefik_namespace }}
     --version {{ traefik_chart_version }}
-    --values {{ traefik_values_file }}
+    --values {{ traefik_values_remote_path }}
   environment:
     KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
   register: traefik_helm_install

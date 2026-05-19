@@ -21,5 +21,8 @@ traefik_namespace: "platform"
 # Helm release name
 traefik_release_name: "traefik"
 
-# Path to values file on the server
-traefik_values_file: "{{ playbook_dir }}/../../helm/traefik/values-baremetal.yaml"
+# Local path to values file (control node)
+traefik_values_local_path: "{{ playbook_dir }}/../../helm/traefik/values-baremetal.yaml"
+
+# Remote path where values file is copied before helm install
+traefik_values_remote_path: "/tmp/traefik-values.yaml"
