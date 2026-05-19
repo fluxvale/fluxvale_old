@@ -58,12 +58,12 @@ Current state on the Netcup server (159.195.151.119):
 
 1. **Ansible run**: ✅ Executed successfully against Netcup server (159.195.151.119). `changed=5`, `failed=0`.
 2. **Flux check**: ✅ All controllers healthy. Note: `bootstrapped: false` because we use manual resource creation instead of `flux bootstrap git`, but functionally equivalent.
-3. **GitRepository status**: ✅ `flux-system` source is `Ready` with revision `main@sha1:0e2e1ae7`.
-4. **Kustomization status**: ✅ `flux-system` kustomization is `Ready` with `Applied revision: main@sha1:0e2e1ae7`.
+3. **GitRepository status**: ✅ `flux-system` source is `Ready` with revision `main@sha1:a1661e9e` (latest merge commit).
+4. **Kustomization status**: ✅ `flux-system` kustomization is `Ready` with `Applied revision: main@sha1:a1661e9e`.
 5. **Deploy key**: ✅ Read-only deploy key added manually to GitHub. SSH authentication successful.
-6. **Auto-sync test**: ⏳ Pending merge to `main` — test ConfigMap (`infra/flux/test-configmap.yaml`) is on PR branch and will be verified after merge.
-7. **Idempotency**: ⏳ Will verify on next Ansible run after merge.
-8. **Customer app interference**: ⏳ Will verify after merge.
+6. **Auto-sync test**: ✅ `ConfigMap/fluxcd-sync-test` created in `flux-system` namespace at 2026-05-19T09:26:44Z by FluxCD kustomize-controller. Labels confirm: `kustomize.toolkit.fluxcd.io/name: flux-system`.
+7. **Idempotency**: ✅ Re-run of Ansible role skips all K8s resource creation (`Create FluxCD Git secret`, `Create FluxCD GitRepository`, `Create FluxCD Kustomization` all skipped). Only `flux install` and `ssh-keygen` report changed (expected, non-destructive).
+8. **Customer app interference**: ✅ No pods in `fluxvale-staging` or `fluxvale-production` namespaces were affected. Only `flux-system` namespace was modified.
 
 ## Completion
 
