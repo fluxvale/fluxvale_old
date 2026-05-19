@@ -1,7 +1,7 @@
 ---
 name: branch-hygiene
 description: Enforces branch creation rules and merge approval workflow. Prevents creating new work branches from non-main branches, and prevents self-merging PRs without explicit engineer approval.
-when_to_use: Activate whenever creating a new branch, switching branches for new work, or when the user asks to merge a PR.
+when_to_use: Activate whenever creating a new branch, switching branches for new work, or when the user asks to create a PR, make a PR, or merge a PR.
 ---
 
 # Branch Hygiene
@@ -14,8 +14,8 @@ This skill prevents two common and costly mistakes:
 
 Activate this skill whenever:
 - Creating a new branch for any work
-- The user asks to "merge this PR" or "ship it"
-- The user says "I'm done" or "wrap up" (combine with quality-gate)
+- The user asks to "merge this PR", "ship it", "make the PR", "create a PR", or "open a PR"
+- The user says "I'm done", "wrap up", or "PR is ready" (combine with quality-gate)
 - Switching contexts to start a new piece of work while on a feature branch
 
 ## Rule 1: Always Branch from Main

@@ -1,7 +1,7 @@
 ---
 name: quality-gate
 description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
-when_to_use: Activate when the user asks to commit, push, or finish work, or at the end of any session with code changes.
+when_to_use: Activate when the user asks to commit, push, create a PR, make a PR, or finish work, or at the end of any session with code changes.
 ---
 
 # Quality Gate
@@ -11,11 +11,13 @@ This skill guides you through a complete quality gate checklist for the FluxVale
 ## When to Use
 
 Activate this skill whenever:
-- The user asks to commit, push, or "finish up"
-- The user says "I'm done", "wrap up", or "let's ship this"
-- Before any `git commit`, `git add`, or `git push` operation
+- The user asks to commit, push, "make the PR", "create a PR", "open a PR", or "finish up"
+- The user says "I'm done", "wrap up", "let's ship this", or "PR is ready"
+- Before any `git commit`, `git add`, `git push`, `gh pr create`, or PR-related operation
 - At the end of any work session that involved code changes
-- When the user asks "are we ready to commit?"
+- When the user asks "are we ready to commit?", "are we ready to push?", or "are we ready for PR?"
+
+**Proactive loading:** If you are about to perform any git mutation (commit, push, PR creation) and this skill has not loaded, load it yourself. Do not wait for the user to say the exact trigger words.
 
 ## Quick Decision Tree
 
