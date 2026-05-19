@@ -23,10 +23,10 @@ This task focuses on making the **existing single cluster** serve both productio
 - **NodePort + iptables forwarding (not hostPort)**: The current Traefik pod runs as non-root (UID 65532, `drop ALL` capabilities). Binding to privileged ports via `hostPort` would require `NET_BIND_SERVICE` capability or root privileges, weakening the security posture. Keeping NodePort and adding host-level iptables rules preserves the existing hardening.
 - **DNAT + REDIRECT rules for localhost**: `iptables -t nat` rules on both `PREROUTING` (external traffic) and `OUTPUT` (localhost/curl) chains so that `curl localhost:80` and `curl localhost:8080` both reach Traefik. `REDIRECT` is used on `OUTPUT` because `DNAT` to localhost does not work for packets originating on the host.
 - **Persistent iptables via `iptables-persistent`**: Rules are saved to `/etc/iptables/rules.v4` and restored on boot via the `netfilter-persistent` service. This follows standard Debian practice.
-- **New Ansible role `traefik-routing`**: A focused role that handles the Helm upgrade (to pick up new entrypoints), iptables rules, and IngressRoute manifest application. Keeping it separate from the `traefik` role (which is closed/complete) follows the project's small-role pattern.
-- **UFW changes in existing `ufw` role**: Add 8080/tcp and 8443/tcp to `ufw_allowed_ports` in `defaults/main.yml`. The `traefik-routing` role will run after `ufw` in the bootstrap playbook, so the ports are open when iptables rules are applied.
+- **New Ansible role `traefik_routing`**: A focused role that handles the Helm upgrade (to pick up new entrypoints), iptables rules, and IngressRoute manifest application. Keeping it separate from the `traefik` role (which is closed/complete) follows the project's small-role pattern. Role name uses underscores per `ansible-lint` requirements.
+- **UFW changes in existing `ufw` role**: Add 8080/tcp and 8443/tcp to `ufw_allowed_ports` in `defaults/main.yml`. The `traefik_routing` role will run after `ufw` in the bootstrap playbook, so the ports are open when iptables rules are applied.
 - **IngressRoute manifests as concrete resources**: Create `infra/kubernetes/ingress-routes/production.yaml` and `staging.yaml` — minimal IngressRoutes that specify the correct `entryPoints` for their environment. They do not need active backend services yet; their purpose is to establish the routing baseline. A temporary `whoami` test service will be deployed during validation and then removed.
-- **Helm upgrade is idempotent**: The `traefik-routing` role will copy the updated `values-baremetal.yaml` (with staging entrypoints) and run `helm upgrade --install`, which is safe to repeat.
+- **Helm upgrade is idempotent**: The `traefik_routing` role will copy the updated `values-baremetal.yaml` (with staging entrypoints) and run `helm upgrade --install`, which is safe to repeat.
 - **⚠️ Live server execution required**: This role will be executed against the live Netcup server (159.195.151.119). Firewall and iptables changes affect active traffic. Validation must be done carefully; rollback is `iptables -t nat -F` and `ufw delete allow 8080` if needed.
 
 ## References
@@ -52,7 +52,7 @@ Planned validation steps:
 4. **UFW**: `ufw status` shows 8080/tcp and 8443/tcp as allowed
 5. **curl localhost**: `curl -v localhost` returns HTTP 404 from Traefik; `curl -v localhost:8080` also returns HTTP 404
 6. **IngressRoute CRDs**: `kubectl get ingressroute -n fluxvale-production` and `kubectl get ingressroute -n fluxvale-staging` show the baseline resources
-7. **Idempotency**: Re-running the `traefik-routing` role results in `changed=0` for iptables rules and Helm upgrade
+7. **Idempotency**: Re-running the `traefik_routing` role results in `changed=0` for iptables rules and Helm upgrade
 
 ## Completion
 

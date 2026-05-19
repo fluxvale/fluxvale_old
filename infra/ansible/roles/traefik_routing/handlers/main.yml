@@ -1,7 +1,7 @@
 ---
-# handlers file for traefik-routing
+# handlers file for traefik_routing
 
-- name: reload iptables-persistent
+- name: Reload iptables-persistent
   ansible.builtin.systemd:
     name: netfilter-persistent
     state: restarted

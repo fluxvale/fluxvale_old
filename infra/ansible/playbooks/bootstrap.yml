@@ -28,7 +28,7 @@
 
     # Task 2.4: Traefik ingress controller
     - traefik           # Install Traefik via Helm in platform namespace
-    - traefik-routing   # Configure entrypoints, iptables, IngressRoute CRDs
+    - traefik_routing   # Configure entrypoints, iptables, IngressRoute CRDs
 
     # Task 2.5–2.6: Platform Helm charts
     # - cert-manager  # Install cert-manager operator on k3s
