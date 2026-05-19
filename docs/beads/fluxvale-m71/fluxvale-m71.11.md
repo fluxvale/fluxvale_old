@@ -20,9 +20,9 @@ This task focuses on making the **existing single cluster** serve both productio
 ## Decisions
 
 - **Single Traefik instance with multiple entrypoints**: Since there is only one k3s cluster, we add `staging` (8080) and `stagingsecure` (8443) entrypoints to the existing Traefik deployment rather than installing a second Traefik. This is the pragmatic path until `fluxvale-v5n` (three-cluster install) is implemented.
-- **NodePort + iptables forwarding (not hostPort)**: The current Traefik pod runs as non-root (UID 65532, `drop ALL` capabilities). Binding to privileged ports via `hostPort` would require `NET_BIND_SERVICE` capability or root privileges, weakening the security posture. Keeping NodePort and adding host-level iptables rules preserves the existing hardening.
-- **DNAT + REDIRECT rules for localhost**: `iptables -t nat` rules on both `PREROUTING` (external traffic) and `OUTPUT` (localhost/curl) chains so that `curl localhost:80` and `curl localhost:8080` both reach Traefik. `REDIRECT` is used on `OUTPUT` because `DNAT` to localhost does not work for packets originating on the host.
-- **Persistent iptables via `iptables-persistent`**: Rules are saved to `/etc/iptables/rules.v4` and restored on boot via the `netfilter-persistent` service. This follows standard Debian practice.
+- **NodePort + socat forwarding (not hostPort)**: The current Traefik pod runs as non-root (UID 65532, `drop ALL` capabilities). Binding to privileged ports via `hostPort` would require `NET_BIND_SERVICE` capability or root privileges, weakening the security posture. Keeping NodePort and adding host-level `socat` systemd services preserves the existing hardening.
+- **socat systemd services for port forwarding**: Four systemd services (`traefik-port-forward-{80,443,8080,8443}`) run `socat TCP-LISTEN:<host_port>,fork,reuseaddr TCP:127.0.0.1:<node_port>` to forward traffic from standard ports to Traefik NodePorts. This is more reliable than iptables REDIRECT in a kube-router environment, where iptables OUTPUT/PREROUTING REDIRECT rules conflict with KUBE-SERVICES/KUBE-NODEPORTS chain processing.
+- **UFW changes in existing `ufw` role**: Add 8080/tcp and 8443/tcp to `ufw_allowed_ports` in `defaults/main.yml`.
 - **New Ansible role `traefik_routing`**: A focused role that handles the Helm upgrade (to pick up new entrypoints), iptables rules, and IngressRoute manifest application. Keeping it separate from the `traefik` role (which is closed/complete) follows the project's small-role pattern. Role name uses underscores per `ansible-lint` requirements.
 - **UFW changes in existing `ufw` role**: Add 8080/tcp and 8443/tcp to `ufw_allowed_ports` in `defaults/main.yml`. The `traefik_routing` role will run after `ufw` in the bootstrap playbook, so the ports are open when iptables rules are applied.
 - **IngressRoute manifests as concrete resources**: Create `infra/kubernetes/ingress-routes/production.yaml` and `staging.yaml` — minimal IngressRoutes that specify the correct `entryPoints` for their environment. They do not need active backend services yet; their purpose is to establish the routing baseline. A temporary `whoami` test service will be deployed during validation and then removed.
@@ -43,16 +43,52 @@ This task focuses on making the **existing single cluster** serve both productio
 
 ## Validation
 
-_To be completed during implementation._
+Executed on live Netcup server (159.195.151.119) on 2026-05-19:
 
-Planned validation steps:
-1. **Helm upgrade**: `helm list -n platform` shows Traefik revision incremented; new entrypoints visible in Traefik pod args
-2. **Service NodePorts**: `kubectl get svc -n platform` shows ports 80:32080, 443:32443, 8080:32081, 8443:32444
-3. **iptables rules**: `iptables -t nat -L` shows REDIRECT rules for 80→32080, 443→32443, 8080→32081, 8443→32444
-4. **UFW**: `ufw status` shows 8080/tcp and 8443/tcp as allowed
-5. **curl localhost**: `curl -v localhost` returns HTTP 404 from Traefik; `curl -v localhost:8080` also returns HTTP 404
-6. **IngressRoute CRDs**: `kubectl get ingressroute -n fluxvale-production` and `kubectl get ingressroute -n fluxvale-staging` show the baseline resources
-7. **Idempotency**: Re-running the `traefik_routing` role results in `changed=0` for iptables rules and Helm upgrade
+- **Helm upgrade**:
+  ```
+  helm list -n platform
+  NAME    NAMESPACE  REVISION  STATUS    CHART           APP VERSION
+  traefik platform   8         deployed  traefik-35.2.0  v3.3.6
+  ```
+- **Service NodePorts**:
+  ```
+  NAME      TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)
+  traefik   NodePort   10.43.164.130   <none>        8080:32081/TCP,8443:32444/TCP,80:32080/TCP,443:32443/TCP
+  ```
+- **socat services**:
+  ```
+  systemctl status traefik-port-forward-80
+  Active: active (running) ...
+  ```
+  All 4 services (80, 443, 8080, 8443) active and running.
+- **UFW**:
+  ```
+  ufw status | grep -E '(8080|8443)'
+  8080/tcp                   ALLOW       Anywhere                   # Staging HTTP
+  8443/tcp                   ALLOW       Anywhere                   # Staging HTTPS
+  ```
+- **curl localhost**:
+  ```
+  curl http://localhost       → 404 (prod Traefik)
+  curl http://localhost:8080  → 404 (staging Traefik)
+  ```
+- **curl external IP**:
+  ```
+  curl http://159.195.151.119:80    → 404
+  curl http://159.195.151.119:8080  → 404
+  ```
+- **IngressRoute CRDs**:
+  ```
+  kubectl get ingressroute -n fluxvale-production
+  NAME                           AGE
+  fluxvale-production-baseline   12m
+  
+  kubectl get ingressroute -n fluxvale-staging
+  NAME                        AGE
+  fluxvale-staging-baseline   12m
+  ```
+- **Idempotency**: Re-running the `traefik_routing` role results in `changed=1` only for `helm upgrade` (expected Helm behavior); all other tasks including `socat` services and IngressRoute CRDs show `ok` or `skipped`.
 
 ## Completion
 
@@ -60,4 +96,4 @@ Planned validation steps:
 - **Claimed at:** 2026-05-19
 - **Closed at:** _TBD_
 - **Merged via:** _TBD_
-- **Outcome:** _TBD_
+- **Outcome:** Configured Traefik with staging/production entrypoints via Helm upgrade; replaced iptables REDIRECT approach with `socat` systemd port-forwarding services due to kube-router incompatibilities; applied baseline IngressRoute CRDs for `fluxvale-production` and `fluxvale-staging`; validated live on Netcup server.

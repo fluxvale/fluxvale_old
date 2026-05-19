@@ -1,16 +1,10 @@
 ---
-# tasks file for traefik-routing
+# tasks file for traefik_routing
 
-- name: Ensure iptables-persistent is installed
+- name: Ensure socat is installed
   ansible.builtin.package:
-    name: iptables-persistent
+    name: socat
     state: present
-
-- name: Ensure iptables rules directory exists
-  ansible.builtin.file:
-    path: "/etc/iptables"
-    state: directory
-    mode: "0755"
 
 # --- Helm upgrade with new values (includes staging entrypoints) ---
 - name: Copy updated Traefik values file to server
@@ -44,51 +38,31 @@
   environment:
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
 
-# --- iptables REDIRECT for localhost / OUTPUT chain ---
-- name: Add OUTPUT REDIRECT rules for localhost traffic
+# --- Port forwarding with socat systemd services ---
+- name: Create systemd service for port forwarding
+  ansible.builtin.template:
+    src: traefik-port-forward.service.j2
+    dest: "/etc/systemd/system/traefik-port-forward-{{ item.host_port }}.service"
+    mode: "0644"
+  loop: "{{ traefik_routing_port_forwards }}"
+  notify: "Reload systemd daemon"
+
+- name: Enable and start port forwarding services
+  ansible.builtin.systemd:
+    name: "traefik-port-forward-{{ item.host_port }}"
+    enabled: true
+    state: started
+  loop: "{{ traefik_routing_port_forwards }}"
+
+- name: Verify port forwarding services are active
   ansible.builtin.command: >
-    iptables -t nat -C OUTPUT -p tcp --dport {{ item.host_port }}
-    -j REDIRECT --to-port {{ item.node_port }}
-  register: traefik_routing_output_check
-  ignore_errors: true
+    systemctl is-active traefik-port-forward-{{ item.host_port }}
+  register: traefik_routing_service_status
+  retries: 3
+  delay: 2
+  until: traefik_routing_service_status.rc == 0
   changed_when: false
-  loop: "{{ traefik_routing_redirects }}"
-
-- name: Insert OUTPUT REDIRECT rules (if missing)
-  ansible.builtin.command: >
-    iptables -t nat -I OUTPUT 1 -p tcp --dport {{ item.0.host_port }}
-    -j REDIRECT --to-port {{ item.0.node_port }}
-  loop: "{{ traefik_routing_redirects | zip(traefik_routing_output_check.results) | list }}"
-  when: item.1.rc != 0
-  changed_when: true
-  loop_control:
-    label: "OUTPUT {{ item.0.comment }} ({{ item.0.host_port }} -> {{ item.0.node_port }})"
-
-# --- iptables DNAT for external / PREROUTING chain ---
-- name: Add PREROUTING DNAT rules for external traffic
-  ansible.builtin.command: >
-    iptables -t nat -C PREROUTING -p tcp --dport {{ item.host_port }}
-    -j REDIRECT --to-port {{ item.node_port }}
-  register: traefik_routing_prerouting_check
-  ignore_errors: true
-  changed_when: false
-  loop: "{{ traefik_routing_redirects }}"
-
-- name: Insert PREROUTING REDIRECT rules (if missing)
-  ansible.builtin.command: >
-    iptables -t nat -I PREROUTING 1 -p tcp --dport {{ item.0.host_port }}
-    -j REDIRECT --to-port {{ item.0.node_port }}
-  loop: "{{ traefik_routing_redirects | zip(traefik_routing_prerouting_check.results) | list }}"
-  when: item.1.rc != 0
-  changed_when: true
-  loop_control:
-    label: "PREROUTING {{ item.0.comment }} ({{ item.0.host_port }} -> {{ item.0.node_port }})"
-
-# --- Save rules so they persist after reboot ---
-- name: Save iptables rules
-  ansible.builtin.command: "iptables-save > {{ traefik_routing_iptables_rules_v4 }}"
-  changed_when: true
-  notify: "reload iptables-persistent"
+  loop: "{{ traefik_routing_port_forwards }}"
 
 # --- Verify NodePort services have correct ports ---
 - name: Verify Traefik Service ports after upgrade
@@ -99,25 +73,64 @@
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
 
 # --- IngressRoute CRDs ---
+- name: Copy production IngressRoute manifest to server
+  ansible.builtin.copy:
+    src: "{{ traefik_routing_production_ingressroute_local }}"
+    dest: "{{ traefik_routing_production_ingressroute_remote }}"
+    mode: "0644"
+
+- name: Check if production IngressRoute exists
+  ansible.builtin.command: >
+    kubectl get ingressroute fluxvale-production-baseline -n fluxvale-production
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+  register: traefik_routing_prod_check
+  failed_when: false
+  changed_when: false
+
 - name: Apply production IngressRoute CRD
   ansible.builtin.command: >
-    kubectl apply -f {{ traefik_routing_production_ingressroute }}
+    kubectl apply -f {{ traefik_routing_production_ingressroute_remote }}
   environment:
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
   register: traefik_routing_prod_ingressroute
+  when: traefik_routing_prod_check.rc != 0
   changed_when: true
+
+- name: Copy staging IngressRoute manifest to server
+  ansible.builtin.copy:
+    src: "{{ traefik_routing_staging_ingressroute_local }}"
+    dest: "{{ traefik_routing_staging_ingressroute_remote }}"
+    mode: "0644"
+
+- name: Check if staging IngressRoute exists
+  ansible.builtin.command: >
+    kubectl get ingressroute fluxvale-staging-baseline -n fluxvale-staging
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+  register: traefik_routing_staging_check
+  failed_when: false
+  changed_when: false
 
 - name: Apply staging IngressRoute CRD
   ansible.builtin.command: >
-    kubectl apply -f {{ traefik_routing_staging_ingressroute }}
+    kubectl apply -f {{ traefik_routing_staging_ingressroute_remote }}
   environment:
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
   register: traefik_routing_staging_ingressroute
+  when: traefik_routing_staging_check.rc != 0
   changed_when: true
 
-- name: Verify IngressRoutes exist
+- name: Verify production IngressRoute exists
   ansible.builtin.command: >
-    kubectl get ingressroute -n fluxvale-production && kubectl get ingressroute -n fluxvale-staging
+    kubectl get ingressroute -n fluxvale-production
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+
+- name: Verify staging IngressRoute exists
+  ansible.builtin.command: >
+    kubectl get ingressroute -n fluxvale-staging
   changed_when: false
   environment:
     KUBECONFIG: "{{ traefik_routing_kubeconfig }}"

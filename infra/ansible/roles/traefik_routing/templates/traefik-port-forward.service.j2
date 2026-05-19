@@ -1,0 +1,12 @@
+[Unit]
+Description=Traefik port forward :{{ item.host_port }} → NodePort :{{ item.node_port }} ({{ item.comment }})
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/socat TCP-LISTEN:{{ item.host_port }},fork,reuseaddr TCP:127.0.0.1:{{ item.node_port }}
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
