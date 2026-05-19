@@ -49,3 +49,46 @@
   changed_when: false
   environment:
     KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+
+- name: Check if FluxCD is already bootstrapped
+  ansible.builtin.command: >
+    kubectl get kustomization flux-system
+    --namespace=flux-system
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  changed_when: false
+  ignore_errors: true
+  register: fluxcd_bootstrap_check
+
+- name: Bootstrap FluxCD GitOps
+  ansible.builtin.command: >
+    {{ fluxcd_binary_path }} bootstrap git
+    --url={{ fluxcd_git_url }}
+    --branch={{ fluxcd_git_branch }}
+    --path={{ fluxcd_git_path }}
+    --components={{ fluxcd_components | join(',') }}
+    --private-key-file={{ fluxcd_deploy_key_path }}
+    --silent
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  when: fluxcd_bootstrap_check.rc != 0
+  register: fluxcd_bootstrap_result
+  changed_when: true
+
+- name: Display FluxCD deploy key
+  ansible.builtin.command: "cat {{ fluxcd_deploy_key_pub_path }}"
+  changed_when: false
+  register: fluxcd_deploy_key_pub
+
+- name: Print deploy key reminder
+  ansible.builtin.debug:
+    msg:
+      - "FluxCD bootstrap complete."
+      - "Add the following SSH public key as a deploy key to the GitHub repo:"
+      - "  Repo: https://github.com/fluxvale/fluxvale/settings/keys"
+      - "  Key: {{ fluxcd_deploy_key_pub.stdout }}"
+      - "  Permissions: Allow write access (so FluxCD can commit sync manifests)"
+      - ""
+      - "After adding the deploy key, verify with:"
+      - "  flux get sources git"
+      - "  flux get kustomizations"

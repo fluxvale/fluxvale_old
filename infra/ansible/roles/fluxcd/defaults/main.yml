@@ -19,3 +19,12 @@ fluxcd_components:
   - kustomize-controller
   - helm-controller
   - notification-controller
+
+# GitOps bootstrap settings
+fluxcd_git_url: "ssh://git@github.com/fluxvale/fluxvale.git"
+fluxcd_git_branch: "main"
+fluxcd_git_path: "infra/flux"
+
+# SSH key path for FluxCD deploy key (generated during bootstrap)
+fluxcd_deploy_key_path: "/root/.ssh/fluxcd-deploy-key"
+fluxcd_deploy_key_pub_path: "/root/.ssh/fluxcd-deploy-key.pub"
