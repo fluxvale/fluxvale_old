@@ -49,3 +49,110 @@
   changed_when: false
   environment:
     KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+
+- name: Ensure SSH key directory exists
+  ansible.builtin.file:
+    path: "{{ fluxcd_deploy_key_path | dirname }}"
+    state: directory
+    mode: "0700"
+
+- name: Generate SSH deploy key for FluxCD
+  ansible.builtin.command: >
+    ssh-keygen -t ed25519 -C "fluxcd-deploy-key" -f {{ fluxcd_deploy_key_path }} -N ""
+  args:
+    creates: "{{ fluxcd_deploy_key_path }}"
+  changed_when: true
+
+- name: Check if FluxCD GitRepository already exists
+  ansible.builtin.command: >
+    kubectl get gitrepository flux-system
+    --namespace=flux-system
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  changed_when: false
+  ignore_errors: true
+  register: fluxcd_gitrepo_check
+
+- name: Fetch GitHub SSH host key
+  ansible.builtin.shell: |
+    set -o pipefail
+    ssh-keyscan -t ed25519 github.com 2>/dev/null | grep -v '^#'
+  register: fluxcd_github_host_key
+  changed_when: false
+
+- name: Create FluxCD Git secret in cluster
+  ansible.builtin.shell: |
+    set -o pipefail
+    kubectl create secret generic flux-system \
+      --namespace=flux-system \
+      --from-file=identity={{ fluxcd_deploy_key_path }} \
+      --from-literal=known_hosts="{{ fluxcd_github_host_key.stdout }}" \
+      --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  when: fluxcd_gitrepo_check.rc != 0
+  changed_when: true
+
+- name: Create FluxCD GitRepository
+  ansible.builtin.shell: |
+    set -o pipefail
+    cat <<EOF | kubectl apply -f -
+    apiVersion: source.toolkit.fluxcd.io/v1
+    kind: GitRepository
+    metadata:
+      name: flux-system
+      namespace: flux-system
+    spec:
+      interval: 1m0s
+      ref:
+        branch: {{ fluxcd_git_branch }}
+      secretRef:
+        name: flux-system
+      url: {{ fluxcd_git_url }}
+    EOF
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  when: fluxcd_gitrepo_check.rc != 0
+  changed_when: true
+
+- name: Create FluxCD Kustomization
+  ansible.builtin.shell: |
+    set -o pipefail
+    cat <<EOF | kubectl apply -f -
+    apiVersion: kustomize.toolkit.fluxcd.io/v1
+    kind: Kustomization
+    metadata:
+      name: flux-system
+      namespace: flux-system
+    spec:
+      interval: 10m0s
+      path: {{ fluxcd_git_path }}
+      prune: true
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+    EOF
+  environment:
+    KUBECONFIG: "{{ fluxcd_kubeconfig }}"
+  when: fluxcd_gitrepo_check.rc != 0
+  changed_when: true
+
+- name: Display FluxCD deploy key
+  ansible.builtin.command: "cat {{ fluxcd_deploy_key_pub_path }}"
+  changed_when: false
+  register: fluxcd_deploy_key_pub
+
+- name: Print deploy key reminder
+  ansible.builtin.debug:
+    msg:
+      - "FluxCD bootstrap complete."
+      - "Add the following SSH public key as a deploy key to the GitHub repo:"
+      - "  Repo: https://github.com/fluxvale/fluxvale/settings/keys"
+      - "  Key: {{ fluxcd_deploy_key_pub.stdout }}"
+      - "  Permissions: Read-only access (sufficient for GitOps manifest sync)"
+      - "  Note: Write access is only needed for image automation controllers,"
+      - "        which are excluded in this task. If needed later, upgrade the key."
+      - ""
+      - "After adding the deploy key, verify with:"
+      - "  flux get sources git"
+      - "  flux get kustomizations"

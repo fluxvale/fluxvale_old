@@ -111,7 +111,7 @@ jobs:
 
       - name: Install ansible-lint
         run: |
-          pip install ansible-lint
+          pip install ansible-lint "ansible-core==2.20.5"
 
       - name: Install Ansible collections
         run: |
