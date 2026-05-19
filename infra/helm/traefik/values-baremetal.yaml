@@ -1,0 +1,82 @@
+---
+# Traefik values for bare-metal single-node clusters (Netcup, etc.)
+# See: https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
+
+# Use NodePort since there is no cloud LoadBalancer
+service:
+  type: NodePort
+
+ports:
+  web:
+    # HTTP port
+    port: 80
+    expose:
+      default: true
+    exposedPort: 80
+    protocol: TCP
+    nodePort: 32080
+
+  websecure:
+    # HTTPS port - TLS termination via cert-manager (m71.12/m71.13)
+    port: 443
+    expose:
+      default: true
+    exposedPort: 443
+    protocol: TCP
+    nodePort: 32443
+
+  traefik:
+    # Dashboard port - internal only (use port-forward)
+    port: 9000
+    expose:
+      default: false
+    exposedPort: 9000
+
+# Single-node cluster - one replica is sufficient
+deployment:
+  replicas: 1
+
+# Production-safe security context (no root)
+podSecurityContext:
+  runAsNonRoot: true
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
+
+# Resource limits (lightweight for single-node)
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# Access logging
+logs:
+  general:
+    level: WARN
+  access:
+    enabled: true
+
+# Enable Prometheus metrics for monitoring (Grafana Alloy / m71-jfr)
+metrics:
+  prometheus:
+    service:
+      enabled: true
+    disableAPICheck: false
+
+# Providers: enable Kubernetes Ingress and Kubernetes CRD (IngressRoute)
+providers:
+  kubernetesIngress:
+    enabled: true
+    publishedService:
+      enabled: true
+  kubernetesCRD:
+    enabled: true

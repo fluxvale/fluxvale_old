@@ -26,8 +26,12 @@
     # Task 2.3: FluxCD operator
     - fluxcd      # Install FluxCD controllers on k3s
 
-    # Task 2.4–2.6: Platform Helm charts
-    # - platform  # Traefik, cert-manager, CloudNativePG
+    # Task 2.4: Traefik ingress controller
+    - traefik     # Install Traefik via Helm in platform namespace
+
+    # Task 2.5–2.6: Platform Helm charts
+    # - cert-manager  # Install cert-manager operator on k3s
+    # - cloudnativepg # Install PostgreSQL operator on k3s
 
     # Task 2.7: Monitoring
     # - monitoring # Grafana Alloy
