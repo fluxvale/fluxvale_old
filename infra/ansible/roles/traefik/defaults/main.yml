@@ -2,11 +2,11 @@
 # defaults file for traefik
 
 # Pinned Helm client version (see https://github.com/helm/helm/releases)
-helm_version: "3.17.2"
-helm_binary_path: "/usr/local/bin/helm"
+traefik_helm_version: "3.17.2"
+traefik_helm_binary_path: "/usr/local/bin/helm"
 
 # Kubeconfig path on the server
-helm_kubeconfig: "/root/.kube/config"
+traefik_helm_kubeconfig: "/root/.kube/config"
 
 # Pinned Traefik Helm chart version (see https://github.com/traefik/traefik-helm-chart/releases)
 traefik_chart_version: "35.2.0"

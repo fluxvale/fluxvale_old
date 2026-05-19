@@ -20,10 +20,14 @@ infra/
 │   ├── playbooks/
 │   │   └── bootstrap.yml     # Full server setup: SSH, UFW, k3s, platform charts
 │   ├── roles/
-│   │   ├── common/           # SSH hardening, UFW, fail2ban
+│   │   ├── ssh/              # SSH hardening: key-only auth, secure ciphers
+│   │   ├── ufw/              # Default-deny firewall with 22/80/443 allow
+│   │   ├── fail2ban/         # SSH brute-force protection
+│   │   ├── k3s_prereqs/      # Swap disable, kernel modules, sysctl tuning
 │   │   ├── k3s/              # k3s install, kubeconfig fetch
-│   │   ├── platform/         # Helm install: Traefik, cert-manager, CloudNativePG
-│   │   └── fluxcd/           # FluxCD bootstrap
+│   │   ├── namespaces/         # Create fluxvale-staging, fluxvale-production, platform, monitoring
+│   │   ├── fluxcd/           # FluxCD CLI and controllers installation
+│   │   └── traefik/          # Traefik ingress controller (Helm)
 │   └── group_vars/
 │       └── all/
 │           └── vault.yml     # Ansible Vault secrets (Cloudflare token, etc.)
@@ -33,8 +37,9 @@ infra/
 │   └── local/                # Local dev environment
 ├── helm/                     # Helm values files
 │   ├── traefik/
-│   │   ├── values-kind.yaml  # NodePort for local dev
-│   │   └── values-cloud.yaml # Production Traefik values (hostNetwork/NodePort)
+│   │   ├── values-kind.yaml    # NodePort for local dev
+│   │   ├── values-cloud.yaml   # Production Traefik values (LoadBalancer)
+│   │   └── values-baremetal.yaml # Bare-metal single-node (NodePort, non-root)
 │   └── cert-manager/         # cert-manager Helm values + Cloudflare DNS-01 issuer
 ├── flux/                     # FluxCD GitOps configs
 │   └── gotk-components.yaml
