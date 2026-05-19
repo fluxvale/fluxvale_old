@@ -1,0 +1,22 @@
+# Production IngressRoute — baseline routing for fluxvale-production namespace
+# Actual backend services will be added by FluxCD / app deployments later.
+
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: fluxvale-production-baseline
+  namespace: fluxvale-production
+  labels:
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: production
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    # Default catch-all — returns Traefik 404 until real apps are deployed
+    - match: HostRegexp(`.*`)
+      kind: Rule
+      services:
+        - name: noop
+          port: 80

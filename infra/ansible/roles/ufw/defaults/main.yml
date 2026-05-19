@@ -10,6 +10,8 @@ ufw_allowed_ports:
   - { port: 22, proto: tcp, rule: limit, comment: "SSH with rate limiting" }
   - { port: 80, proto: tcp, rule: allow, comment: "HTTP" }
   - { port: 443, proto: tcp, rule: allow, comment: "HTTPS" }
+  - { port: 8080, proto: tcp, rule: allow, comment: "Staging HTTP" }
+  - { port: 8443, proto: tcp, rule: allow, comment: "Staging HTTPS" }
 
 # Enable UFW (set to false to leave disabled)
 ufw_enabled: true

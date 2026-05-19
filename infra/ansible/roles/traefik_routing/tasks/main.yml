@@ -1,0 +1,116 @@
+---
+# tasks file for traefik_routing
+
+- name: Ensure socat is installed
+  ansible.builtin.package:
+    name: socat
+    state: present
+
+# --- Helm upgrade with new values (includes staging entrypoints) ---
+- name: Copy updated Traefik values file to server
+  ansible.builtin.copy:
+    src: "{{ traefik_routing_values_local_path }}"
+    dest: "{{ traefik_routing_values_remote_path }}"
+    mode: "0644"
+
+- name: Upgrade Traefik via Helm (idempotent)
+  ansible.builtin.command: >
+    {{ traefik_routing_helm_binary_path }} upgrade --install {{ traefik_routing_release_name }} {{ traefik_routing_repo_name }}/traefik
+    --namespace {{ traefik_routing_namespace }}
+    --version {{ traefik_routing_chart_version }}
+    --values {{ traefik_routing_values_remote_path }}
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+  register: traefik_routing_helm_upgrade
+  changed_when: true
+
+- name: Wait for Traefik deployment to be available after upgrade
+  ansible.builtin.command: >
+    kubectl wait deployment
+    --all --for=condition=Available
+    --namespace={{ traefik_routing_namespace }}
+    --timeout=120s
+  register: traefik_routing_wait
+  retries: 6
+  delay: 10
+  until: traefik_routing_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+
+# --- Port forwarding with socat systemd services ---
+- name: Create systemd service for port forwarding
+  ansible.builtin.template:
+    src: traefik-port-forward.service.j2
+    dest: "/etc/systemd/system/traefik-port-forward-{{ item.host_port }}.service"
+    mode: "0644"
+  loop: "{{ traefik_routing_port_forwards }}"
+  notify: "Reload systemd daemon"
+
+- name: Enable and start port forwarding services
+  ansible.builtin.systemd:
+    name: "traefik-port-forward-{{ item.host_port }}"
+    enabled: true
+    state: started
+  loop: "{{ traefik_routing_port_forwards }}"
+
+- name: Verify port forwarding services are active
+  ansible.builtin.systemd:
+    name: "traefik-port-forward-{{ item.host_port }}"
+    state: started
+  loop: "{{ traefik_routing_port_forwards }}"
+
+# --- Verify NodePort services have correct ports ---
+- name: Verify Traefik Service ports after upgrade
+  ansible.builtin.command: >
+    kubectl get svc -n {{ traefik_routing_namespace }} -l app.kubernetes.io/name=traefik
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+
+# --- IngressRoute CRDs ---
+# Note: kubectl apply is idempotent. We use changed_when with the stdout
+# to detect actual changes. The manifest should remain lightweight; for
+# material changes consider FluxCD or kubectl replace.
+
+- name: Copy production IngressRoute manifest to server
+  ansible.builtin.copy:
+    src: "{{ traefik_routing_production_ingressroute_local }}"
+    dest: "{{ traefik_routing_production_ingressroute_remote }}"
+    mode: "0644"
+
+- name: Apply production IngressRoute CRD
+  ansible.builtin.command: >
+    kubectl apply -f {{ traefik_routing_production_ingressroute_remote }}
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+  register: traefik_routing_prod_ingressroute
+  changed_when: "'unchanged' not in traefik_routing_prod_ingressroute.stdout"
+
+- name: Copy staging IngressRoute manifest to server
+  ansible.builtin.copy:
+    src: "{{ traefik_routing_staging_ingressroute_local }}"
+    dest: "{{ traefik_routing_staging_ingressroute_remote }}"
+    mode: "0644"
+
+- name: Apply staging IngressRoute CRD
+  ansible.builtin.command: >
+    kubectl apply -f {{ traefik_routing_staging_ingressroute_remote }}
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+  register: traefik_routing_staging_ingressroute
+  changed_when: "'unchanged' not in traefik_routing_staging_ingressroute.stdout"
+
+- name: Verify production IngressRoute exists
+  ansible.builtin.command: >
+    kubectl get ingressroute -n fluxvale-production
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"
+
+- name: Verify staging IngressRoute exists
+  ansible.builtin.command: >
+    kubectl get ingressroute -n fluxvale-staging
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_routing_kubeconfig }}"

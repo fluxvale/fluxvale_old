@@ -1,0 +1,6 @@
+---
+# handlers file for traefik_routing
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
