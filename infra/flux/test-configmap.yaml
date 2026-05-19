@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluxcd-sync-test
+  namespace: flux-system
+data:
+  message: "FluxCD auto-sync is working!"
+  timestamp: "2026-05-19"
