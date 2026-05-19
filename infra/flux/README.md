@@ -48,7 +48,7 @@
 #   1. Go to https://github.com/fluxvale/fluxvale/settings/keys
 #   2. Click "Add deploy key"
 #   3. Paste the public key printed by Ansible
-#   4. Check "Allow write access" (so FluxCD can commit sync manifests)
+#   4. Leave "Allow write access" UNCHECKED (read-only is sufficient for manifest sync)
 #   5. Click "Add key"
 #
 # Why manual? Because `flux bootstrap github` would require a GitHub PAT
