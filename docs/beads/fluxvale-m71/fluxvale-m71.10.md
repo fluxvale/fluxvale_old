@@ -46,16 +46,38 @@ Key considerations:
 
 ## Validation
 
-(To be completed after live execution.)
+Executed on live Netcup server (159.195.151.119) on 2026-05-19:
 
-- [ ] Traefik Helm release installed in `platform` namespace
-- [ ] Traefik pods Running/Ready
-- [ ] Traefik Service has NodePort configured on ports 80/443
+- **Helm CLI:**
+  ```
+  helm version --short
+  v3.17.2+g.v3.17.2
+  ```
+- **Traefik Helm release:**
+  ```
+  helm list -n platform
+  NAME    NAMESPACE  REVISION  STATUS    CHART           APP VERSION
+  traefik platform   1         deployed  traefik-35.2.0  v3.3.6
+  ```
+- **Traefik pods (platform namespace):**
+  ```
+  NAME                       READY   STATUS    RESTARTS   AGE
+  traefik-57fcb5f76f-2br2d   1/1     Running   0          32s
+  ```
+- **Traefik Service:**
+  ```
+  NAME      TYPE       CLUSTER-IP      EXTERNAL-IP   PORT(S)
+  traefik   NodePort   10.43.164.130   <none>        80:32080/TCP,443:32443/TCP
+  ```
+- **All acceptance criteria met:**
+  - ✅ Traefik Helm release installed in `platform` namespace
+  - ✅ Traefik pod Running/Ready (1/1)
+  - ✅ Traefik Service has NodePort configured on ports 80/443 (32080/32443)
 
 ## Completion
 
-- **Status:** In progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-19
-- **Closed at:** (pending)
-- **Merged via:** (pending)
-- **Outcome:** (pending)
+- **Closed at:** 2026-05-19
+- **Merged via:** PR #48
+- **Outcome:** Created `infra/ansible/roles/traefik/` with idempotent installation of Traefik v3.3.6 via Helm chart v35.2.0 on the Netcup k3s cluster. Helm CLI v3.17.2 installed. Traefik running in `platform` namespace with NodePort services on 32080/32443. Added `values-baremetal.yaml` for bare-metal single-node clusters. Integrated into `playbooks/bootstrap.yml`.
