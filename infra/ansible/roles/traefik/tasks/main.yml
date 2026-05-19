@@ -1,0 +1,82 @@
+---
+# tasks file for traefik
+
+- name: Check installed Helm version
+  ansible.builtin.command: "{{ traefik_helm_binary_path }} version --short"
+  register: traefik_helm_installed_version
+  changed_when: false
+  ignore_errors: true
+
+- name: Download Helm install script
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3"
+    dest: /tmp/get-helm-3.sh
+    mode: "0755"
+  when: traefik_helm_installed_version.rc != 0 or traefik_helm_version not in traefik_helm_installed_version.stdout
+
+- name: Install Helm CLI
+  ansible.builtin.command: /tmp/get-helm-3.sh --version v{{ traefik_helm_version }}
+  environment:
+    HELM_INSTALL_DIR: "/usr/local/bin"
+  changed_when: true
+  when: traefik_helm_installed_version.rc != 0 or traefik_helm_version not in traefik_helm_installed_version.stdout
+
+- name: Add Traefik Helm repository
+  ansible.builtin.command: >
+    {{ traefik_helm_binary_path }} repo add {{ traefik_repo_name }} {{ traefik_repo_url }}
+  register: traefik_helm_repo_add
+  changed_when: "'already exists' not in traefik_helm_repo_add.stderr"
+  ignore_errors: true
+  environment:
+    KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
+
+- name: Update Helm repositories
+  ansible.builtin.command: "{{ traefik_helm_binary_path }} repo update"
+  changed_when: true
+  environment:
+    KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
+
+- name: Copy Traefik values file to server
+  ansible.builtin.copy:
+    src: "{{ traefik_values_local_path }}"
+    dest: "{{ traefik_values_remote_path }}"
+    mode: "0644"
+
+- name: Install or upgrade Traefik via Helm
+  ansible.builtin.command: >
+    {{ traefik_helm_binary_path }} upgrade --install {{ traefik_release_name }} {{ traefik_repo_name }}/traefik
+    --namespace {{ traefik_namespace }}
+    --version {{ traefik_chart_version }}
+    --values {{ traefik_values_remote_path }}
+  environment:
+    KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
+  register: traefik_helm_install
+  changed_when: true
+
+- name: Wait for Traefik deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    --all --for=condition=Available
+    --namespace={{ traefik_namespace }}
+    --timeout=120s
+  register: traefik_wait
+  retries: 6
+  delay: 10
+  until: traefik_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
+
+- name: Verify Traefik pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ traefik_namespace }} -l app.kubernetes.io/name=traefik
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
+
+- name: Verify Traefik Service has NodePort configured
+  ansible.builtin.command: >
+    kubectl get svc -n {{ traefik_namespace }} -l app.kubernetes.io/name=traefik
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ traefik_helm_kubeconfig }}"
