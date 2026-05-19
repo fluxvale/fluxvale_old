@@ -55,13 +55,9 @@
   loop: "{{ traefik_routing_port_forwards }}"
 
 - name: Verify port forwarding services are active
-  ansible.builtin.command: >
-    systemctl is-active traefik-port-forward-{{ item.host_port }}
-  register: traefik_routing_service_status
-  retries: 3
-  delay: 2
-  until: traefik_routing_service_status.rc == 0
-  changed_when: false
+  ansible.builtin.systemd:
+    name: "traefik-port-forward-{{ item.host_port }}"
+    state: started
   loop: "{{ traefik_routing_port_forwards }}"
 
 # --- Verify NodePort services have correct ports ---
