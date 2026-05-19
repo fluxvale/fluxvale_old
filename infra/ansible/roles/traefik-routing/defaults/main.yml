@@ -1,0 +1,50 @@
+---
+# defaults file for traefik-routing
+
+# Helm binary path (installed by traefik role in m71.10)
+traefik_routing_helm_binary_path: "/usr/local/bin/helm"
+
+# Kubeconfig path on the server
+traefik_routing_kubeconfig: "/root/.kube/config"
+
+# Pinned Traefik Helm chart version (same as m71.10 for idempotency)
+traefik_routing_chart_version: "35.2.0"
+
+# Helm repository (same as m71.10)
+traefik_routing_repo_name: "traefik"
+traefik_routing_repo_url: "https://traefik.github.io/charts"
+
+# Target namespace
+traefik_routing_namespace: "platform"
+
+# Helm release name
+traefik_routing_release_name: "traefik"
+
+# Local and remote paths to values file
+traefik_routing_values_local_path: "{{ playbook_dir }}/../../helm/traefik/values-baremetal.yaml"
+traefik_routing_values_remote_path: "/tmp/traefik-values.yaml"
+
+# NodePort to host-port redirect mappings
+# Traefik NodePort services:
+#   web        → 32080,  websecure  → 32443
+#   staging    → 32081,  stagingsecure → 32444
+traefik_routing_redirects:
+  - host_port: 80
+    node_port: 32080
+    comment: "HTTP"
+  - host_port: 443
+    node_port: 32443
+    comment: "HTTPS"
+  - host_port: 8080
+    node_port: 32081
+    comment: "Staging HTTP"
+  - host_port: 8443
+    node_port: 32444
+    comment: "Staging HTTPS"
+
+# Path for persistent iptables rules (Debian)
+traefik_routing_iptables_rules_v4: "/etc/iptables/rules.v4"
+
+# IngressRoute manifest paths (relative to control node)
+traefik_routing_production_ingressroute: "{{ playbook_dir }}/../../kubernetes/ingress-routes/production.yaml"
+traefik_routing_staging_ingressroute: "{{ playbook_dir }}/../../kubernetes/ingress-routes/staging.yaml"

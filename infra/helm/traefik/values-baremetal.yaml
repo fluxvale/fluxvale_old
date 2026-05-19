@@ -25,6 +25,24 @@ ports:
     protocol: TCP
     nodePort: 32443
 
+  staging:
+    # Staging HTTP port (alt :8080)
+    port: 8080
+    expose:
+      default: true
+    exposedPort: 8080
+    protocol: TCP
+    nodePort: 32081
+
+  stagingsecure:
+    # Staging HTTPS port (alt :8443)
+    port: 8443
+    expose:
+      default: true
+    exposedPort: 8443
+    protocol: TCP
+    nodePort: 32444
+
   traefik:
     # Dashboard port - internal only (use port-forward)
     port: 9000
