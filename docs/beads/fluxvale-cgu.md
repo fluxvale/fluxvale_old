@@ -109,8 +109,8 @@ fnox is a CLI-based secrets manager that supports multiple providers including B
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-20
-- **Closed at:** _TBD_
-- **Merged via:** _TBD_
-- **Outcome:** _TBD_
+- **Closed at:** 2026-05-20
+- **Merged via:** PR #68
+- **Outcome:** Integrated fnox with Bitwarden Secrets Manager for platform secrets. Ansible installs fnox/bws, creates K8s Secrets, and Phoenix loads runtime secrets via `FluxVale.Secrets` with full test coverage.
