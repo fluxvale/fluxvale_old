@@ -29,8 +29,5 @@ This is the fourth of 11 tech-specific review skills (Option C). It focuses on A
 
 ## Completion
 
-- **Status:** Closed
+- **Status:** In Progress
 - **Claimed at:** 2026-05-20
-- **Closed at:** 2026-05-20
-- **Merged via:** PR #58
-- **Outcome:** Created `.agents/skills/review-ansible/SKILL.md` with comprehensive review checklist for Ansible playbooks and roles
