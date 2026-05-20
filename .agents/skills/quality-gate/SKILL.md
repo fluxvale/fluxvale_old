@@ -1,6 +1,6 @@
 ---
 name: quality-gate
-description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
+description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, automated code review, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
 when_to_use: Activate when the user asks to commit, push, create a PR, make a PR, or finish work, or at the end of any session with code changes.
 ---
 
@@ -32,7 +32,7 @@ What kind of changes are these?
 │   │   ├── Yes → Use it as the branch name (Step 0c)
 │   │   └── No  → Create and claim one NOW (Step 0b)
 │   └── Run full checklist (Steps 1-6)
-│       └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
+│   └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
 │       └── Any red?   → Fix first, then retry
 │
 ├── Documentation only (AGENTS.md, README, human docs)
@@ -40,14 +40,14 @@ What kind of changes are these?
 │   │   ├── Yes → Use it as the branch name (Step 0c)
 │   │   └── No  → Create one or use pm/ branch (Step 0c)
 │   └── Run Step 4 + Step 5 only
-│       └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8)
+│       └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
 │
 └── Beads project management only (creating issues, closing issues,
     setting dependencies, restructuring epics)
     ├── Beads issue optional. Create one if helpful, skip if trivial.
     └── Use pm/<description> branch naming (Step 0c)
         └── Run Step 0 (branch safety) only
-            └── Commit, push, create PR (Step 7), wait for CI (Step 8)
+            └── Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
 ```
 
 ### Beads Project Management Exemption
@@ -490,7 +490,7 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 
 ### Go/No-Go Rules
 
-- **All green (✅)** → Automatically push branch, create PR (Step 7), then **wait for CI checks to pass (Step 8) before declaring done**. Local gates passing does NOT mean the work is ready for review.
+- **All green (✅)** → Automatically push branch, create PR (Step 7), then **wait for CI checks to pass (Step 8) and automated code review to complete (Step 9) before declaring done**. Local gates passing does NOT mean the work is ready for review.
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
@@ -588,23 +588,92 @@ If any CI check fails:
 5. The fix automatically updates the existing PR
 6. Re-run Step 8a and wait again
 
-### 8c: Hand Off for Engineer Review
-**Only after all checks are green**, inform the engineer that the work is ready for review:
+### 8c: What to Do If Checks Fail
+If any CI check fails:
+1. Read the failure logs: `gh run view <run-id>` or click the check in the PR
+2. Fix the issue locally
+3. Commit the fix: `git add -A && git commit -m "Fix <issue>"`
+4. Push: `git push`
+5. The fix automatically updates the existing PR
+6. Re-run Step 8a and wait again
 
-> "All quality gates passed locally and all CI checks passed on the PR. The work is ready for your review.
+## Step 9: Automated Code Review
+
+After CI checks pass, **run a one-shot automated code review** before handing off to the engineer. This catches issues that automated gates (lint, tests, coverage) cannot detect: logic errors, security concerns, maintainability problems, and missing edge cases.
+
+### 9a: Get the PR Diff
+
+```bash
+# Get the PR number
+PR_NUMBER=$(gh pr view --json number --jq '.number')
+
+# Get the full diff
+git fetch origin
+git diff origin/main...HEAD
+```
+
+### 9b: Spawn Read-Only Code Review Subagent
+
+Spawn a subagent with **read-only tools** to review the diff. Use the `explore` subagent type (Haiku model, fast and low-cost) with read-only restrictions.
+
+```
+Task: Review the following PR diff for correctness, security, and maintainability.
+
+<full diff output>
+
+Check for:
+1. Logic errors or edge cases not covered by tests
+2. Security vulnerabilities (injection, auth bypass, data exposure)
+3. Maintainability issues (naming, complexity, duplication)
+4. Missing error handling or defensive code
+5. Inconsistencies with project conventions in AGENTS.md
+
+If you find issues, provide specific line-by-line feedback with file paths and suggested fixes.
+If the code is correct and well-structured, respond with exactly: CODE_REVIEW_APPROVED
+```
+
+### 9c: Apply Review Feedback (If Any)
+
+- **If subagent responds `CODE_REVIEW_APPROVED`** → Proceed to Step 10 (Engineer Handoff)
+- **If subagent finds issues**:
+  1. Read the feedback carefully
+  2. Apply the fixes locally
+  3. Run affected quality gates from Step 2 for the changed files
+  4. Commit: `git add -A && git commit -m "Address automated code review feedback"`
+  5. Push: `git push`
+  6. Re-run Step 8a (wait for CI) and Step 9 **one more time**
+  7. If issues are found again, proceed to Step 10 with the subagent's feedback included in the handoff message
+
+**Max one fix round.** Do not loop more than once. If the subagent still finds issues after the first round of fixes, hand off to the engineer with the feedback rather than iterating further.
+
+### 9d: Cost and Context Management
+
+- The subagent runs in its own context window — the review results return as a summary, keeping the main conversation clean
+- Use `explore` (Haiku) to minimize cost; the review is a single pass, not a conversation
+- If the PR diff is very large (>500 lines), ask the subagent to focus on the most critical files rather than every line
+
+## Step 10: Hand Off for Engineer Review
+
+**Only after CI checks are green AND automated code review is complete**, inform the engineer that the work is ready for review:
+
+> "All quality gates passed locally, all CI checks passed on the PR, and automated code review is complete. The work is ready for your review.
 >
 > Here's the summary:
 > [paste the Step 6 report]
 >
 > **PR:** https://github.com/fluxvale/fluxvale/pull/XXX
 > **Branch:** $(git branch --show-current)
-> **Beads:** fluxvale-XXX (closed)"
+> **Beads:** fluxvale-XXX (closed)
+> [If automated review found issues that were fixed, add:]
+> **Automated review found and fixed:** <brief list of issues>
+> [If automated review found issues not yet fixed, add:]
+> **Automated review feedback (needs your input):** <list of remaining issues>"
 
 **The engineer will review the code and explicitly tell you when the task is accomplished.** "Done" in this context means "ready for your review" — the final call on whether the work is complete belongs to the engineer.
 
 **Do not merge the PR yourself.** Wait for the engineer to give explicit approval, then load the `pr-approval` skill to handle the merge. See the `branch-hygiene` skill for the merge approval policy.
 
-**Do not hand off until CI checks have passed.** The quality gate catches local issues, but CI catches environment-specific issues (different OS, dependency resolution, etc.).
+**Do not hand off until automated code review is complete.** Automated gates catch syntax and test issues; the subagent review catches logic and design issues. Both must pass before the engineer sees the PR.
 
 ## Post-Commit / Post-Push (MANDATORY)
 
