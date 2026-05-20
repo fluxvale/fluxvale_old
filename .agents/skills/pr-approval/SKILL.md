@@ -43,7 +43,6 @@ Engineer approves a PR
 │   └── bd close <issue-id> --reason "Merged via PR #N"
 │
 ├── Update artifacts
-│   ├── Re-export beads metadata (bd export -o .beads/issues.jsonl)
 │   └── Update docs/beads/<issue-id>.md with completion summary
 │
 ├── Commit and push
@@ -143,17 +142,7 @@ If the issue is already closed, note this and proceed.
 
 ## Step 4: Update Artifacts
 
-### 4a: Re-export Beads Metadata
-
-For **all** PRs (including PM-only), re-export beads metadata so the passive JSONL export is in sync with the Dolt database:
-
-```bash
-bd export -o .beads/issues.jsonl
-```
-
-This updates `.beads/issues.jsonl` and `.beads/interactions.jsonl` with any changes made during the session.
-
-### 4b: Update the Beads Task Document (if applicable)
+### 4a: Update the Beads Task Document (if applicable)
 
 If this is a **PM-only branch** (`pm/...`) or there is no beads issue:
 - **Skip this step.** No task doc to update.
@@ -187,7 +176,7 @@ Example:
 
 ## Step 5: Commit and Push
 
-Stage all changes (metadata export + doc update) and commit:
+Stage all changes and commit:
 
 ```bash
 git add -A
@@ -195,7 +184,6 @@ git commit -m "Mark <issue-id> as closed and update task doc"
 
 PR #N — <issue-id> completion
 
-- Re-export beads metadata to reflect closed status
 - Update docs/beads/<issue-id>.md with completion summary
 ```
 
@@ -271,7 +259,7 @@ Provide a concise completion summary. Adjust based on whether there was a beads 
 If the engineer already merged the PR manually before saying "approve":
 - Skip Step 6 (merge)
 - Proceed directly to Step 7 (cleanup)
-- The metadata/doc commit will need to be pushed to main directly (fast-follow PR) or committed on main if no branch protection prevents it
+- The doc commit will need to be pushed to main directly (fast-follow PR) or committed on main if no branch protection prevents it
 
 ### Branch Protection Blocks Merge
 If `gh pr merge` fails due to branch protection:

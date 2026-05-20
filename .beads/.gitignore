@@ -50,6 +50,12 @@ dolt-server.activity
 # Corrupt backup directories (created by bd doctor --fix recovery)
 *.corrupt.backup/
 
+# Passive JSONL exports (auto-generated from Dolt, per-machine — never commit)
+# These cause merge conflicts because every engineer's Dolt DB exports its own version.
+# The canonical data lives in .beads/dolt/ and syncs via refs/dolt/data.
+issues.jsonl
+interactions.jsonl
+
 # Backup data (auto-exported JSONL, local-only)
 backup/
 

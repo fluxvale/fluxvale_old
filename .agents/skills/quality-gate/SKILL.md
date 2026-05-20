@@ -42,36 +42,7 @@ What kind of changes are these?
 │   └── Run Step 4 + Step 5 only
 │       └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
 │
-└── Beads project management only (creating issues, closing issues,
-    setting dependencies, restructuring epics)
-    ├── Beads issue optional. Create one if helpful, skip if trivial.
-    └── Use pm/<description> branch naming (Step 0c)
-        └── Run Step 0 (branch safety) only
-            └── Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
 ```
-
-### Beads Project Management Exemption
-
-When the **only** changes are beads metadata (`.beads/issues.jsonl`, `.beads/interactions.jsonl`) from project management work — such as creating new issues, closing old ones, setting dependencies, or restructuring an epic — the full quality gate does **not** apply.
-
-**What is exempt:**
-- Creating, closing, or updating beads issues
-- Setting `bd dep` relationships
-- Restructuring epics into child issues
-- Re-prioritizing or re-labeling issues
-
-**What is still required:**
-- **Branch safety** — never commit to `main`
-- **Commit & PR** — stage the `.beads/` files, commit, push, and open a PR normally
-
-**What is optional:**
-- **Tracking issue** — for large restructures (e.g., splitting an epic) creating a beads issue helps auditability. For small changes (closing one superseded issue), skip it.
-- **Task doc** — not required. The `.beads/` metadata export is the artifact.
-
-**What is skipped:**
-- Code quality gates (compile, lint, tests, coverage)
-- Documentation sync (no AGENTS.md or beads task doc required for the restructure itself)
-- Coverage comparison
 
 ## Step 0: Branch Safety Check
 
@@ -152,7 +123,7 @@ Allowed prefixes for code branches: `feat/`, `fix/`, `chore/`, `docs/`, `refacto
 
 ### PM-Only Branch Naming
 
-For **beads project management only** (no code changes), use the `pm/` prefix with a descriptive kebab-case name:
+For **project management work** (reorganizing task docs, updating roadmaps, restructuring epics — no code changes), use the `pm/` prefix with a descriptive kebab-case name:
 
 ```bash
 git checkout -b pm/restructure-server-provisioning-epic
@@ -455,8 +426,6 @@ ls docs/beads/$(git branch --show-current).md 2>/dev/null || \
 
 **Do not commit if the beads task doc is missing or stale.** Create or update it first.
 
-*Exception:* A beads task doc is **not** required when the work is purely beads project management (creating/closing issues, setting dependencies, restructuring epics). In those cases, the `.beads/` metadata export is the artifact, and a separate task doc would be redundant. See the "Beads Project Management Exemption" section above.
-
 ## Step 6: Final Report & Go/No-Go
 
 Produce a concise summary:
@@ -495,10 +464,8 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
 - **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
-  - *Exception:* Not required for beads project management only (see "Beads Project Management Exemption" above)
 - **Beads out of sync** → Update beads first
 - **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 5b)
-  - *Exception:* Not required for beads project management only (see "Beads Project Management Exemption" above)
 - **Docs stale** → Update docs first
 
 ### Commit Message Guidance

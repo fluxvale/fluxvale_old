@@ -18,7 +18,7 @@ This led to inconsistencies and manual follow-up steps.
 
 1. **Skill-based approach**: Added to `.agents/skills/pr-approval/SKILL.md` so it's version-controlled and shared across all engineers.
 2. **Squash merge by default**: Most PRs are single-purpose; squash keeps history clean.
-3. **Re-export beads metadata**: The `bd export` step ensures `.beads/issues.jsonl` stays in sync with the Dolt database after close operations.
+3. **No passive metadata export**: `.beads/issues.jsonl` and `.beads/interactions.jsonl` are gitignored to prevent merge conflicts; the Dolt database is the sole source of truth and syncs via `refs/dolt/data`.
 4. **Edge cases handled**: Already-merged PRs, branch protection blocks, missing beads issues, missing task docs.
 
 ## Reference
