@@ -25,8 +25,5 @@ This is the seventh of 11 tech-specific review skills (Option C).
 
 ## Completion
 
-- **Status:** Closed
+- **Status:** In Progress
 - **Claimed at:** 2026-05-20
-- **Closed at:** 2026-05-20
-- **Merged via:** PR #61
-- **Outcome:** Created `.agents/skills/review-docker/SKILL.md` with comprehensive review checklist for Docker and containerization
