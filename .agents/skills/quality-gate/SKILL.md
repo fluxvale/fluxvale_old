@@ -654,7 +654,28 @@ If the code is correct and well-structured, respond with exactly: CODE_REVIEW_AP
 
 ## Step 10: Hand Off for Engineer Review
 
-**Only after CI checks are green AND automated code review is complete**, inform the engineer that the work is ready for review:
+**Only after CI checks are green AND automated code review is complete**, inform the engineer that the work is ready for review.
+
+**CRITICAL: You MUST halt here. Do not proceed to any merge action.**
+
+### Step 10a: HALT — Do Not Proceed
+
+After sending the handoff message below, **STOP. Take no further action.** The workflow is paused until the engineer responds.
+
+Your role in quality-gate ends here. The `pr-approval` skill will handle merging if and when the engineer explicitly approves.
+
+### Step 10b: Self-Check (Mandatory Before Any Action)
+
+Before typing any command or message after the handoff, ask yourself:
+- Did the engineer say "approve", "ship it", "merge it", or "I'm happy with this" in their LAST message?
+- If NO → **STOP. Do not merge. Wait for a response.**
+- If YES → Load the `pr-approval` skill and let it handle the merge.
+
+**If you catch yourself about to run `gh pr merge` or any merge command without the engineer explicitly approving in their most recent message, STOP immediately and ask: "Do you approve merging this PR?"**
+
+### Step 10c: Send Handoff Message
+
+Use this template (includes an explicit question):
 
 > "All quality gates passed locally, all CI checks passed on the PR, and automated code review is complete. The work is ready for your review.
 >
@@ -667,13 +688,28 @@ If the code is correct and well-structured, respond with exactly: CODE_REVIEW_AP
 > [If automated review found issues that were fixed, add:]
 > **Automated review found and fixed:** <brief list of issues>
 > [If automated review found issues not yet fixed, add:]
-> **Automated review feedback (needs your input):** <list of remaining issues>"
+> **Automated review feedback (needs your input):** <list of remaining issues>
+>
+> **Please review the PR and let me know if you approve the merge.**"
 
 **The engineer will review the code and explicitly tell you when the task is accomplished.** "Done" in this context means "ready for your review" — the final call on whether the work is complete belongs to the engineer.
 
 **Do not merge the PR yourself.** Wait for the engineer to give explicit approval, then load the `pr-approval` skill to handle the merge. See the `branch-hygiene` skill for the merge approval policy.
 
 **Do not hand off until automated code review is complete.** Automated gates catch syntax and test issues; the subagent review catches logic and design issues. Both must pass before the engineer sees the PR.
+
+### Step 10d: Transition to PR-Approval
+
+When the engineer responds with explicit approval (e.g., "I approve", "ship it", "merge it"):
+1. Load the `pr-approval` skill
+2. Let it guide you through the merge
+3. Do NOT attempt to merge directly from within quality-gate
+
+If the engineer provides feedback instead of approval:
+1. Apply the fixes
+2. Commit and push
+3. Re-run Step 8 (wait for CI) and Step 9 (automated review)
+4. Return to Step 10 (hand off again)
 
 ## Post-Commit / Post-Push (MANDATORY)
 
