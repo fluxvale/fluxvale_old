@@ -30,5 +30,8 @@ This is the fifth of 11 tech-specific review skills (Option C). It focuses on Ku
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-20
+- **Closed at:** 2026-05-20
+- **Merged via:** PR #59
+- **Outcome:** Created `.agents/skills/review-kubernetes-helm/SKILL.md` with comprehensive review checklist for Kubernetes and Helm
