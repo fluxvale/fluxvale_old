@@ -29,4 +29,4 @@
 {"id":"int-05d69e96","kind":"field_change","created_at":"2026-05-19T04:37:26.115123362Z","actor":"Terence Ponce","issue_id":"fluxvale-8bu","extra":{"field":"status","new_value":"closed","old_value":"in_progress"}}
 {"id":"int-eb723f78","kind":"field_change","created_at":"2026-05-19T09:24:05.222828678Z","actor":"Terence Ponce","issue_id":"fluxvale-m71.9","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Merged via PR #46"}}
 {"id":"int-45a61a75","kind":"field_change","created_at":"2026-05-19T12:08:42.911282963Z","actor":"Terence Ponce","issue_id":"fluxvale-m71.10","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Closed"}}
-{"id":"int-25871a90","kind":"field_change","created_at":"2026-05-20T01:05:13.552105691Z","actor":"Terence Ponce","issue_id":"fluxvale-a2f","extra":{"field":"status","new_value":"closed","old_value":"in_progress","reason":"Merged via PR #58"}}
+{"id":"int-fc09cf4c","kind":"field_change","created_at":"2026-05-20T01:06:22.364227688Z","actor":"Terence Ponce","issue_id":"fluxvale-5t6","extra":{"field":"status","new_value":"closed","old_value":"open","reason":"Merged via PR #59"}}
