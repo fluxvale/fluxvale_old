@@ -19,12 +19,18 @@ Activate this skill **only** when the engineer gives **explicit approval** to me
 
 **Do NOT activate this skill** for vague or informal statements like "looks good", "let's get this merged", or "CI passed". When in doubt, ask for explicit approval before merging.
 
+**NEVER self-approve.** Completing review feedback, fixing issues, or passing CI does **not** constitute approval. You must receive an explicit "approve/ship/merge" message from the engineer **after** all fixes are complete. If you are unsure whether the engineer approved, **ask for confirmation before merging.**
+
 See `branch-hygiene` skill for the full merge approval policy.
 
 ## Quick Decision Tree
 
 ```
 Engineer approves a PR
+├── Verify explicit approval in engineer's LAST message
+│   └── If the last message was review feedback, questions, or "address this" → STOP
+│       └── Ask: "All feedback is addressed. Do you approve the merge?"
+│
 ├── Identify PR and beads issue
 │   └── From current branch, PR context, or ask if ambiguous
 │
@@ -51,6 +57,16 @@ Engineer approves a PR
     ├── Pull latest
     └── Delete the feature branch
 ```
+
+## Step 0: Verify Explicit Approval (MANDATORY)
+
+Before doing anything else, confirm the engineer's **most recent message** contains explicit approval language. Review feedback, task assignments, questions, or instructions like "address this" are **not** approvals.
+
+- **If the engineer's last message says "I approve", "ship it", "merge it", "I'm happy with this"** → proceed to Step 1.
+- **If the engineer's last message was review feedback, questions, or task instructions** → **STOP**. Do not proceed. Ask: "All feedback has been addressed. Do you approve the merge?"
+- **If you are unsure** → **STOP**. Ask: "Do you approve merging this PR?"
+
+**Never infer approval from context.** Only the engineer can approve their own PR.
 
 ## Step 1: Identify the PR and Beads Issue
 
@@ -258,6 +274,13 @@ If the PR has no associated beads issue:
 - Check if the branch is a `pm/` branch. If yes, proceed normally — PM-only work does not require a beads issue.
 - If it's a code branch (`<id>-description`) without a matching beads ID, **do not proceed.**
 - Remind the engineer: "Every unit of work must have a beads issue. Should I create one retroactively before closing this out?"
+
+### Agent merged without explicit approval
+If you discover that a previous agent (or you) merged a PR without the engineer's explicit approval:
+- **Do NOT attempt to undo the merge** (revert, force-push, or reset) without the engineer's explicit permission.
+- **Report it immediately.** Tell the engineer: "This PR was merged without your explicit approval. I should not have proceeded. The merge commit is `<oid>` on `main`. Do you want me to revert it?"
+- **Wait for the engineer's direction.** They may accept the merge as-is, or they may ask you to open a revert PR.
+- **Update this skill** if the root cause was a gap in the skill instructions.
 
 ### Beads doc missing
 If `docs/beads/<issue-id>.md` does not exist:
