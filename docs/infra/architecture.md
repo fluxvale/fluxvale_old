@@ -15,6 +15,8 @@ FluxVale runs on bare metal servers, not cloud-managed Kubernetes. A single **Ne
 
 ```
 infra/
+├── secrets/                  # Platform secrets configuration (fnox.toml)
+│   └── fnox.toml             # References to Bitwarden Secrets Manager
 ├── ansible/                  # Server provisioning (Ansible playbooks)
 │   ├── inventory.yml         # Per-region inventory groups
 │   ├── playbooks/
@@ -27,10 +29,11 @@ infra/
 │   │   ├── k3s/              # k3s install, kubeconfig fetch
 │   │   ├── namespaces/         # Create fluxvale-staging, fluxvale-production, platform, monitoring
 │   │   ├── fluxcd/           # FluxCD CLI and controllers installation
+│   │   ├── fnox/             # fnox CLI + Bitwarden SM CLI, platform secrets
 │   │   └── traefik/          # Traefik ingress controller (Helm)
 │   └── group_vars/
 │       └── all/
-│           └── vault.yml     # Ansible Vault secrets (Cloudflare token, etc.)
+│           └── secrets.yml   # Ansible Vault (Bitwarden access token only)
 ├── opentofu/                 # OpenTofu configs (local dev only)
 │   ├── modules/
 │   │   └── kind/             # kind cluster module
@@ -210,7 +213,7 @@ cert-manager handles TLS for origin-facing services (Traefik, Phoenix API) using
 
 **DNS-01 challenge via Cloudflare:**
 
-HTTP-01 is unreliable when the server sits behind Cloudflare's proxy. DNS-01 uses a Cloudflare API token to create the `_acme-challenge` TXT record automatically. The token is encrypted with Ansible Vault and mounted as a K8s secret during bootstrap.
+HTTP-01 is unreliable when the server sits behind Cloudflare's proxy. DNS-01 uses a Cloudflare API token to create the `_acme-challenge` TXT record automatically. The token is stored in Bitwarden Secrets Manager and retrieved via fnox during Ansible bootstrap, then mounted as a K8s secret for cert-manager.
 
 **Issuers:**
 
@@ -304,7 +307,10 @@ CI uses `jdx/mise-action@v2` to install exact versions. Local developers should 
 
 ## Security Considerations
 
-- **Ansible Vault for secrets at rest** — Cloudflare API tokens, SSH keys, and other sensitive values are encrypted with `ansible-vault` and stored in `infra/ansible/group_vars/all/vault.yml`
+- **Bitwarden Secrets Manager + fnox for platform secrets** — Infrastructure secrets (Cloudflare API tokens, Phoenix keys, database URLs) are stored in Bitwarden Secrets Manager (EU server) and retrieved via the fnox CLI during Ansible bootstrap and Phoenix runtime. The only secret in Ansible Vault is the Bitwarden machine account access token.
+- **fnox.toml references only** — `infra/secrets/fnox.toml` contains references to Bitwarden secrets, never plaintext values
+- **EU server configuration** — `BWS_SERVER_URL=https://vault.bitwarden.eu` is exported in `/etc/default/bws` for EU Bitwarden accounts
+- **Token rotation** — See `docs/infra/rotate-bitwarden-token.md` for the process to rotate exposed or expired tokens
 - **No cloud provider credentials in git** — There are no cloud APIs to provision; the only secret is the Netcup panel password (stored in a password manager, not in the repo)
 - **Kubeconfig files are gitignored** — `.kube/` and `*kubeconfig*` patterns in `infra/.gitignore`
 - **SSH key-only auth on servers** — Password auth disabled by Ansible bootstrap

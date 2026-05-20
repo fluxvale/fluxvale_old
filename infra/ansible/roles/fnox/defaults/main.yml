@@ -1,0 +1,32 @@
+---
+# defaults file for fnox
+
+# fnox CLI version
+fnox_version: "1.25.1"
+fnox_install_url: "https://mise.run"
+fnox_binary_path: "/usr/local/bin/fnox"
+
+# Bitwarden Secrets Manager CLI version
+fnox_bws_version: "1.0.0"
+fnox_bws_install_url: >-
+  https://github.com/bitwarden/sdk-sm/releases/download/bws-v{{ fnox_bws_version }}
+  /bws-x86_64-unknown-linux-gnu-{{ fnox_bws_version }}.zip
+fnox_bws_binary_path: "/usr/local/bin/bws"
+
+# fnox configuration
+fnox_config_dir: "/opt/fluxvale/secrets"
+fnox_config_src: "../../../secrets/fnox.toml"
+
+# Platform secrets to create as Kubernetes Secrets
+fnox_platform_secrets:
+  - name: cloudflare-api-token
+    namespace: platform
+    fnox_key: CLOUDFLARE_API_TOKEN
+    k8s_key: api-token
+
+# Bitwarden access token (loaded from Ansible Vault in group_vars/all/secrets.yml)
+# This variable is decrypted by Ansible at runtime.
+fnox_bw_access_token: ""
+
+# Kubernetes kubeconfig path
+fnox_kubeconfig: "/etc/rancher/k3s/k3s.yaml"
