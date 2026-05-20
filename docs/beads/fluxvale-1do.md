@@ -26,8 +26,5 @@ This is the tenth of 11 tech-specific review skills (Option C).
 
 ## Completion
 
-- **Status:** Closed
+- **Status:** In Progress
 - **Claimed at:** 2026-05-20
-- **Closed at:** 2026-05-20
-- **Merged via:** PR #64
-- **Outcome:** Created `.agents/skills/review-traefik/SKILL.md` with comprehensive review checklist for Traefik and cert-manager
