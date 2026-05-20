@@ -29,8 +29,5 @@ This is the sixth of 11 tech-specific review skills (Option C). It focuses on in
 
 ## Completion
 
-- **Status:** Closed
+- **Status:** In Progress
 - **Claimed at:** 2026-05-20
-- **Closed at:** 2026-05-20
-- **Merged via:** PR #60
-- **Outcome:** Created `.agents/skills/review-opentofu-terraform/SKILL.md` with comprehensive review checklist for OpenTofu/Terraform
