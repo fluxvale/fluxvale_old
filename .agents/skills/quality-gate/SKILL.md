@@ -612,24 +612,34 @@ git fetch origin
 git diff origin/main...HEAD
 ```
 
-### 9b: Spawn Read-Only Code Review Subagent
+### 9b: Spawn Tech-Specific Code Review Subagent
 
-Spawn a subagent with **read-only tools** to review the diff. Use the `explore` subagent type (Haiku model, fast and low-cost) with read-only restrictions.
+Based on the changed files from Step 1, invoke the appropriate specialized review skill. Use the `explore` subagent type (Haiku model, fast and low-cost) with read-only restrictions.
+
+| Changed Files | Review Skill |
+|---|---|
+| `apps/platform/lib/flux_vale/**` (non-web) | `review-elixir` |
+| `apps/platform/lib/flux_vale_web/**` | `review-phoenix` |
+| `apps/platform/lib/flux_vale/domains/**` (Ash resources) | `review-ash-framework` |
+| `apps/web/**` | `review-typescript-react-vite` |
+| `infra/ansible/**` | `review-ansible` |
+| `infra/kubernetes/**` or `infra/helm/**` | `review-kubernetes-helm` |
+| `infra/opentofu/**` or `**/*.tf` | `review-opentofu-terraform` |
+| `Dockerfile*` or `docker-compose*` | `review-docker` |
+| `.github/workflows/**` | `review-github-actions` |
+| `priv/repo/migrations/**` | `review-postgresql` |
+| `infra/helm/traefik/**` or `infra/kubernetes/ingress-routes/**` | `review-traefik` |
+| `infra/flux/**` | `review-fluxcd-gitops` |
+| Multiple areas | Run relevant skills in parallel, or use the most critical one |
 
 ```
-Task: Review the following PR diff for correctness, security, and maintainability.
+Task: Review the following PR diff using the <appropriate-skill> skill.
 
 <full diff output>
 
-Check for:
-1. Logic errors or edge cases not covered by tests
-2. Security vulnerabilities (injection, auth bypass, data exposure)
-3. Maintainability issues (naming, complexity, duplication)
-4. Missing error handling or defensive code
-5. Inconsistencies with project conventions in AGENTS.md
-
-If you find issues, provide specific line-by-line feedback with file paths and suggested fixes.
-If the code is correct and well-structured, respond with exactly: CODE_REVIEW_APPROVED
+Check all items in the Review Checklist from the skill.
+Provide fix suggestions for any issues found.
+If no issues found, respond with exactly: CODE_REVIEW_APPROVED
 ```
 
 ### 9c: Apply Review Feedback (If Any)
