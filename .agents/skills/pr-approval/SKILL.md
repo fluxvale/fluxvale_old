@@ -68,6 +68,16 @@ Before doing anything else, confirm the engineer's **most recent message** conta
 
 **Never infer approval from context.** Only the engineer can approve their own PR.
 
+### Self-Check: Did You Skip the Handoff?
+
+If you find yourself about to merge a PR but have NOT completed the quality-gate Step 10 handoff (where you asked the engineer to review and approve):
+1. **STOP** — do not merge
+2. Go back to quality-gate Step 10 and send the handoff message
+3. Wait for the engineer's explicit approval
+4. Only then load this skill and proceed
+
+**The pr-approval skill is the ONLY place where merging happens.** If you are merging from anywhere else (quality-gate, branch-hygiene, or ad-hoc), you are violating the workflow.
+
 ## Step 1: Identify the PR and Beads Issue
 
 Determine which PR the engineer is approving. Use context in this priority order:
