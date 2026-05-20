@@ -30,6 +30,9 @@
     - traefik           # Install Traefik via Helm in platform namespace
     - traefik_routing   # Configure entrypoints, iptables, IngressRoute CRDs
 
+    # Task 2.3c: fnox secrets manager
+    - fnox        # Install fnox CLI, Bitwarden SM CLI, create platform secrets
+
     # Task 2.5–2.6: Platform Helm charts
     # - cert-manager  # Install cert-manager operator on k3s
     # - cloudnativepg # Install PostgreSQL operator on k3s

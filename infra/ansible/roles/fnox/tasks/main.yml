@@ -1,0 +1,106 @@
+---
+# tasks file for fnox
+# Installs fnox CLI and Bitwarden Secrets Manager CLI,
+# copies fnox.toml configuration, and creates Kubernetes Secrets
+# from Bitwarden Secrets Manager.
+
+- name: Ensure unzip is installed
+  ansible.builtin.package:
+    name: unzip
+    state: present
+
+- name: Ensure fnox config directory exists
+  ansible.builtin.file:
+    path: "{{ fnox_config_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Copy fnox.toml to server
+  ansible.builtin.copy:
+    src: "{{ fnox_config_src }}"
+    dest: "{{ fnox_config_dir }}/fnox.toml"
+    mode: "0644"
+
+- name: Check if fnox is installed
+  ansible.builtin.command: "{{ fnox_binary_path }} --version"
+  register: fnox_installed_version
+  changed_when: false
+  ignore_errors: true
+
+- name: Download fnox binary from GitHub releases
+  ansible.builtin.get_url:
+    url: "https://github.com/jdx/fnox/releases/download/v{{ fnox_version }}/fnox-x86_64-unknown-linux-gnu.tar.gz"
+    dest: /tmp/fnox.tar.gz
+    mode: "0644"
+  when: fnox_installed_version.rc != 0
+
+- name: Extract and install fnox binary
+  ansible.builtin.shell: |
+    set -o pipefail
+    tar -xzf /tmp/fnox.tar.gz -C /tmp/
+    mv /tmp/fnox "{{ fnox_binary_path }}"
+    chmod +x "{{ fnox_binary_path }}"
+    rm -f /tmp/fnox.tar.gz /tmp/fnox
+  args:
+    creates: "{{ fnox_binary_path }}"
+  when: fnox_installed_version.rc != 0
+  changed_when: true
+
+- name: Check if bws is installed
+  ansible.builtin.command: "{{ fnox_bws_binary_path }} --version"
+  register: fnox_bws_installed_version
+  changed_when: false
+  ignore_errors: true
+
+- name: Download and install Bitwarden SM CLI (bws)
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL -o /tmp/bws.zip "{{ fnox_bws_install_url }}"
+    unzip -o /tmp/bws.zip -d /tmp/
+    mv /tmp/bws "{{ fnox_bws_binary_path }}"
+    chmod +x "{{ fnox_bws_binary_path }}"
+    rm -f /tmp/bws.zip
+  args:
+    creates: "{{ fnox_bws_binary_path }}"
+  when: fnox_bws_installed_version.rc != 0
+  changed_when: true
+
+- name: Verify fnox is working
+  ansible.builtin.command: "{{ fnox_binary_path }} --version"
+  changed_when: false
+
+- name: Verify bws is working
+  ansible.builtin.command: "{{ fnox_bws_binary_path }} --version"
+  changed_when: false
+
+- name: Create Bitwarden access token environment file
+  ansible.builtin.copy:
+    content: |
+      BWS_ACCESS_TOKEN={{ fnox_bw_access_token }}
+      BWS_SERVER_URL=https://vault.bitwarden.eu
+    dest: "/etc/default/bws"
+    mode: "0600"
+  when: fnox_bw_access_token | length > 0
+  no_log: true
+
+- name: Create platform secrets from fnox/Bitwarden
+  ansible.builtin.shell: |
+    set -o pipefail
+    export BWS_ACCESS_TOKEN={{ fnox_bw_access_token }}
+    export BWS_SERVER_URL=https://vault.bitwarden.eu
+    export FNOX_CONFIG_DIR={{ fnox_config_dir }}
+    secret_value="$({{ fnox_binary_path }} get {{ item.fnox_key }})"
+    if [ -z "$secret_value" ]; then
+      echo "Secret {{ item.fnox_key }} not found in fnox/Bitwarden"
+      exit 1
+    fi
+    kubectl create secret generic {{ item.name }} \
+      --namespace={{ item.namespace }} \
+      --from-literal={{ item.k8s_key }}="$secret_value" \
+      --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ fnox_kubeconfig }}"
+  loop: "{{ fnox_platform_secrets }}"
+  when: fnox_bw_access_token | length > 0
+  changed_when: true
+  no_log: true
