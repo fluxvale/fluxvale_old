@@ -25,8 +25,5 @@ This is the eighth of 11 tech-specific review skills (Option C).
 
 ## Completion
 
-- **Status:** Closed
+- **Status:** In Progress
 - **Claimed at:** 2026-05-20
-- **Closed at:** 2026-05-20
-- **Merged via:** PR #62
-- **Outcome:** Created `.agents/skills/review-github-actions/SKILL.md` with comprehensive review checklist for GitHub Actions workflows
