@@ -99,4 +99,16 @@ Executed on live Netcup server (159.195.151.119) on 2026-05-21:
 - **Claimed at:** 2026-05-20
 - **Closed at:** _(pending — awaiting PR merge)_
 - **Merged via:** PR #69
-- **Outcome:** Created `infra/ansible/roles/cert_manager/` with idempotent installation of cert-manager v1.17.2 via Helm on the Netcup k3s cluster. Added `values-baremetal.yaml` tuned for single-node bare-metal. Validated live — all pods Running/Ready, API service Available=True. Automated review fixes applied: removed `ignore_errors` in favor of `failed_when`, added security contexts to all components, improved pod verification with actual status checks, added API service retry logic, tightened values file permissions to 0600, and fixed `changed_when` on Helm install.
+- **Outcome:** Created `infra/ansible/roles/cert_manager/` with idempotent installation of cert-manager v1.17.2 via Helm on the Netcup k3s cluster. Added `values-baremetal.yaml` tuned for single-node bare-metal. Validated live — all pods Running/Ready, API service Available=True.
+
+**Post-automated-review fixes applied:**
+- Removed `ignore_errors` on `helm repo add` in favor of precise `failed_when` filter
+- Added explicit `securityContext` / `containerSecurityContext` (non-root, seccomp RuntimeDefault, drop ALL, read-only root FS, runAsUser: 1000) to all components
+- Improved pod verification with jsonpath status phase checks
+- Added retry logic to API service readiness check
+- Tightened values file permissions to 0600
+- Fixed `changed_when` on Helm install to only report on actual deploy/upgrade
+
+**Post-engineer-review fixes applied:**
+- Tightened pod verification `failed_when` to explicitly reject non-Running states (Pending, Failed, CrashLoopBackOff, Unknown)
+- Removed empty `handlers/main.yml`
