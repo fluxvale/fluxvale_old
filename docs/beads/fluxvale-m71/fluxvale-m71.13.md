@@ -97,8 +97,8 @@ Executed on live Netcup server (159.195.151.119) on 2026-05-21:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-21
-- **Closed at:** 
+- **Closed at:** 2026-05-21
 - **Merged via:** PR #70
 - **Outcome:** Created `cert_manager_issuers` Ansible role with two Let's Encrypt ClusterIssuers (staging + production) using Cloudflare DNS-01. Issued staging test cert for `test.fluxvale.app` and production wildcard cert for `*.fluxvale.app`. Deployed whoami test stack for live TLS validation. Fixed pre-existing `failed_when` bug in m71.12's `cert_manager` role for Ansible 2.14+ compatibility.
