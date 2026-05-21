@@ -1,0 +1,36 @@
+---
+# defaults file for cert_manager_issuers
+#
+# NOTE: The manifests in infra/kubernetes/cert-manager/ are static YAML
+# resources. These defaults document configuration values and enable
+# potential future override via Jinja2 templating. They are not currently
+# consumed by the role (which uses ansible.builtin.copy for manifests).
+
+# Kubeconfig path on the server
+cert_manager_issuers_kubeconfig: "/root/.kube/config"
+
+# Target namespace for test certificate resources
+cert_manager_issuers_namespace: "platform"
+
+# Local path to ClusterIssuer manifests (control node)
+cert_manager_issuers_manifests_local_dir: "{{ playbook_dir }}/../../kubernetes/cert-manager"
+
+# Remote path where manifests are copied before kubectl apply
+cert_manager_issuers_manifests_remote_dir: "/tmp/cert-manager-manifests"
+
+# Email for Let's Encrypt ACME registration
+cert_manager_issuers_acme_email: "terence@fluxvale.app"
+
+# ACME server URLs
+cert_manager_issuers_acme_staging_server: "https://acme-staging-v02.api.letsencrypt.org/directory"
+cert_manager_issuers_acme_production_server: "https://acme-v02.api.letsencrypt.org/directory"
+
+# Cloudflare DNS solver secret reference
+cert_manager_issuers_cloudflare_secret_name: "cloudflare-api-token"
+cert_manager_issuers_cloudflare_secret_key: "api-token"
+
+# Test certificate domain
+cert_manager_issuers_test_domain: "test.fluxvale.app"
+
+# Production wildcard certificate domain
+cert_manager_issuers_wildcard_domain: "*.fluxvale.app"

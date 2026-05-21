@@ -58,10 +58,10 @@
   register: cert_manager_pods_status
   changed_when: false
   failed_when: >
-    "'Pending' in cert_manager_pods_status.stdout or
+    'Pending' in cert_manager_pods_status.stdout or
     'Failed' in cert_manager_pods_status.stdout or
     'CrashLoopBackOff' in cert_manager_pods_status.stdout or
-    'Unknown' in cert_manager_pods_status.stdout"
+    'Unknown' in cert_manager_pods_status.stdout
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
@@ -72,10 +72,10 @@
   register: cert_manager_webhook_pods_status
   changed_when: false
   failed_when: >
-    "'Pending' in cert_manager_webhook_pods_status.stdout or
+    'Pending' in cert_manager_webhook_pods_status.stdout or
     'Failed' in cert_manager_webhook_pods_status.stdout or
     'CrashLoopBackOff' in cert_manager_webhook_pods_status.stdout or
-    'Unknown' in cert_manager_webhook_pods_status.stdout"
+    'Unknown' in cert_manager_webhook_pods_status.stdout
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
@@ -86,10 +86,10 @@
   register: cert_manager_cainjector_pods_status
   changed_when: false
   failed_when: >
-    "'Pending' in cert_manager_cainjector_pods_status.stdout or
+    'Pending' in cert_manager_cainjector_pods_status.stdout or
     'Failed' in cert_manager_cainjector_pods_status.stdout or
     'CrashLoopBackOff' in cert_manager_cainjector_pods_status.stdout or
-    'Unknown' in cert_manager_cainjector_pods_status.stdout"
+    'Unknown' in cert_manager_cainjector_pods_status.stdout
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
