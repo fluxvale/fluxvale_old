@@ -1,0 +1,107 @@
+---
+# tasks file for cert_manager
+
+- name: Add cert-manager Helm repository
+  ansible.builtin.command: >
+    {{ cert_manager_helm_binary_path }} repo add {{ cert_manager_repo_name }} {{ cert_manager_repo_url }}
+  register: cert_manager_helm_repo_add
+  failed_when:
+    - cert_manager_helm_repo_add.rc != 0
+    - "'already exists' not in cert_manager_helm_repo_add.stderr"
+  changed_when: cert_manager_helm_repo_add.rc == 0
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+
+- name: Update Helm repositories
+  ansible.builtin.command: "{{ cert_manager_helm_binary_path }} repo update"
+  changed_when: true
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+
+- name: Copy cert-manager values file to server
+  ansible.builtin.copy:
+    src: "{{ cert_manager_values_local_path }}"
+    dest: "{{ cert_manager_values_remote_path }}"
+    mode: "0600"
+
+- name: Install or upgrade cert-manager via Helm
+  ansible.builtin.command: >
+    {{ cert_manager_helm_binary_path }} upgrade --install {{ cert_manager_release_name }} {{ cert_manager_repo_name }}/cert-manager
+    --namespace {{ cert_manager_namespace }}
+    --version {{ cert_manager_chart_version }}
+    --values {{ cert_manager_values_remote_path }}
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+  register: cert_manager_helm_install
+  changed_when: >
+    'deployed' in cert_manager_helm_install.stdout or
+    'upgraded' in cert_manager_helm_install.stdout
+
+- name: Wait for cert-manager deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    --all --for=condition=Available
+    --namespace={{ cert_manager_namespace }}
+    --timeout=120s
+  register: cert_manager_wait
+  retries: 6
+  delay: 10
+  until: cert_manager_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+
+- name: Verify cert-manager pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ cert_manager_namespace }} -l app.kubernetes.io/name=cert-manager
+    -o jsonpath='{.items[*].status.phase}'
+  register: cert_manager_pods_status
+  changed_when: false
+  failed_when: >
+    "'Pending' in cert_manager_pods_status.stdout or
+    'Failed' in cert_manager_pods_status.stdout or
+    'CrashLoopBackOff' in cert_manager_pods_status.stdout or
+    'Unknown' in cert_manager_pods_status.stdout"
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+
+- name: Verify webhook pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ cert_manager_namespace }} -l app.kubernetes.io/name=webhook
+    -o jsonpath='{.items[*].status.phase}'
+  register: cert_manager_webhook_pods_status
+  changed_when: false
+  failed_when: >
+    "'Pending' in cert_manager_webhook_pods_status.stdout or
+    'Failed' in cert_manager_webhook_pods_status.stdout or
+    'CrashLoopBackOff' in cert_manager_webhook_pods_status.stdout or
+    'Unknown' in cert_manager_webhook_pods_status.stdout"
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+
+- name: Verify cainjector pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ cert_manager_namespace }} -l app.kubernetes.io/name=cainjector
+    -o jsonpath='{.items[*].status.phase}'
+  register: cert_manager_cainjector_pods_status
+  changed_when: false
+  failed_when: >
+    "'Pending' in cert_manager_cainjector_pods_status.stdout or
+    'Failed' in cert_manager_cainjector_pods_status.stdout or
+    'CrashLoopBackOff' in cert_manager_cainjector_pods_status.stdout or
+    'Unknown' in cert_manager_cainjector_pods_status.stdout"
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
+
+- name: Verify cert-manager API service is ready
+  ansible.builtin.command: >
+    kubectl get apiservice v1.cert-manager.io
+    -o jsonpath='{.status.conditions[?(@.type=="Available")].status}'
+  register: cert_manager_apiservice_status
+  changed_when: false
+  failed_when: false
+  retries: 6
+  delay: 10
+  until: "'True' in cert_manager_apiservice_status.stdout"
+  environment:
+    KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"

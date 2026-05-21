@@ -34,7 +34,7 @@
     - fnox        # Install fnox CLI, Bitwarden SM CLI, create platform secrets
 
     # Task 2.5–2.6: Platform Helm charts
-    # - cert-manager  # Install cert-manager operator on k3s
+    - cert_manager  # Install cert-manager operator on k3s
     # - cloudnativepg # Install PostgreSQL operator on k3s
 
     # Task 2.7: Monitoring

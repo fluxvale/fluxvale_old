@@ -1,0 +1,27 @@
+---
+# defaults file for cert_manager
+
+# Pinned cert-manager Helm chart version (see https://github.com/cert-manager/cert-manager/releases)
+cert_manager_chart_version: "1.17.2"
+
+# Helm binary path (installed by traefik role)
+cert_manager_helm_binary_path: "/usr/local/bin/helm"
+
+# Kubeconfig path on the server
+cert_manager_helm_kubeconfig: "/root/.kube/config"
+
+# cert-manager Helm repository
+cert_manager_repo_url: "https://charts.jetstack.io"
+cert_manager_repo_name: "jetstack"
+
+# Target namespace
+cert_manager_namespace: "platform"
+
+# Helm release name
+cert_manager_release_name: "cert-manager"
+
+# Local path to values file (control node)
+cert_manager_values_local_path: "{{ playbook_dir }}/../../helm/cert-manager/values-baremetal.yaml"
+
+# Remote path where values file is copied before helm install
+cert_manager_values_remote_path: "/tmp/cert-manager-values.yaml"

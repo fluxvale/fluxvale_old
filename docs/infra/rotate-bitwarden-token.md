@@ -90,4 +90,5 @@ Both should return the expected secret value (e.g., `test-token-replace-later` o
 - **The old token is useless after revocation** — even if it was exposed, it cannot be used
 - **The K8s Secret is not deleted during rotation** — it only updates when the Ansible playbook runs the fnox task
 - **The vault password is separate from the Bitwarden token** — rotate them on different schedules
+- **For vault password rotation, see** [`rotate-ansible-vault-password.md`](rotate-ansible-vault-password.md)
 - **Never paste plaintext tokens in chat** — always use Ansible Vault or your password manager
