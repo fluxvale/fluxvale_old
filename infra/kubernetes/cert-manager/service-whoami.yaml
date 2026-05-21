@@ -7,6 +7,10 @@ metadata:
   namespace: platform
   labels:
     app: whoami
+    app.kubernetes.io/name: whoami
+    app.kubernetes.io/managed-by: fluxvale
+    app.kubernetes.io/version: "v1.10"
+    fluxvale.io/environment: production
 spec:
   selector:
     app: whoami

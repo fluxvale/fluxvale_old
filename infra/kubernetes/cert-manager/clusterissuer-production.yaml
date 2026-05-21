@@ -5,6 +5,10 @@ apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
   name: letsencrypt-production
+  labels:
+    app.kubernetes.io/name: letsencrypt-production
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/issuer-type: production
 spec:
   acme:
     server: https://acme-v02.api.letsencrypt.org/directory

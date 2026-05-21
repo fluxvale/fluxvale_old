@@ -7,6 +7,10 @@ kind: Certificate
 metadata:
   name: test-fluxvale-app
   namespace: platform
+  labels:
+    app.kubernetes.io/name: test-fluxvale-app
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: staging
 spec:
   secretName: test-fluxvale-app-tls
   issuerRef:

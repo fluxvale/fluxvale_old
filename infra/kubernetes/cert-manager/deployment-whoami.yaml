@@ -8,6 +8,10 @@ metadata:
   namespace: platform
   labels:
     app: whoami
+    app.kubernetes.io/name: whoami
+    app.kubernetes.io/managed-by: fluxvale
+    app.kubernetes.io/version: "v1.10"
+    fluxvale.io/environment: production
 spec:
   replicas: 1
   selector:
@@ -17,12 +21,35 @@ spec:
     metadata:
       labels:
         app: whoami
+        app.kubernetes.io/name: whoami
+        app.kubernetes.io/managed-by: fluxvale
+        app.kubernetes.io/version: "v1.10"
+        fluxvale.io/environment: production
     spec:
+      serviceAccountName: whoami
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: whoami
           image: traefik/whoami:v1.10
           ports:
             - containerPort: 80
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 5
           resources:
             requests:
               cpu: 10m

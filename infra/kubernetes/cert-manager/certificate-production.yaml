@@ -6,6 +6,10 @@ kind: Certificate
 metadata:
   name: wildcard-fluxvale-app
   namespace: platform
+  labels:
+    app.kubernetes.io/name: wildcard-fluxvale-app
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: production
 spec:
   secretName: wildcard-fluxvale-app-tls
   issuerRef:

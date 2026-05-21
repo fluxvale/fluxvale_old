@@ -1,5 +1,10 @@
 ---
 # defaults file for cert_manager_issuers
+#
+# NOTE: The manifests in infra/kubernetes/cert-manager/ are static YAML
+# resources. These defaults document configuration values and enable
+# potential future override via Jinja2 templating. They are not currently
+# consumed by the role (which uses ansible.builtin.copy for manifests).
 
 # Kubeconfig path on the server
 cert_manager_issuers_kubeconfig: "/root/.kube/config"
