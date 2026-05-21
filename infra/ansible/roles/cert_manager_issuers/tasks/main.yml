@@ -1,0 +1,160 @@
+---
+# tasks file for cert_manager_issuers
+# Applies cert-manager ClusterIssuers and test/production Certificates.
+
+- name: Ensure manifest directory exists on server
+  ansible.builtin.file:
+    path: "{{ cert_manager_issuers_manifests_remote_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Copy ClusterIssuer and Certificate manifests to server
+  ansible.builtin.copy:
+    src: "{{ cert_manager_issuers_manifests_local_dir }}/"
+    dest: "{{ cert_manager_issuers_manifests_remote_dir }}/"
+    mode: "0644"
+
+- name: Apply ClusterIssuer staging manifest
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/clusterissuer-staging.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_staging_apply
+  changed_when: "'unchanged' not in cert_manager_issuers_staging_apply.stdout"
+
+- name: Apply ClusterIssuer production manifest
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/clusterissuer-production.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_production_apply
+  changed_when: "'unchanged' not in cert_manager_issuers_production_apply.stdout"
+
+- name: Verify ClusterIssuer staging is ready
+  ansible.builtin.command: >
+    kubectl get clusterissuer letsencrypt-staging
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_staging_ready
+  changed_when: false
+  retries: 6
+  delay: 10
+  until: "'True' in cert_manager_issuers_staging_ready.stdout"
+
+- name: Verify ClusterIssuer production is ready
+  ansible.builtin.command: >
+    kubectl get clusterissuer letsencrypt-production
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_production_ready
+  changed_when: false
+  retries: 6
+  delay: 10
+  until: "'True' in cert_manager_issuers_production_ready.stdout"
+
+- name: Apply test Certificate manifest
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/certificate-test.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_test_cert_apply
+  changed_when: "'unchanged' not in cert_manager_issuers_test_cert_apply.stdout"
+
+- name: Wait for test Certificate to be ready
+  ansible.builtin.command: >
+    kubectl get certificate test-fluxvale-app -n {{ cert_manager_issuers_namespace }}
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_test_cert_ready
+  changed_when: false
+  retries: 12
+  delay: 15
+  until: "'True' in cert_manager_issuers_test_cert_ready.stdout"
+
+- name: Verify test Certificate secret exists
+  ansible.builtin.command: >
+    kubectl get secret test-fluxvale-app-tls -n {{ cert_manager_issuers_namespace }}
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_test_secret
+  changed_when: false
+  failed_when: cert_manager_issuers_test_secret.rc != 0
+
+- name: Apply production wildcard Certificate manifest
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/certificate-production.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_prod_cert_apply
+  changed_when: "'unchanged' not in cert_manager_issuers_prod_cert_apply.stdout"
+
+- name: Wait for production wildcard Certificate to be ready
+  ansible.builtin.command: >
+    kubectl get certificate wildcard-fluxvale-app -n {{ cert_manager_issuers_namespace }}
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_prod_cert_ready
+  changed_when: false
+  retries: 12
+  delay: 15
+  until: "'True' in cert_manager_issuers_prod_cert_ready.stdout"
+
+- name: Verify production wildcard Certificate secret exists
+  ansible.builtin.command: >
+    kubectl get secret wildcard-fluxvale-app-tls -n {{ cert_manager_issuers_namespace }}
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_prod_secret
+  changed_when: false
+  failed_when: cert_manager_issuers_prod_secret.rc != 0
+
+# --- Test IngressRoute + whoami backend for live TLS validation ---
+
+- name: Apply whoami test Deployment
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/deployment-whoami.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_whoami_deploy
+  changed_when: "'unchanged' not in cert_manager_issuers_whoami_deploy.stdout"
+
+- name: Apply whoami test Service
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/service-whoami.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_whoami_svc
+  changed_when: "'unchanged' not in cert_manager_issuers_whoami_svc.stdout"
+
+- name: Wait for whoami Deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment whoami -n {{ cert_manager_issuers_namespace }}
+    --for=condition=Available --timeout=120s
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_whoami_wait
+  retries: 3
+  delay: 10
+  until: cert_manager_issuers_whoami_wait.rc == 0
+  changed_when: false
+
+- name: Apply whoami test IngressRoute
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/ingressroute-test.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_ingressroute_apply
+  changed_when: "'unchanged' not in cert_manager_issuers_ingressroute_apply.stdout"
+
+- name: Verify whoami IngressRoute exists
+  ansible.builtin.command: >
+    kubectl get ingressroute whoami -n {{ cert_manager_issuers_namespace }}
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_ingressroute_verify
+  changed_when: false
+  failed_when: cert_manager_issuers_ingressroute_verify.rc != 0

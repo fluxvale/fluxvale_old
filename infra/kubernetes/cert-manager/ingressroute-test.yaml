@@ -1,0 +1,19 @@
+---
+# IngressRoute for whoami — uses production TLS certificate
+# Routes test.fluxvale.app to the whoami echo service.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: whoami
+  namespace: platform
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`test.fluxvale.app`)
+      kind: Rule
+      services:
+        - name: whoami
+          port: 80
+  tls:
+    secretName: wildcard-fluxvale-app-tls

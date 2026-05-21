@@ -1,0 +1,16 @@
+---
+# Test Certificate using Let's Encrypt Staging ClusterIssuer
+# Validates that DNS-01 + Cloudflare solver works end-to-end.
+# This certificate is NOT trusted by browsers.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: test-fluxvale-app
+  namespace: platform
+spec:
+  secretName: test-fluxvale-app-tls
+  issuerRef:
+    name: letsencrypt-staging
+    kind: ClusterIssuer
+  dnsNames:
+    - test.fluxvale.app

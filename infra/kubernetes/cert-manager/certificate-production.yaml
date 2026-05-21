@@ -1,0 +1,16 @@
+---
+# Production wildcard Certificate for *.fluxvale.app
+# Serves all subdomains with a single certificate.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-fluxvale-app
+  namespace: platform
+spec:
+  secretName: wildcard-fluxvale-app-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - "*.fluxvale.app"
+    - "fluxvale.app"
