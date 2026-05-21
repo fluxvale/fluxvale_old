@@ -55,8 +55,8 @@ What is missing:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Ready for Review
 - **Claimed at:** 2026-05-21
 - **Closed at:** _(pending)_
 - **Merged via:** _(pending)_
-- **Outcome:** _(pending)_
+- **Outcome:** Created `scheduledbackup.yaml.j2` template, extracted scheduled backup and verification tasks into `scheduled_backups.yml` and `verify_backups.yml`, added WAL archiving retries, and created `docs/infra/postgresql-restore.md`. All CI checks passed. Automated review found minor issues for engineer consideration.
