@@ -44,13 +44,30 @@ all:
 
 **Note:** `inventory.yml` is gitignored. Each engineer maintains their own local copy.
 
-### 3. Verify connectivity
+### 3. Set up the Ansible Vault password
+
+The playbook reads encrypted secrets from `group_vars/all/secrets.yml`. You need the vault password to decrypt it. Ask the project owner for the current password (via a secure channel), then create the local vault password file:
+
+```bash
+echo 'VAULT_PASSWORD_HERE' > ~/.ansible_vault_pass
+chmod 600 ~/.ansible_vault_pass
+```
+
+Verify it works:
+
+```bash
+ansible-vault view group_vars/all/secrets.yml
+```
+
+For rotation procedures, see [`rotate-ansible-vault-password.md`](rotate-ansible-vault-password.md).
+
+### 4. Verify connectivity
 
 ```bash
 ansible -i inventory.yml nuremberg -m ping
 ```
 
-### 4. Run the playbook
+### 5. Run the playbook
 
 ```bash
 ansible-playbook -i inventory.yml playbooks/bootstrap.yml --limit nuremberg
@@ -83,6 +100,7 @@ The bootstrap playbook applies roles in sequence:
 - **SSH key access must work before running the playbook.** The SSH role disables password auth. If your key doesn't work, you'll lock yourself out.
 - **The playbook backs up `sshd_config`** before making changes.
 - **Config validation runs before restart.** If an invalid config is generated, Ansible fails before restarting sshd.
+- **The vault password file (`~/.ansible_vault_pass`) is never committed.** It lives in your home directory with 600 permissions.
 
 ## Troubleshooting
 
@@ -96,6 +114,10 @@ ssh-copy-id -i ~/.ssh/your-key root@<server-ip>
 ### "Module failed: python3-apt must be installed"
 
 The `package` module needs `python3-apt` in check mode. The module auto-installs it in normal mode. Run without `--check`.
+
+### "The vault password file was not found"
+
+You skipped step 3. Create `~/.ansible_vault_pass` with the correct password.
 
 ### Ansible-lint failures
 
