@@ -1,3 +1,0 @@
----
-# handlers file for cert_manager
-# (no handlers required — helm upgrade handles state directly)
