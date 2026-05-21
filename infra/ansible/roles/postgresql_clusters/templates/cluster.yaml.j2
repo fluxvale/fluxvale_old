@@ -1,0 +1,53 @@
+---
+# CloudNativePG Cluster template for FluxVale PostgreSQL
+# This template is used for both staging and production environments.
+
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ cluster.name }}
+  namespace: {{ cluster.namespace }}
+  labels:
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/managed-by: ansible
+    fluxvale.io/environment: {{ cluster.namespace | replace('fluxvale-', '') }}
+spec:
+  instances: {{ cluster.instances }}
+
+  imageName: ghcr.io/cloudnative-pg/postgresql:{{ cluster.postgresql_version }}
+
+  storage:
+    size: {{ cluster.storage_size }}
+    # Use the default StorageClass (local-path on k3s)
+
+  resources:
+    requests:
+      cpu: {{ cluster.resources.requests.cpu }}
+      memory: {{ cluster.resources.requests.memory }}
+    limits:
+      cpu: {{ cluster.resources.limits.cpu }}
+      memory: {{ cluster.resources.limits.memory }}
+
+  bootstrap:
+    initdb:
+      database: {{ cluster.database_name }}
+      owner: app
+      # CloudNativePG auto-creates the 'app' user with a generated password
+
+  backup:
+    retentionPolicy: {{ cluster.backup.retention_policy | quote }}
+    barmanObjectStore:
+      destinationPath: s3://{{ r2_bucket_name }}{{ cluster.backup.destination_path }}
+      endpointURL: {{ r2_endpoint }}
+      s3Credentials:
+        accessKeyId:
+          name: r2-credentials
+          key: ACCESS_KEY_ID
+        secretAccessKey:
+          name: r2-credentials
+          key: SECRET_ACCESS_KEY
+
+  monitoring:
+    customQueriesConfigMap:
+      - name: cnpg-default-monitoring
+        key: queries

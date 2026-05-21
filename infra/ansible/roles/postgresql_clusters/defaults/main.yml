@@ -1,0 +1,59 @@
+---
+# defaults file for postgresql_clusters
+# Creates CloudNativePG Cluster resources for FluxVale staging and production.
+
+# Kubernetes kubeconfig path on the server
+postgresql_clusters_kubeconfig: "/etc/rancher/k3s/k3s.yaml"
+
+# fnox CLI paths (installed by fnox role)
+postgresql_clusters_fnox_binary: "/usr/local/bin/fnox"
+postgresql_clusters_fnox_bws_binary: "/usr/local/bin/bws"
+postgresql_clusters_fnox_config_dir: "/opt/fluxvale/secrets"
+
+# Bitwarden access token (loaded from Ansible Vault in group_vars/all/secrets.yml)
+# This is the same variable used by the fnox role.
+postgresql_clusters_bw_access_token: "{{ fnox_bw_access_token | default('') }}"
+
+# -----------------------------------------------------------------------------
+# Staging cluster
+# -----------------------------------------------------------------------------
+postgresql_clusters_staging:
+  name: "fluxvale-staging-db"
+  namespace: "fluxvale-staging"
+  database_name: "fluxvale_staging"
+  storage_size: "10Gi"
+  instances: 1
+  postgresql_version: "16"
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "1000m"
+      memory: "2Gi"
+  backup:
+    retention_policy: "14d"
+    schedule: "0 2 * * *"  # 02:00 UTC daily
+    destination_path: "/"
+
+# -----------------------------------------------------------------------------
+# Production cluster
+# -----------------------------------------------------------------------------
+postgresql_clusters_production:
+  name: "fluxvale-production-db"
+  namespace: "fluxvale-production"
+  database_name: "fluxvale_production"
+  storage_size: "10Gi"
+  instances: 1
+  postgresql_version: "16"
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "1000m"
+      memory: "2Gi"
+  backup:
+    retention_policy: "14d"
+    schedule: "0 3 * * *"  # 03:00 UTC daily (staggered from staging)
+    destination_path: "/"
