@@ -1,40 +1,32 @@
 ---
 # Scheduled backup tasks for postgresql_clusters
 # Renders and applies CloudNativePG ScheduledBackup manifests for
-# staging and production environments.
+# all configured clusters.
 
-- name: Render staging ScheduledBackup manifest
+- name: Render ScheduledBackup manifests
   ansible.builtin.template:
     src: scheduledbackup.yaml.j2
-    dest: "/tmp/{{ postgresql_clusters_staging.name }}-backup.yaml"
+    dest: "/tmp/{{ item.name }}-backup.yaml"
     mode: "0600"
   vars:
-    cluster: "{{ postgresql_clusters_staging }}"
+    cluster: "{{ item }}"
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"
 
-- name: Apply staging ScheduledBackup manifest
+- name: Apply ScheduledBackup manifests
   ansible.builtin.command: >
-    kubectl apply -f /tmp/{{ postgresql_clusters_staging.name }}-backup.yaml
+    kubectl apply -f /tmp/{{ item.name }}-backup.yaml
   environment:
     KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
-  register: postgresql_clusters_staging_backup_apply
+  register: postgresql_clusters_backup_apply
   changed_when: >
-    'created' in postgresql_clusters_staging_backup_apply.stdout or
-    'configured' in postgresql_clusters_staging_backup_apply.stdout
-
-- name: Render production ScheduledBackup manifest
-  ansible.builtin.template:
-    src: scheduledbackup.yaml.j2
-    dest: "/tmp/{{ postgresql_clusters_production.name }}-backup.yaml"
-    mode: "0600"
-  vars:
-    cluster: "{{ postgresql_clusters_production }}"
-
-- name: Apply production ScheduledBackup manifest
-  ansible.builtin.command: >
-    kubectl apply -f /tmp/{{ postgresql_clusters_production.name }}-backup.yaml
-  environment:
-    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
-  register: postgresql_clusters_production_backup_apply
-  changed_when: >
-    'created' in postgresql_clusters_production_backup_apply.stdout or
-    'configured' in postgresql_clusters_production_backup_apply.stdout
+    'created' in postgresql_clusters_backup_apply.stdout or
+    'configured' in postgresql_clusters_backup_apply.stdout
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"

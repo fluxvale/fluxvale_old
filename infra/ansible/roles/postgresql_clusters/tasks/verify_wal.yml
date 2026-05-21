@@ -1,0 +1,17 @@
+---
+# Verify WAL archiving health for a single cluster
+# Called via include_tasks with `cluster` var set.
+
+- name: Verify WAL archiving is healthy for {{ cluster.name }}
+  ansible.builtin.command: >
+    kubectl get cluster {{ cluster.name }}
+    --namespace={{ cluster.namespace }}
+    -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}'
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  changed_when: false
+  check_mode: false
+  register: postgresql_clusters_wal_status
+  retries: 12
+  delay: 10
+  until: postgresql_clusters_wal_status.stdout | trim == "True"

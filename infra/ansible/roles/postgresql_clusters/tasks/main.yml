@@ -190,6 +190,7 @@
 - name: Include scheduled backup tasks
   ansible.builtin.include_tasks: scheduled_backups.yml
   when: postgresql_clusters_bw_access_token | length > 0
+  tags: [backup, configure]
 
 # =============================================================================
 # Wait for clusters to be ready
@@ -242,6 +243,7 @@
 - name: Include backup verification tasks
   ansible.builtin.include_tasks: verify_backups.yml
   when: postgresql_clusters_bw_access_token | length > 0
+  tags: [backup, verify]
 
 # =============================================================================
 # Create database-url secrets for Phoenix

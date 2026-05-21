@@ -2,52 +2,26 @@
 # Backup verification tasks for postgresql_clusters
 # Verifies ScheduledBackup resources exist and WAL archiving is healthy.
 
-- name: Verify staging ScheduledBackup exists
+- name: Verify ScheduledBackup resources exist
   ansible.builtin.command: >
-    kubectl get scheduledbackup {{ postgresql_clusters_staging.name }}-backup
-    --namespace={{ postgresql_clusters_staging.namespace }}
+    kubectl get scheduledbackup {{ item.name }}-backup
+    --namespace={{ item.namespace }}
   environment:
     KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
   changed_when: false
   check_mode: false
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"
 
-- name: Verify production ScheduledBackup exists
-  ansible.builtin.command: >
-    kubectl get scheduledbackup {{ postgresql_clusters_production.name }}-backup
-    --namespace={{ postgresql_clusters_production.namespace }}
-  environment:
-    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
-  changed_when: false
-  check_mode: false
-
-- name: Verify staging WAL archiving is healthy
-  ansible.builtin.command: >
-    kubectl get cluster {{ postgresql_clusters_staging.name }}
-    --namespace={{ postgresql_clusters_staging.namespace }}
-    -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}'
-  environment:
-    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
-  changed_when: false
-  check_mode: false
-  register: postgresql_clusters_staging_wal_status
-  retries: 12
-  delay: 10
-  until: postgresql_clusters_staging_wal_status.stdout | trim == "True"
-  failed_when: >
-    postgresql_clusters_staging_wal_status.stdout | trim != "True"
-
-- name: Verify production WAL archiving is healthy
-  ansible.builtin.command: >
-    kubectl get cluster {{ postgresql_clusters_production.name }}
-    --namespace={{ postgresql_clusters_production.namespace }}
-    -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}'
-  environment:
-    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
-  changed_when: false
-  check_mode: false
-  register: postgresql_clusters_production_wal_status
-  retries: 12
-  delay: 10
-  until: postgresql_clusters_production_wal_status.stdout | trim == "True"
-  failed_when: >
-    postgresql_clusters_production_wal_status.stdout | trim != "True"
+- name: Verify WAL archiving health
+  ansible.builtin.include_tasks: verify_wal.yml
+  vars:
+    cluster: "{{ item }}"
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"
