@@ -95,9 +95,9 @@ Executed on live Netcup server (159.195.151.119) on 2026-05-21:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-20
-- **Closed at:** _(pending — awaiting PR merge)_
+- **Closed at:** 2026-05-21
 - **Merged via:** PR #69
 - **Outcome:** Created `infra/ansible/roles/cert_manager/` with idempotent installation of cert-manager v1.17.2 via Helm on the Netcup k3s cluster. Added `values-baremetal.yaml` tuned for single-node bare-metal. Validated live — all pods Running/Ready, API service Available=True.
 
