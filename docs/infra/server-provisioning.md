@@ -148,6 +148,15 @@ Add these to both the staging and production Bitwarden projects so `fnox` can re
 
 **R2 free tier:** 10 GB-month of storage is free. Platform PostgreSQL backups are expected to stay under 2 GB total for years, so we remain on the free tier indefinitely. Backups include daily base backups plus WAL archiving with a 14-day retention policy.
 
+### Restore Procedures
+
+See [`docs/infra/postgresql-restore.md`](./postgresql-restore.md) for:
+- Checking backup status
+- Triggering on-demand backups
+- Restoring from backup (in-place or to a new cluster)
+- Point-in-time recovery (PITR)
+- Inspecting R2 bucket contents
+
 ## Troubleshooting
 
 ### "Permission denied (publickey)"
