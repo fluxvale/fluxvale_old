@@ -14,8 +14,7 @@ metadata:
 spec:
   instances: {{ cluster.instances }}
 
-  postgresql:
-    version: "{{ cluster.postgresql_version }}"
+  imageName: ghcr.io/cloudnative-pg/postgresql:{{ cluster.postgresql_version }}
 
   storage:
     size: {{ cluster.storage_size }}
@@ -36,10 +35,7 @@ spec:
       # CloudNativePG auto-creates the 'app' user with a generated password
 
   backup:
-    enabled: true
     retentionPolicy: {{ cluster.backup.retention_policy | quote }}
-    schedule:
-      cron: {{ cluster.backup.schedule | quote }}
     barmanObjectStore:
       destinationPath: s3://{{ r2_bucket_name }}{{ cluster.backup.destination_path }}
       endpointURL: {{ r2_endpoint }}
@@ -50,12 +46,8 @@ spec:
         secretAccessKey:
           name: r2-credentials
           key: SECRET_ACCESS_KEY
-      # WAL archiving is enabled automatically when backup is configured
-      wal:
-        compression: gzip
 
   monitoring:
-    enabled: true
     customQueriesConfigMap:
-      name: cnpg-default-monitoring
-      key: queries
+      - name: cnpg-default-monitoring
+        key: queries

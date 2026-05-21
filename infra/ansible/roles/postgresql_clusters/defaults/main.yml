@@ -10,11 +10,9 @@ postgresql_clusters_fnox_binary: "/usr/local/bin/fnox"
 postgresql_clusters_fnox_bws_binary: "/usr/local/bin/bws"
 postgresql_clusters_fnox_config_dir: "/opt/fluxvale/secrets"
 
-# Bitwarden access token (loaded from Ansible Vault)
-postgresql_clusters_bw_access_token: ""
-
-# fnox profile to use (empty = default/staging; use "production" for prod)
-postgresql_clusters_fnox_profile: ""
+# Bitwarden access token (loaded from Ansible Vault in group_vars/all/secrets.yml)
+# This is the same variable used by the fnox role.
+postgresql_clusters_bw_access_token: "{{ fnox_bw_access_token | default('') }}"
 
 # -----------------------------------------------------------------------------
 # Staging cluster
