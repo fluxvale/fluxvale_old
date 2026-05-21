@@ -1,0 +1,69 @@
+---
+# tasks file for cloudnativepg
+
+- name: Add CloudNativePG Helm repository
+  ansible.builtin.command: >
+    {{ cloudnativepg_helm_binary_path }} repo add {{ cloudnativepg_repo_name }} {{ cloudnativepg_repo_url }}
+  register: cloudnativepg_helm_repo_add
+  failed_when:
+    - cloudnativepg_helm_repo_add.rc != 0
+    - "'already exists' not in cloudnativepg_helm_repo_add.stderr"
+  changed_when: cloudnativepg_helm_repo_add.rc == 0
+  environment:
+    KUBECONFIG: "{{ cloudnativepg_helm_kubeconfig }}"
+
+- name: Update Helm repositories
+  ansible.builtin.command: "{{ cloudnativepg_helm_binary_path }} repo update"
+  changed_when: true
+  environment:
+    KUBECONFIG: "{{ cloudnativepg_helm_kubeconfig }}"
+
+- name: Install or upgrade CloudNativePG via Helm
+  ansible.builtin.command: >
+    {{ cloudnativepg_helm_binary_path }} upgrade --install {{ cloudnativepg_release_name }} {{ cloudnativepg_repo_name }}/cloudnative-pg
+    --namespace {{ cloudnativepg_namespace }}
+    --version {{ cloudnativepg_chart_version }}
+  environment:
+    KUBECONFIG: "{{ cloudnativepg_helm_kubeconfig }}"
+  register: cloudnativepg_helm_install
+  changed_when: >
+    'deployed' in cloudnativepg_helm_install.stdout or
+    'upgraded' in cloudnativepg_helm_install.stdout
+
+- name: Wait for CloudNativePG deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    --all --for=condition=Available
+    --namespace={{ cloudnativepg_namespace }}
+    --timeout=120s
+  register: cloudnativepg_wait
+  retries: 6
+  delay: 10
+  until: cloudnativepg_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ cloudnativepg_helm_kubeconfig }}"
+
+- name: Verify CloudNativePG pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ cloudnativepg_namespace }} -l app.kubernetes.io/name=cloudnative-pg
+    -o jsonpath='{.items[*].status.phase}'
+  register: cloudnativepg_pods_status
+  changed_when: false
+  failed_when: >
+    'Pending' in cloudnativepg_pods_status.stdout or
+    'Failed' in cloudnativepg_pods_status.stdout or
+    'CrashLoopBackOff' in cloudnativepg_pods_status.stdout or
+    'Unknown' in cloudnativepg_pods_status.stdout
+  environment:
+    KUBECONFIG: "{{ cloudnativepg_helm_kubeconfig }}"
+
+- name: Verify CloudNativePG CRDs are present
+  ansible.builtin.command: >
+    kubectl get crd
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'
+  register: cloudnativepg_crds
+  changed_when: false
+  failed_when: "'clusters.postgresql.cnpg.io' not in cloudnativepg_crds.stdout"
+  environment:
+    KUBECONFIG: "{{ cloudnativepg_helm_kubeconfig }}"
