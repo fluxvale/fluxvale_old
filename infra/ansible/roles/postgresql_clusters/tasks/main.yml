@@ -241,6 +241,7 @@
 
 - name: Include backup verification tasks
   ansible.builtin.include_tasks: verify_backups.yml
+  when: postgresql_clusters_bw_access_token | length > 0
 
 # =============================================================================
 # Create database-url secrets for Phoenix
