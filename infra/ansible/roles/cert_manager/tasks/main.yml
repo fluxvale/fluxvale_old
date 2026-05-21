@@ -5,8 +5,10 @@
   ansible.builtin.command: >
     {{ cert_manager_helm_binary_path }} repo add {{ cert_manager_repo_name }} {{ cert_manager_repo_url }}
   register: cert_manager_helm_repo_add
-  changed_when: "'already exists' not in cert_manager_helm_repo_add.stderr"
-  ignore_errors: true
+  failed_when:
+    - cert_manager_helm_repo_add.rc != 0
+    - "'already exists' not in cert_manager_helm_repo_add.stderr"
+  changed_when: cert_manager_helm_repo_add.rc == 0
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
@@ -20,7 +22,7 @@
   ansible.builtin.copy:
     src: "{{ cert_manager_values_local_path }}"
     dest: "{{ cert_manager_values_remote_path }}"
-    mode: "0644"
+    mode: "0600"
 
 - name: Install or upgrade cert-manager via Helm
   ansible.builtin.command: >
@@ -31,7 +33,9 @@
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
   register: cert_manager_helm_install
-  changed_when: true
+  changed_when: >
+    'deployed' in cert_manager_helm_install.stdout or
+    'upgraded' in cert_manager_helm_install.stdout
 
 - name: Wait for cert-manager deployment to be available
   ansible.builtin.command: >
@@ -50,21 +54,30 @@
 - name: Verify cert-manager pods are Running
   ansible.builtin.command: >
     kubectl get pods -n {{ cert_manager_namespace }} -l app.kubernetes.io/name=cert-manager
+    -o jsonpath='{.items[*].status.phase}'
+  register: cert_manager_pods_status
   changed_when: false
+  failed_when: "'Running' not in cert_manager_pods_status.stdout"
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
 - name: Verify webhook pods are Running
   ansible.builtin.command: >
     kubectl get pods -n {{ cert_manager_namespace }} -l app.kubernetes.io/name=webhook
+    -o jsonpath='{.items[*].status.phase}'
+  register: cert_manager_webhook_pods_status
   changed_when: false
+  failed_when: "'Running' not in cert_manager_webhook_pods_status.stdout"
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
 - name: Verify cainjector pods are Running
   ansible.builtin.command: >
     kubectl get pods -n {{ cert_manager_namespace }} -l app.kubernetes.io/name=cainjector
+    -o jsonpath='{.items[*].status.phase}'
+  register: cert_manager_cainjector_pods_status
   changed_when: false
+  failed_when: "'Running' not in cert_manager_cainjector_pods_status.stdout"
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
 
@@ -74,6 +87,9 @@
     -o jsonpath='{.status.conditions[?(@.type=="Available")].status}'
   register: cert_manager_apiservice_status
   changed_when: false
-  failed_when: "'True' not in cert_manager_apiservice_status.stdout"
+  failed_when: false
+  retries: 6
+  delay: 10
+  until: "'True' in cert_manager_apiservice_status.stdout"
   environment:
     KUBECONFIG: "{{ cert_manager_helm_kubeconfig }}"
