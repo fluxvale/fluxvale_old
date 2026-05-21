@@ -37,6 +37,7 @@
     - cert_manager          # Install cert-manager operator on k3s
     - cert_manager_issuers  # Configure Let's Encrypt ClusterIssuers (staging + production)
     - cloudnativepg         # Install PostgreSQL operator on k3s
+    - postgresql_clusters   # Create staging and production PostgreSQL databases
 
     # Task 2.7: Monitoring
     # - monitoring # Grafana Alloy

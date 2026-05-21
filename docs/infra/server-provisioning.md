@@ -91,9 +91,25 @@ The bootstrap playbook applies roles in sequence:
    - `platform` (for Traefik, cert-manager, CloudNativePG)
    - `monitoring` (for Grafana Alloy)
 
-4. **(Future roles)**
-    - `fluxcd` — Bootstrap FluxCD
-    - `platform` — Traefik, cert-manager, CloudNativePG
+4. **`fluxcd` — Bootstrap FluxCD**
+
+5. **`traefik` — Install Traefik via Helm**
+
+6. **`traefik_routing` — Configure IngressRoutes**
+
+7. **`fnox` — Install fnox and Bitwarden SM CLI**
+
+8. **`cert_manager` — Install cert-manager**
+
+9. **`cert_manager_issuers` — Configure Let's Encrypt issuers**
+
+10. **`cloudnativepg` — Install PostgreSQL operator**
+
+11. **`postgresql_clusters` — Create staging and production databases**
+    - Creates CloudNativePG `Cluster` resources
+    - Configures automated backups to Cloudflare R2
+    - Creates `database-url` secrets for Phoenix
+    - **Prerequisite:** R2 buckets and API tokens must be created manually (see below)
 
 ## Security Notes
 
@@ -101,6 +117,36 @@ The bootstrap playbook applies roles in sequence:
 - **The playbook backs up `sshd_config`** before making changes.
 - **Config validation runs before restart.** If an invalid config is generated, Ansible fails before restarting sshd.
 - **The vault password file (`~/.ansible_vault_pass`) is never committed.** It lives in your home directory with 600 permissions.
+
+## Prerequisites Before Running the Playbook
+
+### Cloudflare R2 Buckets for PostgreSQL Backups
+
+The `postgresql_clusters` role requires R2 buckets and API tokens to be created **manually** before running Ansible. Ansible cannot create R2 resources.
+
+**1. Create R2 buckets (Cloudflare dashboard):**
+   - `fluxvale-staging-backups`
+   - `fluxvale-production-backups`
+
+**2. Create API tokens (one per environment, scoped to specific buckets):**
+   - Go to R2 → Account Details → Manage API Tokens
+   - Create **Account API Token** with **Object Read & Write** permission
+   - Scope each token to its respective bucket only
+   - Save the **Access Key ID** and **Secret Access Key** immediately (you cannot retrieve the secret again)
+
+**3. Save secrets in Bitwarden Secrets Manager:**
+
+| Secret Name | Staging Value | Production Value |
+|---|---|---|
+| `r2-access-key-id` | Token Access Key ID | Token Access Key ID |
+| `r2-secret-access-key` | Token Secret Key | Token Secret Key |
+| `r2-account-id` | Your Cloudflare Account ID | Same |
+| `r2-endpoint` | `https://<account-id>.r2.cloudflarestorage.com` | Same |
+| `r2-bucket-name` | `fluxvale-staging-backups` | `fluxvale-production-backups` |
+
+Add these to both the staging and production Bitwarden projects so `fnox` can retrieve them during bootstrap.
+
+**R2 free tier:** 10 GB-month of storage is free. Platform PostgreSQL backups are expected to stay under 2 GB total for years, so we remain on the free tier indefinitely. Backups include daily base backups plus WAL archiving with a 14-day retention policy.
 
 ## Troubleshooting
 
