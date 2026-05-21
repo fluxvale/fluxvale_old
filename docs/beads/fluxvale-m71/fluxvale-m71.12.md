@@ -112,3 +112,8 @@ Executed on live Netcup server (159.195.151.119) on 2026-05-21:
 **Post-engineer-review fixes applied:**
 - Tightened pod verification `failed_when` to explicitly reject non-Running states (Pending, Failed, CrashLoopBackOff, Unknown)
 - Removed empty `handlers/main.yml`
+
+**Documentation added:**
+- Created `docs/infra/rotate-ansible-vault-password.md` with full rotation procedure for the vault password and `~/.ansible_vault_pass` file
+- Updated `docs/infra/server-provisioning.md` with step 3 (vault password setup) as part of engineer onboarding
+- Updated `docs/infra/rotate-bitwarden-token.md` with cross-reference to the vault password rotation doc
