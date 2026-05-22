@@ -36,8 +36,8 @@ The Docker build and publish workflows are already in place (m71.16.1 and m71.16
 
 ## Completion
 
-- **Status:** Ready for Review
+- **Status:** Closed
 - **Claimed at:** 2026-05-22
-- **Closed at:** 
+- **Closed at:** 2026-05-22
 - **Merged via:** PR #78
 - **Outcome:** Added automated staging and production deployment jobs that update FluxCD kustomization image tags after GHCR image publish.
