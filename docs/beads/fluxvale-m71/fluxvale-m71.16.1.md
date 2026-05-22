@@ -59,5 +59,5 @@ This is the first half of the original Task 2.9a (m71.16), split because the wor
 - **Status:** Closed
 - **Claimed at:** 2026-05-22
 - **Closed at:** 2026-05-22
-- **Merged via:** PR #74 (pending engineer approval)
+- **Merged via:** PR #74
 - **Outcome:** Multi-stage Dockerfile for Phoenix, release files, and Docker build workflow implemented. GHCR publishing and deployment automation deferred to future tasks.
