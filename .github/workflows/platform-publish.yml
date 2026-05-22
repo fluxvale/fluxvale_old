@@ -18,9 +18,12 @@ jobs:
     name: Publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     if: >-
       ${{
-        github.event_name == 'workflow_call' ||
+        inputs.ref ||
         (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease)
       }}
     steps:
