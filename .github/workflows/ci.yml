@@ -74,6 +74,9 @@ jobs:
   platform-publish:
     name: Publish Platform Image
     needs: check-changes
+    permissions:
+      contents: read
+      packages: write
     if: >-
       ${{
         github.event_name == 'push' &&
