@@ -52,8 +52,8 @@ This is the second half of the original Task 2.9a (m71.16), split because the wo
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-22
-- **Closed at:** (pending)
-- **Merged via:** (pending)
-- **Outcome:** (pending)
+- **Closed at:** 2026-05-22
+- **Merged via:** PR #76
+- **Outcome:** Multi-stage Dockerfile for React SPA (node:24-alpine builder → nginx:1.27-alpine runtime with SPA routing), Docker build workflow, and CI orchestration implemented. GHCR publishing deferred to fluxvale-3e0.
