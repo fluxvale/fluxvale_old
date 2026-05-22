@@ -1,0 +1,36 @@
+name: Deploy to Production
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    if: >-
+      ${{
+        !github.event.release.draft && !github.event.release.prerelease
+      }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup yq
+        uses: mikefarah/yq@v4
+
+      - name: Update production image tags
+        run: |
+          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = "${{ github.event.release.tag_name }}"' -i infra/flux/production/kustomization.yaml
+          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = "${{ github.event.release.tag_name }}"' -i infra/flux/production/kustomization.yaml
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add infra/flux/production/kustomization.yaml
+          git diff --cached --quiet || (git commit -m "deploy(production): update image tags to ${{ github.event.release.tag_name }} [skip ci]" && git push)
