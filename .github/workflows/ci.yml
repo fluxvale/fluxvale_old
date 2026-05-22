@@ -35,6 +35,7 @@ jobs:
               - 'apps/web/**'
               - '.github/workflows/web-ci.yml'
               - '.github/workflows/web-build.yml'
+              - '.github/workflows/web-publish.yml'
             infra-opentofu:
               - '**/*.tf'
               - '**/*.tfvars'
@@ -107,6 +108,22 @@ jobs:
         needs.check-changes.outputs.web == 'true'
       }}
     uses: ./.github/workflows/web-build.yml
+    with:
+      ref: ${{ github.sha }}
+
+  web-publish:
+    name: Publish Web Image
+    needs: check-changes
+    permissions:
+      contents: read
+      packages: write
+    if: >-
+      ${{
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/main' &&
+        needs.check-changes.outputs.web == 'true'
+      }}
+    uses: ./.github/workflows/web-publish.yml
     with:
       ref: ${{ github.sha }}
 
@@ -213,6 +230,7 @@ jobs:
       - platform-publish
       - web-ci
       - web-build
+      - web-publish
       - infra-ci
       - wait-for-codecov
     if: always()
@@ -258,6 +276,14 @@ jobs:
           fi
           if [ "${{ needs.web-build.result }}" = "cancelled" ]; then
             echo "Web build was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.web-publish.result }}" = "failure" ]; then
+            echo "Web publish failed"
+            exit 1
+          fi
+          if [ "${{ needs.web-publish.result }}" = "cancelled" ]; then
+            echo "Web publish was cancelled"
             exit 1
           fi
           if [ "${{ needs.infra-ci.result }}" = "failure" ]; then
