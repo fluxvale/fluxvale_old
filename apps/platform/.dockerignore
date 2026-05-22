@@ -1,0 +1,35 @@
+/_build/
+/deps/
+/.elixir_ls/
+/.git/
+/.gitignore
+
+# Logs and temporary files
+/log/
+/tmp/
+*.log
+erl_crash.dump
+
+# Test and coverage artifacts
+/test/
+/cover/
+/coveralls.json
+
+# Local environment files
+/.env
+/.env.*
+
+# IDE / editor files
+/.vscode/
+/.idea/
+
+# OS files
+.DS_Store
+
+# Generated assets (rebuilt during docker build)
+/priv/static/assets/
+/priv/static/cache_manifest.json
+
+# Build tooling configs not needed in release
+/.credo.exs
+/.formatter.exs

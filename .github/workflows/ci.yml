@@ -29,6 +29,7 @@ jobs:
             platform:
               - 'apps/platform/**'
               - '.github/workflows/platform-ci.yml'
+              - '.github/workflows/platform-build.yml'
             web:
               - 'apps/web/**'
               - '.github/workflows/web-ci.yml'
@@ -56,6 +57,14 @@ jobs:
       ref: ${{ github.sha }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  platform-build:
+    name: Build Platform Image
+    needs: check-changes
+    if: ${{ needs.check-changes.outputs.platform == 'true' }}
+    uses: ./.github/workflows/platform-build.yml
+    with:
+      ref: ${{ github.sha }}
 
   web-ci:
     name: Web CI
@@ -166,6 +175,7 @@ jobs:
     needs:
       - check-changes
       - platform-ci
+      - platform-build
       - web-ci
       - infra-ci
       - wait-for-codecov
@@ -180,6 +190,14 @@ jobs:
           fi
           if [ "${{ needs.platform-ci.result }}" = "cancelled" ]; then
             echo "Platform CI was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.platform-build.result }}" = "failure" ]; then
+            echo "Platform build failed"
+            exit 1
+          fi
+          if [ "${{ needs.platform-build.result }}" = "cancelled" ]; then
+            echo "Platform build was cancelled"
             exit 1
           fi
           if [ "${{ needs.web-ci.result }}" = "failure" ]; then
