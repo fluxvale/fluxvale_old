@@ -19,7 +19,7 @@ RUN npm run build
 # ------------------------------------------------------------------------------
 # Runtime stage
 # ------------------------------------------------------------------------------
-FROM nginx:alpine AS app
+FROM nginx:1.27-alpine AS app
 
 # Copy custom nginx config for SPA routing
 COPY nginx.conf /etc/nginx/conf.d/default.conf
@@ -32,6 +32,9 @@ RUN chown -R 101:101 /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/
     touch /var/run/nginx.pid && \
     chown -R 101:101 /var/run/nginx.pid
 USER 101:101
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
 
 EXPOSE 80
 
