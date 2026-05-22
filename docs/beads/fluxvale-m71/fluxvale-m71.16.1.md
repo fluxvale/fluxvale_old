@@ -30,6 +30,7 @@ This is the first half of the original Task 2.9a (m71.16), split because the wor
   - `ghcr.io/fluxvale/fluxvale-platform:latest` — floating, updated on every non-PR build
 - **Build context**: The Dockerfile lives at `apps/platform/Dockerfile` and the build context is `apps/platform/` (not the monorepo root). This keeps the build lean and avoids copying the entire repo.
 - **GHCR authentication**: Use `GITHUB_TOKEN` with `packages: write` permission. No additional secrets.
+- **One workflow per app**: The publish workflow lives at `.github/workflows/platform-publish.yml` and only handles the Phoenix image. A separate workflow (`.github/workflows/web-publish.yml`) will be added in m71.16.2 for the React image.
 - **No live server execution**: This task is purely CI and Dockerfile changes.
 
 ## References
