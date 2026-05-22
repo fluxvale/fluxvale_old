@@ -83,8 +83,6 @@ jobs:
     uses: ./.github/workflows/platform-publish.yml
     with:
       ref: ${{ github.sha }}
-    secrets:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   web-ci:
     name: Web CI

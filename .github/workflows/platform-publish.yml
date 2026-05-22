@@ -7,9 +7,6 @@ on:
         description: 'Git ref to checkout'
         required: true
         type: string
-    secrets:
-      GITHUB_TOKEN:
-        required: true
   release:
     types: [published]
 
