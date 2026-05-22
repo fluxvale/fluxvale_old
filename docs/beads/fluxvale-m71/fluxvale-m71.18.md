@@ -47,16 +47,31 @@ What is missing:
 
 - **Ansible syntax**: `ansible-lint roles/postgresql_clusters/` — **PASSED** (0 failures, 0 warnings)
 - **Template rendering**: Verified valid YAML via `ansible-playbook --check` (dry-run)
-- **Manual verification on server** (with permission):
-  - `kubectl get scheduledbackup -n fluxvale-staging` shows `fluxvale-staging-db-backup`
-  - `kubectl get scheduledbackup -n fluxvale-production` shows `fluxvale-production-db-backup`
-  - `kubectl get cluster -n fluxvale-staging -o yaml` shows `ContinuousArchiving` condition `True`
 - **CI checks**: `infra-ci.yml` `lint-ansible` job — **PASSED**
+- **Live server execution** (Netcup 159.195.151.119) — **PASSED**:
+  - `kubectl get scheduledbackup -n fluxvale-staging`:
+    ```
+    NAME                         AGE   CLUSTER               LAST BACKUP
+    fluxvale-staging-db-backup   55s   fluxvale-staging-db
+    ```
+  - `kubectl get scheduledbackup -n fluxvale-production`:
+    ```
+    NAME                            AGE   CLUSTER                  LAST BACKUP
+    fluxvale-production-db-backup   49s   fluxvale-production-db   35s
+    ```
+  - `kubectl get backup -n fluxvale-production`:
+    ```
+    NAME                                           AGE   CLUSTER                  METHOD              PHASE       ERROR
+    fluxvale-production-db-backup-20260522030300   35s   fluxvale-production-db   barmanObjectStore   completed
+    ```
+  - WAL archiving health:
+    - `fluxvale-staging-db`: `ContinuousArchiving` = `True`
+    - `fluxvale-production-db`: `ContinuousArchiving` = `True`
 
 ## Completion
 
-- **Status:** Ready for Review
+- **Status:** Live Server Tested — Ready for Merge
 - **Claimed at:** 2026-05-21
 - **Closed at:** _(pending)_
 - **Merged via:** _(pending)_
-- **Outcome:** Created `scheduledbackup.yaml.j2` template, extracted scheduled backup and verification tasks into `scheduled_backups.yml` and `verify_backups.yml`, added WAL archiving retries, and created `docs/infra/postgresql-restore.md`. All CI checks passed. Automated review found minor issues for engineer consideration.
+- **Outcome:** Added CloudNativePG `ScheduledBackup` resources with DRY loop-based task files, WAL archiving verification with retries, and `docs/infra/postgresql-restore.md` with restore/PITR procedures. Executed live on Netcup server — production backup completed successfully to Cloudflare R2, WAL archiving healthy on both clusters.
