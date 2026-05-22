@@ -1,3 +1,7 @@
+# coveralls-ignore-start
+# This module is only used by the release binary for production database
+# migrations. It is not testable in the ExUnit test suite because it
+# requires a running release environment without Mix installed.
 defmodule FluxVale.Release do
   @moduledoc """
   Used for executing DB release tasks when run in production without Mix
@@ -37,3 +41,5 @@ defmodule FluxVale.Release do
     Application.ensure_loaded(@app)
   end
 end
+
+# coveralls-ignore-stop
