@@ -1,0 +1,32 @@
+---
+# Scheduled backup tasks for postgresql_clusters
+# Renders and applies CloudNativePG ScheduledBackup manifests for
+# all configured clusters.
+
+- name: Render ScheduledBackup manifests
+  ansible.builtin.template:
+    src: scheduledbackup.yaml.j2
+    dest: "/tmp/{{ item.name }}-backup.yaml"
+    mode: "0600"
+  vars:
+    cluster: "{{ item }}"
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Apply ScheduledBackup manifests
+  ansible.builtin.command: >
+    kubectl apply -f /tmp/{{ item.name }}-backup.yaml
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  register: postgresql_clusters_backup_apply
+  changed_when: >
+    'created' in postgresql_clusters_backup_apply.stdout or
+    'configured' in postgresql_clusters_backup_apply.stdout
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"

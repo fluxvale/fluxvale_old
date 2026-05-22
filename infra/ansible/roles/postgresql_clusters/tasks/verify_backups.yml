@@ -1,0 +1,27 @@
+---
+# Backup verification tasks for postgresql_clusters
+# Verifies ScheduledBackup resources exist and WAL archiving is healthy.
+
+- name: Verify ScheduledBackup resources exist
+  ansible.builtin.command: >
+    kubectl get scheduledbackup {{ item.name }}-backup
+    --namespace={{ item.namespace }}
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  changed_when: false
+  check_mode: false
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Verify WAL archiving health
+  ansible.builtin.include_tasks: verify_wal.yml
+  vars:
+    cluster: "{{ item }}"
+  loop:
+    - "{{ postgresql_clusters_staging }}"
+    - "{{ postgresql_clusters_production }}"
+  loop_control:
+    label: "{{ item.name }}"

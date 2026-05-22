@@ -1,0 +1,21 @@
+---
+# CloudNativePG ScheduledBackup template for FluxVale PostgreSQL
+# This template creates a ScheduledBackup resource that triggers
+# base backups of a Cluster to Cloudflare R2 on a cron schedule.
+# WAL archiving is enabled automatically by the Cluster spec.
+
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ cluster.name }}-backup
+  namespace: {{ cluster.namespace }}
+  labels:
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/managed-by: ansible
+    fluxvale.io/environment: {{ cluster.namespace | replace('fluxvale-', '') }}
+spec:
+  schedule: {{ cluster.backup.schedule | quote }}
+  backupOwnerReference: self
+  cluster:
+    name: {{ cluster.name }}
+  immediate: false

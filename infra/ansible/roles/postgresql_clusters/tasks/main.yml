@@ -184,6 +184,15 @@
     'configured' in postgresql_clusters_production_cluster_apply.stdout
 
 # =============================================================================
+# Scheduled backups — staging and production
+# =============================================================================
+
+- name: Include scheduled backup tasks
+  ansible.builtin.include_tasks: scheduled_backups.yml
+  when: postgresql_clusters_bw_access_token | length > 0
+  tags: [backup, configure]
+
+# =============================================================================
 # Wait for clusters to be ready
 # =============================================================================
 
@@ -226,6 +235,15 @@
   environment:
     KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
   changed_when: false
+
+# =============================================================================
+# Verify scheduled backups are configured
+# =============================================================================
+
+- name: Include backup verification tasks
+  ansible.builtin.include_tasks: verify_backups.yml
+  when: postgresql_clusters_bw_access_token | length > 0
+  tags: [backup, verify]
 
 # =============================================================================
 # Create database-url secrets for Phoenix
