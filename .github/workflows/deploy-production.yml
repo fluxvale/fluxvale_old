@@ -1,0 +1,49 @@
+name: Deploy to Production
+
+# NOTE: This workflow races with platform-publish.yml and web-publish.yml, which
+# are also triggered by release: [published]. There is no `needs` dependency
+# between them, so the manifest commit may land before images finish pushing to
+# GHCR. FluxCD will retry reconciliation until images are available, so this is
+# an acceptable transient condition rather than a failure.
+on:
+  release:
+    types: [published]
+
+jobs:
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      ${{
+        !github.event.release.draft && !github.event.release.prerelease
+      }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup yq
+        uses: mikefarah/yq@f2176ca55ff1ed51b294bef2c32ab52f84f7f00f
+
+      - name: Update production image tags
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          yq e --arg tag "$RELEASE_TAG" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = $tag' -i infra/flux/production/kustomization.yaml
+          yq e --arg tag "$RELEASE_TAG" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = $tag' -i infra/flux/production/kustomization.yaml
+
+      - name: Commit and push
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add infra/flux/production/kustomization.yaml
+          git diff --cached --quiet || {
+            printf 'deploy(production): update image tags to %s [skip actions]\n' "$RELEASE_TAG" | git commit -F -
+            git push
+          }
