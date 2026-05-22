@@ -134,7 +134,7 @@ jobs:
       - web-publish
     if: >-
       ${{
-        always() &&
+        !cancelled() &&
         github.event_name == 'push' &&
         github.ref == 'refs/heads/main' &&
         (needs.platform-publish.result == 'success' || needs.web-publish.result == 'success')
@@ -149,19 +149,30 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup yq
-        uses: mikefarah/yq@v4
+        uses: mikefarah/yq@f2176ca55ff1ed51b294bef2c32ab52f84f7f00f
 
       - name: Update staging image tags
+        env:
+          SHA: ${{ github.sha }}
         run: |
-          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = "${{ github.sha }}"' -i infra/flux/staging/kustomization.yaml
-          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = "${{ github.sha }}"' -i infra/flux/staging/kustomization.yaml
+          if [ "${{ needs.platform-publish.result }}" = "success" ]; then
+            yq e --arg tag "$SHA" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = $tag' -i infra/flux/staging/kustomization.yaml
+          fi
+          if [ "${{ needs.web-publish.result }}" = "success" ]; then
+            yq e --arg tag "$SHA" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = $tag' -i infra/flux/staging/kustomization.yaml
+          fi
 
       - name: Commit and push
+        env:
+          SHA: ${{ github.sha }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add infra/flux/staging/kustomization.yaml
-          git diff --cached --quiet || (git commit -m "deploy(staging): update image tags to ${{ github.sha }} [skip ci]" && git push)
+          git diff --cached --quiet || {
+            printf 'deploy(staging): update image tags to %s [skip actions]\n' "$SHA" | git commit -F -
+            git push
+          }
 
   infra-ci:
     name: Infra CI

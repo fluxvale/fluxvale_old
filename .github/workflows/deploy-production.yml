@@ -21,16 +21,23 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup yq
-        uses: mikefarah/yq@v4
+        uses: mikefarah/yq@f2176ca55ff1ed51b294bef2c32ab52f84f7f00f
 
       - name: Update production image tags
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = "${{ github.event.release.tag_name }}"' -i infra/flux/production/kustomization.yaml
-          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = "${{ github.event.release.tag_name }}"' -i infra/flux/production/kustomization.yaml
+          yq e --arg tag "$RELEASE_TAG" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = $tag' -i infra/flux/production/kustomization.yaml
+          yq e --arg tag "$RELEASE_TAG" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = $tag' -i infra/flux/production/kustomization.yaml
 
       - name: Commit and push
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add infra/flux/production/kustomization.yaml
-          git diff --cached --quiet || (git commit -m "deploy(production): update image tags to ${{ github.event.release.tag_name }} [skip ci]" && git push)
+          git diff --cached --quiet || {
+            printf 'deploy(production): update image tags to %s [skip actions]\n' "$RELEASE_TAG" | git commit -F -
+            git push
+          }
