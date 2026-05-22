@@ -8,7 +8,6 @@ on:
       - 'apps/platform/**'
       - 'apps/web/**'
       - '.github/workflows/docker-ci.yml'
-      - 'infra/flux/**'
   pull_request:
     branches:
       - main
@@ -16,9 +15,6 @@ on:
       - 'apps/platform/**'
       - 'apps/web/**'
       - '.github/workflows/docker-ci.yml'
-  release:
-    types:
-      - published
 
 env:
   REGISTRY: ghcr.io
@@ -100,8 +96,6 @@ jobs:
           tags: |
             type=sha,prefix=,suffix=,format=long
             type=raw,value=latest,enable=${{ github.event_name != 'pull_request' }}
-            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/main' }}
-            type=raw,value=production,enable=${{ github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft }}
 
       - name: Build and push
         if: steps.check.outputs.exists == 'true'
@@ -163,8 +157,6 @@ jobs:
           tags: |
             type=sha,prefix=,suffix=,format=long
             type=raw,value=latest,enable=${{ github.event_name != 'pull_request' }}
-            type=raw,value=staging,enable=${{ github.ref == 'refs/heads/main' }}
-            type=raw,value=production,enable=${{ github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft }}
 
       - name: Build and push
         if: steps.check.outputs.exists == 'true'
@@ -177,71 +169,4 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy-staging:
-    name: Deploy to Staging
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs:
-      - docker-build-platform
-      - docker-build-web
-    if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Update staging image tags
-        run: |
-          sed -i "s|newTag: .*|newTag: ${{ github.sha }}|g" infra/flux/staging/kustomization.yaml
-
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add infra/flux/staging/kustomization.yaml
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -m "chore: update staging image tags [skip ci]"
-          git push
-
-  deploy-production:
-    name: Deploy to Production
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs:
-      - docker-build-platform
-      - docker-build-web
-    if: >-
-      ${{
-        github.event_name == 'release' &&
-        !github.event.release.prerelease &&
-        !github.event.release.draft
-      }}
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Update production image tags
-        run: |
-          sed -i "s|newTag: .*|newTag: ${{ github.sha }}|g" infra/flux/production/kustomization.yaml
-
-      - name: Commit and push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add infra/flux/production/kustomization.yaml
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -m "chore: update production image tags [skip ci]"
-          git push
