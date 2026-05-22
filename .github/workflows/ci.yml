@@ -140,6 +140,7 @@ jobs:
         (needs.platform-publish.result == 'success' || needs.web-publish.result == 'success')
       }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
