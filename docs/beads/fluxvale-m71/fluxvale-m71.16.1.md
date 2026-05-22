@@ -2,9 +2,11 @@
 
 ## Goal
 
-Add a multi-stage Dockerfile for `apps/platform`, generate Phoenix release files, and create a GitHub Actions workflow to build and push the Phoenix image to GHCR.
+Add a multi-stage Dockerfile for `apps/platform`, generate Phoenix release files, and create a GitHub Actions workflow to build the Phoenix Docker image.
 
-**Out of scope (deferred):** Deployment automation that updates `infra/flux/staging/` or `infra/flux/production/` kustomization files. That work is tracked in a separate task (`fluxvale-76p`).
+**Out of scope (deferred):**
+- Publishing Docker images to GHCR (will be added when deployment automation is ready)
+- Deployment automation that updates `infra/flux/staging/` or `infra/flux/production/` kustomization files (tracked in `fluxvale-76p`)
 
 ## Context
 
@@ -26,11 +28,10 @@ This is the first half of the original Task 2.9a (m71.16), split because the wor
   - Entrypoint: `bin/server` (sets `PHX_SERVER=true` and runs `bin/flux_vale start`)
 - **Generate release files first**: Run `mix phx.gen.release` in `apps/platform` to create `rel/overlays/bin/server` and related files. The Dockerfile references `rel/` for the release build.
 - **Image tags**:
-  - `ghcr.io/fluxvale/fluxvale-platform:<sha>` — primary, immutable
-  - `ghcr.io/fluxvale/fluxvale-platform:latest` — floating, updated on every non-PR build
+  - `ghcr.io/fluxvale/fluxvale-platform:<sha>` — for build verification (not pushed)
 - **Build context**: The Dockerfile lives at `apps/platform/Dockerfile` and the build context is `apps/platform/` (not the monorepo root). This keeps the build lean and avoids copying the entire repo.
-- **GHCR authentication**: Use `GITHUB_TOKEN` with `packages: write` permission. No additional secrets.
-- **One workflow per app**: The publish workflow lives at `.github/workflows/platform-publish.yml` and only handles the Phoenix image. A separate workflow (`.github/workflows/web-publish.yml`) will be added in m71.16.2 for the React image.
+- **One workflow per app**: The build workflow lives at `.github/workflows/platform-build.yml` and only handles the Phoenix image. A separate workflow (`.github/workflows/web-build.yml`) will be added in m71.16.2 for the React image.
+- **Build only, no publish**: The workflow builds the image on both PR and main push but never pushes to GHCR. Publishing will be added in a future task when deployment automation is ready.
 - **No live server execution**: This task is purely CI and Dockerfile changes.
 
 ## References
@@ -56,4 +57,4 @@ This is the first half of the original Task 2.9a (m71.16), split because the wor
 - **Claimed at:** 2026-05-22
 - **Closed at:** 2026-05-22
 - **Merged via:** PR #74 (pending engineer approval)
-- **Outcome:** Multi-stage Dockerfile for Phoenix, release files, and GHCR push workflow implemented. Deployment automation deferred to fluxvale-76p.
+- **Outcome:** Multi-stage Dockerfile for Phoenix, release files, and Docker build workflow implemented. GHCR publishing and deployment automation deferred to future tasks.
