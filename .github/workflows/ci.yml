@@ -30,6 +30,7 @@ jobs:
               - 'apps/platform/**'
               - '.github/workflows/platform-ci.yml'
               - '.github/workflows/platform-build.yml'
+              - '.github/workflows/platform-publish.yml'
             web:
               - 'apps/web/**'
               - '.github/workflows/web-ci.yml'
@@ -61,8 +62,28 @@ jobs:
   platform-build:
     name: Build Platform Image
     needs: check-changes
-    if: ${{ needs.check-changes.outputs.platform == 'true' }}
+    if: >-
+      ${{
+        github.event_name == 'pull_request' &&
+        needs.check-changes.outputs.platform == 'true'
+      }}
     uses: ./.github/workflows/platform-build.yml
+    with:
+      ref: ${{ github.sha }}
+
+  platform-publish:
+    name: Publish Platform Image
+    needs: check-changes
+    permissions:
+      contents: read
+      packages: write
+    if: >-
+      ${{
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/main' &&
+        needs.check-changes.outputs.platform == 'true'
+      }}
+    uses: ./.github/workflows/platform-publish.yml
     with:
       ref: ${{ github.sha }}
 
@@ -176,6 +197,7 @@ jobs:
       - check-changes
       - platform-ci
       - platform-build
+      - platform-publish
       - web-ci
       - infra-ci
       - wait-for-codecov
@@ -198,6 +220,14 @@ jobs:
           fi
           if [ "${{ needs.platform-build.result }}" = "cancelled" ]; then
             echo "Platform build was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.platform-publish.result }}" = "failure" ]; then
+            echo "Platform publish failed"
+            exit 1
+          fi
+          if [ "${{ needs.platform-publish.result }}" = "cancelled" ]; then
+            echo "Platform publish was cancelled"
             exit 1
           fi
           if [ "${{ needs.web-ci.result }}" = "failure" ]; then
