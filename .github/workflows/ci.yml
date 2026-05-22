@@ -65,7 +65,6 @@ jobs:
     uses: ./.github/workflows/platform-publish.yml
     with:
       ref: ${{ github.sha }}
-    secrets: inherit
 
   web-ci:
     name: Web CI
