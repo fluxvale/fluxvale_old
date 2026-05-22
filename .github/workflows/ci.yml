@@ -34,6 +34,7 @@ jobs:
             web:
               - 'apps/web/**'
               - '.github/workflows/web-ci.yml'
+              - '.github/workflows/web-build.yml'
             infra-opentofu:
               - '**/*.tf'
               - '**/*.tfvars'
@@ -96,6 +97,18 @@ jobs:
       ref: ${{ github.sha }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  web-build:
+    name: Build Web Image
+    needs: check-changes
+    if: >-
+      ${{
+        github.event_name == 'pull_request' &&
+        needs.check-changes.outputs.web == 'true'
+      }}
+    uses: ./.github/workflows/web-build.yml
+    with:
+      ref: ${{ github.sha }}
 
   infra-ci:
     name: Infra CI
@@ -199,6 +212,7 @@ jobs:
       - platform-build
       - platform-publish
       - web-ci
+      - web-build
       - infra-ci
       - wait-for-codecov
     if: always()
@@ -236,6 +250,14 @@ jobs:
           fi
           if [ "${{ needs.web-ci.result }}" = "cancelled" ]; then
             echo "Web CI was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.web-build.result }}" = "failure" ]; then
+            echo "Web build failed"
+            exit 1
+          fi
+          if [ "${{ needs.web-build.result }}" = "cancelled" ]; then
+            echo "Web build was cancelled"
             exit 1
           fi
           if [ "${{ needs.infra-ci.result }}" = "failure" ]; then

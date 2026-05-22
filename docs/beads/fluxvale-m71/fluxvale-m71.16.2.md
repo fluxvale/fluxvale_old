@@ -52,8 +52,8 @@ This is the second half of the original Task 2.9a (m71.16), split because the wo
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** (pending)
+- **Status:** In Progress
+- **Claimed at:** 2026-05-22
 - **Closed at:** (pending)
 - **Merged via:** (pending)
 - **Outcome:** (pending)
