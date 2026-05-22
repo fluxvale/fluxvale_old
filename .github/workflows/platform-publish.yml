@@ -1,61 +1,30 @@
 name: Publish Platform Image
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'apps/platform/**'
-      - '.github/workflows/platform-publish.yml'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'apps/platform/**'
-      - '.github/workflows/platform-publish.yml'
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to checkout'
+        required: true
+        type: string
 
 env:
   REGISTRY: ghcr.io
   PLATFORM_IMAGE: ghcr.io/fluxvale/fluxvale-platform
 
 jobs:
-  check-changes:
-    name: Check for changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      platform: ${{ steps.filter.outputs.platform }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Check for changes
-        uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36  # v3.0.2
-        id: filter
-        with:
-          filters: |
-            platform:
-              - 'apps/platform/**'
-              - '.github/workflows/platform-publish.yml'
-
   build:
     name: Build and Publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: check-changes
     permissions:
       contents: read
       packages: write
-    if: >-
-      ${{
-        (github.event_name == 'push' && needs.check-changes.outputs.platform == 'true') ||
-        (github.event_name == 'pull_request' && needs.check-changes.outputs.platform == 'true')
-      }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Check for Dockerfile
         id: check
