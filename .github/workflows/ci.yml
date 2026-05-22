@@ -62,6 +62,9 @@ jobs:
     name: Publish Platform Image
     needs: check-changes
     if: ${{ needs.check-changes.outputs.platform == 'true' }}
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/platform-publish.yml
     with:
       ref: ${{ github.sha }}
