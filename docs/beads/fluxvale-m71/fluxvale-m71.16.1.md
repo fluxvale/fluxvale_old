@@ -38,9 +38,12 @@ This is the first half of the original Task 2.9a (m71.16), split because the wor
 
 - Parent: `fluxvale-m71.16` (superseded)
 - Sibling: `fluxvale-m71.16.2` (React CI Docker Image — depends on this task)
-- Deferred work: `fluxvale-76p` (Staging/Production Deployment Automation via FluxCD)
+- Deferred work:
+  - `fluxvale-cl2` — Publish Platform Docker Image to GHCR
+  - `fluxvale-3e0` — Publish Web Docker Image to GHCR
+  - `fluxvale-76p` — Staging/Production Deployment Automation via FluxCD
 - Preceded by: `fluxvale-m71.15` (PostgreSQL Clusters)
-- Blocks: `fluxvale-m71.16.2`, `fluxvale-76p`
+- Blocks: `fluxvale-m71.16.2`
 - Phoenix releases: https://hexdocs.pm/phoenix/releases.html
 - GHCR: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
 
