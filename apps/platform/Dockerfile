@@ -61,10 +61,11 @@ WORKDIR /app
 # Copy compiled release from builder stage
 COPY --from=builder /app/_build/prod/rel/flux_vale ./
 
-# Run as non-root user for security
-RUN groupadd -r fluxvale && useradd -r -g fluxvale fluxvale
-RUN chown -R fluxvale:fluxvale /app
-USER fluxvale
+# Run as non-root user for security (numeric UID/GID for Kubernetes compatibility)
+RUN groupadd -r -g 1000 fluxvale && \
+    useradd -r -u 1000 -g 1000 fluxvale && \
+    chown -R 1000:1000 /app
+USER 1000:1000
 
 # Production runtime settings
 ENV MIX_ENV=prod
