@@ -54,8 +54,8 @@ This task unblocks the container deployment pipeline for the Phoenix backend. Th
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-22
-- **Closed at:** (pending)
+- **Closed at:** 2026-05-22
 - **Merged via:** PR #75
-- **Outcome:** Separate `platform-publish.yml` workflow created; `ci.yml` updated to call it on main push; `platform-build.yml` kept as PR-only build verification. Automated code review found and fixed `github.event_name` bug and missing GHCR permissions.
+- **Outcome:** Separate `platform-publish.yml` workflow created and integrated with `ci.yml`; `platform-build.yml` kept as PR-only build verification. Automated code review caught and fixed a critical `github.event_name` bug in reusable workflow condition and missing `packages: write` permission for GHCR push.
