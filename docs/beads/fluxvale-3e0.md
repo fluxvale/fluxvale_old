@@ -43,8 +43,8 @@ Dependency `m71.16.2` (React Dockerfile) is complete — `apps/web/Dockerfile` e
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-22
-- **Closed at:** 
-- **Merged via:** 
-- **Outcome:** Created `web-publish.yml` and updated `ci.yml` to publish `ghcr.io/fluxvale/fluxvale-web` on push to `main` and on published releases. 
+- **Closed at:** 2026-05-22
+- **Merged via:** PR #77
+- **Outcome:** Created `web-publish.yml` and updated `ci.yml` to publish `ghcr.io/fluxvale/fluxvale-web` on push to `main` (SHA + latest) and on published releases (SHA + semver). 
