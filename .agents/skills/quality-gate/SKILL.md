@@ -410,7 +410,7 @@ Before committing, verify changelogs are updated:
 git diff --name-only origin/main...HEAD | grep -E '^apps/(platform|web)/' | head -1
 
 # Check if the corresponding CHANGELOG was touched
-git diff --name-only origin/main...HEAD | grep -E 'CHANGELOG\.md$'
+git diff --name-only origin/main...HEAD | grep -E 'apps/(platform|web)/CHANGELOG\.md$'
 ```
 
 **Rules:**
@@ -420,7 +420,6 @@ git diff --name-only origin/main...HEAD | grep -E 'CHANGELOG\.md$'
 | `apps/platform/**` (any code) | `apps/platform/CHANGELOG.md` |
 | `apps/web/**` (any code) | `apps/web/CHANGELOG.md` |
 | Both apps | Both `apps/platform/CHANGELOG.md` AND `apps/web/CHANGELOG.md` |
-| Cross-app or infra changes | Root `CHANGELOG.md` |
 
 **What to add under `[Unreleased]`:**
 - New features under `### Added`
@@ -428,12 +427,6 @@ git diff --name-only origin/main...HEAD | grep -E 'CHANGELOG\.md$'
 - Bug fixes under `### Fixed`
 - Removed features under `### Removed`
 - Security fixes under `### Security`
-
-**When to update the root CHANGELOG:**
-- New app added to the monorepo
-- Infrastructure or deployment pipeline changes
-- Breaking changes affecting the whole platform
-- Version bumps for coordinated releases
 
 **Do not commit if the relevant CHANGELOG is missing updates.** Add an entry first.
 
