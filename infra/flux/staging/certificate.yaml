@@ -1,0 +1,17 @@
+---
+# Certificate for staging.fluxvale.com
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: staging-fluxvale-com
+  labels:
+    app.kubernetes.io/name: staging-fluxvale-com
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: staging
+spec:
+  secretName: staging-fluxvale-com-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - staging.fluxvale.com

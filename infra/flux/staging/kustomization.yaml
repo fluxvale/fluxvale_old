@@ -3,6 +3,9 @@ kind: Kustomization
 namespace: fluxvale-staging
 resources:
   - namespace.yaml
+  - ../base/apps
+  - ingressroute.yaml
+  - certificate.yaml
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: sha-placeholder

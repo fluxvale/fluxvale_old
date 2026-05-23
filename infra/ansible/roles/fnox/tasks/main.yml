@@ -104,3 +104,41 @@
   when: fnox_bw_access_token | length > 0
   changed_when: true
   no_log: true
+
+- name: Create application multi-key secrets from fnox/Bitwarden
+  ansible.builtin.shell: |
+    set -o pipefail
+    export BWS_ACCESS_TOKEN={{ fnox_bw_access_token }}
+    export BWS_SERVER_URL=https://vault.bitwarden.eu
+    export FNOX_CONFIG_DIR={{ fnox_config_dir }}
+
+    PROFILE_ARG=""
+    {% if item.profile | default('') %}
+    PROFILE_ARG="--profile {{ item.profile }}"
+    {% endif %}
+
+    # Ensure namespace exists before creating the secret
+    kubectl create namespace {{ item.namespace }} --dry-run=client -o yaml | kubectl apply -f -
+
+    {% for entry in item.entries %}
+    VAL_{{ loop.index }}="$({{ fnox_binary_path }} get $PROFILE_ARG {{ entry.fnox_key }})"
+    if [ -z "$VAL_{{ loop.index }}" ]; then
+      echo "Secret {{ entry.fnox_key }} not found in fnox/Bitwarden"
+      exit 1
+    fi
+    {% endfor %}
+
+    kubectl create secret generic {{ item.name }} \
+      --namespace={{ item.namespace }} \
+      {% for entry in item.entries %}
+      --from-literal={{ entry.k8s_key }}="$VAL_{{ loop.index }}" \
+      {% endfor %}
+      --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ fnox_kubeconfig }}"
+  loop: "{{ fnox_app_secrets }}"
+  when:
+    - fnox_bw_access_token | length > 0
+    - fnox_app_secrets | length > 0
+  changed_when: true
+  no_log: true

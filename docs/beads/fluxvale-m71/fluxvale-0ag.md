@@ -20,15 +20,16 @@ Phoenix API and React frontend running on **prod and staging**, deployed via Flu
 
 ## GitOps Deployment (managed by FluxCD, not Ansible)
 
-- [ ] Create K8s manifests in `infra/flux/nuremberg/prod/apps/` and `staging/apps/`:
+- [x] Create K8s manifests in `infra/flux/staging/` and `production/` (Kustomize base + overlays):
   - `namespace.yaml`
   - `deployment-platform.yaml`
   - `deployment-web.yaml`
   - `service-platform.yaml`
   - `service-web.yaml`
   - `ingressroute.yaml`
-  - `secrets.yaml`
-- [ ] Commit manifests to Git — FluxCD automatically reconciles
+  - `certificate.yaml`
+  - ~~`secrets.yaml`~~ *(removed — secrets managed by `fnox` Ansible role from Bitwarden SM)*
+- [x] Commit manifests to Git — FluxCD automatically reconciles
 
 ## K8s Client Update for Customer Cluster
 

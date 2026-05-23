@@ -1,0 +1,37 @@
+---
+# IngressRoute for FluxVale Staging
+# Routes API requests to Phoenix and all other traffic to the React SPA.
+# Uses the staging.fluxvale.com hostname with TLS via cert-manager.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: fluxvale-staging
+  labels:
+    app.kubernetes.io/name: fluxvale-staging
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: staging
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    # API routes — higher priority via longer PathPrefix match
+    - match: Host(`staging.fluxvale.com`) && PathPrefix(`/api/`)
+      kind: Rule
+      services:
+        - name: fluxvale-platform
+          port: 80
+      middlewares:
+        - name: redirect-https
+        - name: security-headers
+    # All other traffic → React SPA
+    - match: Host(`staging.fluxvale.com`)
+      kind: Rule
+      services:
+        - name: fluxvale-web
+          port: 80
+      middlewares:
+        - name: redirect-https
+        - name: security-headers
+  tls:
+    secretName: staging-fluxvale-com-tls

@@ -1,0 +1,19 @@
+---
+# Service for FluxVale Platform (Phoenix API)
+apiVersion: v1
+kind: Service
+metadata:
+  name: fluxvale-platform
+  labels:
+    app: fluxvale-platform
+    app.kubernetes.io/name: fluxvale-platform
+    app.kubernetes.io/component: api
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  selector:
+    app: fluxvale-platform
+  ports:
+    - port: 80
+      targetPort: http
+      protocol: TCP
+  type: ClusterIP

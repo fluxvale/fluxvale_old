@@ -1,0 +1,62 @@
+---
+# Base Deployment for FluxVale Platform (Phoenix API)
+# Image tag is injected by overlay kustomization.yaml (updated by CI)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fluxvale-platform
+  labels:
+    app: fluxvale-platform
+    app.kubernetes.io/name: fluxvale-platform
+    app.kubernetes.io/component: api
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fluxvale-platform
+  template:
+    metadata:
+      labels:
+        app: fluxvale-platform
+        app.kubernetes.io/name: fluxvale-platform
+        app.kubernetes.io/component: api
+        app.kubernetes.io/managed-by: fluxvale
+    spec:
+      containers:
+        - name: platform
+          image: ghcr.io/fluxvale/fluxvale-platform
+          ports:
+            - name: http
+              containerPort: 4000
+          envFrom:
+            - secretRef:
+                name: fluxvale-platform-secrets
+          env:
+            - name: POOL_SIZE
+              value: "10"
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20

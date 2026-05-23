@@ -1,0 +1,37 @@
+---
+# IngressRoute for FluxVale Production
+# Routes API requests to Phoenix and all other traffic to the React SPA.
+# Serves both www.fluxvale.com and fluxvale.com (with canonical redirect handled by Cloudflare).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: fluxvale-production
+  labels:
+    app.kubernetes.io/name: fluxvale-production
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: production
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    # API routes — higher priority via longer PathPrefix match
+    - match: Host(`www.fluxvale.com`) && PathPrefix(`/api/`)
+      kind: Rule
+      services:
+        - name: fluxvale-platform
+          port: 80
+      middlewares:
+        - name: redirect-https
+        - name: security-headers
+    # All other traffic → React SPA
+    - match: Host(`www.fluxvale.com`)
+      kind: Rule
+      services:
+        - name: fluxvale-web
+          port: 80
+      middlewares:
+        - name: redirect-https
+        - name: security-headers
+  tls:
+    secretName: www-fluxvale-com-tls

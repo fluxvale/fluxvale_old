@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - platform-deployment.yaml
+  - platform-service.yaml
+  - web-deployment.yaml
+  - web-service.yaml
+  - security-headers-middleware.yaml
+  - redirect-https-middleware.yaml

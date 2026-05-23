@@ -34,6 +34,11 @@ defmodule FluxValeWeb.Router do
     get("/", PageController, :home)
   end
 
+  # Public health check — no auth required (used by K8s probes)
+  scope "/api", FluxValeWeb do
+    get("/health", HealthController, :check)
+  end
+
   scope "/api", FluxValeWeb do
     pipe_through(:api)
 

@@ -1,0 +1,18 @@
+---
+# Certificate for www.fluxvale.com (includes fluxvale.com as SAN)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: www-fluxvale-com
+  labels:
+    app.kubernetes.io/name: www-fluxvale-com
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: production
+spec:
+  secretName: www-fluxvale-com-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - www.fluxvale.com
+    - fluxvale.com
