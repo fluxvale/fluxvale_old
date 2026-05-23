@@ -61,7 +61,6 @@ jobs:
         with:
           images: ${{ env.WEB_IMAGE }}
           tags: |
-            type=sha,prefix=,suffix=,format=long
             type=raw,value=staging,enable=${{ inputs.ref != '' }}
             type=raw,value=latest,enable=${{ github.event_name == 'release' }}
             type=semver,pattern={{version}},enable=${{ github.event_name == 'release' }}
