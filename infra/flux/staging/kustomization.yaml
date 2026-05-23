@@ -6,7 +6,6 @@ resources:
   - ../base/apps
   - ingressroute.yaml
   - certificate.yaml
-  - secrets.yaml
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: sha-placeholder

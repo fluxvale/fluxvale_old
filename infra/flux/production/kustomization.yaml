@@ -6,7 +6,6 @@ resources:
   - ../base/apps
   - ingressroute.yaml
   - certificate.yaml
-  - secrets.yaml
 patches:
   - target:
       kind: Deployment

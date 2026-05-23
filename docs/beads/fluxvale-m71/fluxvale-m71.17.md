@@ -39,7 +39,7 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 - **Certificates via cert-manager**: Add `Certificate` resources in each overlay:
   - Production: `www.fluxvale.com` (and `fluxvale.com` as SAN) using `letsencrypt-production`
   - Staging: `staging.fluxvale.com` using `letsencrypt-production` (we use the production issuer for staging too to avoid untrusted-certificate browser warnings during validation)
-- **Secrets as placeholder manifests**: Create `Secret` resources with `stringData` keys set to `REPLACE_ME`. The actual values will be populated by the operator on the cluster (or via a follow-up Ansible task) before the apps start. This avoids committing real secrets to Git while giving FluxCD a declarative target to reconcile. The files include prominent `⚠️ SECURITY WARNING` headers to prevent accidental credential commits.
+- **Secrets managed by fnox/Bitwarden (out-of-band from GitOps)**: Kubernetes Secrets (`fluxvale-platform-secrets`) are **not** committed to Git. Instead, the `fnox` Ansible role retrieves `SECRET_KEY_BASE` and `DATABASE_URL` from Bitwarden Secrets Manager and creates the Secret directly on the cluster during bootstrap. This avoids any risk of credential leakage in Git while keeping secrets declarative and reproducible. The `fnox` role was extended with a new `fnox_app_secrets` variable and a multi-key Secret creation task to support this pattern. Non-sensitive configuration (`POOL_SIZE`) is kept as a plain `env` value in the Deployment manifest.
 - **Replicas**: Production = 2 (for rolling-update safety), Staging = 1. Base Deployments declare `replicas: 1` so the production patch uses `op: replace` rather than `op: add` — this makes the base self-describing and the patch robust against future base changes.
 - **Resource limits**:
   - Phoenix: 200m CPU request / 500m limit, 256Mi memory request / 512Mi limit
@@ -48,7 +48,7 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 - **No PVC for platform apps**: Both Phoenix and React are stateless; the Phoenix DB is managed by CloudNativePG in a separate namespace. No `volumeMounts` or PVCs needed.
 - **HTTP→HTTPS redirect**: Created a `redirect-https` Middleware that uses Traefik's `redirectScheme` to force HTTP→HTTPS. Referenced as the first middleware in all IngressRoute routes. This is a no-op for HTTPS traffic (Traefik detects the scheme) and redirects plain HTTP requests to HTTPS. No live server changes needed — FluxCD reconciles the new Middleware automatically.
 - **Security headers middleware**: Created a `security-headers` Middleware with HSTS, CSP, X-Frame-Options, etc. A comment notes that CSP is intentionally restrictive and must be updated in the manifest if external assets are ever needed.
-- **⚠️ Live server execution required**: These manifests will be committed to the repo and reconciled by FluxCD on the live Netcup server (159.195.151.119). Before the apps are healthy, the operator must patch Secrets with real values. Any execution against the live cluster (e.g., `kubectl apply`, `flux reconcile`, `helm upgrade`) requires explicit permission per AGENTS.md.
+- **⚠️ Live server execution required**: These manifests will be committed to the repo and reconciled by FluxCD on the live Netcup server (159.195.151.119). The `fnox` role creates real Secrets during Ansible bootstrap; no manual patching is needed. Any execution against the live cluster (e.g., `kubectl apply`, `flux reconcile`, `helm upgrade`) requires explicit permission per AGENTS.md.
 
 ## References
 
@@ -72,6 +72,8 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 - Automated code review — **PASSED** (review-fluxcd-gitops skill, CODE_REVIEW_APPROVED after two fix rounds)
 - Phoenix `/api/health` endpoint exists and responds with `{"status": "ok"}` — **VERIFIED** (new `HealthController` + test)
 - React SPA nginx fallback (`try_files $uri $uri/ /index.html`) — **VERIFIED** (already present in `apps/web/nginx.conf`)
+- `fnox` role creates multi-key `fluxvale-platform-secrets` in both `fluxvale-staging` and `fluxvale-production` namespaces — **VERIFIED** (new task + defaults added)
+- No placeholder Secrets committed to Git — **VERIFIED** (`secrets.yaml` removed from both overlays)
 
 **Fixes applied during automated review (round 1):**
 1. Changed JSON patch `op: replace` to `op: add` for `/spec/replicas` (base Deployments didn't declare replicas)
@@ -83,8 +85,9 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 2. Added `startupProbe` to Phoenix Deployment (failureThreshold: 30, periodSeconds: 10 = 5 min grace period)
 3. Added CSP comment in security-headers middleware documenting the restriction
 4. Added `redirectTo: websecure` to Traefik `web` entrypoint in Helm values
-5. Added prominent `⚠️ SECURITY WARNING` headers to placeholder Secret manifests
+5. Removed placeholder `secrets.yaml` manifests from Git; secrets now created by `fnox` role from Bitwarden SM
 6. Created `HealthController` with `/api/health` endpoint and test
+7. Extended `fnox` role with multi-key Secret creation task for app secrets (`SECRET_KEY_BASE`, `DATABASE_URL`)
 
 ## Completion
 
@@ -92,4 +95,4 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 - **Claimed at:** 2026-05-23
 - **Closed at:** _(pending merge)_
 - **Merged via:** PR #79
-- **Outcome:** Created Kustomize base + overlay manifests for FluxCD GitOps deployment of Phoenix API and React SPA to staging and production namespaces. Includes Deployments, Services, IngressRoutes, Certificates, Secrets placeholder, and security-headers Middleware. Production scaled to 2 replicas. All quality gates and automated review passed.
+- **Outcome:** Created Kustomize base + overlay manifests for FluxCD GitOps deployment of Phoenix API and React SPA to staging and production namespaces. Includes Deployments, Services, IngressRoutes, Certificates, and security-headers Middleware. Secrets are managed out-of-band by the `fnox` Ansible role from Bitwarden SM. Production scaled to 2 replicas. All quality gates and automated review passed.

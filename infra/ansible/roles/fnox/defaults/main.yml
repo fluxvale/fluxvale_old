@@ -24,6 +24,27 @@ fnox_platform_secrets:
     fnox_key: CLOUDFLARE_API_TOKEN
     k8s_key: api-token
 
+# Application secrets (multi-key) to create as Kubernetes Secrets
+# These are created in app namespaces and retrieved from Bitwarden via fnox.
+# Each item creates one Secret with multiple keys.
+fnox_app_secrets:
+  - name: fluxvale-platform-secrets
+    namespace: fluxvale-staging
+    profile: ""
+    entries:
+      - fnox_key: SECRET_KEY_BASE
+        k8s_key: SECRET_KEY_BASE
+      - fnox_key: DATABASE_URL
+        k8s_key: DATABASE_URL
+  - name: fluxvale-platform-secrets
+    namespace: fluxvale-production
+    profile: "production"
+    entries:
+      - fnox_key: SECRET_KEY_BASE
+        k8s_key: SECRET_KEY_BASE
+      - fnox_key: DATABASE_URL
+        k8s_key: DATABASE_URL
+
 # Bitwarden access token (loaded from Ansible Vault in group_vars/all/secrets.yml)
 # This variable is decrypted by Ansible at runtime.
 fnox_bw_access_token: ""

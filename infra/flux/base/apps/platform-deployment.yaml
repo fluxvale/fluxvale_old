@@ -32,6 +32,9 @@ spec:
           envFrom:
             - secretRef:
                 name: fluxvale-platform-secrets
+          env:
+            - name: POOL_SIZE
+              value: "10"
           resources:
             requests:
               cpu: 200m
