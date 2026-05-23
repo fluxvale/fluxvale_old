@@ -1,0 +1,42 @@
+---
+# Base Deployment for FluxVale Web (React SPA served by nginx)
+# Image tag is injected by overlay kustomization.yaml (updated by CI)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fluxvale-web
+  labels:
+    app: fluxvale-web
+    app.kubernetes.io/name: fluxvale-web
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  selector:
+    matchLabels:
+      app: fluxvale-web
+  template:
+    metadata:
+      labels:
+        app: fluxvale-web
+        app.kubernetes.io/name: fluxvale-web
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/managed-by: fluxvale
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/fluxvale/fluxvale-web
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10

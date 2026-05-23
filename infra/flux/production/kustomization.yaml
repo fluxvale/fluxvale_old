@@ -3,6 +3,25 @@ kind: Kustomization
 namespace: fluxvale-production
 resources:
   - namespace.yaml
+  - ../base/apps
+  - ingressroute.yaml
+  - certificate.yaml
+  - secrets.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: fluxvale-platform
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  - target:
+      kind: Deployment
+      name: fluxvale-web
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 2
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: v0.0.0-placeholder
