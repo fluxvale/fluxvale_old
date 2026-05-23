@@ -36,14 +36,23 @@ jobs:
           yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
           yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
 
-      - name: Commit and push
+      - name: Create Pull Request
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add infra/flux/production/kustomization.yaml
-          git diff --cached --quiet || {
-            printf 'deploy(production): update image tags to %s [skip actions]\n' "$RELEASE_TAG" | git commit -F -
-            git push
-          }
+          git diff --cached --quiet && exit 0
+
+          BRANCH="deploy-prod-${RELEASE_TAG}"
+          git checkout -b "$BRANCH"
+          printf 'deploy(production): update image tags to %s\n' "$RELEASE_TAG" | git commit -F -
+          git push origin "$BRANCH"
+
+          gh pr create \
+            --title "Deploy production: ${RELEASE_TAG}" \
+            --body "Updates production image tags to release ${RELEASE_TAG}." \
+            --base main \
+            --head "$BRANCH"
