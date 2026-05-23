@@ -399,7 +399,45 @@ Check if code changes require documentation updates. **If docs are stale, update
 
 **Rule of thumb:** If another engineer (or future you) would need to know something to work in this area, document it in the relevant `AGENTS.md`.
 
-### 5b: Beads Task Documentation
+### 5b: Changelog Updates
+
+**Every PR that changes user-facing behavior MUST update the relevant `CHANGELOG.md`.** Changelogs are for humans — they answer "what changed and why?" for users and operators.
+
+Before committing, verify changelogs are updated:
+
+```bash
+# Check if any app code changed
+git diff --name-only origin/main...HEAD | grep -E '^apps/(platform|web)/' | head -1
+
+# Check if the corresponding CHANGELOG was touched
+git diff --name-only origin/main...HEAD | grep -E 'CHANGELOG\.md$'
+```
+
+**Rules:**
+
+| If you changed... | You must update... |
+|-------------------|-------------------|
+| `apps/platform/**` (any code) | `apps/platform/CHANGELOG.md` |
+| `apps/web/**` (any code) | `apps/web/CHANGELOG.md` |
+| Both apps | Both `apps/platform/CHANGELOG.md` AND `apps/web/CHANGELOG.md` |
+| Cross-app or infra changes | Root `CHANGELOG.md` |
+
+**What to add under `[Unreleased]`:**
+- New features under `### Added`
+- Behavioral changes under `### Changed`
+- Bug fixes under `### Fixed`
+- Removed features under `### Removed`
+- Security fixes under `### Security`
+
+**When to update the root CHANGELOG:**
+- New app added to the monorepo
+- Infrastructure or deployment pipeline changes
+- Breaking changes affecting the whole platform
+- Version bumps for coordinated releases
+
+**Do not commit if the relevant CHANGELOG is missing updates.** Add an entry first.
+
+### 5c: Beads Task Documentation
 
 **Every beads issue MUST have a corresponding document in `docs/beads/`.** This ensures the work, decisions, and context are captured alongside the code.
 
