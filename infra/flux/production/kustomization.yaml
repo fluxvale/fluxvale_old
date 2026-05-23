@@ -23,6 +23,6 @@ patches:
         value: 2
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
-    newTag: v0.0.0-placeholder
+    newTag: 35e3bfa4cc10ec6f1cc5264260d1dd197935d4a5
   - name: ghcr.io/fluxvale/fluxvale-web
     newTag: v0.0.0-placeholder
