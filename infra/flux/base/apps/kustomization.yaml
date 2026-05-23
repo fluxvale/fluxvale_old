@@ -5,3 +5,4 @@ resources:
   - platform-service.yaml
   - web-deployment.yaml
   - web-service.yaml
+  - security-headers-middleware.yaml
