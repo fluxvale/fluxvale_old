@@ -28,7 +28,7 @@ jobs:
           github.event_name == 'release' &&
           !github.event.release.draft &&
           !github.event.release.prerelease &&
-          (startsWith(github.event.release.tag_name, 'web-') || startsWith(github.event.release.tag_name, 'v'))
+          startsWith(github.event.release.tag_name, 'web-')
         )
       }}
     steps:
@@ -68,7 +68,6 @@ jobs:
           tags: |
             type=raw,value=staging,enable=${{ inputs.ref != '' }}
             type=raw,value=${{ github.event.release.tag_name }},enable=${{ github.event_name == 'release' }}
-            type=semver,pattern={{version}},enable=${{ github.event_name == 'release' }}
 
       - name: Build and push
         if: steps.check.outputs.exists == 'true'
