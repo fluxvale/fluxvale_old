@@ -129,67 +129,6 @@ jobs:
     with:
       ref: ${{ github.sha }}
 
-  deploy-staging:
-    name: Deploy to Staging
-    needs:
-      - platform-publish
-      - web-publish
-    if: >-
-      ${{
-        !cancelled() &&
-        github.event_name == 'push' &&
-        github.ref == 'refs/heads/main' &&
-        (needs.platform-publish.result == 'success' || needs.web-publish.result == 'success')
-      }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Setup yq
-        uses: mikefarah/yq@f2176ca55ff1ed51b294bef2c32ab52f84f7f00f
-
-      - name: Update staging image tags
-        env:
-          SHA: ${{ github.sha }}
-        run: |
-          if [ "${{ needs.platform-publish.result }}" = "success" ]; then
-            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(SHA)' -i infra/flux/staging/kustomization.yaml
-          fi
-          if [ "${{ needs.web-publish.result }}" = "success" ]; then
-            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(SHA)' -i infra/flux/staging/kustomization.yaml
-          fi
-
-      - name: Create and auto-merge Pull Request
-        env:
-          SHA: ${{ github.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add infra/flux/staging/kustomization.yaml
-          git diff --cached --quiet && exit 0
-
-          BRANCH="deploy-staging-${SHA:0:7}"
-          git checkout -b "$BRANCH"
-          printf 'deploy(staging): update image tags to %s\n' "$SHA" | git commit -F -
-          git push origin "$BRANCH"
-
-          gh pr create \
-            --title "Deploy staging: ${SHA:0:7}" \
-            --body "Updates staging image tags to commit ${SHA}." \
-            --base main \
-            --head "$BRANCH"
-
-          PR_NUMBER=$(gh pr view "$BRANCH" --json number --jq '.number')
-          gh pr merge "$PR_NUMBER" --squash --delete-branch
-
   infra-ci:
     name: Infra CI
     needs: check-changes
@@ -294,7 +233,6 @@ jobs:
       - web-ci
       - web-build
       - web-publish
-      - deploy-staging
       - infra-ci
       - wait-for-codecov
     if: always()
@@ -348,14 +286,6 @@ jobs:
           fi
           if [ "${{ needs.web-publish.result }}" = "cancelled" ]; then
             echo "Web publish was cancelled"
-            exit 1
-          fi
-          if [ "${{ needs.deploy-staging.result }}" = "failure" ]; then
-            echo "Staging deployment failed"
-            exit 1
-          fi
-          if [ "${{ needs.deploy-staging.result }}" = "cancelled" ]; then
-            echo "Staging deployment was cancelled"
             exit 1
           fi
           if [ "${{ needs.infra-ci.result }}" = "failure" ]; then
