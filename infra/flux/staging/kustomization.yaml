@@ -8,6 +8,6 @@ resources:
   - certificate.yaml
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
-    newTag: sha-placeholder
+    newTag: 35e3bfa4cc10ec6f1cc5264260d1dd197935d4a5
   - name: ghcr.io/fluxvale/fluxvale-web
     newTag: sha-placeholder
