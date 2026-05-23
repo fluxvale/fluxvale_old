@@ -1,6 +1,11 @@
 name: Deploy to Production
 
-# NOTE: This workflow races with platform-publish.yml and web-publish.yml, which
+# NOTE: This workflow supports independent app versioning.
+# Release tags determine which app(s) to deploy:
+#   platform-v*  -> deploy only fluxvale-platform
+#   web-v*       -> deploy only fluxvale-web
+#   v*           -> deploy both apps (coordinated release)
+# This workflow races with platform-publish.yml and web-publish.yml, which
 # are also triggered by release: [published]. There is no `needs` dependency
 # between them, so the manifest commit may land before images finish pushing to
 # GHCR. FluxCD will retry reconciliation until images are available, so this is
@@ -16,7 +21,12 @@ jobs:
     timeout-minutes: 5
     if: >-
       ${{
-        !github.event.release.draft && !github.event.release.prerelease
+        !github.event.release.draft && !github.event.release.prerelease &&
+        (
+          startsWith(github.event.release.tag_name, 'platform-') ||
+          startsWith(github.event.release.tag_name, 'web-') ||
+          startsWith(github.event.release.tag_name, 'v')
+        )
       }}
     permissions:
       contents: write
@@ -34,8 +44,12 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
-          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
+          if [[ "$RELEASE_TAG" == platform-* ]] || [[ "$RELEASE_TAG" == v* ]]; then
+            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
+          fi
+          if [[ "$RELEASE_TAG" == web-* ]] || [[ "$RELEASE_TAG" == v* ]]; then
+            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
+          fi
 
       - name: Create and auto-merge Pull Request
         env:

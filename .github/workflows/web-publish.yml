@@ -24,7 +24,12 @@ jobs:
     if: >-
       ${{
         inputs.ref ||
-        (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease)
+        (
+          github.event_name == 'release' &&
+          !github.event.release.draft &&
+          !github.event.release.prerelease &&
+          (startsWith(github.event.release.tag_name, 'web-') || startsWith(github.event.release.tag_name, 'v'))
+        )
       }}
     steps:
       - name: Checkout
@@ -62,7 +67,7 @@ jobs:
           images: ${{ env.WEB_IMAGE }}
           tags: |
             type=raw,value=staging,enable=${{ inputs.ref != '' }}
-            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+            type=raw,value=${{ github.event.release.tag_name }},enable=${{ github.event_name == 'release' }}
             type=semver,pattern={{version}},enable=${{ github.event_name == 'release' }}
 
       - name: Build and push
