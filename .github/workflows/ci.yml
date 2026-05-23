@@ -157,10 +157,10 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           if [ "${{ needs.platform-publish.result }}" = "success" ]; then
-            yq e --arg tag "$SHA" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = $tag' -i infra/flux/staging/kustomization.yaml
+            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(SHA)' -i infra/flux/staging/kustomization.yaml
           fi
           if [ "${{ needs.web-publish.result }}" = "success" ]; then
-            yq e --arg tag "$SHA" '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = $tag' -i infra/flux/staging/kustomization.yaml
+            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(SHA)' -i infra/flux/staging/kustomization.yaml
           fi
 
       - name: Commit and push
