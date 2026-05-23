@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-05-23
+
 ### Added
 
 - Initial Phoenix 1.8 API with domain-driven design (#1, #8)
@@ -21,4 +23,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive test suite with ExUnit and ExCoveralls (#1, #3)
 - Credo and Dialyzer static analysis (#4, #5)
 
-[Unreleased]: https://github.com/fluxvale/fluxvale/compare/HEAD...HEAD
+[Unreleased]: https://github.com/fluxvale/fluxvale/compare/platform-v0.1.0...HEAD
+[0.1.0]: https://github.com/fluxvale/fluxvale/releases/tag/platform-v0.1.0

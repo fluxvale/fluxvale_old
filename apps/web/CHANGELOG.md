@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-05-23
+
 ### Added
 
 - Initial React 19 single-page application with Vite 6 (#10)
@@ -21,4 +23,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive test suite with Vitest and React Testing Library (#10, #11)
 - CI/CD pipeline with lint, typecheck, test, coverage, and build stages (#10)
 
-[Unreleased]: https://github.com/fluxvale/fluxvale/compare/HEAD...HEAD
+[Unreleased]: https://github.com/fluxvale/fluxvale/compare/web-v0.1.0...HEAD
+[0.1.0]: https://github.com/fluxvale/fluxvale/releases/tag/web-v0.1.0
