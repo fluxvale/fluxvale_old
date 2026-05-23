@@ -39,14 +39,16 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 - **Certificates via cert-manager**: Add `Certificate` resources in each overlay:
   - Production: `www.fluxvale.com` (and `fluxvale.com` as SAN) using `letsencrypt-production`
   - Staging: `staging.fluxvale.com` using `letsencrypt-production` (we use the production issuer for staging too to avoid untrusted-certificate browser warnings during validation)
-- **Secrets as placeholder manifests**: Create `Secret` resources with `stringData` keys set to `REPLACE_ME`. The actual values will be populated by the operator on the cluster (or via a follow-up Ansible task) before the apps start. This avoids committing real secrets to Git while giving FluxCD a declarative target to reconcile.
-- **Replicas**: Production = 2 (for rolling-update safety), Staging = 1. Both fit on the single-node server.
+- **Secrets as placeholder manifests**: Create `Secret` resources with `stringData` keys set to `REPLACE_ME`. The actual values will be populated by the operator on the cluster (or via a follow-up Ansible task) before the apps start. This avoids committing real secrets to Git while giving FluxCD a declarative target to reconcile. The files include prominent `⚠️ SECURITY WARNING` headers to prevent accidental credential commits.
+- **Replicas**: Production = 2 (for rolling-update safety), Staging = 1. Base Deployments declare `replicas: 1` so the production patch uses `op: replace` rather than `op: add` — this makes the base self-describing and the patch robust against future base changes.
 - **Resource limits**:
   - Phoenix: 200m CPU request / 500m limit, 256Mi memory request / 512Mi limit
   - React: 50m CPU request / 100m limit, 64Mi memory request / 128Mi limit
-- **Health checks**: Phoenix gets a readiness probe on `/api/health` (to be added in the Phoenix app if missing) and a liveness probe on the same endpoint. React (nginx) gets a basic TCP socket liveness probe on port 80.
+- **Health checks**: Phoenix gets a `startupProbe`, `readinessProbe`, and `livenessProbe` all hitting `/api/health`. React (nginx) gets a `readinessProbe` and `livenessProbe` via TCP socket on port 80.
 - **No PVC for platform apps**: Both Phoenix and React are stateless; the Phoenix DB is managed by CloudNativePG in a separate namespace. No `volumeMounts` or PVCs needed.
-- **⚠️ Live server execution required**: These manifests will be committed to the repo and reconciled by FluxCD on the live Netcup server (159.195.151.119). Before the apps are healthy, the operator must patch Secrets with real values. Any execution against the live cluster (e.g., `kubectl apply`, `flux reconcile`) requires explicit permission per AGENTS.md.
+- **HTTP→HTTPS redirect**: Added `redirectTo: port: websecure` to the `web` entrypoint in `infra/helm/traefik/values-baremetal.yaml`. This forces all HTTP traffic to HTTPS at the Traefik entrypoint level. Requires a Helm upgrade on the live server (m71.11 `traefik_routing` role re-run) to take effect.
+- **Security headers middleware**: Created a `security-headers` Middleware with HSTS, CSP, X-Frame-Options, etc. A comment notes that CSP is intentionally restrictive and must be updated in the manifest if external assets are ever needed.
+- **⚠️ Live server execution required**: These manifests will be committed to the repo and reconciled by FluxCD on the live Netcup server (159.195.151.119). Before the apps are healthy, the operator must patch Secrets with real values. Any execution against the live cluster (e.g., `kubectl apply`, `flux reconcile`, `helm upgrade`) requires explicit permission per AGENTS.md.
 
 ## References
 
@@ -67,12 +69,22 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 - IngressRoutes use `web`/`websecure` entrypoints and match the correct Hosts — **VERIFIED**
 - Certificates reference the correct ClusterIssuers and DNS names — **VERIFIED**
 - CI checks pass (`infra-ci.yml` lint-k8s if triggered) — **PASSED** (GitHub Actions CI green on PR)
-- Automated code review — **PASSED** (review-fluxcd-gitops skill, CODE_REVIEW_APPROVED after one fix round)
+- Automated code review — **PASSED** (review-fluxcd-gitops skill, CODE_REVIEW_APPROVED after two fix rounds)
+- Phoenix `/api/health` endpoint exists and responds with `{"status": "ok"}` — **VERIFIED** (new `HealthController` + test)
+- React SPA nginx fallback (`try_files $uri $uri/ /index.html`) — **VERIFIED** (already present in `apps/web/nginx.conf`)
 
-**Fixes applied during review:**
-1. Changed JSON patch `op: replace` to `op: add` for `/spec/replicas` (base Deployments don't declare replicas)
+**Fixes applied during automated review (round 1):**
+1. Changed JSON patch `op: replace` to `op: add` for `/spec/replicas` (base Deployments didn't declare replicas)
 2. Added `readinessProbe` to web Deployment (was missing, only had livenessProbe)
 3. Created `security-headers` Middleware manifest in base to satisfy IngressRoute references
+
+**Fixes applied during engineer review (round 2):**
+1. Added `replicas: 1` to base Deployments and reverted production patch to `op: replace` for robustness
+2. Added `startupProbe` to Phoenix Deployment (failureThreshold: 30, periodSeconds: 10 = 5 min grace period)
+3. Added CSP comment in security-headers middleware documenting the restriction
+4. Added `redirectTo: websecure` to Traefik `web` entrypoint in Helm values
+5. Added prominent `⚠️ SECURITY WARNING` headers to placeholder Secret manifests
+6. Created `HealthController` with `/api/health` endpoint and test
 
 ## Completion
 

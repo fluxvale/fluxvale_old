@@ -12,14 +12,14 @@ patches:
       kind: Deployment
       name: fluxvale-platform
     patch: |
-      - op: add
+      - op: replace
         path: /spec/replicas
         value: 2
   - target:
       kind: Deployment
       name: fluxvale-web
     patch: |
-      - op: add
+      - op: replace
         path: /spec/replicas
         value: 2
 images:

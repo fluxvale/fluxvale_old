@@ -11,6 +11,7 @@ metadata:
     app.kubernetes.io/component: api
     app.kubernetes.io/managed-by: fluxvale
 spec:
+  replicas: 1
   selector:
     matchLabels:
       app: fluxvale-platform
@@ -38,6 +39,12 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
           readinessProbe:
             httpGet:
               path: /api/health
