@@ -145,6 +145,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -165,7 +166,7 @@ jobs:
             yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(SHA)' -i infra/flux/staging/kustomization.yaml
           fi
 
-      - name: Create Pull Request
+      - name: Create and auto-merge Pull Request
         env:
           SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -185,6 +186,9 @@ jobs:
             --body "Updates staging image tags to commit ${SHA}." \
             --base main \
             --head "$BRANCH"
+
+          PR_NUMBER=$(gh pr view "$BRANCH" --json number --jq '.number')
+          gh pr merge "$PR_NUMBER" --squash --delete-branch
 
   infra-ci:
     name: Infra CI

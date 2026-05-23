@@ -20,6 +20,7 @@ jobs:
       }}
     permissions:
       contents: write
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +37,7 @@ jobs:
           yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
           yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
 
-      - name: Create Pull Request
+      - name: Create and auto-merge Pull Request
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           GH_TOKEN: ${{ github.token }}
@@ -56,3 +57,6 @@ jobs:
             --body "Updates production image tags to release ${RELEASE_TAG}." \
             --base main \
             --head "$BRANCH"
+
+          PR_NUMBER=$(gh pr view "$BRANCH" --json number --jq '.number')
+          gh pr merge "$PR_NUMBER" --squash --delete-branch
