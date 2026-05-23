@@ -16,26 +16,18 @@ Each app maintains its own detailed changelog; this file provides a high-level o
 
 #### Platform
 
-- Initial Phoenix 1.8 API with Ash Framework
-- Magic link authentication system
-- Kubernetes integration for container orchestration
-- See [apps/platform/CHANGELOG.md](apps/platform/CHANGELOG.md) for full details
+- Initial Phoenix 1.8 API with Ash Framework domain-driven design — see [apps/platform/CHANGELOG.md](apps/platform/CHANGELOG.md) for full details (#1, #8)
+- Magic link authentication with email delivery (#9, #14)
+- App/Pod management domain for PaaS container orchestration (#20, #21)
+- Kubernetes integration for in-cluster API access (#17, #18)
+- Health check endpoint for load balancer and FluxCD probes (#79)
+- See [apps/platform/CHANGELOG.md](apps/platform/CHANGELOG.md) for all platform changes
 
 #### Web
 
-- Initial React 19 SPA with TypeScript and Vite
-- Magic link authentication UI
-- Auto-generated API types from OpenAPI
-- See [apps/web/CHANGELOG.md](apps/web/CHANGELOG.md) for full details
-
-#### Infrastructure
-
-- FluxCD GitOps deployment pipeline
-- Kustomize manifests for staging and production environments
-- Independent app versioning (`platform-v*` / `web-v*` release tags)
-- Traefik ingress controller with TLS via cert-manager
-- Kubernetes secret management via Ansible/Bitwarden (fnox role)
-- GitHub Actions CI with automated PR-based production deploys
-- Staging environment tracks `main` branch with rolling `staging` image tags
+- Initial React 19 SPA with TypeScript and Vite — see [apps/web/CHANGELOG.md](apps/web/CHANGELOG.md) for full details (#10)
+- Magic link authentication UI (#11)
+- Auto-generated API types from OpenAPI (#10, #11)
+- See [apps/web/CHANGELOG.md](apps/web/CHANGELOG.md) for all web changes
 
 [Unreleased]: https://github.com/fluxvale/fluxvale/compare/HEAD...HEAD
