@@ -22,6 +22,7 @@ spec:
         - name: fluxvale-platform
           port: 80
       middlewares:
+        - name: redirect-https
         - name: security-headers
     # All other traffic → React SPA
     - match: Host(`www.fluxvale.com`)
@@ -30,6 +31,7 @@ spec:
         - name: fluxvale-web
           port: 80
       middlewares:
+        - name: redirect-https
         - name: security-headers
   tls:
     secretName: www-fluxvale-com-tls

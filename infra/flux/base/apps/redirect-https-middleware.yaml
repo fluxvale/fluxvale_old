@@ -1,0 +1,15 @@
+---
+# HTTP to HTTPS redirect middleware for Traefik IngressRoutes
+# Applied before security-headers to ensure all traffic is encrypted.
+# This is a no-op for HTTPS traffic (Traefik detects the scheme).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  labels:
+    app.kubernetes.io/name: redirect-https
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true

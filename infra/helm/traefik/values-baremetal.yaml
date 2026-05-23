@@ -8,15 +8,13 @@ service:
 
 ports:
   web:
-    # HTTP port — redirects to HTTPS (websecure) at the entrypoint level
+    # HTTP port
     port: 80
     expose:
       default: true
     exposedPort: 80
     protocol: TCP
     nodePort: 32080
-    redirectTo:
-      port: websecure
 
   websecure:
     # HTTPS port - TLS termination via cert-manager (m71.12/m71.13)

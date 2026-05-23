@@ -6,3 +6,4 @@ resources:
   - web-deployment.yaml
   - web-service.yaml
   - security-headers-middleware.yaml
+  - redirect-https-middleware.yaml
