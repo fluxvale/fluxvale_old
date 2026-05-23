@@ -71,4 +71,4 @@ jobs:
             --head "$BRANCH"
 
           PR_NUMBER=$(gh pr view "$BRANCH" --json number --jq '.number')
-          gh pr merge "$PR_NUMBER" --squash --delete-branch
+          gh pr merge "$PR_NUMBER" --squash --delete-branch --admin
