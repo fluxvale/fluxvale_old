@@ -25,4 +25,4 @@ images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: 35e3bfa4cc10ec6f1cc5264260d1dd197935d4a5
   - name: ghcr.io/fluxvale/fluxvale-web
-    newTag: 5a5450bfca0a1430de550662d91fa18e4a933c96
+    newTag: web-v0.1.0
