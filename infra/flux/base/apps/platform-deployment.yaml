@@ -35,6 +35,8 @@ spec:
           env:
             - name: POOL_SIZE
               value: "10"
+            - name: K8S_ENABLED
+              value: "false"
           resources:
             requests:
               cpu: 200m
