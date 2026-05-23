@@ -47,6 +47,7 @@ jobs:
               - 'mise.toml'
             infra-k8s:
               - 'infra/kubernetes/templates/**'
+              - 'infra/flux/**'
               - 'mise.toml'
             infra-ansible:
               - 'infra/ansible/**'
