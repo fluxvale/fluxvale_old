@@ -31,7 +31,8 @@
     - traefik_routing   # Configure entrypoints, iptables, IngressRoute CRDs
 
     # Task 2.3c: fnox secrets manager
-    - fnox        # Install fnox CLI, Bitwarden SM CLI, create platform secrets
+    - role: fnox
+      tags: [fnox, secrets]
 
     # Task 2.5–2.6: Platform Helm charts
     - cert_manager          # Install cert-manager operator on k3s

@@ -91,8 +91,8 @@ This is Task 2.9b of the Server Provisioning epic (m71). It follows:
 
 ## Completion
 
-- **Status:** Ready for Engineer Review
+- **Status:** Closed
 - **Claimed at:** 2026-05-23
-- **Closed at:** _(pending merge)_
+- **Closed at:** 2026-05-23
 - **Merged via:** PR #79
 - **Outcome:** Created Kustomize base + overlay manifests for FluxCD GitOps deployment of Phoenix API and React SPA to staging and production namespaces. Includes Deployments, Services, IngressRoutes, Certificates, and security-headers Middleware. Secrets are managed out-of-band by the `fnox` Ansible role from Bitwarden SM. Production scaled to 2 replicas. All quality gates and automated review passed.
