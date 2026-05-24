@@ -7,8 +7,6 @@ on:
         description: 'Git ref to checkout'
         required: true
         type: string
-  release:
-    types: [published]
 
 env:
   PLATFORM_IMAGE: ghcr.io/fluxvale/fluxvale-platform
@@ -21,21 +19,11 @@ jobs:
     permissions:
       contents: read
       packages: write
-    if: >-
-      ${{
-        inputs.ref ||
-        (
-          github.event_name == 'release' &&
-          !github.event.release.draft &&
-          !github.event.release.prerelease &&
-          startsWith(github.event.release.tag_name, 'platform-')
-        )
-      }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ inputs.ref }}
 
       - name: Check for Dockerfile
         id: check
@@ -66,8 +54,8 @@ jobs:
         with:
           images: ${{ env.PLATFORM_IMAGE }}
           tags: |
-            type=raw,value=staging,enable=${{ inputs.ref != '' }}
-            type=raw,value=${{ github.event.release.tag_name }},enable=${{ github.event_name == 'release' }}
+            type=sha,format=long
+            type=raw,value=staging
 
       - name: Build and push
         if: steps.check.outputs.exists == 'true'
