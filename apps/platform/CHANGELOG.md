@@ -3,11 +3,11 @@
 All notable changes to the FluxVale Platform (Phoenix API) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-05-23
+## [2026-05-23]
 
 ### Added
 
@@ -23,5 +23,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive test suite with ExUnit and ExCoveralls (#1, #3)
 - Credo and Dialyzer static analysis (#4, #5)
 
-[Unreleased]: https://github.com/fluxvale/fluxvale/compare/platform-v0.1.0...HEAD
-[0.1.0]: https://github.com/fluxvale/fluxvale/releases/tag/platform-v0.1.0
+[Unreleased]: https://github.com/fluxvale/fluxvale/compare/HEAD...HEAD
+[2026-05-23]: https://github.com/fluxvale/fluxvale/commits/main?since=2026-05-23&until=2026-05-23

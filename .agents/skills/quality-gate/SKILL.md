@@ -428,6 +428,12 @@ git diff --name-only origin/main...HEAD | grep -E 'apps/(platform|web)/CHANGELOG
 - Removed features under `### Removed`
 - Security fixes under `### Security`
 
+**Date-based sections:**
+This project uses date-based changelog sections (e.g., `[2026-05-23]`) instead of semantic versions.
+- Feature PRs add entries under `[Unreleased]`
+- When "cutting" a changelog (arbitrary cadence: weekly, milestone-based, etc.), open a PR that moves `[Unreleased]` entries to a new `[YYYY-MM-DD]` section
+- The cut PR is purely a markdown edit — no version bumps, no git tags, no GitHub Releases
+
 **Do not commit if the relevant CHANGELOG is missing updates.** Add an entry first.
 
 ### 5c: Beads Task Documentation
