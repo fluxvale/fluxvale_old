@@ -23,6 +23,6 @@ patches:
         value: 2
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
-    newTag: platform-v0.1.0
+    newTag: c5321af3d2074f482a7c1761510edec578166bbd
   - name: ghcr.io/fluxvale/fluxvale-web
-    newTag: web-v0.1.0
+    newTag: c5321af3d2074f482a7c1761510edec578166bbd
