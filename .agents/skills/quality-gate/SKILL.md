@@ -401,40 +401,51 @@ Check if code changes require documentation updates. **If docs are stale, update
 
 ### 5b: Changelog Updates
 
-**Every PR that changes user-facing behavior MUST update the relevant `CHANGELOG.md`.** Changelogs are for humans — they answer "what changed and why?" for users and operators.
-
-Before committing, verify changelogs are updated:
-
-```bash
-# Check if any app code changed
-git diff --name-only origin/main...HEAD | grep -E '^apps/(platform|web)/' | head -1
-
-# Check if the corresponding CHANGELOG was touched
-git diff --name-only origin/main...HEAD | grep -E 'apps/(platform|web)/CHANGELOG\.md$'
-```
+**Changelogs are for users and operators.** They answer "what changed and why?" Only user-facing, significant changes belong in the changelog. Infrastructure changes (CI/CD, K8s manifests, deploy scripts) do NOT.
 
 **Rules:**
 
-| If you changed... | You must update... |
-|-------------------|-------------------|
-| `apps/platform/**` (any code) | `apps/platform/CHANGELOG.md` |
-| `apps/web/**` (any code) | `apps/web/CHANGELOG.md` |
-| Both apps | Both `apps/platform/CHANGELOG.md` AND `apps/web/CHANGELOG.md` |
+| If you changed... | Changelog needed? | Notes |
+|-------------------|-------------------|-------|
+| `apps/platform/**` (user-facing code) | Ask engineer | Offer your recommendation |
+| `apps/web/**` (user-facing code) | Ask engineer | Offer your recommendation |
+| `apps/**` (internal refactor, tests, tooling) | No | Unless it affects user behavior |
+| Infrastructure (`infra/`, `.github/workflows`) | No | Users don't care |
+| Both apps | Ask per app | Each app has its own CHANGELOG |
 
-**What to add under `[Unreleased]`:**
-- New features under `### Added`
-- Behavioral changes under `### Changed`
-- Bug fixes under `### Fixed`
-- Removed features under `### Removed`
-- Security fixes under `### Security`
+**Process:**
 
-**Date-based sections:**
-This project uses date-based changelog sections (e.g., `[2026-05-23]`) instead of semantic versions.
-- Feature PRs add entries under `[Unreleased]`
-- When "cutting" a changelog (arbitrary cadence: weekly, milestone-based, etc.), open a PR that moves `[Unreleased]` entries to a new `[YYYY-MM-DD]` section
-- The cut PR is purely a markdown edit — no version bumps, no git tags, no GitHub Releases
+1. **Before committing, evaluate the changes:**
+   - Does this change user-facing behavior (UI, API, auth flow, features)?
+   - Is it significant enough that users or operators would want to know?
+   - Would you mention it in a "what's new" update?
 
-**Do not commit if the relevant CHANGELOG is missing updates.** Add an entry first.
+2. **If unsure, ask the engineer:**
+   - "This PR changes [X]. Do you think this is worth adding to the CHANGELOG?"
+   - Offer your recommendation: "My recommendation: [Yes/No] because [reason]"
+
+3. **If yes, add under the current date section `[YYYY-MM-DD]`:**
+   - New features under `### Added`
+   - Behavioral changes under `### Changed`
+   - Bug fixes under `### Fixed`
+   - Removed features under `### Removed`
+   - Security fixes under `### Security`
+
+4. **Date sections are created on merge:**
+   - When a PR is merged, add the entry under `[YYYY-MM-DD]` using today's date
+   - If the section doesn't exist yet, create it
+   - No "cutting" or version releases needed
+
+**Examples of what to include:**
+- "Add magic link authentication flow"
+- "Fix dashboard loading state on slow connections"
+- "Change API response format for user profiles"
+
+**Examples of what to exclude:**
+- "Update GitHub Actions workflow"
+- "Refactor test setup"
+- "Fix yq syntax in deploy script"
+- "Add Kubernetes ConfigMap for feature flags"
 
 ### 5c: Beads Task Documentation
 
