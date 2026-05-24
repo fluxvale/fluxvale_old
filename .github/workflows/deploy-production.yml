@@ -1,31 +1,15 @@
 name: Deploy to Production
 
-# NOTE: This workflow supports independent app versioning.
-# Release tags determine which app to deploy:
-#   platform-v*  -> deploy only fluxvale-platform
-#   web-v*       -> deploy only fluxvale-web
-# This workflow races with platform-publish.yml and web-publish.yml, which
-# are also triggered by release: [published]. There is no `needs` dependency
-# between them, so the manifest commit may land before images finish pushing to
-# GHCR. FluxCD will retry reconciliation until images are available, so this is
-# an acceptable transient condition rather than a failure.
 on:
-  release:
-    types: [published]
+  push:
+    branches:
+      - main
 
 jobs:
   deploy:
     name: Deploy to Production
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: >-
-      ${{
-        !github.event.release.draft && !github.event.release.prerelease &&
-        (
-          startsWith(github.event.release.tag_name, 'platform-') ||
-          startsWith(github.event.release.tag_name, 'web-')
-        )
-      }}
     permissions:
       contents: write
       pull-requests: write
@@ -40,18 +24,14 @@ jobs:
 
       - name: Update production image tags
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          SHA: ${{ github.sha }}
         run: |
-          if [[ "$RELEASE_TAG" == platform-* ]]; then
-            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
-          fi
-          if [[ "$RELEASE_TAG" == web-* ]]; then
-            yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(RELEASE_TAG)' -i infra/flux/production/kustomization.yaml
-          fi
+          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(SHA)' -i infra/flux/production/kustomization.yaml
+          yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(SHA)' -i infra/flux/production/kustomization.yaml
 
       - name: Create and auto-merge Pull Request
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
@@ -59,14 +39,14 @@ jobs:
           git add infra/flux/production/kustomization.yaml
           git diff --cached --quiet && exit 0
 
-          BRANCH="deploy-prod-${RELEASE_TAG}"
+          BRANCH="deploy-prod-${SHA:0:7}"
           git checkout -b "$BRANCH"
-          printf 'deploy(production): update image tags to %s\n' "$RELEASE_TAG" | git commit -F -
+          printf 'Deploy production: update image tags to %s\n' "$SHA" | git commit -F -
           git push origin "$BRANCH"
 
           gh pr create \
-            --title "Deploy production: ${RELEASE_TAG}" \
-            --body "Updates production image tags to release ${RELEASE_TAG}." \
+            --title "Deploy production: ${SHA:0:7}" \
+            --body "Updates production image tags to commit ${SHA}." \
             --base main \
             --head "$BRANCH"
 

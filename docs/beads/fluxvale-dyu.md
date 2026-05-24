@@ -149,8 +149,8 @@ Why:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Partially Complete — Phase 1 (Date-based changelogs) done
 - **Claimed at:** 2026-05-24
 - **Closed at:** 
-- **Merged via:** PR #
-- **Outcome:** 
+- **Merged via:** PR #95 (changelog transition)
+- **Outcome:** Switched to date-based changelog format and updated quality-gate skill. FlagSmith deployment still pending.
