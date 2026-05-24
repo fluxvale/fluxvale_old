@@ -149,8 +149,8 @@ Why:
 
 ## Completion
 
-- **Status:** Partially Complete — Phase 1 (Date-based changelogs) done
+- **Status:** Partially Complete — Phases 1-2 done (Date-based changelogs + CI/CD transition)
 - **Claimed at:** 2026-05-24
 - **Closed at:** 
-- **Merged via:** PR #95 (changelog transition)
-- **Outcome:** Switched to date-based changelog format and updated quality-gate skill. FlagSmith deployment still pending.
+- **Merged via:** PR #95 (changelog transition), PR #96 (CI/CD trunk-based transition)
+- **Outcome:** Switched to date-based changelog format, updated quality-gate skill, and transitioned CI/CD from release-based to trunk-based deployment. FlagSmith deployment still pending.
