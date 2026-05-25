@@ -1,0 +1,133 @@
+# beads Epic: i2q — Phase 1.5: Networking & DNS
+
+## Goal
+
+Enable real-world ingress reachability for customer pods via automatic subdomain assignment (`*.fluxvale.app`), and lay the groundwork for custom domain support. This epic transitions pod networking from "localhost-only dev mode" to "production-ready subdomains with TLS."
+
+## Context
+
+Server Provisioning (`fluxvale-m71`) delivered the entire K8s platform stack — k3s, Traefik, cert-manager, Cloudflare DNS, wildcard TLS certificate for `*.fluxvale.app`. However, the actual pod deployment code still routes to `localhost` for non-production environments, and production subdomains have never been end-to-end validated with a real deployed app.
+
+This epic unblocks the MVP App Catalog (`fluxvale-0t1`) and Billing (`fluxvale-bzf`) because both require working public URLs for customer apps.
+
+**Current state (post-m71):**
+
+| Component | Status |
+|---|---|
+| Cloudflare DNS | ✅ A records + wildcard for `*.fluxvale.app` → Netcup IP |
+| Traefik ingress controller | ✅ Installed, `web`/`websecure` entrypoints configured |
+| cert-manager + Let's Encrypt | ✅ Wildcard cert `*.fluxvale.app` ready in `platform` namespace |
+| Backend subdomain generation | ✅ `GenerateSlugAndSubdomain` creates Haikunator-style names |
+| Deployer IngressRoute creation | ✅ Creates Traefik CRD per pod, but domain logic is hardcoded |
+| **DNS resolution for pod subdomains** | ❌ Not verified — `test.fluxvale.app` exists but no live app tests it |
+| **Staging environment subdomains** | ❌ Uses `localhost` — needs real staging subdomain |
+| **Custom domain support** | ❌ Not implemented |
+| **Domain management UI/API** | ❌ Not implemented |
+
+## Subtasks
+
+To be created as child beads issues:
+
+### i2q.1 — Staging Subdomain Assignment
+**Goal:** Deployed pods in the staging cluster get real subdomains like `hidden-waterfall-4821.staging.fluxvale.app` instead of `hidden-waterfall-4821.localhost`.
+
+- Update `ingress_spec/2` in `Pod` resource to use `staging.fluxvale.app` for `:staging` environment clusters
+- Update `Cluster` resource seed data (or create a staging cluster record) with `domain: "staging.fluxvale.app"`
+- Verify end-to-end: deploy a test pod, `curl https://<subdomain>.staging.fluxvale.app` returns the app
+
+### i2q.2 — Production Subdomain End-to-End Validation
+**Goal:** Confirm that pods deployed to the production cluster are reachable via `https://<subdomain>.fluxvale.app`.
+
+- Deploy a test pod to production namespace
+- `curl -v https://<subdomain>.fluxvale.app` validates TLS + routing
+- Document the verification steps
+- Fix any issues found (Traefik rule, cert reference, DNS propagation)
+
+### i2q.3 — Custom Domain Support (Backend)
+**Goal:** Users can assign their own domain to a pod, and cert-manager issues a dedicated TLS certificate for it.
+
+- Add `custom_domains` JSON/array attribute to `Pod` resource (was deferred from Pod Resource ticket)
+- Extend `ingress_spec/2` to generate additional `Host()` rules for each custom domain
+- Create `Certificate` CRD per custom domain via cert-manager (DNS-01 or HTTP-01)
+- CNAME validation: ensure user's DNS points to Netcup before attempting cert issuance
+- Store cert secret reference on the pod record
+
+### i2q.4 — Domain Management API
+**Goal:** REST endpoints to list, add, and remove domains for a pod.
+
+- `GET /api/pods/:id/domains` — list primary subdomain + custom domains
+- `POST /api/pods/:id/domains` — add a custom domain (with CNAME validation)
+- `DELETE /api/pods/:id/domains/:domain` — remove a custom domain + clean up cert
+- Authorization: only pod owner can manage domains
+
+### i2q.5 — Domain Management UI
+**Goal:** Frontend page/modal where users see and configure their pod's domains.
+
+- Pod detail page shows primary subdomain (copy-to-clipboard)
+- "Add Custom Domain" flow: input domain → CNAME instructions → validation → confirm
+- Display TLS status per domain (pending / active / error)
+- Remove custom domain button with confirmation
+
+### i2q.6 — Wildcard Certificate Rollout to App Namespaces
+**Goal:** The `*.fluxvale.app` wildcard cert is available in app namespaces so IngressRoutes can reference it without requesting new certs per pod.
+
+- Option A: Copy wildcard secret to app namespaces via cert-manager's `Certificate` in each namespace
+- Option B: Use Traefik `TLSStore` or `defaultCertificate` to avoid per-namespace secrets
+- Evaluate and implement the cleanest approach
+
+## Decisions
+
+### 1. Staging Domain
+- **staging.fluxvale.app** — not `staging.fluxvale.com`. The `.com` domain is for the control plane; `.app` is for customer apps. Staging is functionally a "customer app environment" even though it hosts our own apps.
+- A wildcard cert for `*.staging.fluxvale.app` may be needed, OR staging can use the existing `*.fluxvale.app` wildcard with a staging subdomain prefix (`<pod>-staging.fluxvale.app`). Decision: use `*.fluxvale.app` with `staging` as a subdomain prefix to avoid extra cert management: `hidden-waterfall-4821.staging.fluxvale.app`.
+
+### 2. Custom Domain TLS Strategy
+- **Per-domain Certificate** (not wildcard). For `myapp.example.com`, cert-manager creates a dedicated `Certificate` CRD with DNS-01 or HTTP-01. This is safer and more standard than asking users to delegate DNS to us.
+- **CNAME prerequisite**: Before creating the Certificate, the backend will verify that the user's domain has a CNAME or A record pointing to our origin. This avoids ACME failures and gives us a clear error message.
+
+### 3. DNS Management — No Cloudflare API Integration Yet
+- For MVP, custom domains rely on the **user** configuring their own DNS. We do not write to Cloudflare (or any DNS provider) on behalf of users.
+- Future: dynamic per-app A records via Cloudflare API when multi-region scaling makes it necessary.
+
+### 4. IngressRoute TLS Reference
+- Production app IngressRoutes should reference the wildcard cert secret (`wildcard-fluxvale-app-tls`) directly instead of using `certResolver: letsencrypt`. This avoids rate-limiting and unnecessary cert issuance for every pod.
+- The `Ingress.create/4` spec needs a `tls_secret_name` option for this.
+
+### 5. Scope Boundaries
+- **IN scope**: Subdomain assignment, custom domain support, domain management API/UI, wildcard cert sharing.
+- **OUT of scope**: Port management for non-HTTP apps, TCP/UDP ingress, CDN configuration per app, email (MX) for custom domains.
+
+## Open Questions
+
+1. Does `*.fluxvale.app` already resolve to the Netcup server? (m71/8bu says yes, but needs live verification.)
+2. Is the wildcard cert secret (`wildcard-fluxvale-app-tls`) accessible from app namespaces, or only from `platform`?
+3. Should staging use the same `*.fluxvale.app` wildcard or a separate staging cert?
+4. Do we need a `Domain` Ash resource (separate table) or can `custom_domains` live as a JSONB array on `Pod`?
+5. For custom domains, should we support HTTP-01 (simpler, requires no DNS provider token) or DNS-01 (works behind proxies)?
+
+## Validation
+
+- [ ] A pod deployed to staging is reachable at `https://<subdomain>.staging.fluxvale.app`
+- [ ] A pod deployed to production is reachable at `https://<subdomain>.fluxvale.app`
+- [ ] Custom domain can be added to a pod and resolves with valid TLS
+- [ ] Domain management API returns correct data and enforces ownership
+- [ ] Frontend shows subdomain and allows custom domain configuration
+- [ ] CI passes (backend + frontend tests, coverage maintained)
+
+## References
+
+- Parent epic: `fluxvale-m71` (Server Provisioning — COMPLETE)
+- Blocks: `fluxvale-0t1` (MVP App Catalog), `fluxvale-bzf` (Billing & Payments)
+- Cloudflare DNS config: `docs/beads/fluxvale-m71/fluxvale-8bu.md`
+- Wildcard cert: `docs/beads/fluxvale-m71/fluxvale-m71.13.md`
+- Traefik IngressRoute: `docs/beads/fluxvale-m71/fluxvale-m71.11.md`
+- K8s Ingress module: `apps/platform/lib/flux_vale/clients/k8s/resources/ingress.ex`
+- Pod resource: `apps/platform/lib/flux_vale/domains/infrastructure/resources/pod.ex`
+
+## Completion
+
+- **Status:** Open
+- **Claimed at:** 
+- **Closed at:** 
+- **Merged via:** 
+- **Outcome:** 
