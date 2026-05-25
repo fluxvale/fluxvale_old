@@ -12,43 +12,26 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.FLUXVALE_DEPLOY_TOKEN }}
 
       - name: Setup yq
         uses: mikefarah/yq@f2176ca55ff1ed51b294bef2c32ab52f84f7f00f
 
-      - name: Update production image tags
+      - name: Update and push production image tags
         env:
           SHA: ${{ github.sha }}
         run: |
           yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-platform")).newTag = strenv(SHA)' -i infra/flux/production/kustomization.yaml
           yq e '(.images[] | select(.name == "ghcr.io/fluxvale/fluxvale-web")).newTag = strenv(SHA)' -i infra/flux/production/kustomization.yaml
 
-      - name: Create and auto-merge Pull Request
-        env:
-          SHA: ${{ github.sha }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add infra/flux/production/kustomization.yaml
           git diff --cached --quiet && exit 0
 
-          BRANCH="deploy-prod-${SHA:0:7}"
-          git checkout -b "$BRANCH"
           printf 'Deploy production: update image tags to %s\n' "$SHA" | git commit -F -
-          git push origin "$BRANCH"
-
-          gh pr create \
-            --title "Deploy production: ${SHA:0:7}" \
-            --body "Updates production image tags to commit ${SHA}." \
-            --base main \
-            --head "$BRANCH"
-
-          PR_NUMBER=$(gh pr view "$BRANCH" --json number --jq '.number')
-          gh pr merge "$PR_NUMBER" --squash --delete-branch --admin
+          git push
