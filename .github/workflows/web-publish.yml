@@ -54,8 +54,8 @@ jobs:
         with:
           images: ${{ env.WEB_IMAGE }}
           tags: |
-            type=sha,format=long
-            type=raw,value=staging
+            type=sha
+            type=raw,value=latest
 
       - name: Build and push
         if: steps.check.outputs.exists == 'true'

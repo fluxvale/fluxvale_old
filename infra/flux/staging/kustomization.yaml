@@ -8,6 +8,6 @@ resources:
   - certificate.yaml
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
-    newTag: staging
+    newTag: latest
   - name: ghcr.io/fluxvale/fluxvale-web
-    newTag: staging
+    newTag: latest
