@@ -45,35 +45,6 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
-  config :flux_vale, FluxVale.Repo,
-    # ssl: true,
-    url: database_url,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
-    # For machines with several cores, consider starting multiple pools of `pool_size`
-    # pool_count: 4,
-    socket_options: maybe_ipv6
-
-  config :flux_vale, FluxValeWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
-    http: [
-      # Enable IPv6 and bind on all interfaces.
-      # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
-      # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
-      # for details about using IPv6 vs IPv4 and loopback vs public addresses.
-      ip: {0, 0, 0, 0, 0, 0, 0, 0}
-    ],
-    secret_key_base: secret_key_base
-
-  config :flux_vale, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
-
-  # Kubernetes configuration for production
-  # Supports file-based kubeconfig or base64-encoded kubeconfig from env var
-  # Set K8S_ENABLED=false to disable K8s client entirely
-  config :flux_vale, :k8s,
-    enabled: System.get_env("K8S_ENABLED", "true") == "true",
-    kubeconfig_path: System.get_env("KUBECONFIG_PATH"),
-    kubeconfig_base64: System.get_env("KUBECONFIG_BASE64")
-
   # ## SSL Support
   #
   # To get SSL working, you will need to add the `https` key
@@ -108,19 +79,54 @@ if config_env() == :prod do
 
   # ## Configuring the mailer
   #
-  # In production you need to configure the mailer to use a different adapter.
-  # Here is an example configuration for Mailgun:
-  #
-  #     config :flux_vale, FluxVale.Mailer,
-  #       adapter: Swoosh.Adapters.Mailgun,
-  #       api_key: System.get_env("MAILGUN_API_KEY"),
-  #       domain: System.get_env("MAILGUN_DOMAIN")
-  #
-  # Most non-SMTP adapters require an API client. Swoosh supports Req, Hackney,
-  # and Finch out-of-the-box. This configuration is typically done at
-  # compile-time in your config/prod.exs:
-  #
-  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
-  #
-  # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
+  # In production we use Postmark via Swoosh. The API key is loaded from
+  # Bitwarden Secrets Manager via fnox (FluxVale.Secrets).
+  postmark_api_key =
+    FluxVale.Secrets.get("POSTMARK_API_KEY") ||
+      raise """
+      environment variable POSTMARK_API_KEY is missing.
+      Ensure it is defined in Bitwarden Secrets Manager and accessible via fnox.
+      """
+
+  postmark_sender_email =
+    FluxVale.Secrets.get("POSTMARK_SENDER_EMAIL") || "noreply@fluxvale.com"
+
+  config :flux_vale, FluxVale.Mailer,
+    adapter: Swoosh.Adapters.Postmark,
+    api_key: postmark_api_key
+
+  config :flux_vale, FluxVale.Repo,
+    # ssl: true,
+    url: database_url,
+    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
+    # For machines with several cores, consider starting multiple pools of `pool_size`
+    # pool_count: 4,
+    socket_options: maybe_ipv6
+
+  config :flux_vale, FluxValeWeb.Endpoint,
+    url: [host: host, port: 443, scheme: "https"],
+    http: [
+      # Enable IPv6 and bind on all interfaces.
+      # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
+      # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
+      # for details about using IPv6 vs IPv4 and loopback vs public addresses.
+      ip: {0, 0, 0, 0, 0, 0, 0, 0}
+    ],
+    secret_key_base: secret_key_base
+
+  config :flux_vale, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
+
+  # Kubernetes configuration for production
+  # Supports file-based kubeconfig or base64-encoded kubeconfig from env var
+  # Set K8S_ENABLED=false to disable K8s client entirely
+  config :flux_vale, :k8s,
+    enabled: System.get_env("K8S_ENABLED", "true") == "true",
+    kubeconfig_path: System.get_env("KUBECONFIG_PATH"),
+    kubeconfig_base64: System.get_env("KUBECONFIG_BASE64")
+
+  config :flux_vale, :postmark_sender_email, postmark_sender_email
+
+  # Base URL for magic links and other emails that reference the frontend.
+  # Derived from PHX_HOST so links always point to the correct domain.
+  config :flux_vale, :web_url, "https://#{host}"
 end

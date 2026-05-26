@@ -3,7 +3,7 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
   Sends magic link emails for passwordless authentication.
 
   In development, emails are sent via Swoosh and can be viewed at `/dev/mailbox`.
-  In production, configure a proper mailer adapter (Mailgun, SendGrid, etc.).
+  In production, emails are sent via Postmark using the configured sender address.
   """
   use AshAuthentication.Sender
 
@@ -17,7 +17,7 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
     email =
       Swoosh.Email.new()
       |> Swoosh.Email.to(email_address)
-      |> Swoosh.Email.from({"FluxVale", "noreply@fluxvale.com"})
+      |> Swoosh.Email.from({"FluxVale", sender_email()})
       |> Swoosh.Email.subject("Sign in to FluxVale")
       |> Swoosh.Email.html_body(html_body(magic_url))
       |> Swoosh.Email.text_body(text_body(magic_url))
@@ -36,6 +36,10 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
 
   defp get_email(%{email: email}), do: to_string(email)
   defp get_email(email) when is_binary(email), do: email
+
+  defp sender_email do
+    Application.get_env(:flux_vale, :postmark_sender_email, "noreply@fluxvale.com")
+  end
 
   defp build_magic_url(token) do
     base_url = Application.get_env(:flux_vale, :web_url, "http://localhost:3000")
