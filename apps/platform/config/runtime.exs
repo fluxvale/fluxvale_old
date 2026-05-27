@@ -45,6 +45,29 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
+  # ## Configuring the mailer
+  #
+  # In production we use Postmark via Swoosh. The API key and sender address
+  # are loaded from Bitwarden Secrets Manager via fnox (FluxVale.Secrets).
+  # The API client (Req) is set at compile-time in config/prod.exs:
+  #
+  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
+  #
+  # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
+  postmark_api_key =
+    FluxVale.Secrets.get("POSTMARK_API_KEY") ||
+      raise """
+      environment variable POSTMARK_API_KEY is missing.
+      Ensure it is defined in Bitwarden Secrets Manager and accessible via fnox.
+      """
+
+  postmark_sender_email =
+    FluxVale.Secrets.get("POSTMARK_SENDER_EMAIL") || "support@fluxvale.com"
+
+  config :flux_vale, FluxVale.Mailer,
+    adapter: Swoosh.Adapters.Postmark,
+    api_key: postmark_api_key
+
   config :flux_vale, FluxVale.Repo,
     # ssl: true,
     url: database_url,
@@ -73,6 +96,12 @@ if config_env() == :prod do
     enabled: System.get_env("K8S_ENABLED", "true") == "true",
     kubeconfig_path: System.get_env("KUBECONFIG_PATH"),
     kubeconfig_base64: System.get_env("KUBECONFIG_BASE64")
+
+  config :flux_vale, :postmark_sender_email, postmark_sender_email
+
+  # Base URL for magic links and other emails that reference the frontend.
+  # Derived from PHX_HOST so links always point to the correct domain.
+  config :flux_vale, :web_url, "https://#{host}"
 
   # ## SSL Support
   #
@@ -105,22 +134,4 @@ if config_env() == :prod do
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
-
-  # ## Configuring the mailer
-  #
-  # In production you need to configure the mailer to use a different adapter.
-  # Here is an example configuration for Mailgun:
-  #
-  #     config :flux_vale, FluxVale.Mailer,
-  #       adapter: Swoosh.Adapters.Mailgun,
-  #       api_key: System.get_env("MAILGUN_API_KEY"),
-  #       domain: System.get_env("MAILGUN_DOMAIN")
-  #
-  # Most non-SMTP adapters require an API client. Swoosh supports Req, Hackney,
-  # and Finch out-of-the-box. This configuration is typically done at
-  # compile-time in your config/prod.exs:
-  #
-  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
-  #
-  # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
 end

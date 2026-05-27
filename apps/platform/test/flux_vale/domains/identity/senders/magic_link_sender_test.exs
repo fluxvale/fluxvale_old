@@ -21,7 +21,7 @@ defmodule FluxVale.Identity.Senders.MagicLinkSenderTest do
 
       assert_email_sent(fn email ->
         assert email.to == [{"", "test@example.com"}]
-        assert email.from == {"FluxVale", "noreply@fluxvale.com"}
+        assert email.from == {"FluxVale", "support@fluxvale.com"}
         assert email.subject == "Sign in to FluxVale"
         assert email.html_body =~ "Sign in to FluxVale"
         assert email.html_body =~ "test-token-123"
