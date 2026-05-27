@@ -38,7 +38,7 @@ defmodule FluxVale.Identity.Senders.MagicLinkSender do
   defp get_email(email) when is_binary(email), do: email
 
   defp sender_email do
-    Application.get_env(:flux_vale, :postmark_sender_email, "noreply@fluxvale.com")
+    Application.get_env(:flux_vale, :postmark_sender_email, "support@fluxvale.com")
   end
 
   defp build_magic_url(token) do
