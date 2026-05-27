@@ -7,5 +7,4 @@ metadata:
 spec:
   image: ghcr.io/fluxvale/fluxvale-web
   interval: 5m0s
-  secretRef:
-    name: ghcr-auth
+  # No secretRef needed — GHCR repos are public.

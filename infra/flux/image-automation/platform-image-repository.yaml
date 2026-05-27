@@ -7,15 +7,11 @@ metadata:
 spec:
   image: ghcr.io/fluxvale/fluxvale-platform
   interval: 5m0s
-  # GHCR auth secret — created out-of-band (Ansible bootstrap or fnox).
-  # The secret must contain a valid docker config with a PAT that has
-  # read:packages scope. See docs/infra/server-provisioning.md for setup.
-  secretRef:
-    name: ghcr-auth
+  # No secretRef needed — GHCR repos are public and the
+  # image-reflector-controller can scan them unauthenticated.
+  # If repos ever become private, add a docker-config secret here.
+  #
   # Exponential backoff on scan failures (registry rate limits, network issues)
   # so the controller doesn't hammer GHCR when the registry is temporarily down.
-  # --
-  # We use a generic retry policy here instead of an explicit `exponentialBackOff`
-  # block because the FluxCD image-reflector-controller applies backoff
-  # automatically on transient scan errors. The `interval` of 5m is sufficient
-  # for our trunk-based flow and avoids excessive registry polling.
+  # The image-reflector-controller applies backoff automatically on transient
+  # scan errors. The interval of 5m is sufficient for trunk-based flow.
