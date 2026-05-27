@@ -45,8 +45,15 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
-  # Configure the mailer to send emails via Postmark in production.
-  # The API key and sender address are loaded from Bitwarden Secrets Manager via fnox.
+  # ## Configuring the mailer
+  #
+  # In production we use Postmark via Swoosh. The API key and sender address
+  # are loaded from Bitwarden Secrets Manager via fnox (FluxVale.Secrets).
+  # The API client (Req) is set at compile-time in config/prod.exs:
+  #
+  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
+  #
+  # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
   postmark_api_key =
     FluxVale.Secrets.get("POSTMARK_API_KEY") ||
       raise """
@@ -127,13 +134,4 @@ if config_env() == :prod do
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
-
-  # ## Configuring the mailer
-  #
-  # The production mailer is configured above using Postmark. The API client
-  # (Req) is set at compile-time in config/prod.exs:
-  #
-  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
-  #
-  # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
 end
