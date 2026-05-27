@@ -6,6 +6,17 @@ resources:
   - ../base/apps
   - ingressroute.yaml
   - certificate.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: fluxvale-platform
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PHX_HOST
+          value: "staging.fluxvale.com"
+
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-platform:tag"}
