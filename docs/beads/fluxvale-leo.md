@@ -63,8 +63,8 @@ This is part of the broader trunk-based deployment initiative (fluxvale-wg2, flu
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-27
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-05-27
+- **Merged via:** PR #109
+- **Outcome:** FluxCD image-reflector-controller and image-automation-controller installed on the Netcup k3s cluster. ImageRepository, ImagePolicy, and ImageUpdateAutomation resources configured for both `fluxvale-platform` and `fluxvale-web` images, with automatic digest commits to staging and production overlays on `main`. Deploy key upgraded to write access on GitHub. Ansible role updated to include image automation controllers for future cluster boots.
