@@ -1,8 +1,14 @@
-# Structural manifest — NOT used by FluxCD bootstrap.
-# Each cluster bootstraps its own environment directly (e.g. infra/flux/staging/ or infra/flux/production/).
-# This file exists only for local `kustomize build` convenience.
+# Root Kustomization for FluxCD GitOps.
+# The flux-system Kustomization in the cluster watches this path (infra/flux/)
+# and reconciles all resources defined here.
+#
+# Structure:
+#   - image-automation/  — FluxCD ImageRepository, ImagePolicy, and ImageUpdateAutomation
+#   - staging/           — Staging namespace overlay
+#   - production/        — Production namespace overlay
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - image-automation
   - staging
   - production

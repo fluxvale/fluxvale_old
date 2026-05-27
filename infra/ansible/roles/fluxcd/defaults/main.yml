@@ -19,6 +19,8 @@ fluxcd_components:
   - kustomize-controller
   - helm-controller
   - notification-controller
+  - image-reflector-controller
+  - image-automation-controller
 
 # GitOps bootstrap settings
 fluxcd_git_url: "ssh://git@github.com/fluxvale/fluxvale.git"

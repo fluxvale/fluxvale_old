@@ -1,0 +1,17 @@
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: fluxvale-platform
+  namespace: flux-system
+spec:
+  image: ghcr.io/fluxvale/fluxvale-platform
+  interval: 5m0s
+  # No secretRef needed — GHCR repos are public and the
+  # image-reflector-controller can scan them unauthenticated.
+  # If repos ever become private, add a docker-config secret here.
+  #
+  # Exponential backoff on scan failures (registry rate limits, network issues)
+  # so the controller doesn't hammer GHCR when the registry is temporarily down.
+  # The image-reflector-controller applies backoff automatically on transient
+  # scan errors. The interval of 5m is sufficient for trunk-based flow.

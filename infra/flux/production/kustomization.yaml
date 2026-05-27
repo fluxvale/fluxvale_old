@@ -23,6 +23,8 @@ patches:
         value: 2
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
-    newTag: latest
+    newTag: latest # {"$imagepolicy": "flux-system:fluxvale-platform:tag"}
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:fluxvale-platform:digest"}
   - name: ghcr.io/fluxvale/fluxvale-web
-    newTag: latest
+    newTag: latest # {"$imagepolicy": "flux-system:fluxvale-web:tag"}
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:fluxvale-web:digest"}

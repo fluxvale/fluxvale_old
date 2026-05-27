@@ -1,0 +1,33 @@
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: fluxvale-staging
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: FluxCD Bot
+        email: fluxcd@fluxvale.com
+      messageTemplate: |
+        Automated image update for staging
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
+    push:
+      branch: main
+  # The marker format in staging/kustomization.yaml tells the controller
+  # exactly which newTag values to update. Both platform and web image
+  # changes are bundled into a single commit when they occur within the
+  # same reconciliation window.
+  update:
+    path: ./infra/flux/staging
+    strategy: Setters

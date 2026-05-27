@@ -1,0 +1,25 @@
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: fluxvale-platform
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: fluxvale-platform
+  filterTags:
+    pattern: "^latest$"
+  policy:
+    # Track the "latest" tag exactly. The filterTags narrows the scan to
+    # only the "latest" tag, and alphabetical policy selects it. The
+    # controller then monitors the digest; when it changes, the
+    # ImagePolicy's LatestImage field is updated, triggering the
+    # ImageUpdateAutomation to commit the new digest to Git.
+    alphabetical:
+      order: asc
+  # digestReflectionPolicy: Always is required for mutable tags like "latest".
+  # Without this, the image-reflector-controller never reflects the changing
+  # digest in the ImagePolicy status, and image-automation-controller never
+  # sees a change to commit.
+  digestReflectionPolicy: Always
+  interval: 5m0s

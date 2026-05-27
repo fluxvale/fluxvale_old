@@ -137,6 +137,14 @@
   when: fluxcd_gitrepo_check.rc != 0
   changed_when: true
 
+- name: Warn about deploy key permissions for image automation
+  ansible.builtin.debug:
+    msg:
+      - "WARNING: If this cluster was previously bootstrapped with a read-only deploy key,"
+      - "you MUST update the key to 'Allow write access' on GitHub for"
+      - "image-automation-controller to commit image tag updates."
+  when: fluxcd_gitrepo_check.rc == 0
+
 - name: Display FluxCD deploy key
   ansible.builtin.command: "cat {{ fluxcd_deploy_key_pub_path }}"
   changed_when: false
@@ -149,10 +157,11 @@
       - "Add the following SSH public key as a deploy key to the GitHub repo:"
       - "  Repo: https://github.com/fluxvale/fluxvale/settings/keys"
       - "  Key: {{ fluxcd_deploy_key_pub.stdout }}"
-      - "  Permissions: Read-only access (sufficient for GitOps manifest sync)"
-      - "  Note: Write access is only needed for image automation controllers,"
-      - "        which are excluded in this task. If needed later, upgrade the key."
+      - "  Permissions: Write access required (image-automation-controller commits image updates)"
+      - "  Note: Read-only access is sufficient for manifest sync alone,"
+      - "        but image automation controllers need write access to push tag updates."
       - ""
       - "After adding the deploy key, verify with:"
       - "  flux get sources git"
       - "  flux get kustomizations"
+      - "  flux get imageupdateautomations"
