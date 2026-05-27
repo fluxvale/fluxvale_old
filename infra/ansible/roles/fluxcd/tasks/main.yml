@@ -137,6 +137,14 @@
   when: fluxcd_gitrepo_check.rc != 0
   changed_when: true
 
+- name: Warn about deploy key permissions for image automation
+  ansible.builtin.debug:
+    msg:
+      - "WARNING: If this cluster was previously bootstrapped with a read-only deploy key,"
+      - "you MUST update the key to 'Allow write access' on GitHub for"
+      - "image-automation-controller to commit image tag updates."
+  when: fluxcd_gitrepo_check.rc == 0
+
 - name: Display FluxCD deploy key
   ansible.builtin.command: "cat {{ fluxcd_deploy_key_pub_path }}"
   changed_when: false

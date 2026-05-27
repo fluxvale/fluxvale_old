@@ -1,5 +1,5 @@
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: fluxvale-web
@@ -7,3 +7,5 @@ metadata:
 spec:
   image: ghcr.io/fluxvale/fluxvale-web
   interval: 5m0s
+  secretRef:
+    name: ghcr-auth

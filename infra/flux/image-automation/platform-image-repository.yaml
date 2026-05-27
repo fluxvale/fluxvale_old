@@ -1,5 +1,5 @@
 ---
-apiVersion: image.toolkit.fluxcd.io/v1beta2
+apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
   name: fluxvale-platform
@@ -7,6 +7,11 @@ metadata:
 spec:
   image: ghcr.io/fluxvale/fluxvale-platform
   interval: 5m0s
+  # GHCR auth secret — created out-of-band (Ansible bootstrap or fnox).
+  # The secret must contain a valid docker config with a PAT that has
+  # read:packages scope. See docs/infra/server-provisioning.md for setup.
+  secretRef:
+    name: ghcr-auth
   # Exponential backoff on scan failures (registry rate limits, network issues)
   # so the controller doesn't hammer GHCR when the registry is temporarily down.
   # --
