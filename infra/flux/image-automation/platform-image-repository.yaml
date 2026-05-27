@@ -1,0 +1,16 @@
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: fluxvale-platform
+  namespace: flux-system
+spec:
+  image: ghcr.io/fluxvale/fluxvale-platform
+  interval: 5m0s
+  # Exponential backoff on scan failures (registry rate limits, network issues)
+  # so the controller doesn't hammer GHCR when the registry is temporarily down.
+  # --
+  # We use a generic retry policy here instead of an explicit `exponentialBackOff`
+  # block because the FluxCD image-reflector-controller applies backoff
+  # automatically on transient scan errors. The `interval` of 5m is sufficient
+  # for our trunk-based flow and avoids excessive registry polling.

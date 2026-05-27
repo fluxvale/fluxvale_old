@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: flux-system
+resources:
+  - platform-image-repository.yaml
+  - web-image-repository.yaml
+  - platform-image-policy.yaml
+  - web-image-policy.yaml
+  - staging-image-update-automation.yaml
+  - production-image-update-automation.yaml
