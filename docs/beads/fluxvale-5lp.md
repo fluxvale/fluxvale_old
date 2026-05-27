@@ -33,6 +33,8 @@ Magic link authentication is already implemented and works in development (via S
 
 ## Completion
 
-- **Status:** Ready for Review
+- **Status:** Closed
 - **Claimed at:** 2026-05-26
+- **Closed at:** 2026-05-27
+- **Merged via:** PR #107
 - **Outcome:** Configured Postmark adapter in production runtime config, wired sender email and web URL from fnox secrets, updated MagicLinkSender to use configurable sender address.
