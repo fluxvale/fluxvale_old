@@ -33,3 +33,10 @@ After this change and once Postmark approves the account, magic link emails will
 - `infra/flux/base/apps/platform-deployment.yaml`
 - `apps/platform/config/runtime.exs`
 - `apps/platform/lib/flux_vale/domains/identity/senders/magic_link_sender.ex`
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-05-27
+- **Merged via:** PR #111
+- **Outcome:** Added `PHX_HOST` env var to both staging (`staging.fluxvale.com`) and production (`www.fluxvale.com`) platform deployments via kustomize JSON patches. This fixes broken magic link URLs and health check redirects. Postmark account approval still pending for external email delivery.
