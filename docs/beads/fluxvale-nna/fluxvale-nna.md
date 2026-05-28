@@ -158,12 +158,12 @@ To be created as child beads issues:
 
 ## Open Questions
 
-1. Should Authentik run on the same K8s cluster as the platform, or a separate one? (Recommendation: same cluster, different namespace.)
-2. Should we use the Authentik Helm chart or Docker Compose via K8s? (Recommendation: Helm chart for consistency with the rest of the platform.)
-3. ~~What domain for Authentik? `auth.fluxvale.app` or `id.fluxvale.app`?~~ **Decided: `id.fluxvale.com`** (control plane convention).
-4. Should customer signup be open or invite-only initially?
-5. Do we need to support social login (Google, GitHub) at launch, or is email/password sufficient?
-6. Should we keep magic link as an option alongside password auth, or fully remove it?
+1. ~~Should Authentik run on the same K8s cluster as the platform, or a separate one?~~ **Decided: same cluster, different namespace.**
+2. ~~Should we use the Authentik Helm chart or Docker Compose via K8s?~~ **Decided: Helm chart.**
+3. ~~What domain for Authentik?~~ **Decided: `id.fluxvale.com`** (control plane convention).
+4. ~~Should customer signup be open or invite-only initially?~~ **Decided: open.** Will refine when billing work starts.
+5. ~~Do we need to support social login (Google, GitHub) at launch, or is email/password sufficient?~~ **Decided: Google OAuth + email/password.**
+6. ~~Should we keep magic link as an option alongside password auth, or fully remove it?~~ **Decided: fully remove.** Authentik does not support magic links natively. Google OAuth + email/password covers the passwordless-ish UX that magic links currently provide.
 
 ## Validation
 

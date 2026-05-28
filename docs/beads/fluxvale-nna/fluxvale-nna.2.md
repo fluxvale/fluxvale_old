@@ -13,6 +13,7 @@ This is configuration work done through the Authentik admin UI or API — no Pho
 ## Decisions
 
 - **Single Authentik application** for FluxVale to start. Additional applications (FlagSmith, Grafana) will be configured in their respective epics.
+- **Auth methods**: email/password + Google OAuth. No magic links (Authentik does not support them natively).
 - **User groups**: `admins` and `customers` for future RBAC. Start simple, add more groups as needed.
 - **SMTP**: reuse the same email provider Phoenix currently uses (Postmark).
 - **Branding**: minimal FluxVale styling on the login page — logo, colors, copy.
@@ -21,7 +22,8 @@ This is configuration work done through the Authentik admin UI or API — no Pho
 
 1. Create FluxVale application in Authentik
 2. Configure OIDC provider (client ID, secret, redirect URIs)
-3. Set up user flows: signup, login, password reset, email verification
+3. Configure Google OAuth as a social login source
+4. Set up user flows: signup (email/password + Google), login, password reset, email verification
 4. Create user groups: `admins`, `customers`
 5. Configure email backend (SMTP via Postmark)
 6. Brand the login page with FluxVale styling
@@ -36,8 +38,9 @@ This is configuration work done through the Authentik admin UI or API — no Pho
 
 ## Validation
 
+- [ ] Google OAuth configured as social login source
 - [ ] OIDC provider configured with correct redirect URIs
-- [ ] Signup flow creates a new user in Authentik
+- [ ] Signup flow supports email/password and Google OAuth
 - [ ] Login flow authenticates and returns OIDC tokens
 - [ ] Password reset flow sends email and completes
 - [ ] Email verification flow works
