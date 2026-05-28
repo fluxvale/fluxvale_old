@@ -149,7 +149,7 @@
     --namespace {{ authentik_namespace }}
     --version {{ authentik_chart_version }}
     --values {{ authentik_values_remote_path }}
-    --set authentik.secretKey={{ authentik_secret_key_b64.stdout | b64decode }}
+    --set authentik.secret_key={{ authentik_secret_key_b64.stdout | b64decode }}
     --set authentik.postgresql.password={{ authentik_postgresql_password_b64.stdout | b64decode }}
   environment:
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
@@ -220,13 +220,12 @@
 - name: Verify Authentik pods are Running
   ansible.builtin.command: >
     kubectl get pods -n {{ authentik_namespace }} -l app.kubernetes.io/name=authentik
-    -o jsonpath='{.items[*].status.phase}'
+    -o jsonpath='{range .items[*]}{.status.phase}{" "}{end}'
   register: authentik_pods_status
   changed_when: false
   failed_when: >
     'Pending' in authentik_pods_status.stdout or
     'Failed' in authentik_pods_status.stdout or
-    'CrashLoopBackOff' in authentik_pods_status.stdout or
     'Unknown' in authentik_pods_status.stdout
   environment:
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"

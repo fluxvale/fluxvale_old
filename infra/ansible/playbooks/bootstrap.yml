@@ -40,8 +40,8 @@
     - cloudnativepg         # Install PostgreSQL operator on k3s
     - postgresql_clusters   # Create staging, production, and authentik PostgreSQL databases
 
-    # Task 2.8: Authentik identity provider
+    # Task 2.7: Authentik identity provider
     - authentik             # Deploy Authentik OIDC provider in identity namespace
 
-    # Task 2.7: Monitoring
+    # Task 2.8: Monitoring
     # - monitoring # Grafana Alloy
