@@ -89,7 +89,13 @@
     cd {{ fnox_config_dir }}
     export BWS_ACCESS_TOKEN={{ fnox_bw_access_token }}
     export BWS_SERVER_URL=https://vault.bitwarden.eu
-    secret_value="$({{ fnox_binary_path }} get {{ item.fnox_key }})"
+
+    PROFILE_ARG=""
+    if [ -n "{{ item.profile | default('') }}" ]; then
+      PROFILE_ARG="--profile {{ item.profile }}"
+    fi
+
+    secret_value="$({{ fnox_binary_path }} get $PROFILE_ARG {{ item.fnox_key }})"
     if [ -z "$secret_value" ]; then
       echo "Secret {{ item.fnox_key }} not found in fnox/Bitwarden"
       exit 1
