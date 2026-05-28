@@ -215,7 +215,7 @@
 - name: Verify Authentik health endpoint
   ansible.builtin.command: >
     kubectl exec -n {{ authentik_namespace }} deployment/{{ authentik_release_name }}-server
-    -- wget -qO- http://localhost:9000/-/health/ready/
+    -- python3 -c "import urllib.request; print(urllib.request.urlopen('http://localhost:9000/-/health/ready/').read().decode())"
   changed_when: false
   environment:
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
