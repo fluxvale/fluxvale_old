@@ -23,12 +23,24 @@ spec:
         app.kubernetes.io/component: api
         app.kubernetes.io/managed-by: fluxvale
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      automountServiceAccountToken: false
       initContainers:
         # Run database migrations before the app starts.
         # Uses the same image and secrets as the main container.
         # Ecto uses advisory locks to prevent concurrent migration conflicts.
         - name: migrate
           image: ghcr.io/fluxvale/fluxvale-platform
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
           command: ["/app/bin/flux_vale", "eval", "FluxVale.Release.migrate()"]
           envFrom:
             - secretRef:
@@ -48,6 +60,12 @@ spec:
       containers:
         - name: platform
           image: ghcr.io/fluxvale/fluxvale-platform
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
           ports:
             - name: http
               containerPort: 4000
