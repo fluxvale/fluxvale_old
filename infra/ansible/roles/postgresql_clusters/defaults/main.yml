@@ -57,3 +57,25 @@ postgresql_clusters_production:
     retention_policy: "14d"
     schedule: "0 3 * * *"  # 03:00 UTC daily (staggered from staging)
     destination_path: "/"
+
+# -----------------------------------------------------------------------------
+# Authentik cluster (identity provider)
+# -----------------------------------------------------------------------------
+postgresql_clusters_authentik:
+  name: "authentik-db"
+  namespace: "identity"
+  database_name: "authentik"
+  storage_size: "5Gi"
+  instances: 1
+  postgresql_version: "16"
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+  backup:
+    retention_policy: "14d"
+    schedule: "0 4 * * *"  # 04:00 UTC daily (staggered from production)
+    destination_path: "/"

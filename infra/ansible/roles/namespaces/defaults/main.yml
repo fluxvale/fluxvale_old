@@ -10,6 +10,7 @@ namespaces_list:
   - fluxvale-production
   - platform
   - monitoring
+  - identity
 
 # ResourceQuota for the staging namespace
 namespaces_staging_resource_quota:

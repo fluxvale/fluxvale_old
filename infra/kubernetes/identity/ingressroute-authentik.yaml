@@ -1,0 +1,30 @@
+---
+# IngressRoute for Authentik identity provider
+# Routes id.fluxvale.com to the Authentik server service.
+# TLS certificate is managed by cert-manager (Certificate resource in this directory).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: authentik
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: authentik
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: production
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - match: Host(`id.fluxvale.com`)
+      kind: Rule
+      services:
+        - name: authentik-server
+          port: 80
+      middlewares:
+        - name: redirect-https
+          namespace: platform
+        - name: security-headers
+          namespace: platform
+  tls:
+    secretName: id-fluxvale-com-tls

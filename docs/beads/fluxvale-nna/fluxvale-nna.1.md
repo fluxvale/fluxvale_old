@@ -13,20 +13,41 @@ The deployment goes into the existing K8s cluster alongside the platform service
 ## Decisions
 
 - **Helm chart** for deployment — consistent with the rest of the platform (Traefik, cert-manager).
-- **Same K8s cluster**, different namespace (e.g., `auth` or `identity`).
-- **PostgreSQL**: reuse the existing platform database or provision a separate instance. Authentik needs its own database.
+- **Same K8s cluster**, different namespace: `identity`.
+- **PostgreSQL**: dedicated CloudNativePG cluster (`authentik-db`) in the `identity` namespace. Authentik needs its own database; no shared platform DB.
 - **TLS**: cert-manager issues a dedicated certificate for `id.fluxvale.com` via DNS-01 challenge (reuse existing Cloudflare API token).
 - **DNS**: Cloudflare A record `id.fluxvale.com` → Netcup server IP.
+- **Ingress**: Traefik IngressRoute CRD (not chart-managed ingress) for consistency with FluxVale routing patterns.
+- **Resource budget**: ~2GB RAM — server 1Gi, worker 512Mi, Redis 256Mi.
+- **Namespace**: `identity` added to the Ansible namespaces role.
+- **Ansible role**: New `authentik` role for idempotent Helm deployment + K8s manifest application.
+
+## Implementation
+
+### Files Created
+- `infra/helm/authentik/values-baremetal.yaml` — Helm values for Authentik (server, worker, Redis, external PostgreSQL)
+- `infra/ansible/roles/authentik/defaults/main.yml` — Ansible role defaults
+- `infra/ansible/roles/authentik/tasks/main.yml` — Helm install, secret generation, manifest application, health checks
+- `infra/kubernetes/identity/ingressroute-authentik.yaml` — Traefik IngressRoute for `id.fluxvale.com`
+- `infra/kubernetes/identity/certificate-authentik.yaml` — cert-manager Certificate for `id.fluxvale.com`
+
+### Files Modified
+- `infra/ansible/roles/namespaces/defaults/main.yml` — Added `identity` namespace
+- `infra/ansible/roles/postgresql_clusters/defaults/main.yml` — Added `authentik-db` cluster config
+- `infra/ansible/roles/postgresql_clusters/tasks/main.yml` — Added authentik cluster creation, wait, and secret verification
+- `infra/ansible/roles/postgresql_clusters/tasks/scheduled_backups.yml` — Added authentik to scheduled backups
+- `infra/ansible/roles/postgresql_clusters/tasks/verify_backups.yml` — Added authentik to backup verification
+- `infra/ansible/playbooks/bootstrap.yml` — Added `authentik` role
 
 ## Steps
 
-1. Write Helm values for Authentik (server, worker, Redis)
-2. Provision PostgreSQL database
-3. Configure Traefik IngressRoute at `id.fluxvale.com`
-4. Add DNS A record in Cloudflare
-5. Provision TLS certificate via cert-manager
-6. Deploy and set up initial admin account
-7. Verify health endpoints and UI accessibility at `https://id.fluxvale.com`
+1. Write Helm values for Authentik (server, worker, Redis) ✅
+2. Provision PostgreSQL database (CloudNativePG cluster `authentik-db` in `identity` namespace) ✅
+3. Configure Traefik IngressRoute at `id.fluxvale.com` ✅
+4. Add DNS A record in Cloudflare (manual — pending live deployment)
+5. Provision TLS certificate via cert-manager ✅
+6. Deploy and set up initial admin account (pending live deployment)
+7. Verify health endpoints and UI accessibility at `https://id.fluxvale.com` (pending live deployment)
 
 ## References
 
@@ -46,8 +67,8 @@ The deployment goes into the existing K8s cluster alongside the platform service
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
+- **Status:** In Progress
+- **Claimed at:** 2026-05-28
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**

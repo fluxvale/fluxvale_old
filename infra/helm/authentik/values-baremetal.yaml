@@ -1,0 +1,105 @@
+---
+# Authentik Helm values for bare-metal single-node clusters (Netcup, etc.)
+# See: https://docs.goauthentik.io/docs/install-config/install/kubernetes
+# Chart: https://github.com/goauthentik/helm
+
+# Use external PostgreSQL (CloudNativePG) — configured by Ansible role
+postgresql:
+  enabled: false
+
+# Use bundled Redis (lightweight, sufficient for single-node)
+redis:
+  enabled: true
+  architecture: standalone
+  auth:
+    enabled: false
+  master:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+# Disable chart-managed ingress — we use Traefik IngressRoute CRD
+ingress:
+  enabled: false
+
+# Authentik server configuration
+authentik:
+  # Secret key — injected via K8s secret by Ansible role
+  secret_key: ""
+
+  # PostgreSQL connection — CloudNativePG cluster managed by Ansible
+  postgresql:
+    host: "authentik-db-rw.identity.svc.cluster.local"
+    name: "authentik"
+    user: "app"
+    password: ""
+    port: 5432
+    sslmode: "prefer"
+
+  # Outposts (LDAP proxy, etc.) — disabled initially
+  outposts:
+    container_image_base: "ghcr.io/goauthentik/dev-%(type)s:gh-%(build_hash)s"
+
+# Server pod resources
+server:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+# Worker pod resources
+worker:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# Security context (defense-in-depth)
+securityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsUser: 1000
+
+# Prometheus metrics (for Grafana Alloy / monitoring)
+prometheus:
+  serviceMonitor:
+    enabled: false  # Enable when Prometheus Operator is available
+  rules:
+    enabled: false
+
+# Liveness and readiness probes
+server:
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /-/health/live/
+      port: http
+    initialDelaySeconds: 60
+    periodSeconds: 10
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /-/health/ready/
+      port: http
+    initialDelaySeconds: 60
+    periodSeconds: 10
