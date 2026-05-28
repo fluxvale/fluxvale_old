@@ -44,7 +44,7 @@ authentik:
   outposts:
     container_image_base: "ghcr.io/goauthentik/dev-%(type)s:gh-%(build_hash)s"
 
-# Server pod resources
+# Server pod resources and health probes
 server:
   replicas: 1
   resources:
@@ -54,6 +54,27 @@ server:
     limits:
       cpu: 1000m
       memory: 1Gi
+  startupProbe:
+    enabled: true
+    httpGet:
+      path: /-/health/live/
+      port: http
+    failureThreshold: 30
+    periodSeconds: 10
+  livenessProbe:
+    enabled: true
+    httpGet:
+      path: /-/health/live/
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  readinessProbe:
+    enabled: true
+    httpGet:
+      path: /-/health/ready/
+      port: http
+    initialDelaySeconds: 5
+    periodSeconds: 10
 
 # Worker pod resources
 worker:
@@ -78,7 +99,10 @@ containerSecurityContext:
     drop:
       - ALL
   readOnlyRootFilesystem: true
+  runAsNonRoot: true
   runAsUser: 1000
+  seccompProfile:
+    type: RuntimeDefault
 
 # Prometheus metrics (for Grafana Alloy / monitoring)
 prometheus:
@@ -86,20 +110,3 @@ prometheus:
     enabled: false  # Enable when Prometheus Operator is available
   rules:
     enabled: false
-
-# Liveness and readiness probes
-server:
-  livenessProbe:
-    enabled: true
-    httpGet:
-      path: /-/health/live/
-      port: http
-    initialDelaySeconds: 60
-    periodSeconds: 10
-  readinessProbe:
-    enabled: true
-    httpGet:
-      path: /-/health/ready/
-      port: http
-    initialDelaySeconds: 60
-    periodSeconds: 10
