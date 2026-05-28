@@ -91,8 +91,8 @@
     export BWS_SERVER_URL=https://vault.bitwarden.eu
 
     PROFILE_ARG=""
-    if [ -n "{{ item.profile | default('') }}" ]; then
-      PROFILE_ARG="--profile {{ item.profile }}"
+    if [ -n "{{ item.get('profile', '') }}" ]; then
+      PROFILE_ARG="--profile {{ item.get('profile', '') }}"
     fi
 
     secret_value="$({{ fnox_binary_path }} get $PROFILE_ARG {{ item.fnox_key }})"
@@ -119,8 +119,8 @@
     export BWS_SERVER_URL=https://vault.bitwarden.eu
 
     PROFILE_ARG=""
-    {% if item.profile | default('') %}
-    PROFILE_ARG="--profile {{ item.profile }}"
+    {% if item.get('profile', '') %}
+    PROFILE_ARG="--profile {{ item.get('profile', '') }}"
     {% endif %}
 
     # Ensure namespace exists before creating the secret

@@ -13,6 +13,10 @@ redis:
   architecture: standalone
   auth:
     enabled: false
+  image:
+    registry: docker.io
+    repository: bitnami/redis
+    tag: 8.2.1-debian-12-r0
   master:
     resources:
       requests:
@@ -21,10 +25,6 @@ redis:
       limits:
         cpu: 200m
         memory: 256Mi
-
-# Disable chart-managed ingress — we use Traefik IngressRoute CRD
-ingress:
-  enabled: false
 
 # Authentik server configuration
 authentik:
@@ -93,20 +93,9 @@ securityContext:
   seccompProfile:
     type: RuntimeDefault
 
-containerSecurityContext:
-  allowPrivilegeEscalation: false
-  capabilities:
-    drop:
-      - ALL
-  readOnlyRootFilesystem: true
-  runAsNonRoot: true
-  runAsUser: 1000
-  seccompProfile:
-    type: RuntimeDefault
-
 # Prometheus metrics (for Grafana Alloy / monitoring)
+# Note: prometheus.serviceMonitor is deprecated in chart 2025.2.4+
+# Use serviceMonitor.enabled at the top level when needed.
 prometheus:
-  serviceMonitor:
-    enabled: false  # Enable when Prometheus Operator is available
   rules:
     enabled: false
