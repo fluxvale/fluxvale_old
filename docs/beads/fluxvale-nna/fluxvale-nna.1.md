@@ -21,6 +21,7 @@ The deployment goes into the existing K8s cluster alongside the platform service
 - **Resource budget**: ~2GB RAM — server 1Gi, worker 512Mi, Redis 256Mi.
 - **Namespace**: `identity` added to the Ansible namespaces role.
 - **Ansible role**: New `authentik` role for idempotent Helm deployment + K8s manifest application.
+- **Secret key**: Managed by fnox/Bitwarden Secrets Manager (not auto-generated). The secret key is critical and must never change after first install.
 
 ## Implementation
 
@@ -37,7 +38,9 @@ The deployment goes into the existing K8s cluster alongside the platform service
 - `infra/ansible/roles/postgresql_clusters/tasks/main.yml` — Added authentik cluster creation, wait, and secret verification
 - `infra/ansible/roles/postgresql_clusters/tasks/scheduled_backups.yml` — Added authentik to scheduled backups
 - `infra/ansible/roles/postgresql_clusters/tasks/verify_backups.yml` — Added authentik to backup verification
+- `infra/ansible/roles/fnox/defaults/main.yml` — Added `authentik-secret-key` to platform secrets
 - `infra/ansible/playbooks/bootstrap.yml` — Added `authentik` role
+- `infra/secrets/fnox.toml` — Added `AUTHENTIK_SECRET_KEY` mapping to BWS
 
 ## Steps
 

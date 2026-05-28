@@ -23,6 +23,10 @@ fnox_platform_secrets:
     namespace: platform
     fnox_key: CLOUDFLARE_API_TOKEN
     k8s_key: api-token
+  - name: authentik-secret-key
+    namespace: identity
+    fnox_key: AUTHENTIK_SECRET_KEY
+    k8s_key: AUTHENTIK_SECRET_KEY
 
 # Application secrets (multi-key) to create as Kubernetes Secrets
 # These are created in app namespaces and retrieved from Bitwarden via fnox.

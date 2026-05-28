@@ -17,34 +17,16 @@
   changed_when: "'created' in authentik_namespace_apply.stdout or 'configured' in authentik_namespace_apply.stdout"
 
 # =============================================================================
-# Secret key
+# Secret key (managed by fnox/Bitwarden — created before this role runs)
 # =============================================================================
 
-- name: Check if authentik secret key exists
+- name: Verify authentik-secret-key exists (managed by fnox)
   ansible.builtin.command: >
     kubectl get secret authentik-secret-key
     --namespace={{ authentik_namespace }}
-    -o jsonpath='{.data.AUTHENTIK_SECRET_KEY}'
   environment:
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
-  register: authentik_secret_key_check
   changed_when: false
-  failed_when: false
-
-- name: Generate authentik secret key if not present
-  ansible.builtin.shell: |
-    set -o pipefail
-    secret_key=$(openssl rand -base64 50 | tr -d '\n')
-    kubectl create secret generic authentik-secret-key \
-      --namespace={{ authentik_namespace }} \
-      --from-literal=AUTHENTIK_SECRET_KEY="$secret_key" \
-      --dry-run=client -o yaml | kubectl apply -f -
-  environment:
-    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
-  when: authentik_secret_key_check.rc != 0
-  register: authentik_secret_key_apply
-  changed_when: "'created' in authentik_secret_key_apply.stdout or 'configured' in authentik_secret_key_apply.stdout"
-  no_log: true
 
 # =============================================================================
 # PostgreSQL secret
