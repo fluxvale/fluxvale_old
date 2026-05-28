@@ -21,7 +21,7 @@ The deployment goes into the existing K8s cluster alongside the platform service
 - **Resource budget**: ~2GB RAM — server 1Gi, worker 512Mi, Redis 256Mi.
 - **Namespace**: `identity` added to the Ansible namespaces role.
 - **Ansible role**: New `authentik` role for idempotent Helm deployment + K8s manifest application.
-- **Secret key**: Managed by fnox/Bitwarden Secrets Manager (not auto-generated) via the `platform` profile in the `fluxvale-infrastructure` project. The secret key is critical and must never change after first install.
+- **Secret key**: Managed by fnox/Bitwarden Secrets Manager (not auto-generated) via the `infrastructure` profile in the `fluxvale-infrastructure` project. The secret key is critical and must never change after first install.
 
 ## Implementation
 
