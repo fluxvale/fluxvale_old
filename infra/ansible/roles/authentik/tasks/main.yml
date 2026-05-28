@@ -56,8 +56,9 @@
     --timeout=300s
   environment:
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_db_wait
   changed_when: false
-  ignore_errors: true
+  failed_when: false
 
 - name: Verify authentik-db app secret exists
   ansible.builtin.command: >
