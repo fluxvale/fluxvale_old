@@ -24,9 +24,9 @@ FNOX_CONFIG="${FNOX_CONFIG:-${SCRIPT_DIR}/../../secrets/fnox.toml}"
 BWS_SERVER_URL="${BWS_SERVER_URL:-https://vault.bitwarden.eu}"
 
 if [ -z "${BWS_ACCESS_TOKEN:-}" ]; then
-  echo "ERROR: BWS_ACCESS_TOKEN environment variable is not set." >&2
+  echo "WARNING: BWS_ACCESS_TOKEN not set — vault decryption will fail." >&2
   echo "Set it to the Bitwarden SM machine account access token." >&2
-  exit 1
+  exit 0
 fi
 
 export BWS_ACCESS_TOKEN
