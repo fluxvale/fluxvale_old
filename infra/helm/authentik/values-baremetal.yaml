@@ -52,8 +52,11 @@ authentik:
 
 # Pin Authentik image to explicit release version (matching chart appVersion)
 # Chart: 2025.2.4, App: 2025.2.4
-image:
-  tag: "2025.2.4"
+# Use global.image.tag to set the version for all authentik components (server + worker)
+# Note: 'image' at top level is deprecated in chart 2025.2.4+.
+global:
+  image:
+    tag: "2025.2.4"
 
 # Server pod resources and health probes
 server:
