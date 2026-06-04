@@ -2,6 +2,8 @@
 
 The Ansible Vault password protects `group_vars/all/secrets.yml`, which contains the Bitwarden Secrets Manager access token. It is stored locally in `~/.ansible_vault_pass` and is **never committed to the repository**.
 
+A backup copy of the vault password is stored in Bitwarden Secrets Manager (`ANSIBLE_VAULT_PASSWORD` in the infrastructure project) so it can be recovered if lost.
+
 ## When to Rotate
 
 - **Immediately** if the password was exposed in chat, logs, or shared files
@@ -33,13 +35,14 @@ Confirm New Vault password: <type new password again>
 rm /tmp/new_secrets.yml
 ```
 
-### 2. Update the Local Vault Password File
+### 2. Update the Backup in Bitwarden Secrets Manager
 
-```bash
-# Overwrite the local vault password file
-echo 'NEW_PASSWORD_HERE' > ~/.ansible_vault_pass
-chmod 600 ~/.ansible_vault_pass
-```
+Store the new vault password in BW SM so the team can recover it if lost:
+
+1. Log into [Bitwarden Secrets Manager](https://vault.bitwarden.eu) (EU server)
+2. Navigate to the **infrastructure** project (`bw-infrastructure`)
+3. Find the `ANSIBLE_VAULT_PASSWORD` secret and update its value with the new password
+4. Save
 
 ### 3. Verify Everything Still Works
 
@@ -59,35 +62,114 @@ git commit -m "Rotate Ansible Vault password"
 git push origin $(git branch --show-current)
 ```
 
-### 5. Share the New Password Securely
+### 5. Notify the Team
 
-The new vault password must be shared with **every engineer who runs Ansible playbooks** against live servers. Use a secure channel:
+Let engineers know the vault password has been rotated. Since the password is stored in Bitwarden SM and fetched by the script, no local changes are needed — just pull the latest commit.
 
-- **Preferred:** Your team's shared password manager (e.g., Bitwarden, 1Password)
-- **Never:** Chat, email, or unencrypted files
+## Recovering a Lost Vault Password
 
-Each engineer updates their own `~/.ansible_vault_pass` locally.
+If you lose your vault password, you can recover it from Bitwarden Secrets Manager:
+
+### Option A: Via the Bitwarden Web UI (simplest)
+
+1. Log into [Bitwarden Secrets Manager](https://vault.bitwarden.eu)
+2. Navigate to the **infrastructure** project
+3. Find the `ANSIBLE_VAULT_PASSWORD` secret and copy its value
+4. Verify it works:
+   ```bash
+   cd infra/ansible
+   ansible-vault view group_vars/all/secrets.yml
+   ```
+
+### Option B: Via the vault password script (CI / automated)
+
+If you have `BWS_ACCESS_TOKEN` set (e.g., from a CI secret or another engineer), the `scripts/ansible-vault-pass.sh` script can fetch the vault password automatically:
+
+```bash
+export BWS_ACCESS_TOKEN="your-machine-account-token"
+cd infra/ansible
+
+# Test that the script works
+bash scripts/ansible-vault-pass.sh
+
+# Use it directly with Ansible
+ANSIBLE_VAULT_PASSWORD_FILE=scripts/ansible-vault-pass.sh ansible-vault view group_vars/all/secrets.yml
+```
+
+### If the Vault Password Was Never Backed Up to BW SM
+
+If the vault password was never stored in Bitwarden SM and is lost:
+
+1. The encrypted `secrets.yml` is **irrecoverable**
+2. However, it only contains the `fnox_bw_access_token` (Bitwarden SM machine account token)
+3. Generate a new BW SM machine account token:
+   - Log into [Bitwarden Secrets Manager](https://vault.bitwarden.eu)
+   - Navigate to **Machine Accounts**, select the FluxVale provisioning account
+   - Revoke the old token, generate a new one
+4. Create a fresh `secrets.yml`:
+   ```bash
+   cd infra/ansible
+
+   cat > /tmp/new_secrets.yml << 'EOF'
+   ---
+   fnox_bw_access_token: "PASTE_NEW_TOKEN_HERE"
+   EOF
+
+   ansible-vault encrypt /tmp/new_secrets.yml --output group_vars/all/secrets.yml
+   rm /tmp/new_secrets.yml
+   ```
+5. **Back up the new vault password** to Bitwarden SM (step 3 of the rotation process above)
+6. Update the server with the new BW token:
+   ```bash
+   ssh root@<server-ip> "echo 'BWS_ACCESS_TOKEN=NEW_TOKEN' > /etc/default/bws && echo 'BWS_SERVER_URL=https://vault.bitwarden.eu' >> /etc/default/bws && chmod 600 /etc/default/bws"
+   ```
+8. Commit and push:
+   ```bash
+   git add group_vars/all/secrets.yml
+   git commit -m "Recover: new vault password and BW SM token"
+   git push origin $(git branch --show-current)
+   ```
 
 ## Initial Setup (New Engineer Onboarding)
 
-If you are joining the project and need the vault password for the first time:
+If you are joining the project and need access to Ansible vault secrets:
 
-1. Ask the project owner for the current vault password (via secure channel)
-2. Create the vault password file:
+1. Install tools via `mise install` (includes `fnox` and `bws`)
+2. Set the Bitwarden SM access token in your environment:
    ```bash
-   echo 'VAULT_PASSWORD_HERE' > ~/.ansible_vault_pass
-   chmod 600 ~/.ansible_vault_pass
+   export BWS_ACCESS_TOKEN="ask-the-project-owner-for-this"
    ```
+   Add this to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.) so it persists.
 3. Verify it works:
    ```bash
    cd infra/ansible
    ansible-vault view group_vars/all/secrets.yml
    ```
 
+No local password file is needed — the `ansible.cfg` uses `scripts/ansible-vault-pass.sh` to fetch the vault password from Bitwarden SM automatically.
+
+## Vault Password Script
+
+The `scripts/ansible-vault-pass.sh` script fetches the vault password from Bitwarden SM using `fnox` (or `bws` as a fallback). It is configured in `ansible.cfg` so Ansible uses it automatically — no environment variables or local password files needed.
+
+**Requirements:**
+- `fnox` CLI installed (via `mise install`)
+- `bws` CLI installed (via `mise install`)
+- `BWS_ACCESS_TOKEN` environment variable set with the machine account token
+
+The script is referenced in `ansible.cfg`:
+
+```ini
+[defaults]
+vault_password_file = scripts/ansible-vault-pass.sh
+```
+
+For CI pipelines, set `BWS_ACCESS_TOKEN` as a CI secret. The script and `ansible.cfg` handle the rest.
+
 ## Important Notes
 
-- **`~/.ansible_vault_pass` is never committed** — it lives in your home directory and is excluded from git by design
+- **No local password file needed** — the vault password is fetched from Bitwarden SM at runtime via the script
+- **`BWS_ACCESS_TOKEN` is the only required local secret** — set it in your shell profile or CI environment
+- **The vault password is backed up in Bitwarden SM** as `ANSIBLE_VAULT_PASSWORD` in the infrastructure project, so it can always be recovered
 - **The vault password is separate from the Bitwarden SM access token** — they serve different purposes and should be rotated independently
-- **`ansible.cfg` does NOT reference `vault_password_file`** — this path is added locally by each engineer (e.g., via `ANSIBLE_VAULT_PASSWORD_FILE` env var or a local override) to avoid breaking CI
-- **If you forget the vault password**, the secrets in `group_vars/all/secrets.yml` are irrecoverable. Store a backup in the team's password manager
-- **After rotation, all engineers must update their local `~/.ansible_vault_pass`** before running any playbooks
+- **After rotation, update the `ANSIBLE_VAULT_PASSWORD` secret in Bitwarden SM** — no local file changes needed

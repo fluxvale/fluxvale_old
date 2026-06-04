@@ -11,3 +11,4 @@ flux2 = "2.5.1"
 uv = "0.11.14"
 ansible-core = "2.20.5"
 fnox = "1.25.1"
+"github:bitwarden/sdk-sm" = { version = "bws-v1.0.0", exe = "bws" }
