@@ -62,16 +62,16 @@ The deployment goes into the existing K8s cluster alongside the platform service
 
 ## Validation
 
-- [ ] Authentik UI accessible at `https://id.fluxvale.com`
-- [ ] Health endpoint returns 200
-- [ ] Admin login works with initial account
-- [ ] TLS certificate valid (not self-signed)
-- [ ] Pod resource usage within budget (~2GB RAM)
+- [x] Authentik UI accessible at `https://id.fluxvale.com`
+- [x] Health endpoint returns 200
+- [x] Admin login works with initial account
+- [x] TLS certificate valid (not self-signed)
+- [x] Pod resource usage within budget (~2GB RAM)
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-28
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-04
+- **Merged via:** PR #114
+- **Outcome:** Authentik deployed successfully on K8s. Helm values codified with worker memory 1Gi, Redis image pinned via digest, and Authentik image pinned to `2025.2.4`. Validated end-to-end on live server (nuremberg-01). `id.fluxvale.com` responsive. Worker OOMKills fixed.
