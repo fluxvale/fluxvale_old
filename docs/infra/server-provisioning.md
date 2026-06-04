@@ -46,19 +46,19 @@ all:
 
 ### 3. Set up the Ansible Vault password
 
-The playbook reads encrypted secrets from `group_vars/all/secrets.yml`. The vault password is fetched automatically from Bitwarden Secrets Manager via `scripts/ansible-vault-pass.sh` (configured in `ansible.cfg`).
+The playbook reads encrypted secrets from `group_vars/all/secrets.yml`. The vault password is fetched from Bitwarden Secrets Manager via `scripts/ansible-vault-pass.sh`.
 
-**Set the Bitwarden SM access token:**
+**Add these to your shell profile** (`~/.bashrc`, `~/.zshrc`, etc.):
 
 ```bash
 export BWS_ACCESS_TOKEN="ask-the-project-owner-for-this"
+export ANSIBLE_VAULT_PASSWORD_FILE="$HOME/Work/FluxVale/fluxvale/infra/ansible/scripts/ansible-vault-pass.sh"
 ```
-
-Add this to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.) so it persists.
 
 Verify it works:
 
 ```bash
+cd infra/ansible
 ansible-vault view group_vars/all/secrets.yml
 ```
 

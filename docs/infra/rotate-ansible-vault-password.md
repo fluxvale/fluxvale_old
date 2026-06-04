@@ -146,30 +146,36 @@ If you are joining the project and need access to Ansible vault secrets:
    ansible-vault view group_vars/all/secrets.yml
    ```
 
-No local password file is needed — the `ansible.cfg` uses `scripts/ansible-vault-pass.sh` to fetch the vault password from Bitwarden SM automatically.
+No local password file is needed — the script fetches the vault password from Bitwarden SM automatically. Add this to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.):
+   ```bash
+   export ANSIBLE_VAULT_PASSWORD_FILE="$HOME/Work/FluxVale/fluxvale/infra/ansible/scripts/ansible-vault-pass.sh"
+   ```
 
 ## Vault Password Script
 
-The `scripts/ansible-vault-pass.sh` script fetches the vault password from Bitwarden SM using `fnox` (or `bws` as a fallback). It is configured in `ansible.cfg` so Ansible uses it automatically — no environment variables or local password files needed.
+The `scripts/ansible-vault-pass.sh` script fetches the vault password from Bitwarden SM using `fnox` (or `bws` as a fallback).
 
 **Requirements:**
 - `fnox` CLI installed (via `mise install`)
 - `bws` CLI installed (via `mise install`)
 - `BWS_ACCESS_TOKEN` environment variable set with the machine account token
 
-The script is referenced in `ansible.cfg`:
+**Setup — add both to your shell profile:**
 
-```ini
-[defaults]
-vault_password_file = scripts/ansible-vault-pass.sh
+```bash
+export BWS_ACCESS_TOKEN="your-machine-account-token"
+export ANSIBLE_VAULT_PASSWORD_FILE="$HOME/Work/FluxVale/fluxvale/infra/ansible/scripts/ansible-vault-pass.sh"
 ```
 
-For CI pipelines, set `BWS_ACCESS_TOKEN` as a CI secret. The script and `ansible.cfg` handle the rest.
+`ansible.cfg` intentionally does NOT reference `vault_password_file` — this allows `ansible-lint` to run in CI without needing vault access. The `ANSIBLE_VAULT_PASSWORD_FILE` environment variable is the local-only override.
+
+For CI pipelines, set `BWS_ACCESS_TOKEN` as a CI secret and `ANSIBLE_VAULT_PASSWORD_FILE` to the script path if vault decryption is needed (e.g., for smoke tests).
 
 ## Important Notes
 
 - **No local password file needed** — the vault password is fetched from Bitwarden SM at runtime via the script
-- **`BWS_ACCESS_TOKEN` is the only required local secret** — set it in your shell profile or CI environment
+- **Two env vars in your shell profile** — `BWS_ACCESS_TOKEN` and `ANSIBLE_VAULT_PASSWORD_FILE` (one-time setup)
+- **`ansible.cfg` does NOT reference `vault_password_file`** — this is intentional so `ansible-lint` can run in CI without vault access
 - **The vault password is backed up in Bitwarden SM** as `ANSIBLE_VAULT_PASSWORD` in the infrastructure project, so it can always be recovered
 - **The vault password is separate from the Bitwarden SM access token** — they serve different purposes and should be rotated independently
 - **After rotation, update the `ANSIBLE_VAULT_PASSWORD` secret in Bitwarden SM** — no local file changes needed
