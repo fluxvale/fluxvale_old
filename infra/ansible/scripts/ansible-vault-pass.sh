@@ -36,7 +36,7 @@ if command -v fnox &>/dev/null; then
   fnox get --config "${FNOX_CONFIG}" --profile infrastructure ANSIBLE_VAULT_PASSWORD
 elif command -v bws &>/dev/null && command -v jq &>/dev/null; then
   bws secret list --server-url "$BWS_SERVER_URL" \
-    | jq -r '.[] | select(.key == "ANSIBLE_VAULT_PASSWORD") | .value' \
+    | jq -r '.[] | select(.key == "ansible-vault-password") | .value' \
     | head -n 1
 else
   echo "ERROR: Neither fnox nor (bws + jq) are installed." >&2
