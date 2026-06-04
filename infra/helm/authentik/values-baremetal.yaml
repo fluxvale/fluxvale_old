@@ -17,7 +17,10 @@ redis:
     registry: docker.io
     repository: bitnami/redis
     tag: latest
-    # Pin to digest to ensure stability. The tag 'latest' may change over time.
+    # Pin to digest to ensure stability. Bitnami Secure Images no longer publish
+    # semantic version tags (e.g., 8.6.3) on Docker Hub. The only available tags
+    # are 'latest' and sha256-* references. We use 'latest' with a digest to
+    # pin to the exact image: Redis 8.6.3 (image revision 1).
     # Digest: sha256:1d391b67aeec1254d333aa2640bca526e7d7026e93b2035ccfbc62f7a7a8c248
     digest: sha256:1d391b67aeec1254d333aa2640bca526e7d7026e93b2035ccfbc62f7a7a8c248
   master:
@@ -46,6 +49,11 @@ authentik:
   # Outposts (LDAP proxy, etc.) — disabled initially
   outposts:
     container_image_base: "ghcr.io/goauthentik/dev-%(type)s:gh-%(build_hash)s"
+
+# Pin Authentik image to explicit release version (matching chart appVersion)
+# Chart: 2025.2.4, App: 2025.2.4
+image:
+  tag: "2025.2.4"
 
 # Server pod resources and health probes
 server:
