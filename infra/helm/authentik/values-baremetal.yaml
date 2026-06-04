@@ -17,6 +17,9 @@ redis:
     registry: docker.io
     repository: bitnami/redis
     tag: latest
+    # Pin to digest to ensure stability. The tag 'latest' may change over time.
+    # Digest: sha256:1d391b67aeec1254d333aa2640bca526e7d7026e93b2035ccfbc62f7a7a8c248
+    digest: sha256:1d391b67aeec1254d333aa2640bca526e7d7026e93b2035ccfbc62f7a7a8c248
   master:
     resources:
       requests:
