@@ -77,15 +77,18 @@ server:
     periodSeconds: 10
 
 # Worker pod resources
+# Note: Increased memory from 512Mi to 1Gi to prevent OOMKills during
+# Celery task execution (outpost sync, LDAP connectivity checks, etc.).
+# Worker regularly spikes to 400-600Mi during periodic tasks.
 worker:
   replicas: 1
   resources:
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 512Mi
     limits:
       cpu: 500m
-      memory: 512Mi
+      memory: 1Gi
 
 # Security context (defense-in-depth)
 securityContext:
