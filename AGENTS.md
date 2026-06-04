@@ -293,7 +293,7 @@ The `live-server-testing` skill covers *how* to execute safely (check mode, back
 
 If a task involves live server execution, `task-planning` should note it in the Decisions, and `live-server-testing` must be loaded before execution.
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ccf33ec3 -->
+<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
 ## Beads Issue Tracker
 
 This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
@@ -309,35 +309,123 @@ bd close <id>         # Complete work
 
 ### Rules
 
+- **Every unit of work MUST have a beads issue.** No exceptions. Create an issue before writing code.
 - Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
 - Run `bd prime` for detailed command reference and session close protocol
 - Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
+**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote. The `.beads/issues.jsonl` and `.beads/interactions.jsonl` files are auto-generated passive exports and are **gitignored** to prevent merge conflicts. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
+
+### New Engineer / Agent Onboarding
+
+If you are joining this project for the first time, set up Beads before claiming any work:
+
+```bash
+# 1. Install the Beads CLI (one-time, system-wide)
+curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash
+
+# 2. Bootstrap the database from the git remote
+# (Auto-clones issues, dependencies, and memories from refs/dolt/data)
+bd bootstrap
+```
+
+After `bd bootstrap`, run `bd prime` to load project context, then `bd ready` to find available tasks.
+
+**Note:** Dolt sync uses the same SSH transport as git. If you can `git push`, you can sync beads.
+
+## Agent Skills
+
+This repo includes agent skills in `.agents/skills/` that extend AI assistant capabilities with project-specific workflows.
+
+### Available Skills
+
+| Skill | Location | Purpose |
+|-------|----------|---------|
+| **quality-gate** | `.agents/skills/quality-gate/` | Quality gate checklist: tests, coverage, linting, beads sync, docs verification |
+| **branch-hygiene** | `.agents/skills/branch-hygiene/` | Prevents branch pollution and unauthorized merges |
+| **pr-approval** | `.agents/skills/pr-approval/` | End-to-end PR approval and merge workflow |
+| **task-planning** | `.agents/skills/task-planning/` | Enforces planning documents in `docs/beads/` before implementation starts |
+| **ansible-provisioning** | `.agents/skills/ansible-provisioning/` | Server provisioning with Ansible: inventory setup, SSH verification, playbook execution |
+| **live-server-testing** | `.agents/skills/live-server-testing/` | Safety-first workflow for testing infrastructure against live servers |
+
+### Installing Skills
+
+To make skills available to your agent, symlink them into your local skills directory:
+
+```bash
+# For Claude Code / Claude Desktop
+make setup-agent-skills
+
+# For other agent frameworks, copy or link to their skill path
+```
+
+Once installed, the skill activates automatically when you ask to commit, push, or finish work.
+
+### Skill Philosophy
+
+Skills are **code-reviewed, versioned, and shared** just like any other project asset. If you improve a skill:
+1. Edit the skill in `.agents/skills/<name>/`
+2. Commit the change alongside the work that required the skill update
+3. Other engineers get the improved workflow on next pull
+
+## Starting Work
+
+**Before writing any code**, ensure the work is properly tracked.
+
+1. **Find or create a beads issue** - Every unit of work MUST have a beads issue. No exceptions.
+   - `bd ready` to see available work
+   - `bd update <id> --claim` to claim an existing issue
+   - `bd create --title "..." --priority P0` if no issue exists
+2. **Create a feature branch** using the beads ID plus a short description:
+   ```bash
+   git checkout -b 435-add-quality-gate-agent-skill
+   ```
+3. **Create the beads task doc** in `docs/beads/` before or during development:
+   - `docs/beads/fluxvale-435.md` for standalone tasks
+   - `docs/beads/fluxvale-epic/fluxvale-435.md` for tasks within an epic
+   
+   The doc should capture: goal, context, decisions, and references.
+4. **Start coding.**
 
 ## Session Completion
 
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
+**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until **CI checks pass on the PR**.
 
 **MANDATORY WORKFLOW:**
 
-1. **File issues for remaining work** - Create issues for anything that needs follow-up
-2. **Run quality gates** (if code changed) - Tests, linters, builds
+1. **Run the quality gate** (if code changed) - The quality gate skill enforces:
+   - **Branch safety** — never commit to `main`; always use feature branches
+   - Quality gates (compile, lint, dialyzer, tests, typecheck, build)
+   - Coverage comparison against `main` (zero tolerance for any drop)
+   - Beads issue status sync
+   - Documentation sync verification (AGENTS.md + beads task docs in `docs/beads/`)
+   - **Automatic push & PR** — when all gates pass, push and create PR without asking
+2. **File issues for remaining work** - Create issues for anything that needs follow-up
 3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** - This is MANDATORY:
+4. **PUSH TO REMOTE** — Automatically when all gates pass:
    ```bash
-   git pull --rebase
-   bd dolt push
-   git push
+   git push -u origin $(git branch --show-current)
    git status  # MUST show "up to date with origin"
    ```
-5. **Clean up** - Clear stashes, prune remote branches
-6. **Verify** - All changes committed AND pushed
-7. **Hand off** - Provide context for next session
+5. **Create PR** — Automatically when all gates pass:
+   ```bash
+   gh pr create --title "..." --body "..."
+   ```
+6. **Wait for CI checks** — Poll until all GitHub Actions checks pass:
+   ```bash
+   gh pr checks $(gh pr view --json number --jq '.number') --watch
+   ```
+   If checks fail, fix locally, commit, push, and wait again.
+7. **Clean up** - Clear stashes, prune remote branches
+8. **Verify** - All changes committed AND pushed AND CI passed
+9. **Hand off** - Inform the engineer that all checks passed and the work is ready for their review
 
 **CRITICAL RULES:**
-- Work is NOT complete until `git push` succeeds
+- **Never commit to `main`** — always create a feature branch
+- **Work is NOT ready for review until CI checks pass** — the quality gate catches local issues; CI catches environment-specific issues
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
+- NEVER hand off until CI checks have passed
+- The engineer will explicitly tell you when the task is accomplished — "done" means "ready for your review"
 - If push fails, resolve and retry until it succeeds
 <!-- END BEADS INTEGRATION -->
