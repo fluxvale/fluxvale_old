@@ -20,20 +20,11 @@ From the repo root:
 ```bash
 cd infra/ansible
 
-# Decrypt the current secrets file with the OLD password
-ansible-vault decrypt group_vars/all/secrets.yml
-
-# Create a temporary plaintext copy
-cp group_vars/all/secrets.yml /tmp/new_secrets.yml
-
-# Re-encrypt with the NEW password
-ansible-vault encrypt /tmp/new_secrets.yml --output group_vars/all/secrets.yml
-New Vault password: <type new password>
-Confirm New Vault password: <type new password again>
-
-# Delete the temporary plaintext file
-rm /tmp/new_secrets.yml
+# Re-key the vault file in place (prompts for old then new password)
+ansible-vault rekey group_vars/all/secrets.yml
 ```
+
+This re-encrypts the file in place without ever writing plaintext to disk.
 
 ### 2. Update the Backup in Bitwarden Secrets Manager
 
@@ -135,20 +126,15 @@ If the vault password was never stored in Bitwarden SM and is lost:
 If you are joining the project and need access to Ansible vault secrets:
 
 1. Install tools via `mise install` (includes `fnox` and `bws`)
-2. Set the Bitwarden SM access token in your environment:
+2. Add both environment variables to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.):
    ```bash
    export BWS_ACCESS_TOKEN="ask-the-project-owner-for-this"
+   export ANSIBLE_VAULT_PASSWORD_FILE="$HOME/Work/FluxVale/fluxvale/infra/ansible/scripts/ansible-vault-pass.sh"
    ```
-   Add this to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.) so it persists.
 3. Verify it works:
    ```bash
    cd infra/ansible
    ansible-vault view group_vars/all/secrets.yml
-   ```
-
-No local password file is needed — the script fetches the vault password from Bitwarden SM automatically. Add this to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.):
-   ```bash
-   export ANSIBLE_VAULT_PASSWORD_FILE="$HOME/Work/FluxVale/fluxvale/infra/ansible/scripts/ansible-vault-pass.sh"
    ```
 
 ## Vault Password Script

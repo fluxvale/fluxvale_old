@@ -24,9 +24,9 @@ FNOX_CONFIG="${FNOX_CONFIG:-${SCRIPT_DIR}/../../secrets/fnox.toml}"
 BWS_SERVER_URL="${BWS_SERVER_URL:-https://vault.bitwarden.eu}"
 
 if [ -z "${BWS_ACCESS_TOKEN:-}" ]; then
-  echo "WARNING: BWS_ACCESS_TOKEN not set — vault decryption will fail." >&2
+  echo "ERROR: BWS_ACCESS_TOKEN not set — cannot fetch vault password." >&2
   echo "Set it to the Bitwarden SM machine account access token." >&2
-  exit 0
+  exit 1
 fi
 
 export BWS_ACCESS_TOKEN
@@ -35,7 +35,7 @@ export BWS_SERVER_URL
 if command -v fnox &>/dev/null; then
   fnox get --config "${FNOX_CONFIG}" --profile infrastructure ANSIBLE_VAULT_PASSWORD
 elif command -v bws &>/dev/null && command -v jq &>/dev/null; then
-  bws secret list --server-url "$BWS_SERVER_URL" 2>/dev/null \
+  bws secret list --server-url "$BWS_SERVER_URL" \
     | jq -r '.[] | select(.key == "ANSIBLE_VAULT_PASSWORD") | .value' \
     | head -n 1
 else
