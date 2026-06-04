@@ -1,0 +1,36 @@
+---
+# defaults file for authentik
+
+# Helm binary path (installed by traefik role in bootstrap playbook)
+authentik_helm_binary_path: "/usr/local/bin/helm"
+
+# Kubeconfig path on the server
+authentik_helm_kubeconfig: "/root/.kube/config"
+
+# Pinned Authentik Helm chart version
+# See: https://github.com/goauthentik/helm/releases
+authentik_chart_version: "2025.2.4"
+
+# Authentik Helm repository
+authentik_repo_url: "https://charts.goauthentik.io"
+authentik_repo_name: "authentik"
+
+# Target namespace
+authentik_namespace: "identity"
+
+# Helm release name
+authentik_release_name: "authentik"
+
+# Local path to values file (control node)
+authentik_values_local_path: "{{ playbook_dir }}/../../helm/authentik/values-baremetal.yaml"
+
+# Remote path where values file is copied before helm install
+authentik_values_remote_path: "/tmp/authentik-values.yaml"
+
+# Path to K8s manifest templates (IngressRoute, Certificate)
+authentik_manifests_local_path: "{{ playbook_dir }}/../../kubernetes/identity"
+authentik_manifests_remote_path: "/tmp/authentik-manifests"
+
+# PostgreSQL connection — populated from CloudNativePG auto-generated secret
+authentik_postgresql_secret_name: "authentik-db-app"
+authentik_postgresql_secret_namespace: "identity"

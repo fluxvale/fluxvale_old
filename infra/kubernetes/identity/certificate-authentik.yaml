@@ -1,0 +1,21 @@
+---
+# Certificate for id.fluxvale.com
+# Issued by Let's Encrypt via DNS-01 challenge (Cloudflare).
+# DNS record must be added manually in Cloudflare dashboard before applying.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: id-fluxvale-com
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: id-fluxvale-com
+    app.kubernetes.io/managed-by: fluxvale
+    app.kubernetes.io/version: "1"
+    fluxvale.io/environment: production
+spec:
+  secretName: id-fluxvale-com-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - id.fluxvale.com

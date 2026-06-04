@@ -17,12 +17,19 @@ fnox_bws_binary_path: "/usr/local/bin/bws"
 fnox_config_dir: "/opt/fluxvale/secrets"
 fnox_config_src: "../../../secrets/fnox.toml"
 
-# Platform secrets to create as Kubernetes Secrets
+# Platform secrets to create as Kubernetes Secrets.
+# Use `profile` to select a fnox profile (e.g., "infrastructure" for shared infrastructure).
+# When `profile` is omitted, the default (staging) profile is used.
 fnox_platform_secrets:
   - name: cloudflare-api-token
     namespace: platform
     fnox_key: CLOUDFLARE_API_TOKEN
     k8s_key: api-token
+  - name: authentik-secret-key
+    namespace: identity
+    profile: "infrastructure"
+    fnox_key: AUTHENTIK_SECRET_KEY
+    k8s_key: AUTHENTIK_SECRET_KEY
 
 # Application secrets (multi-key) to create as Kubernetes Secrets
 # These are created in app namespaces and retrieved from Bitwarden via fnox.

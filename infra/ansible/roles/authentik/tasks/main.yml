@@ -1,0 +1,221 @@
+---
+# tasks file for authentik
+# Deploys Authentik identity provider via Helm in the identity namespace,
+# with Traefik IngressRoute and cert-manager Certificate.
+
+# =============================================================================
+# Prerequisites
+# =============================================================================
+
+- name: Ensure identity namespace exists
+  ansible.builtin.shell: |
+    set -o pipefail
+    kubectl create namespace {{ authentik_namespace }} --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_namespace_apply
+  changed_when: "'created' in authentik_namespace_apply.stdout or 'configured' in authentik_namespace_apply.stdout"
+
+# =============================================================================
+# Secret key (managed by fnox/Bitwarden — created before this role runs)
+# =============================================================================
+
+- name: Verify authentik-secret-key exists (managed by fnox)
+  ansible.builtin.command: >
+    kubectl get secret authentik-secret-key
+    --namespace={{ authentik_namespace }}
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  changed_when: false
+
+# =============================================================================
+# PostgreSQL secret
+# =============================================================================
+
+- name: Wait for authentik-db cluster to be ready
+  ansible.builtin.command: >
+    kubectl wait cluster authentik-db
+    --namespace={{ authentik_postgresql_secret_namespace }}
+    --for=condition=Ready
+    --timeout=300s
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  changed_when: false
+
+- name: Verify authentik-db app secret exists
+  ansible.builtin.command: >
+    kubectl get secret {{ authentik_postgresql_secret_name }}
+    --namespace={{ authentik_postgresql_secret_namespace }}
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  changed_when: false
+  register: authentik_postgresql_secret_check
+
+- name: Create authentik-postgresql secret in identity namespace
+  ansible.builtin.shell: |
+    set -o pipefail
+    pg_password=$(kubectl get secret {{ authentik_postgresql_secret_name }} \
+      --namespace={{ authentik_postgresql_secret_namespace }} \
+      -o jsonpath='{.data.password}' | base64 -d)
+    if [ -z "$pg_password" ]; then
+      echo "Failed to retrieve PostgreSQL password from authentik-db-app secret"
+      exit 1
+    fi
+    kubectl create secret generic authentik-postgresql \
+      --namespace={{ authentik_namespace }} \
+      --from-literal=password="$pg_password" \
+      --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  when: authentik_postgresql_secret_check.rc == 0
+  register: authentik_postgresql_secret_apply
+  changed_when: "'created' in authentik_postgresql_secret_apply.stdout or 'configured' in authentik_postgresql_secret_apply.stdout"
+  no_log: true
+
+# =============================================================================
+# Helm repository
+# =============================================================================
+
+- name: Add Authentik Helm repository
+  ansible.builtin.command: >
+    {{ authentik_helm_binary_path }} repo add {{ authentik_repo_name }} {{ authentik_repo_url }}
+  register: authentik_helm_repo_add
+  failed_when:
+    - authentik_helm_repo_add.rc != 0
+    - "'already exists' not in authentik_helm_repo_add.stderr"
+  changed_when: authentik_helm_repo_add.rc == 0
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+
+- name: Update Helm repositories
+  ansible.builtin.command: "{{ authentik_helm_binary_path }} repo update"
+  changed_when: true
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+
+# =============================================================================
+# Deploy Authentik
+# =============================================================================
+
+- name: Copy Authentik values file to server
+  ansible.builtin.copy:
+    src: "{{ authentik_values_local_path }}"
+    dest: "{{ authentik_values_remote_path }}"
+    mode: "0600"
+
+- name: Retrieve authentik secret key for Helm install
+  ansible.builtin.command: >
+    kubectl get secret authentik-secret-key
+    --namespace={{ authentik_namespace }}
+    -o jsonpath='{.data.AUTHENTIK_SECRET_KEY}'
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_secret_key_b64
+  changed_when: false
+  no_log: true
+
+- name: Retrieve authentik postgresql password for Helm install
+  ansible.builtin.command: >
+    kubectl get secret authentik-postgresql
+    --namespace={{ authentik_namespace }}
+    -o jsonpath='{.data.password}'
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_postgresql_password_b64
+  changed_when: false
+  no_log: true
+
+- name: Install or upgrade Authentik via Helm
+  ansible.builtin.command: >
+    {{ authentik_helm_binary_path }} upgrade --install {{ authentik_release_name }} {{ authentik_repo_name }}/authentik
+    --namespace {{ authentik_namespace }}
+    --version {{ authentik_chart_version }}
+    --values {{ authentik_values_remote_path }}
+    --set authentik.secret_key={{ authentik_secret_key_b64.stdout | b64decode }}
+    --set authentik.postgresql.password={{ authentik_postgresql_password_b64.stdout | b64decode }}
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_helm_install
+  changed_when: true
+  no_log: true
+
+# =============================================================================
+# Apply K8s manifests (IngressRoute + Certificate)
+# =============================================================================
+
+- name: Create remote manifests directory
+  ansible.builtin.file:
+    path: "{{ authentik_manifests_remote_path }}"
+    state: directory
+    mode: "0755"
+
+- name: Copy Authentik manifests to server
+  ansible.builtin.copy:
+    src: "{{ authentik_manifests_local_path }}/"
+    dest: "{{ authentik_manifests_remote_path }}/"
+    mode: "0644"
+
+- name: Apply Authentik manifests
+  ansible.builtin.command: >
+    kubectl apply -f {{ authentik_manifests_remote_path }}/
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_manifests_apply
+  changed_when: >
+    'created' in authentik_manifests_apply.stdout or
+    'configured' in authentik_manifests_apply.stdout
+
+# =============================================================================
+# Wait and verify
+# =============================================================================
+
+- name: Wait for Authentik server deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    {{ authentik_release_name }}-server
+    --for=condition=Available
+    --namespace={{ authentik_namespace }}
+    --timeout=300s
+  register: authentik_server_wait
+  retries: 6
+  delay: 10
+  until: authentik_server_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+
+- name: Wait for Authentik worker deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    {{ authentik_release_name }}-worker
+    --for=condition=Available
+    --namespace={{ authentik_namespace }}
+    --timeout=300s
+  register: authentik_worker_wait
+  retries: 6
+  delay: 10
+  until: authentik_worker_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+
+- name: Verify Authentik pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ authentik_namespace }} -l app.kubernetes.io/name=authentik
+    -o jsonpath='{range .items[*]}{.status.phase}{" "}{end}'
+  register: authentik_pods_status
+  changed_when: false
+  failed_when: >
+    'Pending' in authentik_pods_status.stdout or
+    'Failed' in authentik_pods_status.stdout or
+    'Unknown' in authentik_pods_status.stdout
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+
+- name: Verify Authentik health endpoint
+  ansible.builtin.command: >
+    kubectl exec -n {{ authentik_namespace }} deployment/{{ authentik_release_name }}-server
+    -- python3 -c "import urllib.request; print(urllib.request.urlopen('http://localhost:9000/-/health/ready/').read().decode())"
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"

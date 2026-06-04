@@ -13,6 +13,7 @@
   loop:
     - "{{ postgresql_clusters_staging }}"
     - "{{ postgresql_clusters_production }}"
+    - "{{ postgresql_clusters_authentik }}"
   loop_control:
     label: "{{ item.name }}"
 
@@ -28,5 +29,6 @@
   loop:
     - "{{ postgresql_clusters_staging }}"
     - "{{ postgresql_clusters_production }}"
+    - "{{ postgresql_clusters_authentik }}"
   loop_control:
     label: "{{ item.name }}"

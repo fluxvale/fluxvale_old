@@ -184,6 +184,96 @@
     'configured' in postgresql_clusters_production_cluster_apply.stdout
 
 # =============================================================================
+# Authentik — R2 credentials and cluster
+# =============================================================================
+
+- name: Get R2 access key ID for authentik from fnox/Bitwarden (production profile)
+  ansible.builtin.shell: |
+    set -o pipefail
+    export BWS_ACCESS_TOKEN={{ postgresql_clusters_bw_access_token }}
+    export BWS_SERVER_URL=https://vault.bitwarden.eu
+    export FNOX_CONFIG_DIR={{ postgresql_clusters_fnox_config_dir }}
+    {{ postgresql_clusters_fnox_binary }} get --profile production R2_ACCESS_KEY_ID
+  register: postgresql_clusters_authentik_r2_access_key_id
+  changed_when: false
+  no_log: true
+  when: postgresql_clusters_bw_access_token | length > 0
+
+- name: Get R2 secret access key for authentik from fnox/Bitwarden (production profile)
+  ansible.builtin.shell: |
+    set -o pipefail
+    export BWS_ACCESS_TOKEN={{ postgresql_clusters_bw_access_token }}
+    export BWS_SERVER_URL=https://vault.bitwarden.eu
+    export FNOX_CONFIG_DIR={{ postgresql_clusters_fnox_config_dir }}
+    {{ postgresql_clusters_fnox_binary }} get --profile production R2_SECRET_ACCESS_KEY
+  register: postgresql_clusters_authentik_r2_secret_access_key
+  changed_when: false
+  no_log: true
+  when: postgresql_clusters_bw_access_token | length > 0
+
+- name: Get R2 endpoint for authentik from fnox/Bitwarden (production profile)
+  ansible.builtin.shell: |
+    set -o pipefail
+    export BWS_ACCESS_TOKEN={{ postgresql_clusters_bw_access_token }}
+    export BWS_SERVER_URL=https://vault.bitwarden.eu
+    export FNOX_CONFIG_DIR={{ postgresql_clusters_fnox_config_dir }}
+    {{ postgresql_clusters_fnox_binary }} get --profile production R2_ENDPOINT
+  register: postgresql_clusters_authentik_r2_endpoint
+  changed_when: false
+  no_log: true
+  when: postgresql_clusters_bw_access_token | length > 0
+
+- name: Get R2 bucket name for authentik from fnox/Bitwarden (production profile)
+  ansible.builtin.shell: |
+    set -o pipefail
+    export BWS_ACCESS_TOKEN={{ postgresql_clusters_bw_access_token }}
+    export BWS_SERVER_URL=https://vault.bitwarden.eu
+    export FNOX_CONFIG_DIR={{ postgresql_clusters_fnox_config_dir }}
+    {{ postgresql_clusters_fnox_binary }} get --profile production R2_BUCKET_NAME
+  register: postgresql_clusters_authentik_r2_bucket_name
+  changed_when: false
+  no_log: true
+  when: postgresql_clusters_bw_access_token | length > 0
+
+- name: Create R2 credentials secret in identity namespace
+  ansible.builtin.shell: |
+    set -o pipefail
+    kubectl create secret generic r2-credentials \
+      --namespace={{ postgresql_clusters_authentik.namespace }} \
+      --from-literal=ACCESS_KEY_ID="{{ postgresql_clusters_authentik_r2_access_key_id.stdout | trim }}" \
+      --from-literal=SECRET_ACCESS_KEY="{{ postgresql_clusters_authentik_r2_secret_access_key.stdout | trim }}" \
+      --dry-run=client -o yaml | kubectl apply -f -
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  when:
+    - postgresql_clusters_bw_access_token | length > 0
+    - postgresql_clusters_authentik_r2_access_key_id.stdout is defined
+  changed_when: true
+  no_log: true
+
+- name: Render authentik PostgreSQL Cluster manifest
+  ansible.builtin.template:
+    src: cluster.yaml.j2
+    dest: "/tmp/{{ postgresql_clusters_authentik.name }}.yaml"
+    mode: "0600"
+  vars:
+    cluster: "{{ postgresql_clusters_authentik }}"
+    r2_bucket_name: "{{ postgresql_clusters_authentik_r2_bucket_name.stdout | trim }}"
+    r2_endpoint: "{{ postgresql_clusters_authentik_r2_endpoint.stdout | trim }}"
+  when: postgresql_clusters_bw_access_token | length > 0
+
+- name: Apply authentik PostgreSQL Cluster manifest
+  ansible.builtin.command: >
+    kubectl apply -f /tmp/{{ postgresql_clusters_authentik.name }}.yaml
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  when: postgresql_clusters_bw_access_token | length > 0
+  register: postgresql_clusters_authentik_cluster_apply
+  changed_when: >
+    'created' in postgresql_clusters_authentik_cluster_apply.stdout or
+    'configured' in postgresql_clusters_authentik_cluster_apply.stdout
+
+# =============================================================================
 # Scheduled backups — staging and production
 # =============================================================================
 
@@ -216,6 +306,16 @@
     KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
   changed_when: false
 
+- name: Wait for authentik PostgreSQL cluster to be ready
+  ansible.builtin.command: >
+    kubectl wait cluster {{ postgresql_clusters_authentik.name }}
+    --namespace={{ postgresql_clusters_authentik.namespace }}
+    --for=condition=Ready
+    --timeout=300s
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  changed_when: false
+
 # =============================================================================
 # Verify auto-generated app secrets exist
 # =============================================================================
@@ -232,6 +332,14 @@
   ansible.builtin.command: >
     kubectl get secret {{ postgresql_clusters_production.name }}-app
     --namespace={{ postgresql_clusters_production.namespace }}
+  environment:
+    KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
+  changed_when: false
+
+- name: Verify authentik app secret exists
+  ansible.builtin.command: >
+    kubectl get secret {{ postgresql_clusters_authentik.name }}-app
+    --namespace={{ postgresql_clusters_authentik.namespace }}
   environment:
     KUBECONFIG: "{{ postgresql_clusters_kubeconfig }}"
   changed_when: false
