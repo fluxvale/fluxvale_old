@@ -3,6 +3,11 @@
 # This template creates a ScheduledBackup resource that triggers
 # base backups of a Cluster to Cloudflare R2 on a cron schedule.
 # WAL archiving is enabled automatically by the Cluster spec.
+#
+# IMPORTANT: CloudNativePG uses a 6-term cron expression with seconds.
+# The format is: "seconds minutes hours day-of-month month day-of-week"
+# For daily backups at 02:00 UTC, use: "0 0 2 * * *"
+# For hourly backups, use: "0 0 * * * *"
 
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup

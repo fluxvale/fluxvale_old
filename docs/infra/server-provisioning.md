@@ -149,7 +149,7 @@ The `postgresql_clusters` role requires R2 buckets and API tokens to be created 
 
 Add these to both the staging and production Bitwarden projects so `fnox` can retrieve them during bootstrap.
 
-**R2 free tier:** 10 GB-month of storage is free. Platform PostgreSQL backups are expected to stay under 2 GB total for years, so we remain on the free tier indefinitely. Backups include daily base backups plus WAL archiving with a 14-day retention policy.
+**R2 free tier:** 10 GB-month of storage is free. Platform PostgreSQL backups are expected to stay under 2 GB total for years, so we remain on the free tier indefinitely. Backups include daily base backups plus WAL archiving with a 7-day retention policy.
 
 ### Restore Procedures
 
