@@ -10,7 +10,7 @@ metadata:
   namespace: fluxvale-staging
 spec:
   backup:
-    retentionPolicy: "6d"
+    retentionPolicy: "1d"
     barmanObjectStore:
       destinationPath: s3://fluxvale-backups-staging/staging/
 
