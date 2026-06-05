@@ -9,6 +9,7 @@
 # For daily backups at 02:00 UTC, use: "0 0 2 * * *"
 # For hourly backups, use: "0 0 * * * *"
 
+{% if cluster.backup is defined %}
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
@@ -24,3 +25,4 @@ spec:
   cluster:
     name: {{ cluster.name }}
   immediate: false
+{% endif %}

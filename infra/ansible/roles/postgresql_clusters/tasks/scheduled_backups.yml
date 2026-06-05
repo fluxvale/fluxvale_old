@@ -1,7 +1,7 @@
 ---
 # Scheduled backup tasks for postgresql_clusters
 # Renders and applies CloudNativePG ScheduledBackup manifests for
-# all configured clusters.
+# clusters that have backup enabled (cluster.backup is defined).
 
 - name: Render ScheduledBackup manifests
   ansible.builtin.template:
@@ -16,6 +16,7 @@
     - "{{ postgresql_clusters_authentik }}"
   loop_control:
     label: "{{ item.name }}"
+  when: item.backup is defined
 
 - name: Apply ScheduledBackup manifests
   ansible.builtin.command: >
@@ -32,3 +33,4 @@
     - "{{ postgresql_clusters_authentik }}"
   loop_control:
     label: "{{ item.name }}"
+  when: item.backup is defined
