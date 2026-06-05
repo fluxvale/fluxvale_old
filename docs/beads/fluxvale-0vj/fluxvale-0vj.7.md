@@ -1,4 +1,4 @@
-# beads Task: nna.8 — Update React Auth Context and API Client
+# beads Task: 0vj.7 — Update React Auth Context and API Client
 
 ## Goal
 
@@ -6,7 +6,7 @@ Auth hooks, context, and API client work with the new OIDC-backed session.
 
 ## Context
 
-The login flow has changed (`nna.7`) but the auth context, hooks, and API client may still reference magic link patterns. This task updates the React auth layer to work cleanly with OIDC sessions and adds proper logout support.
+The login flow has changed (`0vj.5`) but the auth context, hooks, and API client may still reference magic link patterns. This task updates the React auth layer to work cleanly with OIDC sessions and adds proper logout support.
 
 The API client already uses `credentials: "include"` for cookies — this doesn't change. The main work is updating the auth context and hooks.
 

@@ -1,4 +1,4 @@
-# beads Epic: nna — Unified Auth with Authentik OIDC
+# beads Epic: 0vj — Unified Auth with Authentik OIDC
 
 ## Goal
 
@@ -35,7 +35,7 @@ This epic is related to `fluxvale-wg2` (trunk-based development with FlagSmith) 
 
 To be created as child beads issues:
 
-### nna.1 — Deploy Authentik Infrastructure on K8s
+### 0vj.1 — Deploy Authentik Infrastructure on K8s
 **Goal:** Authentik running in the K8s cluster with PostgreSQL backend, Redis, and workers. Accessible via Traefik ingress at `id.fluxvale.com`.
 
 - Write Helm values for Authentik (server, worker, Redis)
@@ -47,7 +47,7 @@ To be created as child beads issues:
 - Verify health endpoints and UI accessibility
 - Resource budget: ~2GB RAM minimum (server + worker + Redis)
 
-### nna.2 — Configure Authentik for FluxVale
+### 0vj.2 — Configure Authentik for FluxVale
 **Goal:** Authentik configured with FluxVale-specific application, OIDC provider, user flows, and branding.
 
 - Create FluxVale application in Authentik
@@ -57,7 +57,7 @@ To be created as child beads issues:
 - Configure email backend (SMTP) for verification emails
 - Brand the login page with FluxVale styling
 
-### nna.3 — Add OIDC Client Library and OAuth2 Routes to Phoenix
+### 0vj.6 — Add OIDC Client Library and OAuth2 Routes to Phoenix
 **Goal:** Phoenix has the OIDC client library and new OAuth2 authorize/callback endpoints. Magic links still work — this is additive only.
 
 - Add OIDC client library (`oidcc` or `assent`) to Phoenix deps
@@ -67,7 +67,7 @@ To be created as child beads issues:
 - Add config for Authentik client ID, secret, and discovery URL
 - Do NOT remove magic link routes yet
 
-### nna.4 — Map OIDC Claims to User Resource
+### 0vj.8 — Map OIDC Claims to User Resource
 **Goal:** Users are created/looked up from OIDC claims on first login.
 
 - Add `oidc_sub` attribute to `User` resource (maps to Authentik's `sub` claim)
@@ -75,7 +75,7 @@ To be created as child beads issues:
 - Just-in-time user provisioning: create user on first OIDC login
 - Lookup existing users by `oidc_sub` on subsequent logins
 
-### nna.5 — Add Dev-Mode Auth Bypass
+### 0vj.4 — Add Dev-Mode Auth Bypass
 **Goal:** Local development works without Authentik running.
 
 - Add a dev-only `POST /api/auth/dev-login` endpoint (only wired when `Mix.env() == :dev`)
@@ -84,7 +84,7 @@ To be created as child beads issues:
 - After login, all subsequent API calls work identically to production (same cookie-based session)
 - The React app calls `/api/auth/dev-login` in dev instead of the OAuth2 authorize flow — everything else (auth context, API client, protected routes) is unchanged
 
-### nna.6 — Switch Phoenix Auth to OIDC (Cutover)
+### 0vj.3 — Switch Phoenix Auth to OIDC (Cutover)
 **Goal:** Phoenix uses OIDC as its primary auth. Magic links are removed.
 
 - Update auth plugs to validate OIDC tokens from session
@@ -95,7 +95,7 @@ To be created as child beads issues:
 - Update existing auth tests to work with new OIDC flow
 - Add tests for OAuth2 callback, token validation, user provisioning
 
-### nna.7 — Update React Login and Callback
+### 0vj.5 — Update React Login and Callback
 **Goal:** Login page redirects to Authentik; callback page handles the OAuth2 redirect.
 
 - Update login page to redirect to Phoenix's OAuth2 authorize endpoint
@@ -103,7 +103,7 @@ To be created as child beads issues:
 - Handle auth errors (denied, expired) with user-facing messages
 - Remove magic link form UI
 
-### nna.8 — Update React Auth Context and API Client
+### 0vj.7 — Update React Auth Context and API Client
 **Goal:** Auth hooks, context, and API client work with the new OIDC-backed session.
 
 - Update `useAuth` hook for new session flow

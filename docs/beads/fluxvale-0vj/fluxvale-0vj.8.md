@@ -1,4 +1,4 @@
-# beads Task: nna.4 — Map OIDC Claims to User Resource
+# beads Task: 0vj.8 — Map OIDC Claims to User Resource
 
 ## Goal
 
@@ -6,7 +6,7 @@ Users are created/looked up from OIDC claims on first login. Just-in-time user p
 
 ## Context
 
-The OAuth2 callback (`nna.3`) receives OIDC tokens with claims (sub, email, name). Phoenix needs to map these claims to the existing `User` resource — creating a new user on first login or looking up an existing one on subsequent logins.
+The OAuth2 callback (`0vj.6`) receives OIDC tokens with claims (sub, email, name). Phoenix needs to map these claims to the existing `User` resource — creating a new user on first login or looking up an existing one on subsequent logins.
 
 This requires a migration to add an `oidc_sub` attribute to the `User` resource, and logic in the callback to handle user creation/lookup.
 
