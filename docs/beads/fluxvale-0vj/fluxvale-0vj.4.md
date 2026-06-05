@@ -27,7 +27,7 @@ This is a small, independent PR — no production code changes.
 
 ## References
 
-- Parent epic: `fluxvale-nna`
+- Parent epic: `fluxvale-0vj`
 - No dependencies — can be done in parallel with any other task
 - Current session setup: `apps/platform/lib/flux_vale_web/endpoint.ex`
 - Current auth controller: `apps/platform/lib/flux_vale_web/controllers/auth_controller.ex`

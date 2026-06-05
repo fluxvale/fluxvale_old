@@ -31,8 +31,8 @@ This will be the largest PR in the epic. The app won't be in a broken intermedia
 
 ## References
 
-- Parent epic: `fluxvale-nna`
-- Depends on: `fluxvale-nna.4` (OIDC claims mapping must work)
+- Parent epic: `fluxvale-0vj`
+- Depends on: `fluxvale-0vj.8` (OIDC claims mapping must work)
 - Auth controller: `apps/platform/lib/flux_vale_web/controllers/auth_controller.ex`
 - Auth plugs: `apps/platform/lib/flux_vale_web/plugs/authenticate.ex`
 - Token resource: `apps/platform/lib/flux_vale/domains/identity/resources/token.ex`

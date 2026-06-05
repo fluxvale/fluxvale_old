@@ -28,8 +28,8 @@ The authorize endpoint redirects the browser to Authentik. The callback endpoint
 
 ## References
 
-- Parent epic: `fluxvale-nna`
-- Depends on: `fluxvale-nna.2` (Authentik OIDC provider must be configured)
+- Parent epic: `fluxvale-0vj`
+- Depends on: `fluxvale-0vj.2` (Authentik OIDC provider must be configured)
 - Current auth controller: `apps/platform/lib/flux_vale_web/controllers/auth_controller.ex`
 - Current router: `apps/platform/lib/flux_vale_web/router.ex`
 - Elixir OIDC libraries: `oidcc`, `assent`

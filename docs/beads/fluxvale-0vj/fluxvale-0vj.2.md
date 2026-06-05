@@ -31,8 +31,8 @@ This is configuration work done through the Authentik admin UI or API — no Pho
 
 ## References
 
-- Parent epic: `fluxvale-nna`
-- Depends on: `fluxvale-nna.1` (Authentik must be deployed first)
+- Parent epic: `fluxvale-0vj`
+- Depends on: `fluxvale-0vj.1` (Authentik must be deployed first)
 - Authentik OIDC setup: https://docs.goauthentik.io/docs/applications/
 - Current email provider: Postmark (see `apps/platform/config/runtime.exs`)
 

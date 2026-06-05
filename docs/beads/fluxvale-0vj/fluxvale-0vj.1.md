@@ -6,7 +6,7 @@ Authentik running in the K8s cluster with PostgreSQL backend, Redis, and workers
 
 ## Context
 
-This is the first task in the Authentik OIDC epic (`fluxvale-nna`). Authentik will serve as the centralized identity provider for all FluxVale services. Before any OIDC integration can happen, the infrastructure needs to be deployed and reachable.
+This is the first task in the Authentik OIDC epic (`fluxvale-0vj`). Authentik will serve as the centralized identity provider for all FluxVale services. Before any OIDC integration can happen, the infrastructure needs to be deployed and reachable.
 
 The deployment goes into the existing K8s cluster alongside the platform services. Authentik needs ~2GB RAM minimum (server + worker + Redis).
 
@@ -54,7 +54,7 @@ The deployment goes into the existing K8s cluster alongside the platform service
 
 ## References
 
-- Parent epic: `fluxvale-nna`
+- Parent epic: `fluxvale-0vj`
 - Authentik Helm chart: https://docs.goauthentik.io/install-config/install/kubernetes/
 - Existing Traefik config: `infra/helm/`
 - Existing cert-manager setup: see `docs/beads/fluxvale-m71/`

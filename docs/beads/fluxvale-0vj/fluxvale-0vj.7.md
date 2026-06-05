@@ -27,8 +27,8 @@ The API client already uses `credentials: "include"` for cookies — this doesn'
 
 ## References
 
-- Parent epic: `fluxvale-nna`
-- Depends on: `fluxvale-nna.7` (login/callback flow must exist), `fluxvale-nna.6` (Phoenix cutover)
+- Parent epic: `fluxvale-0vj`
+- Depends on: `fluxvale-0vj.5` (login/callback flow must exist), `fluxvale-0vj.3` (Phoenix cutover)
 - API client: `apps/web/src/api/client.ts`
 - Auth hooks: `apps/web/src/features/auth/hooks.ts`
 - Auth context: `apps/web/src/features/auth/` (if exists)
