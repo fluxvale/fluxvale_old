@@ -1,4 +1,4 @@
-# beads Task: nna.6 — Switch Phoenix Auth to OIDC (Cutover)
+# beads Task: 0vj.3 — Switch Phoenix Auth to OIDC (Cutover)
 
 ## Goal
 
@@ -6,7 +6,7 @@ Phoenix uses OIDC as its primary auth. Magic links are removed.
 
 ## Context
 
-At this point, OIDC login works alongside magic links (`nna.3`, `nna.4`). This task flips the switch: auth plugs validate OIDC sessions, magic link code is removed, and tests are updated.
+At this point, OIDC login works alongside magic links (`0vj.6`, `0vj.8`). This task flips the switch: auth plugs validate OIDC sessions, magic link code is removed, and tests are updated.
 
 This will be the largest PR in the epic. The app won't be in a broken intermediate state because OIDC is already working — we're just removing the old path.
 

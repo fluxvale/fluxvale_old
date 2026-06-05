@@ -1,4 +1,4 @@
-# beads Task: nna.3 — Add OIDC Client Library and OAuth2 Routes to Phoenix
+# beads Task: 0vj.6 — Add OIDC Client Library and OAuth2 Routes to Phoenix
 
 ## Goal
 
@@ -6,7 +6,7 @@ Phoenix has the OIDC client library and new OAuth2 authorize/callback endpoints.
 
 ## Context
 
-Authentik is deployed and configured (`nna.1`, `nna.2`). Now Phoenix needs the ability to initiate and complete OIDC flows. This task adds the library and routes without removing anything — magic links continue to work so the app doesn't break during development.
+Authentik is deployed and configured (`0vj.1`, `0vj.2`). Now Phoenix needs the ability to initiate and complete OIDC flows. This task adds the library and routes without removing anything — magic links continue to work so the app doesn't break during development.
 
 The authorize endpoint redirects the browser to Authentik. The callback endpoint receives the authorization code, exchanges it for tokens, and stores them in the server-side session.
 

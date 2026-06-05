@@ -1,4 +1,4 @@
-# beads Task: nna.7 — Update React Login and Callback
+# beads Task: 0vj.5 — Update React Login and Callback
 
 ## Goal
 
@@ -6,14 +6,14 @@ Login page redirects to Authentik; callback page handles the OAuth2 redirect.
 
 ## Context
 
-The Phoenix OAuth2 endpoints are ready (`nna.3`). The React frontend needs to use them instead of the magic link form. The login page redirects to `/api/auth/authorize`, Authentik handles authentication, and redirects back to a new callback page at `/auth/callback`.
+The Phoenix OAuth2 endpoints are ready (`0vj.6`). The React frontend needs to use them instead of the magic link form. The login page redirects to `/api/auth/authorize`, Authentik handles authentication, and redirects back to a new callback page at `/auth/callback`.
 
 ## Decisions
 
 - **Server-side redirect flow**: login page redirects browser to Phoenix `/api/auth/authorize` → Authentik → Phoenix `/api/auth/callback` → redirect to React `/auth/callback`. The session cookie is set by Phoenix during the callback.
 - **Callback page**: new React route at `/auth/callback` that handles the post-Authentik redirect. Shows a loading state, then redirects to dashboard.
 - **Error handling**: display user-friendly messages for denied access, expired sessions, etc.
-- **Dev mode**: login page calls `POST /api/auth/dev-login` instead (see `nna.5`).
+- **Dev mode**: login page calls `POST /api/auth/dev-login` instead (see `0vj.4`).
 
 ## Steps
 

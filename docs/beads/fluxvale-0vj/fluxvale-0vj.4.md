@@ -1,4 +1,4 @@
-# beads Task: nna.5 — Add Dev-Mode Auth Bypass
+# beads Task: 0vj.4 — Add Dev-Mode Auth Bypass
 
 ## Goal
 
