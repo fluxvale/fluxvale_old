@@ -26,8 +26,8 @@ This requires a migration to add an `oidc_sub` attribute to the `User` resource,
 
 ## References
 
-- Parent epic: `fluxvale-nna`
-- Depends on: `fluxvale-nna.3` (OAuth2 callback must exist)
+- Parent epic: `fluxvale-0vj`
+- Depends on: `fluxvale-0vj.6` (OAuth2 callback must exist)
 - User resource: `apps/platform/lib/flux_vale/domains/accounts/resources/user.ex`
 - Auth controller: `apps/platform/lib/flux_vale_web/controllers/auth_controller.ex`
 

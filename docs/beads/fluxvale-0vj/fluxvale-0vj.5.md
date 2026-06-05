@@ -26,8 +26,8 @@ The Phoenix OAuth2 endpoints are ready (`nna.3`). The React frontend needs to us
 
 ## References
 
-- Parent epic: `fluxvale-nna`
-- Depends on: `fluxvale-nna.3` (Phoenix OAuth2 routes), `fluxvale-nna.5` (dev-mode bypass)
+- Parent epic: `fluxvale-0vj`
+- Depends on: `fluxvale-0vj.6` (Phoenix OAuth2 routes), `fluxvale-0vj.4` (dev-mode bypass)
 - Current login page: `apps/web/src/pages/Login.tsx` or `apps/web/src/features/auth/`
 - React router: `apps/web/src/App.tsx` or equivalent
 - Vite proxy config: `apps/web/vite.config.ts`
