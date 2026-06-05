@@ -32,7 +32,7 @@ postgresql_clusters_staging:
       cpu: "1000m"
       memory: "2Gi"
   backup:
-    retention_policy: "7d"
+    retention_policy: "6d"
     schedule: "0 0 2 * * *"  # 02:00 UTC daily (6-term cron with seconds)
     destination_path: "/staging/"
 

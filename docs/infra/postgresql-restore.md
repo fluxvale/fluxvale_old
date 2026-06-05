@@ -9,7 +9,7 @@ This document covers backup and restore operations for the FluxVale PostgreSQL c
 - **Backup destination**: Cloudflare R2 (S3-compatible object storage)
 - **Base backup schedule**: Daily at 02:00 UTC (staging), 03:00 UTC (production)
 - **WAL archiving**: Continuous (enabled automatically by CloudNativePG)
-- **Retention**: 7 days
+- **Retention**: 6 days (staging), 7 days (production + authentik)
 
 ## Prerequisites
 
