@@ -70,8 +70,8 @@ The deployment goes into the existing K8s cluster alongside the platform service
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-05-28
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-05
+- **Merged via:** Pre-existing deployment
+- **Outcome:** Authentik deployed on K8s with Helm, PostgreSQL, Redis, Traefik IngressRoute at id.fluxvale.com. Ansible role and all infra code in place.
