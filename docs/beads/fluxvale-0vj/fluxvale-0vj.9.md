@@ -43,8 +43,7 @@ The Authentik instance is already running at `id.fluxvale.com` (0vj.1).
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Status:** Closed
+- **Closed at:** 2026-06-06
+- **Merged via:** PR #119
+- **Outcome:** Authentik Terraform provider wired up with R2 state backend. Provider connects to id.fluxvale.com via API token. SMTP scope moved to 0vj.11 since Authentik SMTP is per email stage.
