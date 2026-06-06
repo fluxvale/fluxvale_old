@@ -11,5 +11,5 @@ output "fluxvale_oidc_client_secret" {
 
 output "fluxvale_oidc_discovery_url" {
   description = "OIDC discovery URL for FluxVale"
-  value       = "${var.authentik_url}/application/o/fluxvale/.well-known/openid-configuration"
+  value       = "${var.authentik_url}/application/o/${authentik_application.fluxvale.slug}/.well-known/openid-configuration"
 }
