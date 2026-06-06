@@ -79,6 +79,13 @@ Each cluster now writes to its own subdirectory:
   - `docs/infra/server-provisioning.md`
   - `mise.toml` (added awscli, updated bws)
 
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-05
+- **Merged via:** PR #118
+- **Outcome:** R2 storage blowout fixed. All buckets now empty (0 GB). Production has 2-day R2 retention, staging/authentik use local storage only. Cron bug corrected with 6-term expressions.
+
 ## Next Steps
 
 - Monitor production R2 usage for first 2 days to confirm stays under ~5-6 GB
