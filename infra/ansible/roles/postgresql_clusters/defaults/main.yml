@@ -31,10 +31,13 @@ postgresql_clusters_staging:
     limits:
       cpu: "1000m"
       memory: "2Gi"
-  backup:
-    retention_policy: "14d"
-    schedule: "0 2 * * *"  # 02:00 UTC daily
-    destination_path: "/"
+  # NOTE: R2 backups disabled for staging to stay within Cloudflare R2 free tier (10 GB).
+  # Staging data is ephemeral. Rely on local storage only.
+  # To re-enable: uncomment the backup section and set appropriate retention.
+  # backup:
+  #   retention_policy: "1d"
+  #   schedule: "0 0 2 * * *"  # 02:00 UTC daily (6-term cron with seconds)
+  #   destination_path: "/staging/"
 
 # -----------------------------------------------------------------------------
 # Production cluster
@@ -54,9 +57,9 @@ postgresql_clusters_production:
       cpu: "1000m"
       memory: "2Gi"
   backup:
-    retention_policy: "14d"
-    schedule: "0 3 * * *"  # 03:00 UTC daily (staggered from staging)
-    destination_path: "/"
+    retention_policy: "2d"
+    schedule: "0 0 3 * * *"  # 03:00 UTC daily (6-term cron with seconds, staggered from staging)
+    destination_path: "/production/"
 
 # -----------------------------------------------------------------------------
 # Authentik cluster (identity provider)
@@ -75,7 +78,10 @@ postgresql_clusters_authentik:
     limits:
       cpu: "500m"
       memory: "1Gi"
-  backup:
-    retention_policy: "14d"
-    schedule: "0 4 * * *"  # 04:00 UTC daily (staggered from production)
-    destination_path: "/"
+  # NOTE: R2 backups disabled for authentik to stay within Cloudflare R2 free tier (10 GB).
+  # Authentik data is reconstructable from config. Rely on local storage only.
+  # To re-enable: uncomment the backup section and set appropriate retention.
+  # backup:
+  #   retention_policy: "2d"
+  #   schedule: "0 0 4 * * *"  # 04:00 UTC daily (6-term cron with seconds, staggered from production)
+  #   destination_path: "/authentik/"

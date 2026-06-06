@@ -1,6 +1,7 @@
 ---
 # Backup verification tasks for postgresql_clusters
 # Verifies ScheduledBackup resources exist and WAL archiving is healthy.
+# Only checks clusters that have backup enabled.
 
 - name: Verify ScheduledBackup resources exist
   ansible.builtin.command: >
@@ -16,6 +17,7 @@
     - "{{ postgresql_clusters_authentik }}"
   loop_control:
     label: "{{ item.name }}"
+  when: item.backup is defined
 
 - name: Verify WAL archiving health
   ansible.builtin.include_tasks: verify_wal.yml
@@ -27,3 +29,4 @@
     - "{{ postgresql_clusters_authentik }}"
   loop_control:
     label: "{{ item.name }}"
+  when: item.backup is defined

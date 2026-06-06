@@ -34,6 +34,7 @@ spec:
       owner: app
       # CloudNativePG auto-creates the 'app' user with a generated password
 
+{% if cluster.backup is defined %}
   backup:
     retentionPolicy: {{ cluster.backup.retention_policy | quote }}
     barmanObjectStore:
@@ -46,6 +47,7 @@ spec:
         secretAccessKey:
           name: r2-credentials
           key: SECRET_ACCESS_KEY
+{% endif %}
 
   monitoring:
     customQueriesConfigMap:
