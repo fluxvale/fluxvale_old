@@ -1,30 +1,30 @@
-# beads Task: 0vj.9 — Authentik Terraform Provider Setup + SMTP
+# beads Task: 0vj.9 — Authentik Terraform Provider Setup
 
 ## Goal
 
-Add the Authentik Terraform provider to the infra stack and configure Postmark SMTP for verification/password-reset emails.
+Add the Authentik Terraform provider to the infra stack with R2 state backend and API token auth. Foundation for all subsequent Authentik configuration tasks.
 
 ## Context
 
-This is the foundation for all subsequent Authentik configuration tasks (0vj.12, 0vj.11, 0vj.10). Without the provider wired up and SMTP working, nothing else can be applied.
+This is the foundation for all subsequent Authentik configuration tasks (0vj.12, 0vj.11, 0vj.10). Without the provider wired up, nothing else can be applied.
 
-The Authentik instance is already running at `id.fluxvale.com` (0vj.1). We need the Terraform provider authenticated against it, and SMTP configured so Authentik can send emails.
+The Authentik instance is already running at `id.fluxvale.com` (0vj.1).
 
 ## Decisions
 
 - **Provider**: [goauthentik/authentik](https://registry.terraform.io/providers/goauthentik/authentik/latest) Terraform provider
-- **Auth**: Use an Authentik bootstrap token (generated from admin UI or API) stored as a Terraform variable
-- **SMTP**: Postmark (same provider as Phoenix). SMTP credentials stored as Terraform variables, sourced from Bitwarden Secrets Manager via fnox.
-- **Location**: New OpenTofu module under `infra/opentofu/authentik/` — separate from the cluster provisioning to keep concerns isolated.
+- **Auth**: API token stored in BWS (under `fluxvale-infrastructure` project), fetched via fnox
+- **State backend**: Cloudflare R2 (S3-compatible) in a dedicated `fluxvale-infrastructure` bucket. R2 credentials in BWS under `fluxvale-infrastructure` project.
+- **SMTP**: NOT configured here. Authentik SMTP is configured per email stage (`authentik_stage_email` resource), not globally. SMTP setup moves to 0vj.11 (User flows + groups).
+- **Location**: `infra/opentofu/authentik/` — separate from the local kind cluster provisioning.
 
 ## Steps
 
-1. Create `infra/opentofu/authentik/` directory with provider config, backend config, and versions.tf
-2. Add Authentik provider with token auth (variable `authentik_token`)
-3. Add SMTP configuration resource (Postmark host, port, credentials)
-4. Add variables for SMTP credentials (sourced from fnox/BWS)
+1. Create `infra/opentofu/authentik/` directory with versions.tf, provider config, variables
+2. Configure S3 backend pointing at Cloudflare R2
+3. Add Authentik provider with token auth
+4. Add R2 and Authentik token secrets to `infra/secrets/fnox.toml`
 5. `tofu init`, `tofu plan`, `tofu apply`
-6. Verify SMTP by triggering a test email from Authentik
 
 ## References
 
@@ -32,14 +32,14 @@ The Authentik instance is already running at `id.fluxvale.com` (0vj.1). We need 
 - Depends on: `fluxvale-0vj.1` (Authentik deployed)
 - Blocks: `fluxvale-0vj.12` (OIDC provider), `fluxvale-0vj.11` (flows + groups), `fluxvale-0vj.10` (branding)
 - Authentik Terraform provider: https://registry.terraform.io/providers/goauthentik/authentik/latest
-- Postmark SMTP settings: https://postmarkapp.com/support/article/1008-what-are-the-outgoing-smtp-settings-for-postmark
+- Authentik email stage (SMTP config): https://registry.terraform.io/providers/goauthentik/authentik/latest/docs/resources/stage_email
 
 ## Validation
 
 - [ ] Authentik Terraform provider configured and `tofu init` succeeds
-- [ ] `tofu apply` completes without errors
-- [ ] SMTP configured — test email sends successfully from Authentik
-- [ ] Provider auth uses token from secrets manager (not hardcoded)
+- [ ] `tofu plan` connects to Authentik API and shows no errors
+- [ ] State stored in Cloudflare R2
+- [ ] Provider auth uses token from BWS (not hardcoded)
 
 ## Completion
 
