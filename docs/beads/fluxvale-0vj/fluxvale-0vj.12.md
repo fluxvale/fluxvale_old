@@ -48,4 +48,4 @@ Phoenix (in 0vj.6) will use the client ID, secret, and discovery URL from this p
 - **Claimed at:** 2026-06-06
 - **Closed at:** 2026-06-06
 - **Merged via:** PR #120
-- **Outcome:** OIDC provider and FluxVale application created in Authentik. Discovery endpoint verified. Client secret output for BWS storage.
+- **Outcome:** Split OIDC clients into separate production and staging environments. Both discovery endpoints verified live. Secrets stored in BWS and added to fnox.toml.
