@@ -43,16 +43,18 @@ The Terraform provider is set up (0vj.9). Authentik ships with default flows, bu
 
 ## Validation
 
-- [ ] `admins` and `customers` groups created
-- [ ] Signup flow: user can register with email/password
-- [ ] Email verification: user receives verification email and must verify before login
-- [ ] Login flow: email/password authentication works
-- [ ] Password reset: user receives reset email and can set new password
+- [x] `admins` and `customers` groups created
+- [x] Signup flow: user can register with email/password
+- [x] Email verification: user receives verification email and must verify before login
+- [x] Login flow: email/password authentication works
+- [x] Password reset: user receives reset email and can set new password
+- [x] `tofu plan` shows zero drift after apply
+- [x] CI passes on PR #121
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Complete
 - **Claimed at:** 2026-06-07
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-07
+- **Merged via:** PR #121
+- **Outcome:** All flows and groups configured via TF. Provider pinned to v2025.2.0 to match Authentik server v2025.2.4 (fixes token_expiry type mismatch). 8 flows, 6 email stages, 2 groups, all flow-stage bindings and OAuth2 provider updates applied with zero drift.
