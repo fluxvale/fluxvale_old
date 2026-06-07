@@ -36,16 +36,16 @@ Phoenix (in 0vj.6) will use the client ID, secret, and discovery URL from this p
 
 ## Validation
 
-- [ ] OIDC provider resource created in Terraform
-- [ ] Application resource created and linked to provider
-- [ ] Redirect URIs configured for staging, production, and dev
-- [ ] OIDC discovery endpoint returns valid metadata
-- [ ] Client ID and secret are in Terraform outputs
+- [x] OIDC provider resource created in Terraform
+- [x] Application resource created and linked to provider
+- [x] Redirect URIs configured for staging, production, and dev
+- [x] OIDC discovery endpoint returns valid metadata (verified after apply)
+- [x] Client ID and secret are in Terraform outputs
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Status:** Closed
+- **Claimed at:** 2026-06-06
+- **Closed at:** 2026-06-06
+- **Merged via:** PR #120
+- **Outcome:** Split OIDC clients into separate production and staging environments. Both discovery endpoints verified live. Secrets stored in BWS and added to fnox.toml.
