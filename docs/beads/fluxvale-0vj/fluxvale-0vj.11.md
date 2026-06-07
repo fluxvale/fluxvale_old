@@ -14,16 +14,25 @@ The Terraform provider is set up (0vj.9). Authentik ships with default flows, bu
 - **Flows**: customize Authentik's default flows rather than creating from scratch. Override the enrollment flow to require email verification.
 - **Groups**: `admins` and `customers`. Admins get platform access; customers are self-service users. Actual RBAC enforcement happens in Phoenix later.
 - **Email verification**: required during signup. User cannot log in until email is verified.
+- **Environment separation**: Duplicate flows per environment (production + staging) to use separate Postmark SMTP credentials. Each BWS project has its own `postmark-api-key` and `postmark-sender-email`.
+- **DRY Terraform**: Use `locals` + `for_each` to define flow structure once, instantiated for both environments. No copy-paste duplication.
+- **SMTP per env**: Each `authentik_stage_email` resource gets its own Postmark credentials matching its environment. Production flows use production Postmark; staging flows use staging Postmark.
+- ⚠️ **Live server execution required** — must ask for permission before `tofu apply` against id.fluxvale.com (see AGENTS.md Live Server Execution Rule).
 
 ## Steps
 
-1. Create `admins` and `customers` groups via Terraform
-2. Customize enrollment flow: email/password signup + email verification step
-3. Customize authentication (login) flow: email/password
-4. Customize password reset flow: send email with reset link
-5. Customize email verification flow if overriding defaults
-6. `tofu plan`, `tofu apply`
-7. Test signup → email verification → login → password reset flow manually
+1. Add Terraform variables for Postmark SMTP credentials (per environment, sourced from BWS)
+2. Create `admins` and `customers` groups via Terraform (shared across environments)
+3. Create DRY flow + stage resources using `locals` + `for_each` per environment:
+   - Enrollment flow (email/password + email verification)
+   - Authentication (login) flow (email/password)
+   - Password reset flow (email with reset link)
+   - Email verification flow (resend/process verification)
+4. Create `authentik_stage_email` resources with per-env Postmark SMTP config
+5. Bind flows to production and staging applications
+6. `tofu fmt`, `tofu validate`, `tofu plan`
+7. Get user permission before `tofu apply`
+8. Test signup → email verification → login → password reset flow manually
 
 ## References
 
@@ -42,8 +51,8 @@ The Terraform provider is set up (0vj.9). Authentik ships with default flows, bu
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
+- **Status:** In Progress
+- **Claimed at:** 2026-06-07
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**
