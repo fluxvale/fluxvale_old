@@ -183,7 +183,6 @@ resource "authentik_stage_email" "enrollment-verify" {
   password                 = each.value.postmark_pass
   use_tls                  = true
   from_address             = each.value.sender_email
-  token_expiry             = "minutes=30"
   subject                  = "FluxVale — Verify Your Email"
   template                 = "email/account_confirmation.html"
   activate_user_on_success = true
@@ -275,7 +274,6 @@ resource "authentik_stage_email" "recovery-email" {
   password            = each.value.postmark_pass
   use_tls             = true
   from_address        = each.value.sender_email
-  token_expiry        = "minutes=30"
   subject             = "FluxVale — Reset Your Password"
   template            = "email/password_reset.html"
 }
@@ -341,7 +339,6 @@ resource "authentik_stage_email" "email-verification-send" {
   password                 = each.value.postmark_pass
   use_tls                  = true
   from_address             = each.value.sender_email
-  token_expiry             = "minutes=30"
   subject                  = "FluxVale — Verify Your Email"
   template                 = "email/account_confirmation.html"
   activate_user_on_success = true
@@ -360,7 +357,7 @@ resource "authentik_provider_oauth2" "fluxvale-production" {
   client_id           = "fluxvale-production"
   authorization_flow  = data.authentik_flow.default-authorization-flow.id
   invalidation_flow   = data.authentik_flow.default-invalidation-flow.id
-  authentication_flow = authentik_flow.authentication["production"].id
+  authentication_flow = authentik_flow.authentication["production"].uuid
   client_type         = "confidential"
   signing_key         = data.authentik_certificate_key_pair.self-signed.id
 
@@ -379,7 +376,7 @@ resource "authentik_provider_oauth2" "fluxvale-staging" {
   client_id           = "fluxvale-staging"
   authorization_flow  = data.authentik_flow.default-authorization-flow.id
   invalidation_flow   = data.authentik_flow.default-invalidation-flow.id
-  authentication_flow = authentik_flow.authentication["staging"].id
+  authentication_flow = authentik_flow.authentication["staging"].uuid
   client_type         = "confidential"
   signing_key         = data.authentik_certificate_key_pair.self-signed.id
 
