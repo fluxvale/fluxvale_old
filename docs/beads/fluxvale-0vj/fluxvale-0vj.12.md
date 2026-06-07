@@ -39,13 +39,13 @@ Phoenix (in 0vj.6) will use the client ID, secret, and discovery URL from this p
 - [x] OIDC provider resource created in Terraform
 - [x] Application resource created and linked to provider
 - [x] Redirect URIs configured for staging, production, and dev
-- [ ] OIDC discovery endpoint returns valid metadata (requires apply)
+- [x] OIDC discovery endpoint returns valid metadata (verified after apply)
 - [x] Client ID and secret are in Terraform outputs
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-06
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-06
+- **Merged via:** PR #120
+- **Outcome:** OIDC provider and FluxVale application created in Authentik. Discovery endpoint verified. Client secret output for BWS storage.
