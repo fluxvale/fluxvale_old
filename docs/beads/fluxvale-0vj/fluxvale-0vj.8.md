@@ -47,17 +47,17 @@ Task `0vj.6` already added the OIDC strategy (`authentik`) to the User resource 
 
 ## Validation
 
-- [ ] `oidc_sub` column exists on users table
-- [ ] `unique_oidc_sub` identity enforced at DB level
-- [ ] First OIDC login creates user with correct `oidc_sub` and email
-- [ ] Subsequent OIDC login finds existing user by `oidc_sub` (not email)
-- [ ] Email changes in Authentik don't create duplicate users
-- [ ] Tests cover creation, lookup, and email-change scenarios
+- [x] `oidc_sub` column exists on users table
+- [x] `unique_oidc_sub` identity enforced at DB level
+- [x] First OIDC login creates user with correct `oidc_sub` and email
+- [x] Subsequent OIDC login finds existing user by `oidc_sub` (not email)
+- [x] Email changes in Authentik don't create duplicate users
+- [x] Tests cover creation, lookup, and email-change scenarios
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Status:** Closed
+- **Claimed at:** 2026-06-08
+- **Closed at:** 2026-06-08
+- **Merged via:** PR #124
+- **Outcome:** Added `oidc_sub` attribute and `unique_oidc_sub` identity to User resource. Switched upsert from email to oidc_sub. Extracted OIDC claims logic into `SetUserFromOidc` change module. Explicit `upsert_fields` ensures email and confirmed_at update on re-login. 23 tests (3 new) covering creation, lookup, email change, and rejection of nil/empty sub claims.
