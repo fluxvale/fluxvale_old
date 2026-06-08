@@ -105,7 +105,7 @@ if config_env() == :prod do
 
   config :flux_vale, :postmark_sender_email, postmark_sender_email
 
-  # Base URL for magic links and other emails that reference the frontend.
+  # Base URL for frontend redirects (OIDC callbacks, etc.).
   # Derived from PHX_HOST so links always point to the correct domain.
   config :flux_vale, :web_url, "https://#{host}"
 
