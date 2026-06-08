@@ -1,0 +1,34 @@
+defmodule FluxValeWeb.AuthPlug do
+  @moduledoc """
+  Authentication plug for AshAuthentication OIDC strategy.
+
+  Handles OAuth2 request (redirect to Authentik) and callback phases.
+  On success, stores the user in the session and redirects to the frontend.
+  """
+  use AshAuthentication.Plug, otp_app: :flux_vale
+
+  @spec handle_success(Plug.Conn.t(), {atom(), atom()}, Ash.Resource.record(), String.t() | nil) ::
+          Plug.Conn.t()
+  def handle_success(conn, _activity, user, _token) do
+    conn
+    |> store_in_session(user)
+    |> configure_session(renew: true)
+    |> put_session(:user_id, user.id)
+    |> redirect_to_frontend()
+  end
+
+  @spec handle_failure(Plug.Conn.t(), {atom(), atom()}, any()) :: Plug.Conn.t()
+  def handle_failure(conn, _activity, _reason) do
+    web_url = web_url()
+    Phoenix.Controller.redirect(conn, external: "#{web_url}/login?error=auth_failed")
+  end
+
+  defp redirect_to_frontend(conn) do
+    web_url = web_url()
+    Phoenix.Controller.redirect(conn, external: "#{web_url}/dashboard")
+  end
+
+  defp web_url do
+    Application.get_env(:flux_vale, :web_url, "http://localhost:3000")
+  end
+end

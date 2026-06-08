@@ -10,6 +10,7 @@ defmodule FluxVale.Identity.User do
     data_layer: AshPostgres.DataLayer,
     extensions: [AshAuthentication]
 
+  alias FluxVale.Identity.Secrets
   alias FluxVale.Identity.Senders.MagicLinkSender
 
   postgres do
@@ -21,8 +22,7 @@ defmodule FluxVale.Identity.User do
     tokens do
       enabled?(true)
       token_resource(FluxVale.Identity.Token)
-      signing_secret(FluxVale.Identity.Secrets)
-      # Use JTI for session revocation on logout
+      signing_secret(Secrets)
       require_token_presence_for_authentication?(true)
     end
 
@@ -34,6 +34,17 @@ defmodule FluxVale.Identity.User do
         token_lifetime(Application.compile_env(:flux_vale, :magic_link_token_lifetime, {15, :minutes}))
 
         sender(MagicLinkSender)
+      end
+
+      oidc :authentik do
+        client_id(Secrets)
+        client_secret(Secrets)
+        base_url(Secrets)
+        redirect_uri(Secrets)
+        authorization_params(scope: "openid email profile")
+        nonce(true)
+        registration_enabled?(true)
+        register_action_name(:register_with_authentik)
       end
     end
   end
@@ -50,6 +61,31 @@ defmodule FluxVale.Identity.User do
       argument :id, :uuid, allow_nil?: false
       get? true
       filter expr(id == ^arg(:id))
+    end
+
+    create :register_with_authentik do
+      argument :user_info, :map, allow_nil?: false
+      argument :oauth_tokens, :map, allow_nil?: false
+
+      upsert? true
+      upsert_identity :unique_email
+
+      change AshAuthentication.GenerateTokenChange
+
+      change fn changeset, _ctx ->
+        user_info = Ash.Changeset.get_argument(changeset, :user_info)
+
+        changeset = Ash.Changeset.change_attribute(changeset, :email, user_info["email"])
+
+        changeset =
+          if user_info["email_verified"] do
+            Ash.Changeset.change_attribute(changeset, :confirmed_at, DateTime.utc_now())
+          else
+            changeset
+          end
+
+        changeset
+      end
     end
   end
 

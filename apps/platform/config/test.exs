@@ -25,8 +25,15 @@ config :flux_vale, FluxValeWeb.Endpoint,
   secret_key_base: "mTS9VkARkTdP1M1FKTTAeqyDjMR7w8T4sgZNDiHcVSfV+sehZxyF3EmQNQ2C0U4V",
   server: false
 
+config :flux_vale, :authentik,
+  client_id: "fluxvale-test",
+  client_secret: "test-secret",
+  base_url: "https://id.fluxvale.com",
+  redirect_uri: "http://localhost:4002/auth"
+
 # Kubernetes client disabled in test environment (enabled only for integration tests)
 config :flux_vale, :k8s, enabled: false
+config :flux_vale, :web_url, "http://localhost:3000"
 
 # Print only warnings and errors during test
 config :logger, level: :warning
