@@ -2,7 +2,7 @@ defmodule FluxVale.Identity.User do
   @moduledoc """
   User resource for authentication and identity management.
 
-  Uses magic link authentication (passwordless) with automatic user registration.
+  Supports magic link and Authentik OIDC authentication with just-in-time user provisioning.
   """
   use Ash.Resource,
     otp_app: :flux_vale,
@@ -10,6 +10,7 @@ defmodule FluxVale.Identity.User do
     data_layer: AshPostgres.DataLayer,
     extensions: [AshAuthentication]
 
+  alias FluxVale.Identity.Changes.SetUserFromOidc
   alias FluxVale.Identity.Secrets
   alias FluxVale.Identity.Senders.MagicLinkSender
 
@@ -64,37 +65,17 @@ defmodule FluxVale.Identity.User do
     end
 
     create :register_with_authentik do
+      accept []
+
       argument :user_info, :map, allow_nil?: false
       argument :oauth_tokens, :map, allow_nil?: false
 
       upsert? true
-      upsert_identity :unique_email
+      upsert_identity :unique_oidc_sub
+      upsert_fields [:email, :confirmed_at, :updated_at]
 
       change AshAuthentication.GenerateTokenChange
-
-      change fn changeset, _ctx ->
-        user_info = Ash.Changeset.get_argument(changeset, :user_info)
-        email = user_info["email"]
-
-        changeset =
-          if is_nil(email) or email == "" do
-            Ash.Changeset.add_error(changeset,
-              field: :email,
-              message: "Email required for registration"
-            )
-          else
-            Ash.Changeset.change_attribute(changeset, :email, email)
-          end
-
-        changeset =
-          if user_info["email_verified"] do
-            Ash.Changeset.change_attribute(changeset, :confirmed_at, DateTime.utc_now())
-          else
-            changeset
-          end
-
-        changeset
-      end
+      change SetUserFromOidc
     end
   end
 
@@ -103,6 +84,11 @@ defmodule FluxVale.Identity.User do
 
     attribute :email, :ci_string do
       allow_nil? false
+      public? true
+    end
+
+    attribute :oidc_sub, :string do
+      allow_nil? true
       public? true
     end
 
@@ -125,7 +111,12 @@ defmodule FluxVale.Identity.User do
     update_timestamp :updated_at
   end
 
+  # NOTE: If Authentik changes a user's email to one already used by another
+  # FluxVale user, the upsert on unique_oidc_sub will violate unique_email.
+  # Acceptable pre-launch (zero users). Post-launch, handle with a dedicated
+  # email-change flow or remove unique_email in favor of unique_oidc_sub.
   identities do
     identity :unique_email, [:email]
+    identity :unique_oidc_sub, [:oidc_sub], nils_distinct?: true
   end
 end
