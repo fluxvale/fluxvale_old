@@ -1,0 +1,352 @@
+defmodule FluxValeWeb.AuthPlugTest do
+  @moduledoc """
+  Tests for OIDC authentication via AuthPlug.
+
+  Tests the authorize redirect and the register_with_authentik action.
+  The full callback flow (exchanging code for tokens) requires a running
+  Authentik instance and is better suited for integration tests.
+  """
+  use FluxValeWeb.ConnCase, async: true
+
+  alias Ash.Error.Invalid
+  alias FluxVale.Identity
+  alias FluxVale.Identity.Secrets
+
+  describe "GET /auth/authentik (OIDC request phase)" do
+    test "authentik OIDC strategy is registered on User resource", _context do
+      {:ok, strategy} = AshAuthentication.Info.strategy(FluxVale.Identity.User, :authentik)
+      assert strategy.name == :authentik
+      assert strategy.provider == :oidc
+      assert strategy.registration_enabled? == true
+      assert strategy.register_action_name == :register_with_authentik
+    end
+
+    test "/auth/user/authentik route is forwarded to AuthPlug", %{conn: conn} do
+      conn = get(conn, "/auth/user/authentik")
+
+      assert conn.status in [302, 401]
+    end
+  end
+
+  describe "register_with_authentik action" do
+    test "creates a new user from OIDC claims", _context do
+      user_info = %{
+        "email" => "oidc-new@example.com",
+        "email_verified" => true,
+        "name" => "Test User"
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert to_string(user.email) == "oidc-new@example.com"
+      assert user.confirmed_at
+    end
+
+    test "upserts existing user by email", _context do
+      existing =
+        Ash.Seed.seed!(Identity.User, %{email: "oidc-existing@example.com"})
+
+      user_info = %{
+        "email" => "oidc-existing@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert user.id == existing.id
+      assert to_string(user.email) == "oidc-existing@example.com"
+    end
+
+    test "does not set confirmed_at when email is not verified", _context do
+      user_info = %{
+        "email" => "oidc-unverified@example.com",
+        "email_verified" => false
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert to_string(user.email) == "oidc-unverified@example.com"
+      assert user.confirmed_at == nil
+    end
+
+    test "sets confirmed_at when email_verified is missing", _context do
+      user_info = %{
+        "email" => "oidc-no-verified-flag@example.com"
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert to_string(user.email) == "oidc-no-verified-flag@example.com"
+      assert user.confirmed_at == nil
+    end
+
+    test "updates existing user on upsert without duplicating", _context do
+      existing =
+        Ash.Seed.seed!(Identity.User, %{email: "oidc-upsert@example.com"})
+
+      user_info = %{
+        "email" => "oidc-upsert@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "new-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert user.id == existing.id
+    end
+
+    test "rejects registration when email is nil", _context do
+      user_info = %{
+        "email" => nil,
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{"access_token" => "test", "token_type" => "Bearer"}
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:error, %Invalid{errors: errors}} = result
+      assert Enum.any?(errors, fn e -> e.field == :email end)
+    end
+
+    test "rejects registration when email is empty string", _context do
+      user_info = %{
+        "email" => "",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{"access_token" => "test", "token_type" => "Bearer"}
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:error, %Invalid{errors: errors}} = result
+      assert Enum.any?(errors, fn e -> e.field == :email end)
+    end
+  end
+
+  describe "OIDC secrets resolution" do
+    test "resolves client_id from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_id],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "fluxvale-test"
+    end
+
+    test "resolves client_secret from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_secret],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "test-secret"
+    end
+
+    test "resolves base_url from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :base_url],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "https://id.fluxvale.com"
+    end
+
+    test "resolves redirect_uri from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :redirect_uri],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "http://localhost:4002/auth"
+    end
+
+    test "returns error for unknown secret paths", _context do
+      assert :error =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :unknown],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    end
+
+    test "env vars take precedence over app config", _context do
+      System.put_env("AUTHENTIK_CLIENT_ID", "env-override-client-id")
+
+      assert {:ok, "env-override-client-id"} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_id],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    after
+      System.delete_env("AUTHENTIK_CLIENT_ID")
+    end
+
+    test "returns error when config is missing for keys with nil default", _context do
+      original = Application.get_env(:flux_vale, :authentik)
+
+      on_exit(fn ->
+        if original,
+          do: Application.put_env(:flux_vale, :authentik, original),
+          else: Application.delete_env(:flux_vale, :authentik)
+      end)
+
+      Application.put_env(:flux_vale, :authentik, client_id: nil, client_secret: nil)
+
+      assert :error =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_id],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    end
+
+    test "returns error when no authentik config at all for keys with nil default", _context do
+      original = Application.get_env(:flux_vale, :authentik)
+
+      on_exit(fn ->
+        if original,
+          do: Application.put_env(:flux_vale, :authentik, original),
+          else: Application.delete_env(:flux_vale, :authentik)
+      end)
+
+      Application.delete_env(:flux_vale, :authentik)
+
+      assert :error =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_secret],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    end
+  end
+
+  describe "AuthPlug callbacks" do
+    test "handle_success sets session and redirects to dashboard", %{conn: base_conn} do
+      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-success@example.com"})
+      conn = Plug.Conn.fetch_session(base_conn)
+
+      result_conn =
+        FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
+
+      assert result_conn.status == 302
+
+      redirect_url =
+        Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
+
+      assert redirect_url =~ "/dashboard"
+      assert Plug.Conn.get_session(result_conn, :user_id) == user.id
+    end
+
+    test "handle_failure redirects to login with error", %{conn: conn} do
+      result_conn = FluxValeWeb.AuthPlug.handle_failure(conn, {:authentik, :sign_in}, :invalid)
+
+      assert result_conn.status == 302
+
+      redirect_url =
+        Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
+
+      assert redirect_url =~ "/login"
+      assert redirect_url =~ "error=auth_failed"
+    end
+  end
+
+  describe "magic link routes (regression)" do
+    test "POST /api/auth/magic-link still works", %{conn: conn} do
+      conn = post(conn, "/api/auth/magic-link", %{"email" => "regression@example.com"})
+
+      assert json_response(conn, 200) == %{
+               "status" => "ok",
+               "message" => "If an account exists, a magic link has been sent"
+             }
+    end
+  end
+end

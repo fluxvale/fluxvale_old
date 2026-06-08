@@ -42,13 +42,17 @@ defmodule FluxValeWeb.Router do
   scope "/api", FluxValeWeb do
     pipe_through(:api)
 
-    # Public routes
     post("/auth/magic-link", AuthController, :request_magic_link)
     post("/auth/verify", AuthController, :verify_magic_link)
 
-    # Protected routes
     get("/me", AuthController, :me)
     post("/auth/logout", AuthController, :logout)
+  end
+
+  scope "/auth" do
+    pipe_through(:browser)
+
+    forward("/", FluxValeWeb.AuthPlug)
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development

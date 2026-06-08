@@ -23,13 +23,10 @@ defmodule FluxVale.Repo.Migrations.MigrateResources1 do
   use Ecto.Migration
 
   def up do
-    # Intentionally empty - user_id should remain NOT NULL
-    # See moduledoc for explanation
     :ok
   end
 
   def down do
-    # No change needed for rollback
     :ok
   end
 end

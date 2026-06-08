@@ -58,6 +58,7 @@ defmodule FluxVale.MixProject do
     [
       {:ash, "3.23.1"},
       {:ash_authentication, "4.13.7"},
+      {:assent, "~> 0.2"},
       {:ash_json_api, "1.6.5"},
       {:ash_phoenix, "2.3.20"},
       {:ash_postgres, "2.8.0"},

@@ -87,6 +87,12 @@ if config_env() == :prod do
     ],
     secret_key_base: secret_key_base
 
+  config :flux_vale, :authentik,
+    client_id: System.get_env("AUTHENTIK_CLIENT_ID") || raise("AUTHENTIK_CLIENT_ID is missing"),
+    client_secret: System.get_env("AUTHENTIK_CLIENT_SECRET") || raise("AUTHENTIK_CLIENT_SECRET is missing"),
+    base_url: System.get_env("AUTHENTIK_BASE_URL", "https://id.fluxvale.com"),
+    redirect_uri: System.get_env("AUTHENTIK_REDIRECT_URI", "https://#{host}/auth")
+
   config :flux_vale, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   # Kubernetes configuration for production

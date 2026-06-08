@@ -75,8 +75,15 @@ config :flux_vale, FluxValeWeb.Endpoint,
     domain: "localhost"
   ]
 
+config :flux_vale, :authentik,
+  client_id: "fluxvale-dev",
+  client_secret: "dev-secret",
+  base_url: "https://id.fluxvale.com",
+  redirect_uri: "http://localhost:4000/auth"
+
 # Kubernetes configuration for local development with kind cluster
 config :flux_vale, :k8s, kubeconfig_path: Path.expand("../../../.kube/fluxvale-dev-kubeconfig.yaml", __DIR__)
+config :flux_vale, :web_url, "http://localhost:3000"
 
 # Enable dev routes for dashboard and mailbox
 config :flux_vale, dev_routes: true
