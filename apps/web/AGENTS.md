@@ -214,6 +214,11 @@ The login page (`/login`) auto-redirects unauthenticated users to the OIDC endpo
 On auth failure, the backend redirects to `/login?error=auth_failed`.
 Session is managed via HTTP-only cookies set by Phoenix.
 
+Logout flow: `POST /api/auth/logout` drops the Phoenix session, then the frontend
+redirects to Authentik's end-session URL (`/application/o/end-session/`) to terminate
+the SSO session. The `VITE_AUTHENTIK_BASE_URL` env var (default: `http://localhost:9000`)
+configures the Authentik base URL. See `src/api/auth-config.ts` for the URL helpers.
+
 ### Error Handling
 
 Use `ApiError` for API-specific errors:

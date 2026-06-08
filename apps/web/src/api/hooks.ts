@@ -1,6 +1,7 @@
 import { useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
+import { authentikUrls } from "./auth-config";
 import { withRelationships, fromJsonApi } from "./jsonapi";
 import type {
   CreatePodPayload,
@@ -62,6 +63,8 @@ export function useLogout() {
     mutationFn: () => api.auth.logout(),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: queryKeys.auth.me });
+      const loginUrl = new URL("/login", window.location.origin);
+      window.location.href = authentikUrls.endSession(loginUrl.toString());
     },
   });
 }

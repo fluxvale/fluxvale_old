@@ -89,7 +89,7 @@ describe("DashboardPage", () => {
     await waitFor(() => {
       expect(mockLogoutMutate).toHaveBeenCalledWith(
         undefined,
-        expect.objectContaining({ onSuccess: expect.any(Function) })
+        expect.objectContaining({ onError: expect.any(Function) })
       );
     });
   });
