@@ -98,8 +98,8 @@ The OIDC strategy uses `GenerateTokenChange` which requires the Token resource. 
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-08
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-08
+- **Merged via:** PR #126
+- **Outcome:** Removed all magic link authentication code from the Phoenix backend. AuthController slimmed to session management only (/me, /logout). Token resource retained for OIDC strategy. All 312 tests pass. AGENTS.md and CHANGELOG updated.
