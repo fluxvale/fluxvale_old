@@ -71,13 +71,13 @@ describe("apiFetch", () => {
       json: () => Promise.resolve({ status: "ok" }),
     });
 
-    await apiFetch("/auth/magic-link", {
+    await apiFetch("/auth/logout", {
       method: "POST",
-      body: JSON.stringify({ email: "test@example.com" }),
+      body: JSON.stringify({}),
     });
 
     expect(mockFetch).toHaveBeenCalledWith(
-      "/api/auth/magic-link",
+      "/api/auth/logout",
       expect.objectContaining({
         // Auth endpoints use standard JSON, not JSON:API content-type
         headers: {
@@ -165,13 +165,13 @@ describe("apiFetch", () => {
       json: () => Promise.resolve({ data: { id: "1" } }),
     });
 
-    await apiFetch("/auth/magic-link", {
+    await apiFetch("/auth/logout", {
       method: "POST",
-      body: JSON.stringify({ email: "test@example.com" }),
+      body: JSON.stringify({}),
     });
 
     expect(mockFetch).toHaveBeenCalledWith(
-      "/api/auth/magic-link",
+      "/api/auth/logout",
       expect.objectContaining({
         headers: expect.objectContaining({
           "Content-Type": "application/json",
@@ -255,54 +255,6 @@ describe("api.auth", () => {
         })
       );
       expect(result).toEqual(userData);
-    });
-  });
-
-  describe("requestMagicLink", () => {
-    it("sends POST request with email", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        headers: createMockHeaders(),
-        json: () => Promise.resolve({ status: "ok" }),
-      });
-
-      await api.auth.requestMagicLink("test@example.com");
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/auth/magic-link",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ email: "test@example.com" }),
-        })
-      );
-    });
-  });
-
-  describe("verifyMagicLink", () => {
-    it("sends POST request with token", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        headers: createMockHeaders(),
-        json: () =>
-          Promise.resolve({
-            user: {
-              id: "user-1",
-              email: "test@example.com",
-            },
-          }),
-      });
-
-      await api.auth.verifyMagicLink("token123");
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/auth/verify",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ token: "token123" }),
-        })
-      );
     });
   });
 

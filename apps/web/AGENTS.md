@@ -204,14 +204,15 @@ Currently no environment variables are required for basic setup (API is proxied 
 
 ### Authentication
 
-The app uses magic link authentication:
+The app uses OIDC authentication via Authentik:
 
-- `POST /api/auth/sign_in` — Request magic link
-- `POST /api/auth/verify` — Verify token and create session
+- `GET /auth/user/authentik` — Initiate OIDC login (redirects to Authentik)
 - `GET /api/me` — Get current user
-- `DELETE /api/auth/sign_out` — Logout
+- `POST /api/auth/logout` — Logout
 
-Session is managed via HTTP-only cookies.
+The login page (`/login`) auto-redirects unauthenticated users to the OIDC endpoint.
+On auth failure, the backend redirects to `/login?error=auth_failed`.
+Session is managed via HTTP-only cookies set by Phoenix.
 
 ### Error Handling
 

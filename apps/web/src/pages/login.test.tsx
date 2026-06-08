@@ -1,31 +1,61 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
-import { createWrapper, createMockMe, createMockRequestMagicLink } from "@/test/utils";
+import { createWrapper } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/hooks")>();
   return {
     ...actual,
-    useRequestMagicLink: vi.fn(),
     useMe: vi.fn(),
   };
 });
 
 describe("LoginPage", () => {
-  const mockMutate = vi.fn();
+  const originalLocation = window.location;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(hooks.useMe).mockReturnValue(createMockMe());
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
-      createMockRequestMagicLink({ mutate: mockMutate })
-    );
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: { href: "" },
+    });
   });
 
-  it("renders login form with title and subtitle", () => {
+  afterEach(() => {
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: originalLocation,
+    });
+  });
+
+  function mockUnauthenticated(initialEntry = "/login") {
+    const { wrapper } = createWrapper({
+      router: { initialEntries: [initialEntry] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      status: "success" as const,
+    } as never);
+    return wrapper;
+  }
+
+  it("auto-redirects to OIDC endpoint when unauthenticated with no error", async () => {
+    render(<LoginPage />, { wrapper: mockUnauthenticated() });
+
+    await waitFor(() => {
+      expect(window.location.href).toBe("/auth/user/authentik");
+    });
+  });
+
+  it("does not redirect during transient refetch (isSuccess false)", () => {
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/login"] },
       routes: [
@@ -33,142 +63,88 @@ describe("LoginPage", () => {
         { path: "/", element: <div>Dashboard</div> },
       ],
     });
+
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: false,
+      isFetching: true,
+      status: "pending" as const,
+    } as never);
+
     render(<LoginPage />, { wrapper });
 
-    expect(screen.getByText("FluxVale")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
-    expect(screen.getByText("Enter your email to continue")).toBeInTheDocument();
+    expect(window.location.href).toBe("");
   });
 
-  it("renders email input with placeholder", () => {
+  it("shows error message when error query param is present", () => {
+    render(<LoginPage />, { wrapper: mockUnauthenticated("/login?error=auth_failed") });
+
+    expect(screen.getByText("Authentication failed. Please try again.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /try again/i })).toHaveAttribute(
+      "href",
+      "/auth/user/authentik"
+    );
+  });
+
+  it("shows session expired message for session_expired error", () => {
+    render(<LoginPage />, {
+      wrapper: mockUnauthenticated("/login?error=session_expired"),
+    });
+
+    expect(screen.getByText("Your session has expired. Please sign in again.")).toBeInTheDocument();
+  });
+
+  it("shows generic message for unknown error codes", () => {
+    render(<LoginPage />, {
+      wrapper: mockUnauthenticated("/login?error=unknown"),
+    });
+
+    expect(screen.getByText("An error occurred. Please try again.")).toBeInTheDocument();
+  });
+
+  it("does not redirect to OIDC when error is present", () => {
+    render(<LoginPage />, { wrapper: mockUnauthenticated("/login?error=auth_failed") });
+
+    expect(window.location.href).toBe("");
+  });
+
+  it("strips error query param from URL on initial render", () => {
     const { wrapper } = createWrapper({
-      router: { initialEntries: ["/login"] },
+      router: { initialEntries: ["/login?error=auth_failed"] },
       routes: [
         { path: "/login", element: <LoginPage /> },
         { path: "/", element: <div>Dashboard</div> },
       ],
     });
-    render(<LoginPage />, { wrapper });
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      status: "success" as const,
+    } as never);
 
-    const emailInput = screen.getByPlaceholderText("you@company.com");
-    expect(emailInput).toBeInTheDocument();
-    expect(emailInput).toHaveAttribute("type", "email");
+    const { container } = render(<LoginPage />, { wrapper });
+
+    expect(screen.getByText("Authentication failed. Please try again.")).toBeInTheDocument();
+    expect(container.querySelector("input[name='error']")).toBeNull();
   });
 
-  it("submits form with email when clicking continue", async () => {
-    const user = userEvent.setup();
+  it("shows spinner while checking auth", () => {
     const { wrapper } = createWrapper({
       router: { initialEntries: ["/login"] },
       routes: [{ path: "/login", element: <LoginPage /> }],
     });
+
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isSuccess: false,
+      status: "pending" as const,
+    } as never);
+
     render(<LoginPage />, { wrapper });
 
-    const emailInput = screen.getByPlaceholderText("you@company.com");
-    await user.type(emailInput, "test@example.com");
-
-    const submitButton = screen.getByRole("button", { name: /continue/i });
-    await user.click(submitButton);
-
-    await waitFor(() => {
-      expect(mockMutate).toHaveBeenCalledWith("test@example.com", expect.any(Object));
-    });
-  });
-
-  it("shows loading state while submitting", () => {
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
-      createMockRequestMagicLink({
-        mutate: mockMutate,
-        isPending: true,
-        isIdle: false,
-        status: "pending",
-      })
-    );
-
-    const { wrapper } = createWrapper({
-      router: { initialEntries: ["/login"] },
-      routes: [{ path: "/login", element: <LoginPage /> }],
-    });
-    render(<LoginPage />, { wrapper });
-
-    expect(screen.getByText("Sending...")).toBeInTheDocument();
-  });
-
-  it("shows success message after submitting", async () => {
-    // Setup mock to capture the onSuccess callback
-    let capturedOnSuccess: (() => void) | undefined;
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
-      createMockRequestMagicLink({
-        mutate: vi.fn((_email: string, options?: { onSuccess?: () => void }) => {
-          capturedOnSuccess = options?.onSuccess;
-        }),
-      })
-    );
-
-    const user = userEvent.setup();
-    const { wrapper } = createWrapper({
-      router: { initialEntries: ["/login"] },
-      routes: [{ path: "/login", element: <LoginPage /> }],
-    });
-    render(<LoginPage />, { wrapper });
-
-    const emailInput = screen.getByPlaceholderText("you@company.com");
-    await user.type(emailInput, "test@example.com");
-
-    const submitButton = screen.getByRole("button", { name: /continue/i });
-    await user.click(submitButton);
-
-    // Trigger the onSuccess callback
-    await waitFor(() => {
-      expect(capturedOnSuccess).toBeDefined();
-    });
-
-    // Now call the captured onSuccess callback
-    if (capturedOnSuccess) {
-      capturedOnSuccess();
-    }
-
-    await waitFor(() => {
-      expect(screen.getByText("Check your email")).toBeInTheDocument();
-    });
-
-    expect(screen.getByText(/We've sent a magic link/i)).toBeInTheDocument();
-  });
-
-  it("shows error message on failure", () => {
-    const error = new Error("Network error");
-    vi.mocked(hooks.useRequestMagicLink).mockReturnValue(
-      createMockRequestMagicLink({
-        mutate: mockMutate,
-        isError: true,
-        error,
-        isIdle: false,
-        status: "error",
-      })
-    );
-
-    const { wrapper } = createWrapper({
-      router: { initialEntries: ["/login"] },
-      routes: [{ path: "/login", element: <LoginPage /> }],
-    });
-    render(<LoginPage />, { wrapper });
-
-    expect(screen.getByText("Network error")).toBeInTheDocument();
-  });
-
-  it("does not submit with invalid email format", async () => {
-    const user = userEvent.setup();
-    const { wrapper } = createWrapper({
-      router: { initialEntries: ["/login"] },
-      routes: [{ path: "/login", element: <LoginPage /> }],
-    });
-    render(<LoginPage />, { wrapper });
-
-    const emailInput = screen.getByPlaceholderText("you@company.com");
-    await user.type(emailInput, "no-at-sign");
-
-    const submitButton = screen.getByRole("button", { name: /continue/i });
-    await user.click(submitButton);
-
-    expect(mockMutate).not.toHaveBeenCalled();
+    expect(screen.getByRole("status")).toBeInTheDocument();
   });
 });

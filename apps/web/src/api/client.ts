@@ -152,31 +152,12 @@ export interface User {
   last_sign_in_at: string | null;
 }
 
-export interface MagicLinkResponse {
-  status: string;
-  message: string;
-}
-
-export interface VerifyResponse {
-  user: User;
-}
-
 export const api = {
   auth: {
     me: () =>
       apiFetch<{
         data: User;
       }>("/me"),
-    requestMagicLink: (email: string) =>
-      apiFetch<MagicLinkResponse>("/auth/magic-link", {
-        method: "POST",
-        body: JSON.stringify({ email }),
-      }),
-    verifyMagicLink: (token: string) =>
-      apiFetch<VerifyResponse>("/auth/verify", {
-        method: "POST",
-        body: JSON.stringify({ token }),
-      }),
     logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
   },
   pods: {
