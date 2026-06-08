@@ -8,6 +8,7 @@ defmodule FluxValeWeb.AuthPlugTest do
   """
   use FluxValeWeb.ConnCase, async: true
 
+  alias Ash.Error.Invalid
   alias FluxVale.Identity
   alias FluxVale.Identity.Secrets
 
@@ -152,6 +153,46 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert {:ok, user} = result
       assert user.id == existing.id
     end
+
+    test "rejects registration when email is nil", _context do
+      user_info = %{
+        "email" => nil,
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{"access_token" => "test", "token_type" => "Bearer"}
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:error, %Invalid{errors: errors}} = result
+      assert Enum.any?(errors, fn e -> e.field == :email end)
+    end
+
+    test "rejects registration when email is empty string", _context do
+      user_info = %{
+        "email" => "",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{"access_token" => "test", "token_type" => "Bearer"}
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:error, %Invalid{errors: errors}} = result
+      assert Enum.any?(errors, fn e -> e.field == :email end)
+    end
   end
 
   describe "OIDC secrets resolution" do
@@ -225,6 +266,46 @@ defmodule FluxValeWeb.AuthPlugTest do
                )
     after
       System.delete_env("AUTHENTIK_CLIENT_ID")
+    end
+
+    test "returns error when config is missing for keys with nil default", _context do
+      original = Application.get_env(:flux_vale, :authentik)
+
+      on_exit(fn ->
+        if original,
+          do: Application.put_env(:flux_vale, :authentik, original),
+          else: Application.delete_env(:flux_vale, :authentik)
+      end)
+
+      Application.put_env(:flux_vale, :authentik, client_id: nil, client_secret: nil)
+
+      assert :error =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_id],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    end
+
+    test "returns error when no authentik config at all for keys with nil default", _context do
+      original = Application.get_env(:flux_vale, :authentik)
+
+      on_exit(fn ->
+        if original,
+          do: Application.put_env(:flux_vale, :authentik, original),
+          else: Application.delete_env(:flux_vale, :authentik)
+      end)
+
+      Application.delete_env(:flux_vale, :authentik)
+
+      assert :error =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_secret],
+                 Identity.User,
+                 [],
+                 %{}
+               )
     end
   end
 

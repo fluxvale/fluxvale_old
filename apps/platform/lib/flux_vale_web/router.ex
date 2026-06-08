@@ -50,7 +50,7 @@ defmodule FluxValeWeb.Router do
   end
 
   scope "/auth" do
-    pipe_through([:browser, :fetch_session])
+    pipe_through(:browser)
 
     forward("/", FluxValeWeb.AuthPlug)
   end

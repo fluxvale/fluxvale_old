@@ -1,9 +1,9 @@
 defmodule FluxVale.Identity.Secrets do
   @moduledoc """
-  Secrets module for AshAuthentication token signing.
+  Secrets module for AshAuthentication.
 
-  Retrieves the signing secret from application configuration
-  or environment variable.
+  Resolves token signing secrets and OIDC strategy configuration
+  from environment variables or application config.
   """
   use AshAuthentication.Secret
 
@@ -69,19 +69,30 @@ defmodule FluxVale.Identity.Secrets do
           raise "#{env_var} environment variable must be set in production"
         end
 
-        case Application.get_env(:flux_vale, :authentik, []) do
-          config when is_list(config) ->
-            key =
-              env_var
-              |> String.downcase()
-              |> String.replace("authentik_", "")
-              |> String.to_atom()
-
-            {:ok, Keyword.get(config, key, "http://localhost:9000")}
-
-          _no_config ->
-            {:ok, "http://localhost:9000"}
-        end
+        resolve_from_config(env_var)
     end
   end
+
+  defp resolve_from_config(env_var) do
+    key = config_key_for_env(env_var)
+
+    value =
+      :flux_vale
+      |> Application.get_env(:authentik, [])
+      |> List.wrap()
+      |> Keyword.get(key, default_for(key))
+
+    if is_nil(value), do: :error, else: {:ok, value}
+  end
+
+  defp config_key_for_env("AUTHENTIK_CLIENT_ID"), do: :client_id
+  defp config_key_for_env("AUTHENTIK_CLIENT_SECRET"), do: :client_secret
+  defp config_key_for_env("AUTHENTIK_BASE_URL"), do: :base_url
+  defp config_key_for_env("AUTHENTIK_REDIRECT_URI"), do: :redirect_uri
+  defp config_key_for_env(_env_var), do: :base_url
+
+  defp default_for(:client_id), do: nil
+  defp default_for(:client_secret), do: nil
+  defp default_for(:base_url), do: "http://localhost:9000"
+  defp default_for(:redirect_uri), do: "http://localhost:4000/auth"
 end

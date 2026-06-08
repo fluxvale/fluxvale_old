@@ -74,8 +74,17 @@ defmodule FluxVale.Identity.User do
 
       change fn changeset, _ctx ->
         user_info = Ash.Changeset.get_argument(changeset, :user_info)
+        email = user_info["email"]
 
-        changeset = Ash.Changeset.change_attribute(changeset, :email, user_info["email"])
+        changeset =
+          if is_nil(email) or email == "" do
+            Ash.Changeset.add_error(changeset,
+              field: :email,
+              message: "Email required for registration"
+            )
+          else
+            Ash.Changeset.change_attribute(changeset, :email, email)
+          end
 
         changeset =
           if user_info["email_verified"] do
