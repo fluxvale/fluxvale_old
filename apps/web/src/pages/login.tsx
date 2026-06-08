@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMe } from "@/api/hooks";
 import { Spinner } from "@/components/ui/Spinner";
@@ -11,11 +11,17 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function LoginPage() {
-  const { data: user, isLoading } = useMe();
+  const { data: user, isLoading, isSuccess } = useMe();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const errorKey = searchParams.get("error");
+  const [capturedError] = useState(() => {
+    const key = searchParams.get("error");
+    if (key) {
+      setSearchParams({}, { replace: true });
+    }
+    return key;
+  });
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -24,10 +30,10 @@ export function LoginPage() {
   }, [user, isLoading, navigate]);
 
   useEffect(() => {
-    if (!isLoading && !user && !errorKey) {
+    if (!isLoading && !user && !capturedError && isSuccess) {
       window.location.href = "/auth/user/authentik";
     }
-  }, [isLoading, user, errorKey]);
+  }, [isLoading, user, capturedError, isSuccess]);
 
   if (isLoading) {
     return (
@@ -39,7 +45,7 @@ export function LoginPage() {
 
   if (user) return null;
 
-  if (!errorKey) {
+  if (!capturedError) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <Spinner />
@@ -52,7 +58,7 @@ export function LoginPage() {
       <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg">
         <p className="text-sm text-red-600 flex items-center gap-2">
           <Icon name="exclamation-circle" className="w-4 h-4 shrink-0" />
-          {ERROR_MESSAGES[errorKey] ?? "An error occurred. Please try again."}
+          {ERROR_MESSAGES[capturedError] ?? "An error occurred. Please try again."}
         </p>
       </div>
       <a

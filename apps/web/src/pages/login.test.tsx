@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
@@ -55,6 +55,28 @@ describe("LoginPage", () => {
     });
   });
 
+  it("does not redirect during transient refetch (isSuccess false)", () => {
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
+
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: false,
+      isFetching: true,
+      status: "pending" as const,
+    } as never);
+
+    render(<LoginPage />, { wrapper });
+
+    expect(window.location.href).toBe("");
+  });
+
   it("shows error message when error query param is present", () => {
     render(<LoginPage />, { wrapper: mockUnauthenticated("/login?error=auth_failed") });
 
@@ -85,6 +107,27 @@ describe("LoginPage", () => {
     render(<LoginPage />, { wrapper: mockUnauthenticated("/login?error=auth_failed") });
 
     expect(window.location.href).toBe("");
+  });
+
+  it("strips error query param from URL on initial render", () => {
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login?error=auth_failed"] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      status: "success" as const,
+    } as never);
+
+    const { container } = render(<LoginPage />, { wrapper });
+
+    expect(screen.getByText("Authentication failed. Please try again.")).toBeInTheDocument();
+    expect(container.querySelector("input[name='error']")).toBeNull();
   });
 
   it("shows spinner while checking auth", () => {
