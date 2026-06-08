@@ -231,6 +231,19 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
    - For complex logic (>5 lines), prefer a dedicated module
    - Check that anonymous changes handle error cases properly
 
+3. **External Data in Changes**
+   - When a change consumes data from external sources (OIDC `user_info`, OAuth tokens, webhooks), validate ALL required fields before using them
+   - Never trust that external data will be present — use explicit nil/empty checks:
+     ```elixir
+     email = user_info["email"]
+     if is_nil(email) or email == "" do
+       Ash.Changeset.add_error(changeset, field: :email, message: "Email required for registration")
+     else
+       Ash.Changeset.change_attribute(changeset, :email, email)
+     end
+     ```
+   - Use `Ash.Changeset.add_error` with a clear, user-facing message rather than letting Ash produce a cryptic validation error from a nil attribute
+
 3. **Change Order**
    - Remember execution order: `change` runs before validations
    - Use this for setting computed fields that validations depend on
@@ -283,9 +296,25 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
      - `sender` module for email delivery
    - Check `token_lifetime` uses `Application.compile_env` for environment-specific values
 
-3. **Secrets Module**
+3. **OIDC/OAuth Strategies**
+   - `oidc` strategy should specify:
+     - `client_id`, `client_secret`, `base_url`, `redirect_uri` — all pointing to the secrets module
+     - `authorization_params` with appropriate scopes (e.g., `scope: "openid email profile"`)
+     - `nonce(true)` to prevent replay attacks
+     - `register_action_name` pointing to a custom registration action
+   - Registration actions (e.g., `register_with_authentik`) MUST:
+     - Validate that all required fields from `user_info` are present before using them (especially `email`)
+     - Handle nil/empty values from the OIDC provider explicitly — use `Ash.Changeset.add_error` with a clear message rather than letting Ash produce a cryptic validation error
+     - Use upsert on a unique identity (e.g., `upsert_identity :unique_email`) to handle returning users
+   - Route awareness: AshAuthentication auto-prefixes OIDC routes with the subject name (e.g., `/auth/user/authentik`). Verify the configured `redirect_uri` accounts for this prefix
+
+4. **Secrets Module**
    - Secrets should use `System.get_env` with production hard-fail pattern
    - Never store secrets in module attributes at runtime
+   - Per-key defaults must be type-appropriate:
+     - URL secrets (`base_url`, `redirect_uri`) can default to localhost URLs in dev/test
+     - Non-URL secrets (`client_id`, `client_secret`) should default to `nil` and return `:error` when missing, never silently return a URL as a fallback
+   - Avoid `String.to_atom/1` to derive config keys from env var names — use explicit pattern matching instead
 
 ### Identities
 

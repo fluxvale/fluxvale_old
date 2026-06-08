@@ -31,17 +31,17 @@ What kind of changes are these?
 │   ├── Need a beads issue? (Step 0b)
 │   │   ├── Yes → Use it as the branch name (Step 0c)
 │   │   └── No  → Create and claim one NOW (Step 0b)
-│   └── Run full checklist (Steps 1-6)
-│   └── All green? → Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
+│   └── Run full checklist (Steps 1-7)
+│   └── All green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
 │       └── Any red?   → Fix first, then retry
 │
 ├── Documentation only (AGENTS.md, README, human docs)
 │   ├── Need a beads issue?
 │   │   ├── Yes → Use it as the branch name (Step 0c)
 │   │   └── No  → Create one or use pm/ branch (Step 0c)
-│   └── Run Step 4 + Step 5 only
-│       └── Green? → Commit, push, create PR (Step 7), wait for CI (Step 8), automated review (Step 9), handoff (Step 10)
-│
+│   └── Run Step 5 + Step 6 only
+│       └── Green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
+
 ```
 
 ## Step 0: Branch Safety Check
@@ -144,17 +144,6 @@ If the branch is behind `origin/main`, rebase first:
 git pull --rebase origin main
 ```
 
-### 0b: Verify Branch is Up to Date
-```bash
-git fetch origin
-git status
-```
-
-If the branch is behind `origin/main`, rebase first:
-```bash
-git pull --rebase origin main
-```
-
 ## Step 1: Detect Changed Apps
 
 First, determine what changed relative to `main`:
@@ -181,7 +170,44 @@ Categorize every changed path:
 | `README.md`, `docs/**` | Human docs |
 | `.beads/**` | Beads metadata |
 
-## Step 2: Run Quality Gates
+## Step 2: Review Generated Migrations
+
+If `apps/platform/priv/repo/migrations/` contains new or modified files in the diff, **review them before running quality gates.** Auto-generated migrations from `ash.codegen` can silently undo data integrity constraints on unrelated tables.
+
+### 2a: Detect New/Changed Migrations
+
+```bash
+git diff --name-only origin/main...HEAD -- 'apps/platform/priv/repo/migrations/'
+```
+
+If no migrations changed, skip to Step 3.
+
+### 2b: Review Checklist
+
+For each new or modified migration file:
+
+1. **Scope check**: Does the migration only touch tables related to the PR's purpose? If it modifies unrelated tables (e.g., an OIDC PR touching the `pods` table), investigate why.
+
+2. **Null constraint changes**: Search for `modify ... null: true` — this makes a previously NOT NULL column nullable. Verify this is intentional and documented:
+   ```bash
+   git diff origin/main...HEAD -- 'apps/platform/priv/repo/migrations/' | grep -n 'null: true'
+   ```
+
+3. **Deleted guardrail migrations**: Check if any existing migration files were deleted. If a migration with a moduledoc explaining a data integrity constraint was removed, the new migration may have been auto-generated to undo it. Restore the guardrail and make the new migration a no-op if needed.
+
+4. **Resource snapshot consistency**: Ensure new migrations have corresponding snapshot files in `priv/resource_snapshots/`.
+
+### 2c: Remediation
+
+If issues are found:
+
+- **Unintended null constraint change**: Edit the migration to be a no-op (empty `up`/`down` returning `:ok`) with a moduledoc explaining why. Restore any deleted guardrail migrations.
+- **Missing snapshots**: Run `mix ash.codegen` again and verify only the expected snapshots are generated.
+- **Unrelated table changes**: Likely a side effect of `ash.codegen`. Make those parts of the migration a no-op.
+
+**Do not proceed past this step until all migration issues are resolved.**
+
+## Step 3: Run Quality Gates
 
 Run checks **only for apps that had changes**. If no code changes in an app, skip its gates.
 
@@ -236,7 +262,7 @@ Check based on what changed:
 - **K8s templates changed** (`infra/kubernetes/templates/**`):
   Validate YAML syntax (e.g., with `kubectl apply --dry-run=client` or `yamllint`)
 
-## Step 3: Capture & Compare Coverage
+## Step 4: Capture & Compare Coverage
 
 This step ensures you do not reduce test coverage compared to `main`. **Run this for every app that had code changes.**
 
@@ -249,7 +275,7 @@ Ensure Rust is installed via `mise`:
 mise install  # Installs rust from mise.toml if not already present
 ```
 
-### 3a: Extract Current Coverage
+### 4a: Extract Current Coverage
 
 Run the quality gate to generate a report:
 ```bash
@@ -263,7 +289,7 @@ This will:
 - Compare against the baseline in `.coverage-baseline.json`
 - Print a pass/fail report
 
-### 3b: Fetch Main Branch Baseline
+### 4b: Fetch Main Branch Baseline
 
 Check for a stored baseline first:
 ```bash
@@ -302,7 +328,7 @@ if [ -z "$STASHED" ] && [ -n "$(git stash list | head -1)" ]; then
 fi
 ```
 
-### 3c: Compare and Enforce
+### 4c: Compare and Enforce
 
 The Rust script enforces the rule automatically: **Coverage must stay the same or improve — any drop, even 0.01%, blocks the commit.**
 
@@ -322,9 +348,9 @@ Example failure:
 ❌ VERDICT: BLOCKED — Coverage regression detected
 ```
 
-If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 2-3.
+If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 3-4.
 
-### 3d: Coverage Exceptions — Defensive / Unreachable Code
+### 4d: Coverage Exceptions — Defensive / Unreachable Code
 
 There is one legitimate exception: **defensive programming branches that are extremely difficult or impossible to trigger in tests** (e.g., network partition handlers, defensive `{:error, _}` matches, system-level failure modes).
 
@@ -354,18 +380,18 @@ If you encounter such code:
 
 **Rule:** Never silently skip tests. Always ask, justify, and document.
 
-## Step 4: Verify Beads Status
+## Step 5: Verify Beads Status
 
 FluxVale uses `bd` (beads) for issue tracking. Before committing, ensure work tracking is accurate.
 
-### 4a: Check Claimed Work
+### 5a: Check Claimed Work
 ```bash
 bd ready
 ```
 
 Look for issues with `◐ in_progress` status claimed by you.
 
-### 4b: Update Completed Work
+### 5b: Update Completed Work
 If you finished a task:
 ```bash
 # If the issue is complete
@@ -375,7 +401,7 @@ bd close <issue-id>
 bd update <issue-id> --status <status>
 ```
 
-### 4c: Ensure Linked Epics/Tasks
+### 5c: Ensure Linked Epics/Tasks
 If your changes relate to an open epic or task, verify the parent issue reflects progress. Add a comment if needed:
 ```bash
 bd comment <issue-id> "Implemented X in commit <sha>"
@@ -383,7 +409,7 @@ bd comment <issue-id> "Implemented X in commit <sha>"
 
 **Do not commit if beads is out of sync with reality.** Close or update issues first.
 
-## Step 5: Documentation Sync
+## Step 6: Documentation Sync
 
 Check if code changes require documentation updates. **If docs are stale, update them before committing.**
 
@@ -399,7 +425,7 @@ Check if code changes require documentation updates. **If docs are stale, update
 
 **Rule of thumb:** If another engineer (or future you) would need to know something to work in this area, document it in the relevant `AGENTS.md`.
 
-### 5b: Changelog Updates
+### 6b: Changelog Updates
 
 **Changelogs are for users and operators.** They answer "what changed and why?" Only user-facing, significant changes belong in the changelog. Infrastructure changes (CI/CD, K8s manifests, deploy scripts) do NOT.
 
@@ -447,7 +473,7 @@ Check if code changes require documentation updates. **If docs are stale, update
 - "Fix yq syntax in deploy script"
 - "Add Kubernetes ConfigMap for feature flags"
 
-### 5c: Beads Task Documentation
+### 6c: Beads Task Documentation
 
 **Every beads issue MUST have a corresponding document in `docs/beads/`.** This ensures the work, decisions, and context are captured alongside the code.
 
@@ -474,7 +500,7 @@ ls docs/beads/$(git branch --show-current).md 2>/dev/null || \
 
 **Do not commit if the beads task doc is missing or stale.** Create or update it first.
 
-## Step 6: Final Report & Go/No-Go
+## Step 7: Final Report & Go/No-Go
 
 Produce a concise summary:
 
@@ -507,13 +533,13 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 
 ### Go/No-Go Rules
 
-- **All green (✅)** → Automatically push branch, create PR (Step 7), then **wait for CI checks to pass (Step 8) and automated code review to complete (Step 9) before declaring done**. Local gates passing does NOT mean the work is ready for review.
+- **All green (✅)** → Automatically push branch, create PR (Step 8), then **wait for CI checks to pass (Step 9) and automated code review to complete (Step 10) before declaring done**. Local gates passing does NOT mean the work is ready for review.
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
 - **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
 - **Beads out of sync** → Update beads first
-- **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 5b)
+- **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 6c)
 - **Docs stale** → Update docs first
 
 ### Commit Message Guidance
@@ -540,16 +566,16 @@ When committing, follow the project's style — **normal descriptive messages**,
   ```
 - Keep the "why" in the message body if it helps reviewers understand the change
 
-## Step 7: Push & Create PR
+## Step 8: Push & Create PR
 
 After the quality gate report shows all green, **proceed automatically.** Push the branch and create the PR without asking for approval.
 
-### 7a: Push
+### 8a: Push
 ```bash
 git push -u origin $(git branch --show-current)
 ```
 
-### 7b: Create PR via GitHub CLI
+### 8b: Create PR via GitHub CLI
 ```bash
 gh pr create --title "<descriptive title>" --body "$(cat <<'EOF'
 ## Summary
@@ -570,11 +596,11 @@ gh pr create --title "Setup Beads issue tracking" --body "..."
 
 **Any follow-up changes** can be added as new commits on the same branch and will be reflected in the same PR automatically.
 
-## Step 8: Wait for CI Checks to Pass
+## Step 9: Wait for CI Checks to Pass
 
 After creating the PR, **wait for all GitHub Actions checks to pass** before declaring the work complete. This is the ultimate signal that the code is truly ready.
 
-### 8a: Check PR Status
+### 9a: Check PR Status
 Use the GitHub CLI to poll for check status:
 
 ```bash
@@ -594,29 +620,20 @@ gh run list --branch $(git branch --show-current) --limit 5
 gh run watch $(gh run list --branch $(git branch --show-current) --limit 1 --json databaseId --jq '.[0].databaseId')
 ```
 
-### 8b: What to Do If Checks Fail
+### 9b: What to Do If Checks Fail
 If any CI check fails:
 1. Read the failure logs: `gh run view <run-id>` or click the check in the PR
 2. Fix the issue locally
 3. Commit the fix: `git add -A && git commit -m "Fix <issue>"`
 4. Push: `git push`
 5. The fix automatically updates the existing PR
-6. Re-run Step 8a and wait again
+6. Re-run Step 9a and wait again
 
-### 8c: What to Do If Checks Fail
-If any CI check fails:
-1. Read the failure logs: `gh run view <run-id>` or click the check in the PR
-2. Fix the issue locally
-3. Commit the fix: `git add -A && git commit -m "Fix <issue>"`
-4. Push: `git push`
-5. The fix automatically updates the existing PR
-6. Re-run Step 8a and wait again
-
-## Step 9: Automated Code Review
+## Step 10: Automated Code Review
 
 After CI checks pass, **run a one-shot automated code review** before handing off to the engineer. This catches issues that automated gates (lint, tests, coverage) cannot detect: logic errors, security concerns, maintainability problems, and missing edge cases.
 
-### 9a: Get the PR Diff
+### 10a: Get the PR Diff
 
 ```bash
 # Get the PR number
@@ -627,7 +644,7 @@ git fetch origin
 git diff origin/main...HEAD
 ```
 
-### 9b: Spawn Tech-Specific Code Review Subagent
+### 10b: Spawn Tech-Specific Code Review Subagent
 
 Based on the changed files from Step 1, invoke the appropriate specialized review skill. Use the `explore` subagent type (Haiku model, fast and low-cost) with read-only restrictions.
 
@@ -657,39 +674,39 @@ Provide fix suggestions for any issues found.
 If no issues found, respond with exactly: CODE_REVIEW_APPROVED
 ```
 
-### 9c: Apply Review Feedback (If Any)
+### 10c: Apply Review Feedback (If Any)
 
-- **If subagent responds `CODE_REVIEW_APPROVED`** → Proceed to Step 10 (Engineer Handoff)
+- **If subagent responds `CODE_REVIEW_APPROVED`** → Proceed to Step 11 (Engineer Handoff)
 - **If subagent finds issues**:
   1. Read the feedback carefully
   2. Apply the fixes locally
   3. Run affected quality gates from Step 2 for the changed files
-  4. Commit: `git add -A && git commit -m "Address automated code review feedback"`
-  5. Push: `git push`
-  6. Re-run Step 8a (wait for CI) and Step 9 **one more time**
-  7. If issues are found again, proceed to Step 10 with the subagent's feedback included in the handoff message
+   4. Commit: `git add -A && git commit -m "Address automated code review feedback"`
+   5. Push: `git push`
+   6. Re-run Step 9a (wait for CI) and Step 10 **one more time**
+   7. If issues are found again, proceed to Step 11 with the subagent's feedback included in the handoff message
 
 **Max one fix round.** Do not loop more than once. If the subagent still finds issues after the first round of fixes, hand off to the engineer with the feedback rather than iterating further.
 
-### 9d: Cost and Context Management
+### 10d: Cost and Context Management
 
 - The subagent runs in its own context window — the review results return as a summary, keeping the main conversation clean
 - Use `explore` (Haiku) to minimize cost; the review is a single pass, not a conversation
 - If the PR diff is very large (>500 lines), ask the subagent to focus on the most critical files rather than every line
 
-## Step 10: Hand Off for Engineer Review
+## Step 11: Hand Off for Engineer Review
 
 **Only after CI checks are green AND automated code review is complete**, inform the engineer that the work is ready for review.
 
 **CRITICAL: You MUST halt here. Do not proceed to any merge action.**
 
-### Step 10a: HALT — Do Not Proceed
+### Step 11a: HALT — Do Not Proceed
 
 After sending the handoff message below, **STOP. Take no further action.** The workflow is paused until the engineer responds.
 
 Your role in quality-gate ends here. The `pr-approval` skill will handle merging if and when the engineer explicitly approves.
 
-### Step 10b: Self-Check (Mandatory Before Any Action)
+### Step 11b: Self-Check (Mandatory Before Any Action)
 
 Before typing any command or message after the handoff, ask yourself:
 - Did the engineer say "approve", "ship it", "merge it", or "I'm happy with this" in their LAST message?
@@ -698,14 +715,14 @@ Before typing any command or message after the handoff, ask yourself:
 
 **If you catch yourself about to run `gh pr merge` or any merge command without the engineer explicitly approving in their most recent message, STOP immediately and ask: "Do you approve merging this PR?"**
 
-### Step 10c: Send Handoff Message
+### Step 11c: Send Handoff Message
 
 Use this template (includes an explicit question):
 
 > "All quality gates passed locally, all CI checks passed on the PR, and automated code review is complete. The work is ready for your review.
 >
 > Here's the summary:
-> [paste the Step 6 report]
+>    [paste the Step 7 report]
 >
 > **PR:** https://github.com/fluxvale/fluxvale/pull/XXX
 > **Branch:** $(git branch --show-current)
@@ -723,7 +740,7 @@ Use this template (includes an explicit question):
 
 **Do not hand off until automated code review is complete.** Automated gates catch syntax and test issues; the subagent review catches logic and design issues. Both must pass before the engineer sees the PR.
 
-### Step 10d: Transition to PR-Approval
+### Step 11d: Transition to PR-Approval
 
 When the engineer responds with explicit approval (e.g., "I approve", "ship it", "merge it"):
 1. Load the `pr-approval` skill
@@ -733,8 +750,8 @@ When the engineer responds with explicit approval (e.g., "I approve", "ship it",
 If the engineer provides feedback instead of approval:
 1. Apply the fixes
 2. Commit and push
-3. Re-run Step 8 (wait for CI) and Step 9 (automated review)
-4. Return to Step 10 (hand off again)
+3. Re-run Step 9 (wait for CI) and Step 10 (automated review)
+4. Return to Step 11 (hand off again)
 
 ## Post-Commit / Post-Push (MANDATORY)
 

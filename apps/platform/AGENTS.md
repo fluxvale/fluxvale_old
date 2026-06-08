@@ -438,6 +438,18 @@ Where the server handled it via:
 
 - When using `mix ash.codegen`, always commit both the migration file AND the resource snapshot files in `priv/resource_snapshots/`
 
+### Reviewing ash.codegen Output
+
+`mix ash.codegen` auto-generates migrations from Ash resource snapshots. It can produce **unintended changes on unrelated tables** — for example, making a previously NOT NULL column nullable because the Ash resource's `allow_nil?` attribute changed, even though the database constraint was intentionally kept NOT NULL via a guardrail migration.
+
+**Before committing any auto-generated migration:**
+
+1. **Read the generated migration file completely.** Check every `alter table(...)` and `modify` statement.
+2. **Verify scope.** The migration should only touch tables related to your changes. If it modifies an unrelated table, make that portion a no-op.
+3. **Check null constraint changes.** `modify :column, :type, null: true` makes a column nullable. Verify this is intentional. If a previous guardrail migration enforced NOT NULL with a moduledoc explaining why, the new migration should be a no-op — not undo the guardrail.
+4. **Check for deleted migration files.** If `ash.codegen` deletes an existing migration, understand why. Guardrail migrations (manually edited to preserve constraints) should be restored.
+5. **Commit snapshots alongside migrations.** The `priv/resource_snapshots/` directory tracks Ash's understanding of the database schema. Missing snapshots cause future `ash.codegen` runs to produce incorrect diffs.
+
 ## Security Checklist
 
 ### Session Security
