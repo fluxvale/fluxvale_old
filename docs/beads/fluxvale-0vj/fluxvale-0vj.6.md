@@ -233,8 +233,8 @@ mix ash.migrate
 
 ## Completion
 
-- **Status:** Implementation complete
+- **Status:** Closed
 - **Claimed at:** 2026-06-08
-- **Closed at:**
-- **Merged via:**
-- **Outcome:** Added `AshAuthentication.Strategy.Oidc` strategy named `:authentik` to the User resource alongside existing magic link. Created `FluxValeWeb.AuthPlug` module for OAuth2 request/callback routing. Routes: `GET /auth/authentik` (redirect to Authentik), `GET /auth/authentik/callback` (Authentik redirects back). All secrets resolved via env vars through the existing Secrets module. Registration uses upsert on email with auto-confirmed_at when email_verified. 6 new tests, all 306 tests passing.
+- **Closed at:** 2026-06-08
+- **Merged via:** PR #122
+- **Outcome:** Added `AshAuthentication.Strategy.Oidc` strategy named `:authentik` to the User resource alongside existing magic link. Created `FluxValeWeb.AuthPlug` module for OAuth2 request/callback routing. Routes: `GET /auth/user/authentik` (redirect to Authentik), `GET /auth/user/authentik/callback` (Authentik redirects back). All secrets resolved via env vars through the existing Secrets module with per-key type-appropriate defaults. Registration uses upsert on email with nil/empty email validation and auto-confirmed_at when email_verified. Guardrail migration restored (pods.user_id NOT NULL). 20 tests covering strategy registration, routing, user creation/upsert, secrets resolution, AuthPlug callbacks, and magic link regression. Code review addressed 7 findings (critical through low severity). Harness tightened in PR #123 (UnsafeToAtom credo check, migration review step, ash.codegen docs, OIDC review patterns).
