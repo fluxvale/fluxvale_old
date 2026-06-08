@@ -55,29 +55,6 @@ export function useMe() {
   });
 }
 
-export function useRequestMagicLink() {
-  return useMutation({
-    mutationFn: (email: string) => api.auth.requestMagicLink(email),
-  });
-}
-
-/**
- * Hook to verify a magic link token.
- * Note: VerifyHandler component calls API directly instead of using this hook
- * to avoid React Query v5 state synchronization issues that caused stuck UI.
- */
-export function useVerifyMagicLink() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (token: string) => api.auth.verifyMagicLink(token),
-    onSuccess: (data) => {
-      // Pre-populate cache to prevent race condition where dashboard sees stale null
-      queryClient.setQueryData(queryKeys.auth.me, data.user);
-    },
-  });
-}
-
 export function useLogout() {
   const queryClient = useQueryClient();
 

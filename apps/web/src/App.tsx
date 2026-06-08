@@ -12,7 +12,6 @@ const ReactQueryDevtools = import.meta.env.DEV
 
 // Pages
 import { LoginPage } from "./pages/login";
-import { VerifyPage } from "./pages/auth/verify";
 import { DashboardPage } from "./pages/dashboard";
 import { NotFoundPage } from "./pages/404";
 import { PodListPage } from "./pages/pods";
@@ -41,15 +40,6 @@ function App() {
               </RouteErrorBoundary>
             }
           />
-          <Route
-            path="/auth/verify"
-            element={
-              <RouteErrorBoundary>
-                <VerifyPage />
-              </RouteErrorBoundary>
-            }
-          />
-
           {/* Protected routes */}
           <Route
             path="/"

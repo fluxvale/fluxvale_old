@@ -1,19 +1,33 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMe } from "@/api/hooks";
 import { Spinner } from "@/components/ui/Spinner";
-import { LoginForm, LoginSuccess } from "@/features/auth";
+import { AuthLayout } from "@/features/auth";
+import { Icon } from "@/components/ui/Icon";
+
+const ERROR_MESSAGES: Record<string, string> = {
+  auth_failed: "Authentication failed. Please try again.",
+  session_expired: "Your session has expired. Please sign in again.",
+};
 
 export function LoginPage() {
-  const [submitted, setSubmitted] = useState(false);
   const { data: user, isLoading } = useMe();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const errorKey = searchParams.get("error");
 
   useEffect(() => {
     if (!isLoading && user) {
       navigate("/", { replace: true });
     }
   }, [user, isLoading, navigate]);
+
+  useEffect(() => {
+    if (!isLoading && !user && !errorKey) {
+      window.location.href = "/auth/user/authentik";
+    }
+  }, [isLoading, user, errorKey]);
 
   if (isLoading) {
     return (
@@ -25,9 +39,29 @@ export function LoginPage() {
 
   if (user) return null;
 
-  if (submitted) {
-    return <LoginSuccess />;
+  if (!errorKey) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
   }
 
-  return <LoginForm onSuccess={() => setSubmitted(true)} />;
+  return (
+    <AuthLayout title="Sign in" subtitle="Welcome to FluxVale">
+      <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg">
+        <p className="text-sm text-red-600 flex items-center gap-2">
+          <Icon name="exclamation-circle" className="w-4 h-4 shrink-0" />
+          {ERROR_MESSAGES[errorKey] ?? "An error occurred. Please try again."}
+        </p>
+      </div>
+      <a
+        href="/auth/user/authentik"
+        className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+      >
+        Try again
+        <Icon name="chevron-right" />
+      </a>
+    </AuthLayout>
+  );
 }

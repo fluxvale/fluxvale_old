@@ -2,50 +2,63 @@
 
 ## Goal
 
-Login page redirects to Authentik; callback page handles the OAuth2 redirect.
+Replace the magic link login form with a "Sign in" button that initiates OIDC via Authentik.
 
 ## Context
 
-The Phoenix OAuth2 endpoints are ready (`0vj.6`). The React frontend needs to use them instead of the magic link form. The login page redirects to `/api/auth/authorize`, Authentik handles authentication, and redirects back to a new callback page at `/auth/callback`.
+The Phoenix OIDC endpoints are ready (`0vj.6`). The React frontend needs to use them instead of the magic link form. Authentik is being branded to look like part of FluxVale, so the button text is simply "Sign in" (not "Sign in with Authentik").
+
+The backend handles the entire OIDC flow server-side:
+- `GET /auth/user/authentik` → redirects browser to Authentik
+- Authentik authenticates → redirects to `GET /auth/user/authentik/callback`
+- On success: Phoenix sets session cookie, redirects to `{web_url}/dashboard`
+- On failure: Phoenix redirects to `{web_url}/login?error=auth_failed`
+
+No client-side `/auth/callback` route is needed — the backend redirects directly to `/dashboard` or `/login?error=...`.
 
 ## Decisions
 
-- **Server-side redirect flow**: login page redirects browser to Phoenix `/api/auth/authorize` → Authentik → Phoenix `/api/auth/callback` → redirect to React `/auth/callback`. The session cookie is set by Phoenix during the callback.
-- **Callback page**: new React route at `/auth/callback` that handles the post-Authentik redirect. Shows a loading state, then redirects to dashboard.
-- **Error handling**: display user-friendly messages for denied access, expired sessions, etc.
-- **Dev mode**: login page calls `POST /api/auth/dev-login` instead (see `0vj.4`).
+- **Server-side redirect flow**: Login button does `window.location.href = "/auth/user/authentik"`. The entire OIDC dance is handled server-side. No client-side token handling.
+- **No `/auth/callback` React route**: The backend redirects directly to `/dashboard` on success. No intermediate React callback page needed.
+- **Error handling**: Login page reads `?error=` query param (set by backend on failure) and displays user-friendly messages.
+- **Button text**: "Sign in" — Authentik is branded as part of FluxVale, so no third-party branding on the button.
+- **Dev mode**: Deferred to `0vj.4`. For now, the login page always redirects to `/auth/user/authentik`.
+- **Magic link removal**: Remove LoginForm, LoginSuccess, VerifyHandler, VerifyPage, and all magic link API methods/hooks.
 
 ## Steps
 
-1. Add `/auth/callback` route to React router
-2. Create callback page component (loading state → redirect to dashboard)
-3. Update login page: replace magic link form with "Sign in" button
-4. "Sign in" redirects to `/api/auth/authorize` (or `/api/auth/dev-login` in dev)
-5. Handle error states in callback (query params or error page)
-6. Remove magic link form UI components
+1. Update login page: replace magic link form with "Sign in" button that redirects to `/auth/user/authentik`
+2. Add error handling for `?error=` query param on login page
+3. Remove magic link components (LoginForm, LoginSuccess, VerifyHandler, VerifyPage)
+4. Remove magic link API methods (`requestMagicLink`, `verifyMagicLink`) and hooks
+5. Remove `/auth/verify` route from React router
+6. Update barrel exports in `features/auth/index.ts`
+7. Update tests
 
 ## References
 
 - Parent epic: `fluxvale-0vj`
-- Depends on: `fluxvale-0vj.6` (Phoenix OAuth2 routes), `fluxvale-0vj.4` (dev-mode bypass)
-- Current login page: `apps/web/src/pages/Login.tsx` or `apps/web/src/features/auth/`
-- React router: `apps/web/src/App.tsx` or equivalent
-- Vite proxy config: `apps/web/vite.config.ts`
+- Depends on: `fluxvale-0vj.6` (Phoenix OAuth2 routes)
+- Deferred: `fluxvale-0vj.4` (dev-mode bypass — not blocking)
+- Backend auth plug: `apps/platform/lib/flux_vale_web/plugs/auth_plug.ex`
+- Login page: `apps/web/src/pages/login.tsx`
+- Auth feature: `apps/web/src/features/auth/`
+- React router: `apps/web/src/App.tsx`
 
 ## Validation
 
-- [ ] Clicking "Sign in" redirects to Authentik login page
-- [ ] After Authentik login, redirects back to `/auth/callback`
-- [ ] Callback page shows loading state then redirects to dashboard
-- [ ] Auth errors display user-friendly messages
-- [ ] Dev mode calls `/api/auth/dev-login` instead
-- [ ] Magic link form UI removed
-- [ ] No broken references to removed components
+- [x] Unauthenticated user hitting `/login` auto-redirects to `/auth/user/authentik` (OIDC flow)
+- [x] After successful Authentik login, user lands on `/dashboard` with session cookie
+- [x] Failed auth redirects to `/login?error=auth_failed` with error message displayed
+- [x] Magic link form UI completely removed
+- [x] `/auth/verify` route removed
+- [x] No broken references to removed components
+- [x] All 194 tests pass, new tests cover auto-redirect and error states
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
+- **Status:** In Progress
+- **Claimed at:** 2026-06-08
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**

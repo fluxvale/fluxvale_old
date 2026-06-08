@@ -258,54 +258,6 @@ describe("api.auth", () => {
     });
   });
 
-  describe("requestMagicLink", () => {
-    it("sends POST request with email", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        headers: createMockHeaders(),
-        json: () => Promise.resolve({ status: "ok" }),
-      });
-
-      await api.auth.requestMagicLink("test@example.com");
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/auth/magic-link",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ email: "test@example.com" }),
-        })
-      );
-    });
-  });
-
-  describe("verifyMagicLink", () => {
-    it("sends POST request with token", async () => {
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        headers: createMockHeaders(),
-        json: () =>
-          Promise.resolve({
-            user: {
-              id: "user-1",
-              email: "test@example.com",
-            },
-          }),
-      });
-
-      await api.auth.verifyMagicLink("token123");
-
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/auth/verify",
-        expect.objectContaining({
-          method: "POST",
-          body: JSON.stringify({ token: "token123" }),
-        })
-      );
-    });
-  });
-
   describe("logout", () => {
     it("sends POST request to logout endpoint", async () => {
       mockFetch.mockResolvedValueOnce({

@@ -206,40 +206,6 @@ export function createMockMe(
 }
 
 /**
- * Pre-built mock for useRequestMagicLink hook.
- */
-export function createMockRequestMagicLink(
-  overrides: Partial<
-    UseMutationResult<{ status: string; message: string }, Error, string, unknown>
-  > = {}
-): UseMutationResult<{ status: string; message: string }, Error, string, unknown> {
-  return createMockMutation({
-    isIdle: true,
-    isPending: false,
-    isSuccess: false,
-    status: "idle",
-    ...overrides,
-  });
-}
-
-/**
- * Pre-built mock for useVerifyMagicLink hook.
- */
-export function createMockVerifyMagicLink(
-  overrides: Partial<
-    UseMutationResult<{ user: { id: string; email: string } }, Error, string, unknown>
-  > = {}
-): UseMutationResult<{ user: { id: string; email: string } }, Error, string, unknown> {
-  return createMockMutation({
-    isIdle: true,
-    isPending: false,
-    isSuccess: false,
-    status: "idle",
-    ...overrides,
-  });
-}
-
-/**
  * Pre-built mock for useLogout hook.
  */
 export function createMockLogout(
