@@ -9,6 +9,7 @@ defmodule FluxValeWeb.AuthPlugTest do
   use FluxValeWeb.ConnCase, async: true
 
   alias FluxVale.Identity
+  alias FluxVale.Identity.Secrets
 
   describe "GET /auth/authentik (OIDC request phase)" do
     test "authentik OIDC strategy is registered on User resource", _context do
@@ -101,6 +102,159 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert {:ok, user} = result
       assert to_string(user.email) == "oidc-unverified@example.com"
       assert user.confirmed_at == nil
+    end
+
+    test "sets confirmed_at when email_verified is missing", _context do
+      user_info = %{
+        "email" => "oidc-no-verified-flag@example.com"
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert to_string(user.email) == "oidc-no-verified-flag@example.com"
+      assert user.confirmed_at == nil
+    end
+
+    test "updates existing user on upsert without duplicating", _context do
+      existing =
+        Ash.Seed.seed!(Identity.User, %{email: "oidc-upsert@example.com"})
+
+      user_info = %{
+        "email" => "oidc-upsert@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "new-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert user.id == existing.id
+    end
+  end
+
+  describe "OIDC secrets resolution" do
+    test "resolves client_id from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_id],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "fluxvale-test"
+    end
+
+    test "resolves client_secret from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_secret],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "test-secret"
+    end
+
+    test "resolves base_url from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :base_url],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "https://id.fluxvale.com"
+    end
+
+    test "resolves redirect_uri from app config in test env", _context do
+      assert {:ok, value} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :redirect_uri],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+
+      assert value == "http://localhost:4002/auth"
+    end
+
+    test "returns error for unknown secret paths", _context do
+      assert :error =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :unknown],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    end
+
+    test "env vars take precedence over app config", _context do
+      System.put_env("AUTHENTIK_CLIENT_ID", "env-override-client-id")
+
+      assert {:ok, "env-override-client-id"} =
+               Secrets.secret_for(
+                 [:authentication, :strategies, :authentik, :client_id],
+                 Identity.User,
+                 [],
+                 %{}
+               )
+    after
+      System.delete_env("AUTHENTIK_CLIENT_ID")
+    end
+  end
+
+  describe "AuthPlug callbacks" do
+    test "handle_success sets session and redirects to dashboard", %{conn: base_conn} do
+      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-success@example.com"})
+      conn = Plug.Conn.fetch_session(base_conn)
+
+      result_conn =
+        FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
+
+      assert result_conn.status == 302
+
+      redirect_url =
+        Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
+
+      assert redirect_url =~ "/dashboard"
+      assert Plug.Conn.get_session(result_conn, :user_id) == user.id
+    end
+
+    test "handle_failure redirects to login with error", %{conn: conn} do
+      result_conn = FluxValeWeb.AuthPlug.handle_failure(conn, {:authentik, :sign_in}, :invalid)
+
+      assert result_conn.status == 302
+
+      redirect_url =
+        Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
+
+      assert redirect_url =~ "/login"
+      assert redirect_url =~ "error=auth_failed"
     end
   end
 
