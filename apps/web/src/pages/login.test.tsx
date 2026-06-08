@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
 import * as client from "@/api/client";
@@ -239,6 +239,31 @@ describe("LoginPage dev mode", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Dev login failed. Is the backend running?")).toBeInTheDocument();
+    });
+  });
+
+  it("retries dev login when retry button is clicked", async () => {
+    vi.spyOn(client.api.auth, "devLogin")
+      .mockRejectedValueOnce(new Error("fail"))
+      .mockResolvedValueOnce({
+        data: {
+          id: "dev-1",
+          email: "dev@fluxvale.com",
+          confirmed_at: null,
+          last_sign_in_at: null,
+        },
+      });
+
+    render(<LoginPage />, { wrapper: mockDevUnauthenticated() });
+
+    await waitFor(() => {
+      expect(screen.getByText("Dev login failed. Is the backend running?")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+
+    await waitFor(() => {
+      expect(client.api.auth.devLogin).toHaveBeenCalledTimes(2);
     });
   });
 });

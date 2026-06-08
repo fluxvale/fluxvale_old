@@ -62,10 +62,8 @@ defmodule FluxValeWeb.AuthController do
     end
 
     defp find_or_create_dev_user do
-      email = @dev_email
-
       FluxVale.Identity.User
-      |> Ash.Changeset.for_create(:create, %{email: email})
+      |> Ash.Changeset.for_create(:create, %{email: @dev_email})
       |> Ash.create!(upsert?: true, upsert_identity: :unique_email)
     end
   end

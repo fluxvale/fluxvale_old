@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMe } from "@/api/hooks";
 import { api } from "@/api/client";
@@ -17,6 +17,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [devLoginError, setDevLoginError] = useState(false);
+  const devLoginAttemptedRef = useRef(false);
 
   const [capturedError] = useState(() => {
     const key = searchParams.get("error");
@@ -36,12 +37,16 @@ export function LoginPage() {
     if (isLoading || user || capturedError || !isSuccess) return;
 
     if (isDevAuth) {
-      if (devLoginError) return;
+      if (devLoginError || devLoginAttemptedRef.current) return;
+      devLoginAttemptedRef.current = true;
 
       api.auth
         .devLogin()
         .then(() => refetch())
-        .catch(() => setDevLoginError(true));
+        .catch(() => {
+          devLoginAttemptedRef.current = false;
+          setDevLoginError(true);
+        });
     } else {
       window.location.href = "/auth/user/authentik";
     }
@@ -78,7 +83,10 @@ export function LoginPage() {
       {isDevAuth ? (
         <button
           type="button"
-          onClick={() => setDevLoginError(false)}
+          onClick={() => {
+            devLoginAttemptedRef.current = false;
+            setDevLoginError(false);
+          }}
           className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
         >
           Try again

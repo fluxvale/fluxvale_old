@@ -52,7 +52,8 @@ defmodule FluxValeWeb.Router do
     forward("/", FluxValeWeb.AuthPlug)
   end
 
-  # Dev-only auth bypass — must come before the general dev_routes block
+  # Dev-only auth bypass — uses minimal pipeline (fetch_session only) to avoid
+  # the :api pipeline's Authenticate plug, which would reject unauthenticated requests
   if Application.compile_env(:flux_vale, :dev_routes) do
     scope "/api", FluxValeWeb do
       pipe_through([:fetch_session])
