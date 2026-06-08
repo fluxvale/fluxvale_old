@@ -19,8 +19,8 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert strategy.register_action_name == :register_with_authentik
     end
 
-    test "/auth/authentik route is forwarded to AuthPlug", %{conn: conn} do
-      conn = get(conn, "/auth/authentik")
+    test "/auth/user/authentik route is forwarded to AuthPlug", %{conn: conn} do
+      conn = get(conn, "/auth/user/authentik")
 
       assert conn.status in [302, 401]
     end

@@ -11,7 +11,6 @@ defmodule FluxValeWeb.AuthPlug do
           Plug.Conn.t()
   def handle_success(conn, _activity, user, _token) do
     conn
-    |> store_in_session(user)
     |> configure_session(renew: true)
     |> put_session(:user_id, user.id)
     |> redirect_to_frontend()
