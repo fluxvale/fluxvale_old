@@ -72,6 +72,7 @@ defmodule FluxVale.Identity.User do
 
       upsert? true
       upsert_identity :unique_oidc_sub
+      upsert_fields [:email, :confirmed_at, :updated_at]
 
       change AshAuthentication.GenerateTokenChange
       change SetUserFromOidc
@@ -110,6 +111,10 @@ defmodule FluxVale.Identity.User do
     update_timestamp :updated_at
   end
 
+  # NOTE: If Authentik changes a user's email to one already used by another
+  # FluxVale user, the upsert on unique_oidc_sub will violate unique_email.
+  # Acceptable pre-launch (zero users). Post-launch, handle with a dedicated
+  # email-change flow or remove unique_email in favor of unique_oidc_sub.
   identities do
     identity :unique_email, [:email]
     identity :unique_oidc_sub, [:oidc_sub], nils_distinct?: true

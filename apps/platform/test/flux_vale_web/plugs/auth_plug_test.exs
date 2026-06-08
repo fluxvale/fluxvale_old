@@ -279,6 +279,7 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert {:ok, user} = result
       assert user.id == existing.id
       assert user.oidc_sub == "authentik-sub-email-change"
+      assert to_string(user.email) == "updated@example.com"
     end
   end
 
