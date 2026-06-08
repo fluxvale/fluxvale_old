@@ -71,13 +71,13 @@ describe("apiFetch", () => {
       json: () => Promise.resolve({ status: "ok" }),
     });
 
-    await apiFetch("/auth/magic-link", {
+    await apiFetch("/auth/logout", {
       method: "POST",
-      body: JSON.stringify({ email: "test@example.com" }),
+      body: JSON.stringify({}),
     });
 
     expect(mockFetch).toHaveBeenCalledWith(
-      "/api/auth/magic-link",
+      "/api/auth/logout",
       expect.objectContaining({
         // Auth endpoints use standard JSON, not JSON:API content-type
         headers: {
@@ -165,13 +165,13 @@ describe("apiFetch", () => {
       json: () => Promise.resolve({ data: { id: "1" } }),
     });
 
-    await apiFetch("/auth/magic-link", {
+    await apiFetch("/auth/logout", {
       method: "POST",
-      body: JSON.stringify({ email: "test@example.com" }),
+      body: JSON.stringify({}),
     });
 
     expect(mockFetch).toHaveBeenCalledWith(
-      "/api/auth/magic-link",
+      "/api/auth/logout",
       expect.objectContaining({
         headers: expect.objectContaining({
           "Content-Type": "application/json",
