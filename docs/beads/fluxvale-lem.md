@@ -14,3 +14,10 @@
 - `infra/flux/image-automation/image-update-automation.yaml` — new consolidated resource
 - `infra/flux/image-automation/kustomization.yaml` — updated resource list
 - Related: `fluxvale-leo` (original image automation implementation)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-08
+- **Merged via:** PR #125
+- **Outcome:** Consolidated two ImageUpdateAutomation resources into one, reducing automated commits from 2 to 1 per deployment cycle
