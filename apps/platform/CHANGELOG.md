@@ -7,6 +7,10 @@ and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
+### Removed
+
+- Magic link authentication removed in favor of Authentik OIDC (fluxvale-0vj.3)
+
 ## [2026-05-23]
 
 ### Added

@@ -426,15 +426,4 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert redirect_url =~ "error=auth_failed"
     end
   end
-
-  describe "magic link routes (regression)" do
-    test "POST /api/auth/magic-link still works", %{conn: conn} do
-      conn = post(conn, "/api/auth/magic-link", %{"email" => "regression@example.com"})
-
-      assert json_response(conn, 200) == %{
-               "status" => "ok",
-               "message" => "If an account exists, a magic link has been sent"
-             }
-    end
-  end
 end

@@ -1,97 +1,10 @@
 defmodule FluxValeWeb.AuthControllerTest do
   @moduledoc """
-  Tests for the AuthController.
+  Tests for the AuthController session management endpoints.
   """
   use FluxValeWeb.ConnCase, async: true
 
-  import Swoosh.TestAssertions
-
   alias FluxVale.Identity
-
-  describe "POST /api/auth/magic-link" do
-    test "returns 200 for valid email", %{conn: conn} do
-      conn = post(conn, "/api/auth/magic-link", %{"email" => "test@example.com"})
-
-      assert json_response(conn, 200) == %{
-               "status" => "ok",
-               "message" => "If an account exists, a magic link has been sent"
-             }
-    end
-
-    test "returns 200 and creates user for new email (auto-registration)", %{conn: conn} do
-      conn = post(conn, "/api/auth/magic-link", %{"email" => "newuser@example.com"})
-
-      assert json_response(conn, 200) == %{
-               "status" => "ok",
-               "message" => "If an account exists, a magic link has been sent"
-             }
-
-      assert_email_sent(fn email ->
-        assert email.to == [{"", "newuser@example.com"}]
-        assert email.subject == "Sign in to FluxVale"
-      end)
-    end
-
-    test "returns 200 for existing user", %{conn: conn} do
-      _user = Ash.Seed.seed!(Identity.User, %{email: "existing@example.com"})
-
-      conn = post(conn, "/api/auth/magic-link", %{"email" => "existing@example.com"})
-
-      assert json_response(conn, 200) == %{
-               "status" => "ok",
-               "message" => "If an account exists, a magic link has been sent"
-             }
-
-      assert_email_sent(fn email ->
-        assert email.to == [{"", "existing@example.com"}]
-        assert email.subject == "Sign in to FluxVale"
-      end)
-    end
-
-    test "returns 400 when email is missing", %{conn: conn} do
-      conn = post(conn, "/api/auth/magic-link", %{})
-
-      assert json_response(conn, 400) == %{
-               "error" => "Missing required parameter: email"
-             }
-    end
-  end
-
-  describe "POST /api/auth/verify" do
-    test "returns 401 for invalid token", %{conn: conn} do
-      conn = post(conn, "/api/auth/verify", %{"token" => "invalid-token"})
-
-      assert json_response(conn, 401) == %{
-               "error" => "Invalid or expired token"
-             }
-    end
-
-    test "returns 400 when token is missing", %{conn: conn} do
-      conn = post(conn, "/api/auth/verify", %{})
-
-      assert json_response(conn, 400) == %{
-               "error" => "Missing required parameter: token"
-             }
-    end
-
-    test "successfully verifies valid magic link token and creates session", %{conn: conn} do
-      user = Ash.Seed.seed!(Identity.User, %{email: "verify@example.com"})
-
-      conn2 = post(conn, "/api/auth/magic-link", %{"email" => "verify@example.com"})
-      assert json_response(conn2, 200)
-
-      # Extract token from the sent email using regex for robustness
-      {:email, email} = assert_email_sent()
-      [_full_match, token] = Regex.run(~r{/auth/verify\?token=([^"&<>\s]+)}, email.html_body)
-
-      conn3 = build_conn()
-      conn4 = post(conn3, "/api/auth/verify", %{"token" => token})
-
-      response = json_response(conn4, 200)
-      assert response["user"]["id"] == user.id
-      assert response["user"]["email"] == "verify@example.com"
-    end
-  end
 
   describe "GET /api/me" do
     test "returns 401 when not authenticated", %{conn: conn} do
@@ -124,6 +37,9 @@ defmodule FluxValeWeb.AuthControllerTest do
       conn3 = post(conn2, "/api/auth/logout")
 
       assert response(conn3, 204)
+
+      conn4 = get(conn3, "/api/me")
+      assert json_response(conn4, 401) == %{"error" => "Unauthorized"}
     end
 
     test "returns 204 even when not authenticated", %{conn: conn} do

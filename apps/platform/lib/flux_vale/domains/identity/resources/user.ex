@@ -2,7 +2,7 @@ defmodule FluxVale.Identity.User do
   @moduledoc """
   User resource for authentication and identity management.
 
-  Supports magic link and Authentik OIDC authentication with just-in-time user provisioning.
+  Supports Authentik OIDC authentication with just-in-time user provisioning.
   """
   use Ash.Resource,
     otp_app: :flux_vale,
@@ -12,7 +12,6 @@ defmodule FluxVale.Identity.User do
 
   alias FluxVale.Identity.Changes.SetUserFromOidc
   alias FluxVale.Identity.Secrets
-  alias FluxVale.Identity.Senders.MagicLinkSender
 
   postgres do
     table "users"
@@ -28,15 +27,6 @@ defmodule FluxVale.Identity.User do
     end
 
     strategies do
-      magic_link :magic_link do
-        identity_field(:email)
-        registration_enabled?(true)
-
-        token_lifetime(Application.compile_env(:flux_vale, :magic_link_token_lifetime, {15, :minutes}))
-
-        sender(MagicLinkSender)
-      end
-
       oidc :authentik do
         client_id(Secrets)
         client_secret(Secrets)

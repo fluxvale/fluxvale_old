@@ -120,19 +120,14 @@ When testing controllers that use session-based authentication:
 
         conn = Plug.Conn.put_session(conn, :user_id, user.id)
 
-3. **Extract tokens from emails using regex** (for magic link testing):
-
-        {:email, email} = assert_email_sent()
-        [_full_match, token] = Regex.run(~r{/auth/verify\?token=([^"&<>\s]+)}, email.html_body)
-
 ### Coverage Patterns
 
 For defensive error handling that is difficult to trigger in tests, use `coveralls-ignore` comments:
 
-    # coveralls-ignore-start - defensive: would require complex mocking to trigger
-    {:error, _reason} ->
-      # Still return 200 to prevent email enumeration
-      json(conn, %{status: "ok", message: "If an account exists, a magic link has been sent"})
+    # coveralls-ignore-start - defensive: production hard-fail, would require prod env
+    if Application.get_env(:flux_vale, :env) == :prod do
+      raise "TOKEN_SIGNING_SECRET environment variable must be set in production"
+    end
     # coveralls-ignore-stop
 
 Use `coveralls-ignore-next-line` for single-line ignores.

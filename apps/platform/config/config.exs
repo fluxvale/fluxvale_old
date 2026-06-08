@@ -22,9 +22,6 @@ config :ash,
   validate_domain_config_inclusion?: false,
   authorizers: [Ash.Policy.Authorizer]
 
-config :ash_authentication,
-  bypass_require_interaction_for_magic_link?: true
-
 # NOTE: authorize_update_destroy_with_error?: true doesn't work with Ash's policy
 # system. Both relates_to_actor_via and expr() are applied at the data layer,
 # filtering records before authorization runs. This results in 404 (not found) for

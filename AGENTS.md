@@ -39,7 +39,7 @@ fluxvale/
 
 - **Framework**: React 19 + Vite 6
 - **Language**: TypeScript 5.8
-- **Purpose**: User-facing SPA with magic link authentication
+- **Purpose**: User-facing SPA with Authentik OIDC authentication
 - **Key Directories**:
   - `src/api/` — API client, types, JSON:API helpers
   - `src/pages/` — Page components (Home, Login, Dashboard, etc.)
@@ -145,15 +145,15 @@ The CI uses a hierarchical workflow pattern:
    - Add API hook in appropriate feature directory
    - Create/update page components
 
-### Authentication Flow (Magic Link)
+### Authentication Flow (Authentik OIDC)
 
-1. User enters email on Login page (`web`)
-2. Frontend POSTs to `/api/auth/sign_in` (`platform`)
-3. Backend sends magic link email
-4. User clicks link → `/auth/verify?token=...` (`web`)
-5. Frontend POSTs token to `/api/auth/verify` (`platform`)
-6. Backend creates session, returns user data
-7. Frontend stores session (HTTP-only cookie), redirects to Dashboard
+1. User clicks "Sign in with Authentik" on Login page (`web`)
+2. Frontend redirects to Authentik via `/auth/user/authentik` (`platform`)
+3. Authentik authenticates user and redirects back with authorization code
+4. Phoenix handles callback at `/auth/user/authentik/callback`, exchanges code for tokens
+5. Backend creates or updates user via OIDC claims, stores `user_id` in session
+6. Backend redirects to frontend Dashboard
+7. Frontend uses session cookie for subsequent API requests
 
 ## Navigating the Codebase
 

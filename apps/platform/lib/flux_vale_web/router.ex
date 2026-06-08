@@ -42,9 +42,6 @@ defmodule FluxValeWeb.Router do
   scope "/api", FluxValeWeb do
     pipe_through(:api)
 
-    post("/auth/magic-link", AuthController, :request_magic_link)
-    post("/auth/verify", AuthController, :verify_magic_link)
-
     get("/me", AuthController, :me)
     post("/auth/logout", AuthController, :logout)
   end
