@@ -37,6 +37,9 @@ defmodule FluxValeWeb.AuthControllerTest do
       conn3 = post(conn2, "/api/auth/logout")
 
       assert response(conn3, 204)
+
+      conn4 = get(conn3, "/api/me")
+      assert json_response(conn4, 401) == %{"error" => "Unauthorized"}
     end
 
     test "returns 204 even when not authenticated", %{conn: conn} do
