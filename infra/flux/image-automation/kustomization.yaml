@@ -6,5 +6,4 @@ resources:
   - web-image-repository.yaml
   - platform-image-policy.yaml
   - web-image-policy.yaml
-  - staging-image-update-automation.yaml
-  - production-image-update-automation.yaml
+  - image-update-automation.yaml
