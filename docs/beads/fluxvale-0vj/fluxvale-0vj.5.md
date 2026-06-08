@@ -57,8 +57,8 @@ No client-side `/auth/callback` route is needed — the backend redirects direct
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-08
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-08
+- **Merged via:** PR #127
+- **Outcome:** Replaced magic link login with seamless OIDC auto-redirect to Authentik. Login page auto-redirects unauthenticated users to /auth/user/authentik; on failure shows error banner with retry link. Removed all magic link components, API methods, hooks, and tests.
