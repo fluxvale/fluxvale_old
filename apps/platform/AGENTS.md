@@ -124,10 +124,10 @@ When testing controllers that use session-based authentication:
 
 For defensive error handling that is difficult to trigger in tests, use `coveralls-ignore` comments:
 
-    # coveralls-ignore-start - defensive: would require complex mocking to trigger
-    {:error, _reason} ->
-      Logger.error("Failed to process request: #{inspect(reason)}")
-      {:error, :internal_error}
+    # coveralls-ignore-start - defensive: production hard-fail, would require prod env
+    if Application.get_env(:flux_vale, :env) == :prod do
+      raise "TOKEN_SIGNING_SECRET environment variable must be set in production"
+    end
     # coveralls-ignore-stop
 
 Use `coveralls-ignore-next-line` for single-line ignores.
