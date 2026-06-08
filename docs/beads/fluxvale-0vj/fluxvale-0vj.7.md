@@ -61,5 +61,8 @@ The one remaining gap: **logout doesn't end the Authentik SSO session**. After `
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-08
+- **Closed at:** 2026-06-08
+- **Merged via:** PR #128
+- **Outcome:** Added Authentik end-session redirect on logout so both the Phoenix session and the Authentik SSO session are terminated. Most of the auth layer already worked with OIDC — only the logout redirect was missing.
