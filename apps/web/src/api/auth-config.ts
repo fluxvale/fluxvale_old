@@ -1,5 +1,7 @@
 const AUTHENTIK_BASE_URL = import.meta.env.VITE_AUTHENTIK_BASE_URL || "http://localhost:9000";
 
+new URL(AUTHENTIK_BASE_URL);
+
 export const authentikUrls = {
   endSession: (postLogoutRedirectUri?: string) => {
     const url = new URL("/application/o/end-session/", AUTHENTIK_BASE_URL);

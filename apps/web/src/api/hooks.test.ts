@@ -187,19 +187,22 @@ describe("useLogout", () => {
       },
     });
 
-    const { wrapper } = createWrapper();
-    const { result } = renderHook(() => useLogout(), { wrapper });
+    try {
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useLogout(), { wrapper });
 
-    result.current.mutate();
+      result.current.mutate();
 
-    await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
+      await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
 
-    expect(mockEndSession).toHaveBeenCalledWith(expect.stringContaining("/login"));
-
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: originalLocation,
-    });
+      expect(mockEndSession).toHaveBeenCalledWith(expect.stringContaining("/login"));
+      expect(locationAssign).toHaveBeenCalledWith(mockEndSession.mock.results[0].value);
+    } finally {
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: originalLocation,
+      });
+    }
   });
 });
 
