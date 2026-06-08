@@ -2,7 +2,7 @@ defmodule FluxVale.Identity.User do
   @moduledoc """
   User resource for authentication and identity management.
 
-  Uses magic link authentication (passwordless) with automatic user registration.
+  Supports magic link and Authentik OIDC authentication with just-in-time user provisioning.
   """
   use Ash.Resource,
     otp_app: :flux_vale,
@@ -68,13 +68,24 @@ defmodule FluxVale.Identity.User do
       argument :oauth_tokens, :map, allow_nil?: false
 
       upsert? true
-      upsert_identity :unique_email
+      upsert_identity :unique_oidc_sub
 
       change AshAuthentication.GenerateTokenChange
 
       change fn changeset, _ctx ->
         user_info = Ash.Changeset.get_argument(changeset, :user_info)
+        sub = user_info["sub"]
         email = user_info["email"]
+
+        changeset =
+          if is_nil(sub) or sub == "" do
+            Ash.Changeset.add_error(changeset,
+              field: :oidc_sub,
+              message: "OIDC sub claim required for registration"
+            )
+          else
+            Ash.Changeset.change_attribute(changeset, :oidc_sub, sub)
+          end
 
         changeset =
           if is_nil(email) or email == "" do
@@ -106,6 +117,11 @@ defmodule FluxVale.Identity.User do
       public? true
     end
 
+    attribute :oidc_sub, :string do
+      allow_nil? true
+      public? true
+    end
+
     attribute :confirmed_at, :utc_datetime_usec do
       allow_nil? true
       public? true
@@ -127,5 +143,6 @@ defmodule FluxVale.Identity.User do
 
   identities do
     identity :unique_email, [:email]
+    identity :unique_oidc_sub, [:oidc_sub], nils_distinct?: true
   end
 end

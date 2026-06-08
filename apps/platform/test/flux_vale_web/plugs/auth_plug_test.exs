@@ -31,6 +31,7 @@ defmodule FluxValeWeb.AuthPlugTest do
   describe "register_with_authentik action" do
     test "creates a new user from OIDC claims", _context do
       user_info = %{
+        "sub" => "authentik-sub-new",
         "email" => "oidc-new@example.com",
         "email_verified" => true,
         "name" => "Test User"
@@ -51,14 +52,19 @@ defmodule FluxValeWeb.AuthPlugTest do
 
       assert {:ok, user} = result
       assert to_string(user.email) == "oidc-new@example.com"
+      assert user.oidc_sub == "authentik-sub-new"
       assert user.confirmed_at
     end
 
-    test "upserts existing user by email", _context do
+    test "upserts existing user by oidc_sub", _context do
       existing =
-        Ash.Seed.seed!(Identity.User, %{email: "oidc-existing@example.com"})
+        Ash.Seed.seed!(Identity.User, %{
+          email: "oidc-existing@example.com",
+          oidc_sub: "authentik-sub-existing"
+        })
 
       user_info = %{
+        "sub" => "authentik-sub-existing",
         "email" => "oidc-existing@example.com",
         "email_verified" => true
       }
@@ -83,6 +89,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "does not set confirmed_at when email is not verified", _context do
       user_info = %{
+        "sub" => "authentik-sub-unverified",
         "email" => "oidc-unverified@example.com",
         "email_verified" => false
       }
@@ -107,6 +114,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "sets confirmed_at when email_verified is missing", _context do
       user_info = %{
+        "sub" => "authentik-sub-no-flag",
         "email" => "oidc-no-verified-flag@example.com"
       }
 
@@ -130,9 +138,13 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "updates existing user on upsert without duplicating", _context do
       existing =
-        Ash.Seed.seed!(Identity.User, %{email: "oidc-upsert@example.com"})
+        Ash.Seed.seed!(Identity.User, %{
+          email: "oidc-upsert@example.com",
+          oidc_sub: "authentik-sub-upsert"
+        })
 
       user_info = %{
+        "sub" => "authentik-sub-upsert",
         "email" => "oidc-upsert@example.com",
         "email_verified" => true
       }
@@ -156,6 +168,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "rejects registration when email is nil", _context do
       user_info = %{
+        "sub" => "authentik-sub-nil-email",
         "email" => nil,
         "email_verified" => true
       }
@@ -176,6 +189,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "rejects registration when email is empty string", _context do
       user_info = %{
+        "sub" => "authentik-sub-empty-email",
         "email" => "",
         "email_verified" => true
       }
@@ -192,6 +206,79 @@ defmodule FluxValeWeb.AuthPlugTest do
 
       assert {:error, %Invalid{errors: errors}} = result
       assert Enum.any?(errors, fn e -> e.field == :email end)
+    end
+
+    test "rejects registration when sub is nil", _context do
+      user_info = %{
+        "sub" => nil,
+        "email" => "oidc-nil-sub@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{"access_token" => "test", "token_type" => "Bearer"}
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:error, %Invalid{errors: errors}} = result
+      assert Enum.any?(errors, fn e -> e.field == :oidc_sub end)
+    end
+
+    test "rejects registration when sub is empty string", _context do
+      user_info = %{
+        "sub" => "",
+        "email" => "oidc-empty-sub@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{"access_token" => "test", "token_type" => "Bearer"}
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:error, %Invalid{errors: errors}} = result
+      assert Enum.any?(errors, fn e -> e.field == :oidc_sub end)
+    end
+
+    test "finds user by oidc_sub even when email changed in Authentik", _context do
+      existing =
+        Ash.Seed.seed!(Identity.User, %{
+          email: "original@example.com",
+          oidc_sub: "authentik-sub-email-change"
+        })
+
+      user_info = %{
+        "sub" => "authentik-sub-email-change",
+        "email" => "updated@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert user.id == existing.id
+      assert user.oidc_sub == "authentik-sub-email-change"
     end
   end
 
