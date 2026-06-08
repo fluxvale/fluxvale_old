@@ -10,6 +10,7 @@ defmodule FluxVale.Identity.User do
     data_layer: AshPostgres.DataLayer,
     extensions: [AshAuthentication]
 
+  alias FluxVale.Identity.Changes.SetUserFromOidc
   alias FluxVale.Identity.Secrets
   alias FluxVale.Identity.Senders.MagicLinkSender
 
@@ -64,6 +65,8 @@ defmodule FluxVale.Identity.User do
     end
 
     create :register_with_authentik do
+      accept []
+
       argument :user_info, :map, allow_nil?: false
       argument :oauth_tokens, :map, allow_nil?: false
 
@@ -71,41 +74,7 @@ defmodule FluxVale.Identity.User do
       upsert_identity :unique_oidc_sub
 
       change AshAuthentication.GenerateTokenChange
-
-      change fn changeset, _ctx ->
-        user_info = Ash.Changeset.get_argument(changeset, :user_info)
-        sub = user_info["sub"]
-        email = user_info["email"]
-
-        changeset =
-          if is_nil(sub) or sub == "" do
-            Ash.Changeset.add_error(changeset,
-              field: :oidc_sub,
-              message: "OIDC sub claim required for registration"
-            )
-          else
-            Ash.Changeset.change_attribute(changeset, :oidc_sub, sub)
-          end
-
-        changeset =
-          if is_nil(email) or email == "" do
-            Ash.Changeset.add_error(changeset,
-              field: :email,
-              message: "Email required for registration"
-            )
-          else
-            Ash.Changeset.change_attribute(changeset, :email, email)
-          end
-
-        changeset =
-          if user_info["email_verified"] do
-            Ash.Changeset.change_attribute(changeset, :confirmed_at, DateTime.utc_now())
-          else
-            changeset
-          end
-
-        changeset
-      end
+      change SetUserFromOidc
     end
   end
 
