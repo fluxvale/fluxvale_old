@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMe } from "@/api/hooks";
+import { api } from "@/api/client";
+import { isDevAuth } from "@/api/auth-config";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthLayout } from "@/features/auth";
 import { Icon } from "@/components/ui/Icon";
@@ -11,9 +13,10 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export function LoginPage() {
-  const { data: user, isLoading, isSuccess } = useMe();
+  const { data: user, isLoading, isSuccess, refetch } = useMe();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [devLoginError, setDevLoginError] = useState(false);
 
   const [capturedError] = useState(() => {
     const key = searchParams.get("error");
@@ -30,10 +33,19 @@ export function LoginPage() {
   }, [user, isLoading, navigate]);
 
   useEffect(() => {
-    if (!isLoading && !user && !capturedError && isSuccess) {
+    if (isLoading || user || capturedError || !isSuccess) return;
+
+    if (isDevAuth) {
+      if (devLoginError) return;
+
+      api.auth
+        .devLogin()
+        .then(() => refetch())
+        .catch(() => setDevLoginError(true));
+    } else {
       window.location.href = "/auth/user/authentik";
     }
-  }, [isLoading, user, capturedError, isSuccess]);
+  }, [isLoading, user, capturedError, isSuccess, devLoginError, refetch]);
 
   if (isLoading) {
     return (
@@ -45,7 +57,7 @@ export function LoginPage() {
 
   if (user) return null;
 
-  if (!capturedError) {
+  if (!capturedError && !devLoginError) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <Spinner />
@@ -58,16 +70,29 @@ export function LoginPage() {
       <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg">
         <p className="text-sm text-red-600 flex items-center gap-2">
           <Icon name="exclamation-circle" className="w-4 h-4 shrink-0" />
-          {ERROR_MESSAGES[capturedError] ?? "An error occurred. Please try again."}
+          {devLoginError
+            ? "Dev login failed. Is the backend running?"
+            : (ERROR_MESSAGES[capturedError] ?? "An error occurred. Please try again.")}
         </p>
       </div>
-      <a
-        href="/auth/user/authentik"
-        className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
-      >
-        Try again
-        <Icon name="chevron-right" />
-      </a>
+      {isDevAuth ? (
+        <button
+          type="button"
+          onClick={() => setDevLoginError(false)}
+          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+        >
+          Try again
+          <Icon name="chevron-right" />
+        </button>
+      ) : (
+        <a
+          href="/auth/user/authentik"
+          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+        >
+          Try again
+          <Icon name="chevron-right" />
+        </a>
+      )}
     </AuthLayout>
   );
 }

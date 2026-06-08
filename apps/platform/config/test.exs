@@ -34,6 +34,7 @@ config :flux_vale, :authentik,
 # Kubernetes client disabled in test environment (enabled only for integration tests)
 config :flux_vale, :k8s, enabled: false
 config :flux_vale, :web_url, "http://localhost:3000"
+config :flux_vale, dev_routes: true
 
 # Print only warnings and errors during test
 config :logger, level: :warning

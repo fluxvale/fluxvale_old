@@ -214,6 +214,14 @@ The login page (`/login`) auto-redirects unauthenticated users to the OIDC endpo
 On auth failure, the backend redirects to `/login?error=auth_failed`.
 Session is managed via HTTP-only cookies set by Phoenix.
 
+#### Dev Mode (No Authentik Required)
+
+Set `VITE_AUTH_MODE=dev` in `.env.local` to bypass Authentik for local development:
+
+- `POST /api/auth/dev-login` — Dev-only endpoint that creates `dev@fluxvale.com` and sets a session cookie
+- The login page calls `devLogin` instead of redirecting to OIDC
+- No Authentik instance needed
+
 Logout flow: `POST /api/auth/logout` drops the Phoenix session, then the frontend
 redirects to Authentik's end-session URL (`/application/o/end-session/`) to terminate
 the SSO session. The `VITE_AUTHENTIK_BASE_URL` env var (default: `http://localhost:9000`)
