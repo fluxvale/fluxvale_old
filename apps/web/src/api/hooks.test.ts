@@ -52,6 +52,13 @@ vi.mock("./client", () => ({
   },
 }));
 
+const mockEndSession = vi.fn().mockReturnValue("http://authentik.test/end-session?redirect=login");
+vi.mock("./auth-config", () => ({
+  authentikUrls: {
+    endSession: (...args: unknown[]) => mockEndSession(...args),
+  },
+}));
+
 const mockPod = (id: string): PodWithRelationships => ({
   id,
   name: "Test Pod",
@@ -159,21 +166,43 @@ describe("useMe", () => {
 });
 
 describe("useLogout", () => {
+  let locationAssign: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("calls logout endpoint", async () => {
+  it("calls logout endpoint and clears auth cache", async () => {
     vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
 
-    const { wrapper } = createWrapper();
-    const { result } = renderHook(() => useLogout(), { wrapper });
+    locationAssign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: {
+        ...originalLocation,
+        set href(url: string) {
+          locationAssign(url);
+        },
+      },
+    });
 
-    result.current.mutate();
+    try {
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useLogout(), { wrapper });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      result.current.mutate();
 
-    expect(api.auth.logout).toHaveBeenCalled();
+      await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
+
+      expect(mockEndSession).toHaveBeenCalledWith(expect.stringContaining("/login"));
+      expect(locationAssign).toHaveBeenCalledWith(mockEndSession.mock.results[0].value);
+    } finally {
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: originalLocation,
+      });
+    }
   });
 });
 

@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { useRequireAuth } from "@/features/auth";
 import { useLogout } from "@/api/hooks";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
@@ -19,14 +18,12 @@ interface AuthenticatedLayoutProps {
  */
 export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayoutProps) {
   const { user, isBlocked, isError: isAuthError, error: authError } = useRequireAuth();
-  const navigate = useNavigate();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const handleLogout = () => {
     setLogoutError(null);
     logout(undefined, {
-      onSuccess: () => navigate("/login"),
       onError: (err) => {
         setLogoutError(err instanceof Error ? err.message : "Logout failed. Please try again.");
       },
