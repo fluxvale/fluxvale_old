@@ -82,7 +82,7 @@ config :flux_vale, :authentik,
   redirect_uri: "http://localhost:4000/auth"
 
 # Kubernetes configuration for local development with kind cluster
-config :flux_vale, :k8s, kubeconfig_path: Path.expand("../../../.kube/fluxvale-dev-kubeconfig.yaml", __DIR__)
+config :flux_vale, :k8s, enabled: false
 config :flux_vale, :web_url, "http://localhost:3000"
 
 # Enable dev routes for dashboard and mailbox

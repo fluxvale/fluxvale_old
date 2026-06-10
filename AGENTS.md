@@ -155,6 +155,16 @@ The CI uses a hierarchical workflow pattern:
 6. Backend redirects to frontend Dashboard
 7. Frontend uses session cookie for subsequent API requests
 
+#### Dev Mode (No Authentik Required)
+
+Dev-login bypass is **enabled by default** in development. No configuration needed.
+
+1. Login page calls `POST /api/auth/dev-login` instead of OIDC redirect
+2. Backend creates/finds `dev@fluxvale.com` user, sets session cookie
+3. All subsequent API calls work identically to production
+
+To test real Authentik OIDC, set `VITE_AUTH_MODE=oidc` in `apps/web/.env.local`.
+
 ## Navigating the Codebase
 
 ### When Working on Backend Features

@@ -159,6 +159,7 @@ export const api = {
         data: User;
       }>("/me"),
     logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
+    devLogin: () => apiFetch<{ data: User }>("/auth/dev-login", { method: "POST" }),
   },
   pods: {
     // JSON:API endpoints - explicitly set both Accept and Content-Type headers

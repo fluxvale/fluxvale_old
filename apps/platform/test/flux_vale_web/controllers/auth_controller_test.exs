@@ -48,4 +48,32 @@ defmodule FluxValeWeb.AuthControllerTest do
       assert response(conn2, 204)
     end
   end
+
+  describe "POST /api/auth/dev-login" do
+    test "creates dev user and sets session", %{conn: conn} do
+      conn2 = post(conn, "/api/auth/dev-login")
+
+      assert %{
+               "data" => %{
+                 "email" => "dev@fluxvale.com",
+                 "id" => _id
+               }
+             } = json_response(conn2, 200)
+
+      conn3 = get(conn2, "/api/me")
+      response = json_response(conn3, 200)
+      assert response["data"]["email"] == "dev@fluxvale.com"
+    end
+
+    test "reuses existing dev user on subsequent calls", %{conn: conn} do
+      conn2 = post(conn, "/api/auth/dev-login")
+      first_id = json_response(conn2, 200)["data"]["id"]
+
+      fresh_conn = Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), %{})
+      conn3 = post(fresh_conn, "/api/auth/dev-login")
+      second_id = json_response(conn3, 200)["data"]["id"]
+
+      assert first_id == second_id
+    end
+  end
 end

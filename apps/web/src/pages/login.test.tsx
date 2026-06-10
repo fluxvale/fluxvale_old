@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { LoginPage } from "./login";
 import * as hooks from "@/api/hooks";
+import * as client from "@/api/client";
 import { createWrapper } from "@/test/utils";
 
 vi.mock("@/api/hooks", async (importOriginal) => {
@@ -12,11 +13,24 @@ vi.mock("@/api/hooks", async (importOriginal) => {
   };
 });
 
-describe("LoginPage", () => {
+vi.mock("@/api/auth-config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/auth-config")>();
+  return {
+    ...actual,
+    get isDevAuth() {
+      return devAuthEnabled;
+    },
+  };
+});
+
+let devAuthEnabled = true;
+
+describe("LoginPage (OIDC mode)", () => {
   const originalLocation = window.location;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    devAuthEnabled = false;
     Object.defineProperty(window, "location", {
       writable: true,
       value: { href: "" },
@@ -24,6 +38,7 @@ describe("LoginPage", () => {
   });
 
   afterEach(() => {
+    devAuthEnabled = true;
     Object.defineProperty(window, "location", {
       writable: true,
       value: originalLocation,
@@ -146,5 +161,111 @@ describe("LoginPage", () => {
     render(<LoginPage />, { wrapper });
 
     expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+});
+
+describe("LoginPage dev mode", () => {
+  const originalLocation = window.location;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    devAuthEnabled = true;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: { href: "" },
+    });
+
+    vi.spyOn(client.api.auth, "devLogin").mockResolvedValue({
+      data: { id: "dev-1", email: "dev@fluxvale.com", confirmed_at: null, last_sign_in_at: null },
+    });
+  });
+
+  afterEach(() => {
+    devAuthEnabled = false;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: originalLocation,
+    });
+    vi.restoreAllMocks();
+  });
+
+  function mockDevUnauthenticated() {
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      status: "success" as const,
+      refetch: vi.fn(),
+    } as never);
+    return wrapper;
+  }
+
+  it("calls devLogin in dev mode instead of OIDC redirect", async () => {
+    const refetch = vi.fn();
+    const { wrapper } = createWrapper({
+      router: { initialEntries: ["/login"] },
+      routes: [
+        { path: "/login", element: <LoginPage /> },
+        { path: "/", element: <div>Dashboard</div> },
+      ],
+    });
+    vi.mocked(hooks.useMe).mockReturnValue({
+      data: null,
+      isLoading: false,
+      isSuccess: true,
+      status: "success" as const,
+      refetch,
+    } as never);
+
+    render(<LoginPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(client.api.auth.devLogin).toHaveBeenCalled();
+    });
+
+    expect(refetch).toHaveBeenCalled();
+    expect(window.location.href).toBe("");
+  });
+
+  it("shows dev login error when devLogin rejects", async () => {
+    vi.spyOn(client.api.auth, "devLogin").mockRejectedValue(new Error("fail"));
+
+    render(<LoginPage />, { wrapper: mockDevUnauthenticated() });
+
+    await waitFor(() => {
+      expect(screen.getByText("Dev login failed. Is the backend running?")).toBeInTheDocument();
+    });
+  });
+
+  it("retries dev login when retry button is clicked", async () => {
+    vi.spyOn(client.api.auth, "devLogin")
+      .mockRejectedValueOnce(new Error("fail"))
+      .mockResolvedValueOnce({
+        data: {
+          id: "dev-1",
+          email: "dev@fluxvale.com",
+          confirmed_at: null,
+          last_sign_in_at: null,
+        },
+      });
+
+    render(<LoginPage />, { wrapper: mockDevUnauthenticated() });
+
+    await waitFor(() => {
+      expect(screen.getByText("Dev login failed. Is the backend running?")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+
+    await waitFor(() => {
+      expect(client.api.auth.devLogin).toHaveBeenCalledTimes(2);
+    });
   });
 });

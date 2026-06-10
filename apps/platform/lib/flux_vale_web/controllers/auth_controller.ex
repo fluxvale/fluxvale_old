@@ -38,4 +38,33 @@ defmodule FluxValeWeb.AuthController do
 
     send_resp(conn, :no_content, "")
   end
+
+  if Application.compile_env(:flux_vale, :dev_routes) do
+    @dev_email "dev@fluxvale.com"
+
+    @doc """
+    Dev-only: create or find a hardcoded test user and set session cookie.
+    """
+    def dev_login(conn, _params) do
+      user = find_or_create_dev_user()
+
+      conn
+      |> configure_session(renew: true)
+      |> put_session(:user_id, user.id)
+      |> json(%{
+        data: %{
+          id: user.id,
+          email: to_string(user.email),
+          confirmed_at: user.confirmed_at,
+          last_sign_in_at: user.last_sign_in_at
+        }
+      })
+    end
+
+    defp find_or_create_dev_user do
+      FluxVale.Identity.User
+      |> Ash.Changeset.for_create(:create, %{email: @dev_email})
+      |> Ash.create!(upsert?: true, upsert_identity: :unique_email)
+    end
+  end
 end

@@ -52,6 +52,15 @@ defmodule FluxValeWeb.Router do
     forward("/", FluxValeWeb.AuthPlug)
   end
 
+  # Dev-only auth bypass — uses minimal pipeline (fetch_session only) to avoid
+  # the :api pipeline's Authenticate plug, which would reject unauthenticated requests
+  if Application.compile_env(:flux_vale, :dev_routes) do
+    scope "/api", FluxValeWeb do
+      pipe_through([:fetch_session])
+      post("/auth/dev-login", AuthController, :dev_login)
+    end
+  end
+
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:flux_vale, :dev_routes) do
     # If you want to use the LiveDashboard in production, you should put
