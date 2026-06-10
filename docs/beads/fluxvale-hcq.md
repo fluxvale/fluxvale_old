@@ -21,3 +21,10 @@ While the backend correctly compile-guards the dev-login route (not compiled in 
 - `apps/web/src/api/auth-config.ts` — `isDevAuth` flag (line 5)
 - `apps/web/.env.example` — documents `VITE_AUTH_MODE=dev`
 - Related: `fluxvale-0vj.4` (original dev auth bypass implementation)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-10
+- **Merged via:** PR #130
+- **Outcome:** Inverted `isDevAuth` from opt-out to opt-in. Production/staging now default to OIDC auth.
