@@ -35,6 +35,13 @@ Secondary issues included mismatched Authentik `allowed_redirect_uris` and missi
 - Authentik redirect URIs require `tofu apply` in `infra/opentofu/authentik/`
 - Vite proxy takes effect on next `npm run dev`
 
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-10
+- **Merged via:** PR #131
+- **Outcome:** Fixed 4 issues blocking Authentik OIDC auth: added /auth/ routes to Traefik IngressRoutes (staging + production), fixed Authentik allowed_redirect_uris, added fluxvale.com bare domain routing, and added /auth Vite dev proxy. Authentik redirect URIs applied via tofu apply.
+
 ## Reference
 
 - Parent epic: `fluxvale-0vj`
