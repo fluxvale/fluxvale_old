@@ -157,13 +157,13 @@ The CI uses a hierarchical workflow pattern:
 
 #### Dev Mode (No Authentik Required)
 
-Dev-login bypass is **enabled by default** in development. No configuration needed.
+Dev-login bypass is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. Without it, the app uses Authentik OIDC (the default).
 
 1. Login page calls `POST /api/auth/dev-login` instead of OIDC redirect
 2. Backend creates/finds `dev@fluxvale.com` user, sets session cookie
 3. All subsequent API calls work identically to production
 
-To test real Authentik OIDC, set `VITE_AUTH_MODE=oidc` in `apps/web/.env.local`.
+Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. Without it, the app uses Authentik OIDC (the default).
 
 ## Navigating the Codebase
 
