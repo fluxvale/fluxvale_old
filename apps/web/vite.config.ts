@@ -13,6 +13,12 @@ export default defineConfig({
         secure: false,
         cookieDomainRewrite: "localhost",
       },
+      "/auth": {
+        target: "http://localhost:4000",
+        changeOrigin: true,
+        secure: false,
+        cookieDomainRewrite: "localhost",
+      },
     },
   },
   build: {
