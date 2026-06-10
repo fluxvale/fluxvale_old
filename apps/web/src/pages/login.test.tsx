@@ -23,13 +23,14 @@ vi.mock("@/api/auth-config", async (importOriginal) => {
   };
 });
 
-let devAuthEnabled = false;
+let devAuthEnabled = true;
 
-describe("LoginPage", () => {
+describe("LoginPage (OIDC mode)", () => {
   const originalLocation = window.location;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    devAuthEnabled = false;
     Object.defineProperty(window, "location", {
       writable: true,
       value: { href: "" },
@@ -37,6 +38,7 @@ describe("LoginPage", () => {
   });
 
   afterEach(() => {
+    devAuthEnabled = true;
     Object.defineProperty(window, "location", {
       writable: true,
       value: originalLocation,

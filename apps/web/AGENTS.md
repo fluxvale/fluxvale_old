@@ -216,11 +216,13 @@ Session is managed via HTTP-only cookies set by Phoenix.
 
 #### Dev Mode (No Authentik Required)
 
-Set `VITE_AUTH_MODE=dev` in `.env.local` to bypass Authentik for local development:
+Dev-login bypass is **enabled by default** in development. No configuration needed.
 
 - `POST /api/auth/dev-login` — Dev-only endpoint that creates `dev@fluxvale.com` and sets a session cookie
 - The login page calls `devLogin` instead of redirecting to OIDC
 - No Authentik instance needed
+
+To test real Authentik OIDC, set `VITE_AUTH_MODE=oidc` in `.env.local`.
 
 Logout flow: `POST /api/auth/logout` drops the Phoenix session, then the frontend
 redirects to Authentik's end-session URL (`/application/o/end-session/`) to terminate
