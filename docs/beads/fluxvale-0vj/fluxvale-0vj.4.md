@@ -49,8 +49,8 @@ This is a small, independent PR — no production code changes.
 
 ## Completion
 
-- **Status:** Ready for Review
+- **Status:** Closed
 - **Claimed at:** 2026-06-09
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-06-10
+- **Merged via:** PR #129
+- **Outcome:** Dev-login bypass is the default in development. Engineers run `make dev` and are automatically authenticated as dev@fluxvale.com without needing Authentik. Also disabled K8s client in dev config to remove local dev friction.
