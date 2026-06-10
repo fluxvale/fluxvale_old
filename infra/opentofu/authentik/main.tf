@@ -364,7 +364,7 @@ resource "authentik_provider_oauth2" "fluxvale-production" {
   allowed_redirect_uris = [
     {
       matching_mode = "strict"
-      url           = "https://fluxvale.com/api/auth/callback"
+      url           = "https://www.fluxvale.com/auth/user/authentik/callback"
     },
   ]
 
@@ -383,11 +383,11 @@ resource "authentik_provider_oauth2" "fluxvale-staging" {
   allowed_redirect_uris = [
     {
       matching_mode = "strict"
-      url           = "https://staging.fluxvale.com/api/auth/callback"
+      url           = "https://staging.fluxvale.com/auth/user/authentik/callback"
     },
     {
       matching_mode = "strict"
-      url           = "http://localhost:4000/api/auth/callback"
+      url           = "http://localhost:4000/auth/user/authentik/callback"
     },
   ]
 

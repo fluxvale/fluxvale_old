@@ -24,6 +24,15 @@ spec:
       middlewares:
         - name: redirect-https
         - name: security-headers
+    # Auth routes (AshAuthentication OIDC) — route to Phoenix
+    - match: Host(`staging.fluxvale.com`) && PathPrefix(`/auth/`)
+      kind: Rule
+      services:
+        - name: fluxvale-platform
+          port: 80
+      middlewares:
+        - name: redirect-https
+        - name: security-headers
     # All other traffic → React SPA
     - match: Host(`staging.fluxvale.com`)
       kind: Rule
