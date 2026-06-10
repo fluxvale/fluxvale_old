@@ -28,3 +28,10 @@ This also serves a dual purpose: the platform Docker image needs rebuilding to d
 - `apps/platform/test/flux_vale/clients/k8s/client_test.exs` — new comprehensive tests
 - `apps/platform/test/test_helper.exs` — added Mimic.copy for Kubereq.Kubeconfig and File
 - `apps/platform/lib/flux_vale/clients/k8s/client.ex` — source under test
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-10
+- **Merged via:** PR #132
+- **Outcome:** K8s Client test coverage improved from 14.2% to 92.0% (overall platform 86.2% → 93.4%). 19 new tests covering all GenServer callbacks and kubeconfig loading paths. Also triggers platform Docker image rebuild needed for Authentik OIDC deployment.
