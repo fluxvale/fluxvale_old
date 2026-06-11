@@ -53,9 +53,13 @@ vi.mock("./client", () => ({
 }));
 
 const mockEndSession = vi.fn().mockReturnValue("http://authentik.test/end-session?redirect=login");
+let mockIsDevAuth = false;
 vi.mock("./auth-config", () => ({
   authentikUrls: {
     endSession: (...args: unknown[]) => mockEndSession(...args),
+  },
+  get isDevAuth() {
+    return mockIsDevAuth;
   },
 }));
 
@@ -170,6 +174,7 @@ describe("useLogout", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsDevAuth = false;
   });
 
   it("calls logout endpoint and clears auth cache", async () => {
@@ -197,6 +202,40 @@ describe("useLogout", () => {
 
       expect(mockEndSession).toHaveBeenCalledWith(expect.stringContaining("/login"));
       expect(locationAssign).toHaveBeenCalledWith(mockEndSession.mock.results[0].value);
+    } finally {
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it("redirects to /login directly in dev mode", async () => {
+    mockIsDevAuth = true;
+    vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
+
+    locationAssign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: {
+        ...originalLocation,
+        set href(url: string) {
+          locationAssign(url);
+        },
+      },
+    });
+
+    try {
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useLogout(), { wrapper });
+
+      result.current.mutate();
+
+      await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
+
+      expect(mockEndSession).not.toHaveBeenCalled();
+      expect(locationAssign).toHaveBeenCalledWith("/login");
     } finally {
       Object.defineProperty(window, "location", {
         writable: true,
