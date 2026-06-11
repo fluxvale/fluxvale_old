@@ -7,6 +7,9 @@ on:
         description: 'Git ref to checkout'
         required: true
         type: string
+    secrets:
+      VITE_AUTHENTIK_BASE_URL:
+        required: false
 
 env:
   WEB_IMAGE: ghcr.io/fluxvale/fluxvale-web
@@ -67,3 +70,5 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          build-args: |
+            VITE_AUTHENTIK_BASE_URL=${{ secrets.VITE_AUTHENTIK_BASE_URL || 'http://localhost:9000' }}

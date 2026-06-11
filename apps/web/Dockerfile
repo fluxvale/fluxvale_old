@@ -14,7 +14,8 @@ RUN npm ci
 
 # Copy application source and build
 COPY . .
-RUN npm run build
+ARG VITE_AUTHENTIK_BASE_URL=http://localhost:9000
+RUN VITE_AUTHENTIK_BASE_URL="${VITE_AUTHENTIK_BASE_URL}" npm run build
 
 # ------------------------------------------------------------------------------
 # Runtime stage
