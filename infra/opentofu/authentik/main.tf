@@ -38,7 +38,7 @@ locals {
     production = {
       name_suffix   = "Production"
       postmark_host = "smtp.postmarkapp.com"
-      postmark_port = 587
+      postmark_port = 2525
       postmark_user = var.postmark_api_key_production
       postmark_pass = var.postmark_api_key_production
       sender_email  = var.postmark_sender_email_production
@@ -46,7 +46,7 @@ locals {
     staging = {
       name_suffix   = "Staging"
       postmark_host = "smtp.postmarkapp.com"
-      postmark_port = 587
+      postmark_port = 2525
       postmark_user = var.postmark_api_key_staging
       postmark_pass = var.postmark_api_key_staging
       sender_email  = var.postmark_sender_email_staging
