@@ -16,6 +16,11 @@ patches:
         value:
           name: PHX_HOST
           value: "staging.fluxvale.com"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: AUTHENTIK_BASE_URL
+          value: "https://id.fluxvale.com/application/o/fluxvale-staging"
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-platform:tag"}

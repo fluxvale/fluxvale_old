@@ -132,6 +132,7 @@
       echo "Secret {{ entry.fnox_key }} not found in fnox/Bitwarden"
       exit 1
     fi
+    sleep 1
     {% endfor %}
 
     kubectl create secret generic {{ item.name }} \

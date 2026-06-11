@@ -19,6 +19,11 @@ patches:
         value:
           name: PHX_HOST
           value: "www.fluxvale.com"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: AUTHENTIK_BASE_URL
+          value: "https://id.fluxvale.com/application/o/fluxvale-production"
   - target:
       kind: Deployment
       name: fluxvale-web
