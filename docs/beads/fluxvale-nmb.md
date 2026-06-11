@@ -27,5 +27,8 @@ Part of the Authentik OIDC epic (fluxvale-0vj). The logout flow redirects users 
 - No coverage regression
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-11
+- **Closed at:** 2026-06-11
+- **Merged via:** PR #137
+- **Outcome:** Added `VITE_AUTHENTIK_BASE_URL` as a Docker build arg with CI secret passthrough and empty-secret fallback, ensuring logout works in all environments.
