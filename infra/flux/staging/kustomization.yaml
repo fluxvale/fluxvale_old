@@ -21,6 +21,20 @@ patches:
         value:
           name: AUTHENTIK_BASE_URL
           value: "https://id.fluxvale.com/application/o/fluxvale-staging"
+  - target:
+      kind: Deployment
+      name: fluxvale-web
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: AUTHENTIK_BASE_URL
+          value: "https://id.fluxvale.com"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: APP_DOMAIN
+          value: "staging.fluxvale.com"
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-platform:tag"}
