@@ -1,4 +1,18 @@
-const AUTHENTIK_BASE_URL = import.meta.env.VITE_AUTHENTIK_BASE_URL || "http://localhost:9000";
+declare global {
+  interface Window {
+    __FLUXVALE_CONFIG__?: {
+      AUTHENTIK_BASE_URL?: string;
+      APP_DOMAIN?: string;
+    };
+  }
+}
+
+const runtimeConfig = typeof window !== "undefined" ? window.__FLUXVALE_CONFIG__ : undefined;
+
+const AUTHENTIK_BASE_URL =
+  runtimeConfig?.AUTHENTIK_BASE_URL ||
+  import.meta.env.VITE_AUTHENTIK_BASE_URL ||
+  "http://localhost:9000";
 
 new URL(AUTHENTIK_BASE_URL);
 

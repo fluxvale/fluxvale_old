@@ -14,8 +14,7 @@ RUN npm ci
 
 # Copy application source and build
 COPY . .
-ARG VITE_AUTHENTIK_BASE_URL=http://localhost:9000
-RUN VITE_AUTHENTIK_BASE_URL="${VITE_AUTHENTIK_BASE_URL}" npm run build
+RUN npm run build
 
 # ------------------------------------------------------------------------------
 # Runtime stage
@@ -28,10 +27,15 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 # Copy built assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# Copy entrypoint script
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
 # Run as non-root user for security (numeric UID/GID for Kubernetes compatibility)
 RUN chown -R 101:101 /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d && \
     touch /var/run/nginx.pid && \
     chown -R 101:101 /var/run/nginx.pid
+
 USER 101:101
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
@@ -39,4 +43,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 
 EXPOSE 80
 
-CMD ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["/docker-entrypoint.sh"]

@@ -113,8 +113,6 @@ jobs:
     uses: ./.github/workflows/web-build.yml
     with:
       ref: ${{ github.sha }}
-    secrets:
-      VITE_AUTHENTIK_BASE_URL: ${{ secrets.VITE_AUTHENTIK_BASE_URL }}
 
   web-publish:
     name: Publish Web Image
@@ -131,8 +129,6 @@ jobs:
     uses: ./.github/workflows/web-publish.yml
     with:
       ref: ${{ github.sha }}
-    secrets:
-      VITE_AUTHENTIK_BASE_URL: ${{ secrets.VITE_AUTHENTIK_BASE_URL }}
 
   infra-ci:
     name: Infra CI

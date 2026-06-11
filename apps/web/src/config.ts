@@ -1,5 +1,7 @@
 /** Application configuration */
 export const config = {
-  /** Domain suffix for pod subdomains */
-  domain: import.meta.env.VITE_APP_DOMAIN || "fluxvale.dev",
+  domain:
+    (typeof window !== "undefined" && window.__FLUXVALE_CONFIG__?.APP_DOMAIN) ||
+    import.meta.env.VITE_APP_DOMAIN ||
+    "fluxvale.dev",
 } as const;
