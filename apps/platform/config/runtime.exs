@@ -64,6 +64,8 @@ if config_env() == :prod do
   postmark_sender_email =
     FluxVale.Secrets.get("POSTMARK_SENDER_EMAIL") || "support@fluxvale.com"
 
+  log_level = if System.get_env("ECTO_DEBUG") == "true", do: :debug, else: :info
+
   config :flux_vale, FluxVale.Mailer,
     adapter: Swoosh.Adapters.Postmark,
     api_key: postmark_api_key
@@ -74,7 +76,8 @@ if config_env() == :prod do
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     # For machines with several cores, consider starting multiple pools of `pool_size`
     # pool_count: 4,
-    socket_options: maybe_ipv6
+    socket_options: maybe_ipv6,
+    log: log_level
 
   config :flux_vale, FluxValeWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
