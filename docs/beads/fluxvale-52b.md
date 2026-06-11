@@ -21,5 +21,8 @@ The logout flow unconditionally redirects to `AUTHENTIK_BASE_URL/application/o/e
 - TypeScript typecheck passes
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-11
+- **Closed at:** 2026-06-11
+- **Merged via:** PR #138
+- **Outcome:** Added isDevAuth check in useLogout to skip Authentik end-session redirect in dev mode.
