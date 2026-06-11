@@ -17,7 +17,10 @@ defmodule FluxValeWeb.AuthPlug do
   end
 
   @spec handle_failure(Plug.Conn.t(), {atom(), atom()}, any()) :: Plug.Conn.t()
-  def handle_failure(conn, _activity, _reason) do
+  def handle_failure(conn, activity, reason) do
+    require Logger
+
+    Logger.error("Auth failed: activity=#{inspect(activity)} reason=#{inspect(reason)}")
     web_url = web_url()
     Phoenix.Controller.redirect(conn, external: "#{web_url}/login?error=auth_failed")
   end
