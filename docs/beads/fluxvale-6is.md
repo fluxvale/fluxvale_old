@@ -32,5 +32,8 @@ PR #137 added `VITE_AUTHENTIK_BASE_URL` as a Docker build arg, but this still re
 - Docker build succeeds (validated via CI)
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-11
+- **Closed at:** 2026-06-11
+- **Merged via:** PR #139
+- **Outcome:** Replaced build-time env vars with runtime config injection via config.js generated at container startup from environment variables.
