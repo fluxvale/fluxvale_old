@@ -47,6 +47,10 @@ fnox_app_secrets:
         k8s_key: POSTMARK_API_KEY
       - fnox_key: POSTMARK_SENDER_EMAIL
         k8s_key: POSTMARK_SENDER_EMAIL
+      - fnox_key: FLUXVALE_OIDC_CLIENT_ID
+        k8s_key: AUTHENTIK_CLIENT_ID
+      - fnox_key: FLUXVALE_OIDC_CLIENT_SECRET
+        k8s_key: AUTHENTIK_CLIENT_SECRET
   - name: fluxvale-platform-secrets
     namespace: fluxvale-production
     profile: "production"
@@ -59,6 +63,10 @@ fnox_app_secrets:
         k8s_key: POSTMARK_API_KEY
       - fnox_key: POSTMARK_SENDER_EMAIL
         k8s_key: POSTMARK_SENDER_EMAIL
+      - fnox_key: FLUXVALE_OIDC_CLIENT_ID
+        k8s_key: AUTHENTIK_CLIENT_ID
+      - fnox_key: FLUXVALE_OIDC_CLIENT_SECRET
+        k8s_key: AUTHENTIK_CLIENT_SECRET
 
 # Bitwarden access token (loaded from Ansible Vault in group_vars/all/secrets.yml)
 # This variable is decrypted by Ansible at runtime.
