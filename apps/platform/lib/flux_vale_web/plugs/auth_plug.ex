@@ -10,9 +10,15 @@ defmodule FluxValeWeb.AuthPlug do
   @spec handle_success(Plug.Conn.t(), {atom(), atom()}, Ash.Resource.record(), String.t() | nil) ::
           Plug.Conn.t()
   def handle_success(conn, _activity, user, _token) do
+    id_token = Process.get(:oidc_id_token)
+    Process.delete(:oidc_id_token)
+
     conn
     |> configure_session(renew: true)
     |> put_session(:user_id, user.id)
+    |> then(fn conn ->
+      if id_token, do: put_session(conn, :id_token, id_token), else: conn
+    end)
     |> redirect_to_frontend()
   end
 

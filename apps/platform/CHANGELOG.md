@@ -7,6 +7,14 @@ and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
+### Changed
+
+- Logout endpoint now returns JSON with `end_session_url` (OIDC RP-initiated logout with `id_token_hint`) when an ID token is in the session, or empty JSON `{}` in dev mode — previously returned 204 No Content
+
+### Added
+
+- OIDC ID token captured during Authentik callback and stored in the session for RP-initiated logout
+
 ### Removed
 
 - Magic link authentication removed in favor of Authentik OIDC (fluxvale-0vj.3)

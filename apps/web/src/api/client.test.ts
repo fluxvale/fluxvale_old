@@ -259,14 +259,15 @@ describe("api.auth", () => {
   });
 
   describe("logout", () => {
-    it("sends POST request to logout endpoint", async () => {
+    it("sends POST request to logout endpoint and returns response body", async () => {
       mockFetch.mockResolvedValueOnce({
         ok: true,
-        status: 204,
-        headers: createMockHeaders(),
+        status: 200,
+        headers: createMockHeaders("application/json"),
+        json: () => Promise.resolve({}),
       });
 
-      await api.auth.logout();
+      const result = await api.auth.logout();
 
       expect(mockFetch).toHaveBeenCalledWith(
         "/api/auth/logout",
@@ -274,6 +275,7 @@ describe("api.auth", () => {
           method: "POST",
         })
       );
+      expect(result).toEqual({});
     });
   });
 });

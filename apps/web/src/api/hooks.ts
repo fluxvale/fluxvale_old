@@ -58,7 +58,7 @@ export function useMe() {
 export function useLogout() {
   return useMutation({
     mutationFn: () => api.auth.logout(),
-    onSuccess: () => {
+    onSuccess: (data) => {
       // NOTE: Do NOT clear the useMe query cache here.
       // removeQueries triggers useRequireAuth → navigate("/login") → LoginPage
       // auto-redirect to /auth/user/authentik, which overrides the redirect
@@ -66,12 +66,10 @@ export function useLogout() {
       // Authentik SSO session. The full page navigation destroys the SPA and
       // clears all cache anyway.
       //
-      // We redirect to / without calling Authentik's end-session endpoint
-      // because Authentik always renders a confirmation page for invalidation
-      // flows, which breaks the UX. The Phoenix session is already dropped;
-      // the Authentik SSO session stays alive so the user can sign back in
-      // without re-entering credentials.
-      window.location.href = "/";
+      // When the backend provides an end_session_url (OIDC mode), navigate
+      // there so Authentik ends the SSO session and redirects back to /.
+      // In dev mode (no URL), just navigate to /.
+      window.location.href = data?.end_session_url ?? "/";
     },
   });
 }

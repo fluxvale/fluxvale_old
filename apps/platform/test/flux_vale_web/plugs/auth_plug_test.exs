@@ -29,6 +29,35 @@ defmodule FluxValeWeb.AuthPlugTest do
   end
 
   describe "register_with_authentik action" do
+    test "captures id_token from oauth_tokens into Process dictionary", _context do
+      user_info = %{
+        "sub" => "authentik-sub-id-token",
+        "email" => "oidc-id-token@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "id_token" => "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test-id-token",
+        "token_type" => "Bearer"
+      }
+
+      Process.delete(:oidc_id_token)
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, _user} = result
+      assert Process.get(:oidc_id_token) == "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test-id-token"
+
+      Process.delete(:oidc_id_token)
+    end
+
     test "creates a new user from OIDC claims", _context do
       user_info = %{
         "sub" => "authentik-sub-new",
@@ -411,6 +440,33 @@ defmodule FluxValeWeb.AuthPlugTest do
         Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
 
       assert redirect_url =~ "/dashboard"
+      assert Plug.Conn.get_session(result_conn, :user_id) == user.id
+    end
+
+    test "handle_success stores ID token from Process dictionary in session", %{
+      conn: base_conn
+    } do
+      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-id-token@example.com"})
+      conn = Plug.Conn.fetch_session(base_conn)
+
+      Process.put(:oidc_id_token, "oidc-id-token-value")
+
+      result_conn =
+        FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
+
+      assert Plug.Conn.get_session(result_conn, :id_token) == "oidc-id-token-value"
+      assert Process.get(:oidc_id_token) == nil
+    end
+
+    test "handle_success works when no ID token is present (dev mode)", %{
+      conn: base_conn
+    } do
+      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-no-token@example.com"})
+      conn = Plug.Conn.fetch_session(base_conn)
+
+      result_conn =
+        FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
+
       assert Plug.Conn.get_session(result_conn, :user_id) == user.id
     end
 

@@ -32,11 +32,44 @@ defmodule FluxValeWeb.AuthController do
 
   @doc """
   Logout the current user by clearing the session.
+
+  If an OIDC ID token was stored during login, returns a JSON body with
+  an `end_session_url` pointing to Authentik's RP-initiated logout endpoint
+  (with `id_token_hint` and `post_logout_redirect_uri`). The frontend
+  navigates to this URL so Authentik ends the SSO session and redirects
+  back to the landing page.
+
+  In dev mode (no ID token), returns an empty JSON body so the frontend
+  falls back to redirecting to `/`.
   """
   def logout(conn, _params) do
+    id_token = get_session(conn, :id_token)
     conn = configure_session(conn, drop: true)
 
-    send_resp(conn, :no_content, "")
+    body =
+      if id_token do
+        %{end_session_url: build_end_session_url(id_token)}
+      else
+        %{}
+      end
+
+    json(conn, body)
+  end
+
+  defp build_end_session_url(id_token) do
+    authentik_config = Application.get_env(:flux_vale, :authentik, [])
+    base_url = Keyword.get(authentik_config, :base_url, "http://localhost:9000")
+    web_url = Application.get_env(:flux_vale, :web_url, "http://localhost:3000")
+
+    end_session_endpoint = "#{String.trim_trailing(base_url, "/")}/end-session/"
+
+    params =
+      URI.encode_query(%{
+        "id_token_hint" => id_token,
+        "post_logout_redirect_uri" => "#{String.trim_trailing(web_url, "/")}/"
+      })
+
+    "#{end_session_endpoint}?#{params}"
   end
 
   if Application.compile_env(:flux_vale, :dev_routes) do

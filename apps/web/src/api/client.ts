@@ -158,7 +158,7 @@ export const api = {
       apiFetch<{
         data: User;
       }>("/me"),
-    logout: () => apiFetchVoid("/auth/logout", { method: "POST" }),
+    logout: () => apiFetch<{ end_session_url?: string }>("/auth/logout", { method: "POST" }),
     devLogin: () => apiFetch<{ data: User }>("/auth/dev-login", { method: "POST" }),
   },
   pods: {

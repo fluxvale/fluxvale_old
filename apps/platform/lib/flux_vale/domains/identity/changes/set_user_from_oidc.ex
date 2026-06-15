@@ -10,6 +10,11 @@ defmodule FluxVale.Identity.Changes.SetUserFromOidc do
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
     user_info = Ash.Changeset.get_argument(changeset, :user_info)
+    oauth_tokens = Ash.Changeset.get_argument(changeset, :oauth_tokens)
+
+    if id_token = oauth_tokens["id_token"] do
+      Process.put(:oidc_id_token, id_token)
+    end
 
     changeset
     |> set_oidc_sub(user_info)
