@@ -26,3 +26,10 @@ The initial fix was applied manually via the Authentik Django shell. This task c
 - Helm values: `infra/helm/authentik/values-baremetal.yaml` (blueprints section)
 - Ansible role: `infra/ansible/roles/authentik/tasks/main.yml`
 - Previous fixes: PR #143 (logout to `/`), #144 (end-session URL), #145 (race condition)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-15
+- **Merged via:** PR #146
+- **Outcome:** Codified the manual Authentik logout configuration as an Authentik Blueprint mounted via ConfigMap. The blueprint creates a non-interactive `fluxvale-logout` flow and registers post-logout redirect URIs. Verified the Helm chart correctly mounts the ConfigMap into the worker pod.
