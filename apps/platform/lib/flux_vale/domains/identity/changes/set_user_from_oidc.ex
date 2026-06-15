@@ -26,9 +26,9 @@ defmodule FluxVale.Identity.Changes.SetUserFromOidc do
   # retrieves and removes it via OidcTokenStore.take/0.
   defp capture_id_token(changeset, oauth_tokens) do
     if id_token = oauth_tokens["id_token"] do
-      Ash.Changeset.after_action(changeset, fn _changeset, _user ->
+      Ash.Changeset.after_action(changeset, fn _changeset, user ->
         OidcTokenStore.put(id_token)
-        {:ok, []}
+        {:ok, user}
       end)
     else
       changeset
