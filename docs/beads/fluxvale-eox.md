@@ -24,3 +24,10 @@ Commit `3b75577` ("Add Authentication to web") deleted the original `HomePage` a
 - Marketing page: `apps/web/src/pages/home.tsx`
 - Auth hook: `apps/web/src/features/auth/hooks.ts` (`useRequireAuth`)
 - Session hook: `apps/web/src/api/hooks.ts` (`useMe`)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-15
+- **Merged via:** PR #142
+- **Outcome:** Added `RootPage` smart component that renders `DashboardPage` for authenticated users and a new public `HomePage` marketing landing page for logged-out visitors. Fixed the regression where `/` forced every visitor through the auth flow. Includes 100%-coverage tests for both new components.
