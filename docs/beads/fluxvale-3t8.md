@@ -37,5 +37,5 @@ The browser never reached the Authentik end-session URL. Instead, it hit `/auth/
 
 - **Status:** Closed
 - **Closed at:** 2026-06-15
-- **Merged via:** PR (to be filled on merge)
+- **Merged via:** PR #145
 - **Outcome:** Removed the `removeQueries` call that triggered the race condition. Logout now navigates directly to the Authentik end-session URL without being overridden by the login redirect.
