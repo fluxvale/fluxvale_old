@@ -1,0 +1,68 @@
+---
+# ConfigMap containing Authentik blueprints for FluxVale application configuration.
+# Mounted into Authentik server and worker pods via Helm values
+# (blueprints.volumes / blueprints.volumeMounts in values-baremetal.yaml).
+# Authentik auto-discovers and reconciles blueprints from /blueprints/.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-fluxvale-blueprints
+  namespace: identity
+  labels:
+    app.kubernetes.io/name: authentik
+    app.kubernetes.io/managed-by: fluxvale
+data:
+  fluxvale-logout.yaml: |
+    version: 1
+    metadata:
+      name: fluxvale-logout
+    entries:
+      # Non-interactive logout flow — auto-completes without showing a
+      # confirmation page, so Authentik redirects immediately to the
+      # post_logout_redirect_uri.
+      - id: fluxvale_logout_flow
+        model: authentik_flows.flow
+        identifiers:
+          slug: fluxvale-logout
+        attrs:
+          title: FluxVale Logout
+          designation: invalidation
+          policy_engine_mode: any
+
+      - id: fluxvale_logout_stage
+        model: authentik_stages_user_logout.userlogoutstage
+        identifiers:
+          name: fluxvale-logout-stage
+
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          target: !KeyOf fluxvale_logout_flow
+          stage: !KeyOf fluxvale_logout_stage
+        attrs:
+          order: 0
+
+      # Production provider
+      - model: authentik_providers_oauth2.oauth2provider
+        identifiers:
+          client_id: fluxvale-production
+        attrs:
+          invalidation_flow: !KeyOf fluxvale_logout_flow
+          redirect_uris:
+            - url: https://www.fluxvale.com/auth/user/authentik/callback
+              matching_mode: strict
+            - url: https://www.fluxvale.com/
+              matching_mode: strict
+
+      # Staging provider
+      - model: authentik_providers_oauth2.oauth2provider
+        identifiers:
+          client_id: fluxvale-staging
+        attrs:
+          invalidation_flow: !KeyOf fluxvale_logout_flow
+          redirect_uris:
+            - url: https://staging.fluxvale.com/auth/user/authentik/callback
+              matching_mode: strict
+            - url: http://localhost:4000/auth/user/authentik/callback
+              matching_mode: strict
+            - url: https://staging.fluxvale.com/
+              matching_mode: strict
