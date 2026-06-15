@@ -177,7 +177,7 @@ describe("useLogout", () => {
     mockIsDevAuth = false;
   });
 
-  it("calls logout endpoint and clears auth cache", async () => {
+  it("calls logout endpoint and redirects to end-session", async () => {
     vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
 
     locationAssign = vi.fn();
