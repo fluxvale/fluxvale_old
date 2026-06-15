@@ -37,5 +37,8 @@ Key infrastructure findings:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-15
+- **Closed at:** 2026-06-15
+- **Merged via:** PR #148
+- **Outcome:** OIDC RP-initiated logout implemented. ID token captured via `after_action` in `SetUserFromOidc`, passed through Process dictionary to `AuthPlug.handle_success`, stored in encrypted session. At logout, backend constructs end-session URL with `id_token_hint` + `post_logout_redirect_uri`. Authentik ends the SSO session and redirects to the landing page without a confirmation page. Automated code review found and fixed: stale token leak on `handle_failure` (keepalive), pre-commit side effect risk (`after_action`), and missing documentation.
