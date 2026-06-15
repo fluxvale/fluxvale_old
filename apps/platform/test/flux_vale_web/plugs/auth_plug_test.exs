@@ -484,5 +484,37 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert redirect_url =~ "/login"
       assert redirect_url =~ "error=auth_failed"
     end
+
+    test "handle_failure cleans up OidcTokenStore", %{conn: conn} do
+      OidcTokenStore.put("stale-token")
+
+      FluxValeWeb.AuthPlug.handle_failure(conn, {:authentik, :sign_in}, :invalid)
+
+      assert OidcTokenStore.take() == nil
+    end
+  end
+
+  describe "OidcTokenStore process monitoring" do
+    test "cleans up entry when the process dies" do
+      parent = self()
+
+      child =
+        spawn(fn ->
+          OidcTokenStore.put("doomed-token")
+          send(parent, :ready)
+          Process.sleep(:infinity)
+        end)
+
+      assert_receive :ready
+      assert :ets.lookup(:oidc_id_tokens, child) != []
+
+      Process.exit(child, :kill)
+
+      # Synchronous call forces the GenServer to process the :DOWN
+      # message (queued before this call) before replying
+      GenServer.call(OidcTokenStore, :sync)
+
+      assert :ets.lookup(:oidc_id_tokens, child) == []
+    end
   end
 end
