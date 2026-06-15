@@ -80,7 +80,7 @@ export function HomePage() {
                     aria-hidden="true"
                   />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h3>
+                <h2 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h2>
                 <p className="text-gray-600">{feature.description}</p>
               </div>
             ))}
