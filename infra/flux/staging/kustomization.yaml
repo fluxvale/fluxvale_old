@@ -29,7 +29,7 @@ patches:
         path: /spec/template/spec/containers/0/env/-
         value:
           name: AUTHENTIK_BASE_URL
-          value: "https://id.fluxvale.com"
+          value: "https://id.fluxvale.com/application/o/fluxvale-staging"
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value:

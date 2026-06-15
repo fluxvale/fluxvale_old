@@ -225,9 +225,12 @@ Dev-login bypass is **opt-in** — set `VITE_AUTH_MODE=dev` in `.env.local`. Wit
 Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `.env.local`. Without it, the app uses Authentik OIDC (the default).
 
 Logout flow: `POST /api/auth/logout` drops the Phoenix session, then the frontend
-redirects to Authentik's end-session URL (`/application/o/end-session/`) to terminate
-the SSO session. The `VITE_AUTHENTIK_BASE_URL` env var (default: `http://localhost:9000`)
-configures the Authentik base URL. See `src/api/auth-config.ts` for the URL helpers.
+redirects to Authentik's application-specific end-session URL
+(`/<app-slug>/end-session/`) to terminate the SSO session. The
+`VITE_AUTHENTIK_BASE_URL` env var (default: `http://localhost:9000/application/o/fluxvale`)
+must include the full OIDC application path (e.g.
+`https://id.fluxvale.com/application/o/fluxvale-staging`). See
+`src/api/auth-config.ts` for the URL helpers.
 
 ### Error Handling
 

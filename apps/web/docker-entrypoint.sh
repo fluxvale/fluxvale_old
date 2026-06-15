@@ -3,7 +3,7 @@ set -e
 
 CONFIG_FILE="/usr/share/nginx/html/config.js"
 
-AUTHENTIK_BASE_URL="${AUTHENTIK_BASE_URL:-http://localhost:9000}"
+AUTHENTIK_BASE_URL="${AUTHENTIK_BASE_URL:-http://localhost:9000/application/o/fluxvale}"
 APP_DOMAIN="${APP_DOMAIN:-fluxvale.dev}"
 
 cat > "$CONFIG_FILE" <<EOF
