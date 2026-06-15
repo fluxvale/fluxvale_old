@@ -64,14 +64,14 @@ export function useLogout() {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: queryKeys.auth.me });
       if (isDevAuth) {
-        window.location.href = "/login";
+        window.location.href = "/";
         return;
       }
       try {
-        const loginUrl = new URL("/login", window.location.origin);
-        window.location.href = authentikUrls.endSession(loginUrl.toString());
+        const postLogoutUrl = new URL("/", window.location.origin);
+        window.location.href = authentikUrls.endSession(postLogoutUrl.toString());
       } catch {
-        window.location.href = "/login";
+        window.location.href = "/";
       }
     },
   });
