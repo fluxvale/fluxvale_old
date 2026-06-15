@@ -1,6 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 describe("authentikUrls", () => {
+  afterEach(() => {
+    delete window.__FLUXVALE_CONFIG__;
+    vi.resetModules();
+  });
+
   it("generates end-session URL without redirect", async () => {
     const { authentikUrls } = await import("./auth-config");
     const url = authentikUrls.endSession();
@@ -21,12 +26,9 @@ describe("authentikUrls", () => {
       APP_DOMAIN: "example.com",
     };
 
-    vi.resetModules();
     const { authentikUrls } = await import("./auth-config");
     const url = authentikUrls.endSession();
     expect(url).toBe("https://auth.example.com/application/o/my-app/end-session/");
-
-    delete window.__FLUXVALE_CONFIG__;
   });
 
   it("handles AUTHENTIK_BASE_URL with trailing slash", async () => {
@@ -35,11 +37,8 @@ describe("authentikUrls", () => {
       APP_DOMAIN: "example.com",
     };
 
-    vi.resetModules();
     const { authentikUrls } = await import("./auth-config");
     const url = authentikUrls.endSession();
     expect(url).toBe("https://auth.example.com/application/o/my-app/end-session/");
-
-    delete window.__FLUXVALE_CONFIG__;
   });
 });
