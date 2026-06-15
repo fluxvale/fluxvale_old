@@ -12,7 +12,7 @@ const ReactQueryDevtools = import.meta.env.DEV
 
 // Pages
 import { LoginPage } from "./pages/login";
-import { DashboardPage } from "./pages/dashboard";
+import { RootPage } from "./pages";
 import { NotFoundPage } from "./pages/404";
 import { PodListPage } from "./pages/pods";
 import { NewPodPage } from "./pages/pods/new";
@@ -40,12 +40,13 @@ function App() {
               </RouteErrorBoundary>
             }
           />
-          {/* Protected routes */}
+          {/* Root route - renders dashboard for authenticated users,
+              marketing landing page for everyone else (GitHub-style). */}
           <Route
             path="/"
             element={
               <RouteErrorBoundary>
-                <DashboardPage />
+                <RootPage />
               </RouteErrorBoundary>
             }
           />

@@ -7,6 +7,10 @@ and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
+### Added
+
+- Public marketing landing page shown to logged-out visitors at `/` — the root route now renders the dashboard for authenticated users and the landing page for everyone else (GitHub-style conditional routing)
+
 ## [2026-05-23]
 
 ### Added
