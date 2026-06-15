@@ -23,3 +23,10 @@ This was discovered on staging after PR #143 (redirect logout to `/` instead of 
 - Staging kustomization: `infra/flux/staging/kustomization.yaml`
 - Production kustomization: `infra/flux/production/kustomization.yaml`
 - Previous fix: PR #143 (redirect logout to `/`)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-15
+- **Merged via:** PR #144
+- **Outcome:** Fixed `endSession()` to append `end-session/` relative to `AUTHENTIK_BASE_URL` (which now includes the app slug). Updated both staging and production kustomizations to set the web deployment's `AUTHENTIK_BASE_URL` to the full application path. Aligned all defaults and docs.
