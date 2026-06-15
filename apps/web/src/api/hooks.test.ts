@@ -200,7 +200,9 @@ describe("useLogout", () => {
 
       await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
 
-      expect(mockEndSession).toHaveBeenCalledWith(expect.stringContaining("/login"));
+      expect(mockEndSession).toHaveBeenCalledWith(
+        expect.stringMatching(/\/$/) // post-logout redirect is the site root
+      );
       expect(locationAssign).toHaveBeenCalledWith(mockEndSession.mock.results[0].value);
     } finally {
       Object.defineProperty(window, "location", {
@@ -210,7 +212,7 @@ describe("useLogout", () => {
     }
   });
 
-  it("redirects to /login directly in dev mode", async () => {
+  it("redirects to / directly in dev mode", async () => {
     mockIsDevAuth = true;
     vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
 
@@ -235,7 +237,7 @@ describe("useLogout", () => {
       await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
 
       expect(mockEndSession).not.toHaveBeenCalled();
-      expect(locationAssign).toHaveBeenCalledWith("/login");
+      expect(locationAssign).toHaveBeenCalledWith("/");
     } finally {
       Object.defineProperty(window, "location", {
         writable: true,
