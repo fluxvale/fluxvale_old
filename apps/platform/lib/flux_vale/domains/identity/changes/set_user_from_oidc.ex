@@ -12,14 +12,29 @@ defmodule FluxVale.Identity.Changes.SetUserFromOidc do
     user_info = Ash.Changeset.get_argument(changeset, :user_info)
     oauth_tokens = Ash.Changeset.get_argument(changeset, :oauth_tokens)
 
-    if id_token = oauth_tokens["id_token"] do
-      Process.put(:oidc_id_token, id_token)
-    end
-
     changeset
     |> set_oidc_sub(user_info)
     |> set_email(user_info)
     |> maybe_set_confirmed_at(user_info)
+    |> capture_id_token(oauth_tokens)
+  end
+
+  # AshAuthentication's OIDC callback invokes handle_success/4 in AuthPlug
+  # without passing oauth_tokens, but we need the id_token for RP-initiated
+  # logout. Since the change and the plug callback run in the same request
+  # process, we use the process dictionary as a one-shot side channel.
+  # handle_success MUST call Process.delete(:oidc_id_token) to clean up.
+  # We use after_action so the token is only captured after a successful
+  # commit — a rolled-back registration won't leave a stale token.
+  defp capture_id_token(changeset, oauth_tokens) do
+    if id_token = oauth_tokens["id_token"] do
+      Ash.Changeset.after_action(changeset, fn _changeset, _user ->
+        Process.put(:oidc_id_token, id_token)
+        {:ok, []}
+      end)
+    else
+      changeset
+    end
   end
 
   defp set_oidc_sub(changeset, user_info) do
