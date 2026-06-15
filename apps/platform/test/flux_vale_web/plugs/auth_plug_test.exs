@@ -10,6 +10,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
   alias Ash.Error.Invalid
   alias FluxVale.Identity
+  alias FluxVale.Identity.OidcTokenStore
   alias FluxVale.Identity.Secrets
 
   describe "GET /auth/authentik (OIDC request phase)" do
@@ -29,7 +30,7 @@ defmodule FluxValeWeb.AuthPlugTest do
   end
 
   describe "register_with_authentik action" do
-    test "captures id_token from oauth_tokens into Process dictionary", _context do
+    test "captures id_token from oauth_tokens into OidcTokenStore", _context do
       user_info = %{
         "sub" => "authentik-sub-id-token",
         "email" => "oidc-id-token@example.com",
@@ -42,7 +43,7 @@ defmodule FluxValeWeb.AuthPlugTest do
         "token_type" => "Bearer"
       }
 
-      Process.delete(:oidc_id_token)
+      OidcTokenStore.delete()
 
       result =
         Identity.User
@@ -53,9 +54,11 @@ defmodule FluxValeWeb.AuthPlugTest do
         |> Ash.create()
 
       assert {:ok, _user} = result
-      assert Process.get(:oidc_id_token) == "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test-id-token"
 
-      Process.delete(:oidc_id_token)
+      assert OidcTokenStore.take() ==
+               "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test-id-token"
+
+      OidcTokenStore.delete()
     end
 
     test "creates a new user from OIDC claims", _context do
@@ -443,19 +446,19 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert Plug.Conn.get_session(result_conn, :user_id) == user.id
     end
 
-    test "handle_success stores ID token from Process dictionary in session", %{
+    test "handle_success stores ID token from OidcTokenStore in session", %{
       conn: base_conn
     } do
       user = Ash.Seed.seed!(Identity.User, %{email: "authplug-id-token@example.com"})
       conn = Plug.Conn.fetch_session(base_conn)
 
-      Process.put(:oidc_id_token, "oidc-id-token-value")
+      OidcTokenStore.put("oidc-id-token-value")
 
       result_conn =
         FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
 
       assert Plug.Conn.get_session(result_conn, :id_token) == "oidc-id-token-value"
-      assert Process.get(:oidc_id_token) == nil
+      assert OidcTokenStore.take() == nil
     end
 
     test "handle_success works when no ID token is present (dev mode)", %{

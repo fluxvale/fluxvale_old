@@ -5,8 +5,12 @@ defmodule FluxVale.Application do
 
   use Application
 
+  alias FluxVale.Identity.OidcTokenStore
+
   @impl Application
   def start(_type, _args) do
+    OidcTokenStore.init()
+
     children = [
       FluxValeWeb.Telemetry,
       FluxVale.Repo,

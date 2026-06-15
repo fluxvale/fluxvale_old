@@ -7,11 +7,12 @@ defmodule FluxValeWeb.AuthPlug do
   """
   use AshAuthentication.Plug, otp_app: :flux_vale
 
+  alias FluxVale.Identity.OidcTokenStore
+
   @spec handle_success(Plug.Conn.t(), {atom(), atom()}, Ash.Resource.record(), String.t() | nil) ::
           Plug.Conn.t()
   def handle_success(conn, _activity, user, _token) do
-    id_token = Process.get(:oidc_id_token)
-    Process.delete(:oidc_id_token)
+    id_token = OidcTokenStore.take()
 
     conn
     |> configure_session(renew: true)
@@ -24,7 +25,7 @@ defmodule FluxValeWeb.AuthPlug do
   def handle_failure(conn, activity, reason) do
     require Logger
 
-    Process.delete(:oidc_id_token)
+    OidcTokenStore.delete()
 
     Logger.warning("Auth failed: activity=#{inspect(activity)} reason=#{inspect(reason)}")
     web_url = web_url()
