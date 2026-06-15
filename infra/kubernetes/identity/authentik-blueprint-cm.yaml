@@ -11,6 +11,8 @@ metadata:
   labels:
     app.kubernetes.io/name: authentik
     app.kubernetes.io/managed-by: fluxvale
+    app.kubernetes.io/version: "2025.2.4"
+    fluxvale.io/environment: production
 data:
   fluxvale-logout.yaml: |
     version: 1
