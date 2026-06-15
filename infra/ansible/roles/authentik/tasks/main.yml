@@ -94,6 +94,32 @@
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
 
 # =============================================================================
+# Blueprint ConfigMap (applied before Helm upgrade so it exists when pods mount it)
+# =============================================================================
+
+- name: Create remote manifests directory
+  ansible.builtin.file:
+    path: "{{ authentik_manifests_remote_path }}"
+    state: directory
+    mode: "0755"
+
+- name: Copy blueprint ConfigMap to server
+  ansible.builtin.copy:
+    src: "{{ authentik_manifests_local_path }}/authentik-blueprint-cm.yaml"
+    dest: "{{ authentik_manifests_remote_path }}/authentik-blueprint-cm.yaml"
+    mode: "0644"
+
+- name: Apply blueprint ConfigMap
+  ansible.builtin.command: >
+    kubectl apply -f {{ authentik_manifests_remote_path }}/authentik-blueprint-cm.yaml
+  environment:
+    KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
+  register: authentik_blueprint_apply
+  changed_when: >
+    'created' in authentik_blueprint_apply.stdout or
+    'configured' in authentik_blueprint_apply.stdout
+
+# =============================================================================
 # Deploy Authentik
 # =============================================================================
 
@@ -143,12 +169,6 @@
 # Apply K8s manifests (IngressRoute + Certificate)
 # =============================================================================
 
-- name: Create remote manifests directory
-  ansible.builtin.file:
-    path: "{{ authentik_manifests_remote_path }}"
-    state: directory
-    mode: "0755"
-
 - name: Copy Authentik manifests to server
   ansible.builtin.copy:
     src: "{{ authentik_manifests_local_path }}/"
@@ -158,6 +178,8 @@
 - name: Apply Authentik manifests
   ansible.builtin.command: >
     kubectl apply -f {{ authentik_manifests_remote_path }}/
+  # Note: the blueprint CM is re-applied here but idempotently reports
+  # "unchanged" since it was already applied before the Helm upgrade.
   environment:
     KUBECONFIG: "{{ authentik_helm_kubeconfig }}"
   register: authentik_manifests_apply

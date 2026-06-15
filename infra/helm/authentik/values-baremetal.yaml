@@ -58,6 +58,14 @@ global:
   image:
     tag: "2025.2.4"
 
+# Custom blueprints — mounted into worker pods (worker reconciles blueprints
+# into the database; server reads from DB). ConfigMap is created by Ansible
+# from infra/kubernetes/identity/authentik-blueprint-cm.yaml BEFORE the Helm
+# upgrade so it exists when the worker pod starts.
+blueprints:
+  configMaps:
+    - authentik-fluxvale-blueprints
+
 # Server pod resources and health probes
 server:
   replicas: 1
