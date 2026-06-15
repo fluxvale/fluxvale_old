@@ -68,8 +68,8 @@ export function useLogout() {
         return;
       }
       try {
-        const loginUrl = new URL("/", window.location.origin);
-        window.location.href = authentikUrls.endSession(loginUrl.toString());
+        const postLogoutUrl = new URL("/", window.location.origin);
+        window.location.href = authentikUrls.endSession(postLogoutUrl.toString());
       } catch {
         window.location.href = "/";
       }
