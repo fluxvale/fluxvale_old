@@ -5,14 +5,11 @@ defmodule FluxVale.Application do
 
   use Application
 
-  alias FluxVale.Identity.OidcTokenStore
-
   @impl Application
   def start(_type, _args) do
-    OidcTokenStore.init()
-
     children = [
       FluxValeWeb.Telemetry,
+      FluxVale.Identity.OidcTokenStore,
       FluxVale.Repo,
       {DNSCluster, query: Application.get_env(:flux_vale, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FluxVale.PubSub},
