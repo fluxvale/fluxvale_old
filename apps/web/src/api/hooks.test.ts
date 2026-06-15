@@ -52,17 +52,6 @@ vi.mock("./client", () => ({
   },
 }));
 
-const mockEndSession = vi.fn().mockReturnValue("http://authentik.test/end-session?redirect=login");
-const mockIsDevAuth = false;
-vi.mock("./auth-config", () => ({
-  authentikUrls: {
-    endSession: (...args: unknown[]) => mockEndSession(...args),
-  },
-  get isDevAuth() {
-    return mockIsDevAuth;
-  },
-}));
-
 const mockPod = (id: string): PodWithRelationships => ({
   id,
   name: "Test Pod",
