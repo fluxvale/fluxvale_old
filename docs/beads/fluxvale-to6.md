@@ -23,5 +23,5 @@ After PR #142 added the GitHub-style conditional root route, logging out still r
 
 - **Status:** Closed
 - **Closed at:** 2026-06-15
-- **Merged via:** PR (to be filled on merge)
+- **Merged via:** PR #143
 - **Outcome:** Logout now redirects to `/` (landing page) instead of `/login`, so logged-out users see the marketing page and can choose to sign in.
