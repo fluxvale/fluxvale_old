@@ -165,8 +165,45 @@ describe("useLogout", () => {
     vi.clearAllMocks();
   });
 
-  it("calls logout endpoint and redirects to /", async () => {
-    vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
+  it("redirects to end_session_url when backend returns one (OIDC mode)", async () => {
+    vi.mocked(api.auth.logout).mockResolvedValueOnce({
+      end_session_url:
+        "https://id.fluxvale.com/application/o/fluxvale-production/end-session/?id_token_hint=abc",
+    });
+
+    locationAssign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      writable: true,
+      value: {
+        ...originalLocation,
+        set href(url: string) {
+          locationAssign(url);
+        },
+      },
+    });
+
+    try {
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useLogout(), { wrapper });
+
+      result.current.mutate();
+
+      await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
+
+      expect(locationAssign).toHaveBeenCalledWith(
+        "https://id.fluxvale.com/application/o/fluxvale-production/end-session/?id_token_hint=abc"
+      );
+    } finally {
+      Object.defineProperty(window, "location", {
+        writable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it("redirects to / when backend returns empty body (dev mode)", async () => {
+    vi.mocked(api.auth.logout).mockResolvedValueOnce({});
 
     locationAssign = vi.fn();
     const originalLocation = window.location;

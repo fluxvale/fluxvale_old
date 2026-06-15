@@ -10,6 +10,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
   alias Ash.Error.Invalid
   alias FluxVale.Identity
+  alias FluxVale.Identity.OidcTokenStore
   alias FluxVale.Identity.Secrets
 
   describe "GET /auth/authentik (OIDC request phase)" do
@@ -29,6 +30,37 @@ defmodule FluxValeWeb.AuthPlugTest do
   end
 
   describe "register_with_authentik action" do
+    test "captures id_token from oauth_tokens into OidcTokenStore", _context do
+      user_info = %{
+        "sub" => "authentik-sub-id-token",
+        "email" => "oidc-id-token@example.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "id_token" => "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test-id-token",
+        "token_type" => "Bearer"
+      }
+
+      OidcTokenStore.delete()
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, _user} = result
+
+      assert OidcTokenStore.take() ==
+               "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test-id-token"
+
+      OidcTokenStore.delete()
+    end
+
     test "creates a new user from OIDC claims", _context do
       user_info = %{
         "sub" => "authentik-sub-new",
@@ -414,6 +446,33 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert Plug.Conn.get_session(result_conn, :user_id) == user.id
     end
 
+    test "handle_success stores ID token from OidcTokenStore in session", %{
+      conn: base_conn
+    } do
+      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-id-token@example.com"})
+      conn = Plug.Conn.fetch_session(base_conn)
+
+      OidcTokenStore.put("oidc-id-token-value")
+
+      result_conn =
+        FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
+
+      assert Plug.Conn.get_session(result_conn, :id_token) == "oidc-id-token-value"
+      assert OidcTokenStore.take() == nil
+    end
+
+    test "handle_success works when no ID token is present (dev mode)", %{
+      conn: base_conn
+    } do
+      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-no-token@example.com"})
+      conn = Plug.Conn.fetch_session(base_conn)
+
+      result_conn =
+        FluxValeWeb.AuthPlug.handle_success(conn, {:authentik, :sign_in}, user, "test-token")
+
+      assert Plug.Conn.get_session(result_conn, :user_id) == user.id
+    end
+
     test "handle_failure redirects to login with error", %{conn: conn} do
       result_conn = FluxValeWeb.AuthPlug.handle_failure(conn, {:authentik, :sign_in}, :invalid)
 
@@ -424,6 +483,38 @@ defmodule FluxValeWeb.AuthPlugTest do
 
       assert redirect_url =~ "/login"
       assert redirect_url =~ "error=auth_failed"
+    end
+
+    test "handle_failure cleans up OidcTokenStore", %{conn: conn} do
+      OidcTokenStore.put("stale-token")
+
+      FluxValeWeb.AuthPlug.handle_failure(conn, {:authentik, :sign_in}, :invalid)
+
+      assert OidcTokenStore.take() == nil
+    end
+  end
+
+  describe "OidcTokenStore process monitoring" do
+    test "cleans up entry when the process dies" do
+      parent = self()
+
+      child =
+        spawn(fn ->
+          OidcTokenStore.put("doomed-token")
+          send(parent, :ready)
+          Process.sleep(:infinity)
+        end)
+
+      assert_receive :ready
+      assert :ets.lookup(:oidc_id_tokens, child) != []
+
+      Process.exit(child, :kill)
+
+      # Synchronous call forces the GenServer to process the :DOWN
+      # message (queued before this call) before replying
+      GenServer.call(OidcTokenStore, :sync)
+
+      assert :ets.lookup(:oidc_id_tokens, child) == []
     end
   end
 end

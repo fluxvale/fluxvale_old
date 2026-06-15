@@ -9,7 +9,7 @@ and this project uses date-based sections instead of semantic versions.
 
 ### Changed
 
-- Logout no longer calls Authentik's end-session endpoint — instead redirects directly to the landing page after dropping the Phoenix session. This avoids Authentik's mandatory confirmation page. The Authentik SSO session stays alive so users can sign back in without re-entering credentials.
+- Logout now uses OIDC RP-initiated logout with `id_token_hint` — the backend captures the ID token during login, builds the Authentik end-session URL at logout time, and the frontend navigates there so Authentik ends the SSO session and redirects to the landing page without a confirmation page
 
 ### Fixed
 

@@ -9,6 +9,7 @@ defmodule FluxVale.Application do
   def start(_type, _args) do
     children = [
       FluxValeWeb.Telemetry,
+      FluxVale.Identity.OidcTokenStore,
       FluxVale.Repo,
       {DNSCluster, query: Application.get_env(:flux_vale, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FluxVale.PubSub},

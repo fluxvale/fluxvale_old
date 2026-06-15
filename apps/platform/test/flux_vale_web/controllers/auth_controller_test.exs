@@ -29,23 +29,48 @@ defmodule FluxValeWeb.AuthControllerTest do
   end
 
   describe "POST /api/auth/logout" do
-    test "returns 204 and clears session", %{conn: conn} do
+    test "returns end_session_url when ID token is in session", %{conn: conn} do
       user = Ash.Seed.seed!(Identity.User, %{email: "logout@example.com"})
+
+      conn2 =
+        conn
+        |> Plug.Conn.put_session(:user_id, user.id)
+        |> Plug.Conn.put_session(:id_token, "test-id-token")
+
+      conn3 = post(conn2, "/api/auth/logout")
+
+      assert response(conn3, 200)
+
+      body = json_response(conn3, 200)
+      assert body["end_session_url"] =~ "end-session"
+      assert body["end_session_url"] =~ "id_token_hint=test-id-token"
+      assert body["end_session_url"] =~ "post_logout_redirect_uri="
+
+      # Session is dropped
+      conn4 = get(conn3, "/api/me")
+      assert json_response(conn4, 401) == %{"error" => "Unauthorized"}
+    end
+
+    test "returns empty body when no ID token (dev mode)", %{conn: conn} do
+      user = Ash.Seed.seed!(Identity.User, %{email: "dev-logout@example.com"})
 
       conn2 = Plug.Conn.put_session(conn, :user_id, user.id)
 
       conn3 = post(conn2, "/api/auth/logout")
 
-      assert response(conn3, 204)
+      assert response(conn3, 200)
+      assert json_response(conn3, 200) == %{}
 
+      # Session is dropped
       conn4 = get(conn3, "/api/me")
       assert json_response(conn4, 401) == %{"error" => "Unauthorized"}
     end
 
-    test "returns 204 even when not authenticated", %{conn: conn} do
+    test "returns empty body when not authenticated", %{conn: conn} do
       conn2 = post(conn, "/api/auth/logout")
 
-      assert response(conn2, 204)
+      assert response(conn2, 200)
+      assert json_response(conn2, 200) == %{}
     end
   end
 

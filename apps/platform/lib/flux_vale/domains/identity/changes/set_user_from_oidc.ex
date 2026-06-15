@@ -7,14 +7,32 @@ defmodule FluxVale.Identity.Changes.SetUserFromOidc do
   """
   use Ash.Resource.Change
 
+  alias FluxVale.Identity.OidcTokenStore
+
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
     user_info = Ash.Changeset.get_argument(changeset, :user_info)
+    oauth_tokens = Ash.Changeset.get_argument(changeset, :oauth_tokens)
 
     changeset
     |> set_oidc_sub(user_info)
     |> set_email(user_info)
     |> maybe_set_confirmed_at(user_info)
+    |> capture_id_token(oauth_tokens)
+  end
+
+  # The ID token is captured after successful commit so that a rolled-back
+  # registration doesn't leave a stale token. AuthPlug.handle_success/4
+  # retrieves and removes it via OidcTokenStore.take/0.
+  defp capture_id_token(changeset, oauth_tokens) do
+    if id_token = oauth_tokens["id_token"] do
+      Ash.Changeset.after_action(changeset, fn _changeset, _user ->
+        OidcTokenStore.put(id_token)
+        {:ok, []}
+      end)
+    else
+      changeset
+    end
   end
 
   defp set_oidc_sub(changeset, user_info) do

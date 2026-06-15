@@ -7,18 +7,25 @@ defmodule FluxValeWeb.AuthPlug do
   """
   use AshAuthentication.Plug, otp_app: :flux_vale
 
+  alias FluxVale.Identity.OidcTokenStore
+
   @spec handle_success(Plug.Conn.t(), {atom(), atom()}, Ash.Resource.record(), String.t() | nil) ::
           Plug.Conn.t()
   def handle_success(conn, _activity, user, _token) do
+    id_token = OidcTokenStore.take()
+
     conn
     |> configure_session(renew: true)
     |> put_session(:user_id, user.id)
+    |> maybe_put_id_token(id_token)
     |> redirect_to_frontend()
   end
 
   @spec handle_failure(Plug.Conn.t(), {atom(), atom()}, any()) :: Plug.Conn.t()
   def handle_failure(conn, activity, reason) do
     require Logger
+
+    OidcTokenStore.delete()
 
     Logger.warning("Auth failed: activity=#{inspect(activity)} reason=#{inspect(reason)}")
     web_url = web_url()
@@ -29,6 +36,9 @@ defmodule FluxValeWeb.AuthPlug do
     web_url = web_url()
     Phoenix.Controller.redirect(conn, external: "#{web_url}/dashboard")
   end
+
+  defp maybe_put_id_token(conn, nil), do: conn
+  defp maybe_put_id_token(conn, id_token), do: put_session(conn, :id_token, id_token)
 
   defp web_url do
     Application.get_env(:flux_vale, :web_url, "http://localhost:3000")
