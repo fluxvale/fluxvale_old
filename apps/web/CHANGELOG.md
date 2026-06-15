@@ -7,6 +7,10 @@ and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- Logout redirect to Authentik used a generic end-session URL instead of the application-specific one — the `AUTHENTIK_BASE_URL` env var must now include the full OIDC application path (e.g. `https://id.fluxvale.com/application/o/fluxvale-staging`)
+
 ### Added
 
 - Public marketing landing page shown to logged-out visitors at `/` — the root route now renders the dashboard for authenticated users and the landing page for everyone else (GitHub-style conditional routing)
