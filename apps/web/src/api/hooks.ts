@@ -1,7 +1,6 @@
 import { useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
-import { authentikUrls, isDevAuth } from "./auth-config";
 import { withRelationships, fromJsonApi } from "./jsonapi";
 import type {
   CreatePodPayload,
@@ -62,20 +61,17 @@ export function useLogout() {
     onSuccess: () => {
       // NOTE: Do NOT clear the useMe query cache here.
       // removeQueries triggers useRequireAuth → navigate("/login") → LoginPage
-      // auto-redirect to /auth/user/authentik, which overrides the end-session
-      // URL below and silently re-authenticates the user via the still-alive
+      // auto-redirect to /auth/user/authentik, which overrides the redirect
+      // below and silently re-authenticates the user via the still-alive
       // Authentik SSO session. The full page navigation destroys the SPA and
       // clears all cache anyway.
-      if (isDevAuth) {
-        window.location.href = "/";
-        return;
-      }
-      try {
-        const postLogoutUrl = new URL("/", window.location.origin);
-        window.location.href = authentikUrls.endSession(postLogoutUrl.toString());
-      } catch {
-        window.location.href = "/";
-      }
+      //
+      // We redirect to / without calling Authentik's end-session endpoint
+      // because Authentik always renders a confirmation page for invalidation
+      // flows, which breaks the UX. The Phoenix session is already dropped;
+      // the Authentik SSO session stays alive so the user can sign back in
+      // without re-entering credentials.
+      window.location.href = "/";
     },
   });
 }

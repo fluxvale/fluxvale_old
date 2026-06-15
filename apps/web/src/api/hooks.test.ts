@@ -53,7 +53,7 @@ vi.mock("./client", () => ({
 }));
 
 const mockEndSession = vi.fn().mockReturnValue("http://authentik.test/end-session?redirect=login");
-let mockIsDevAuth = false;
+const mockIsDevAuth = false;
 vi.mock("./auth-config", () => ({
   authentikUrls: {
     endSession: (...args: unknown[]) => mockEndSession(...args),
@@ -174,82 +174,10 @@ describe("useLogout", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockIsDevAuth = false;
   });
 
-  it("calls logout endpoint and redirects to end-session", async () => {
+  it("calls logout endpoint and redirects to /", async () => {
     vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
-
-    locationAssign = vi.fn();
-    const originalLocation = window.location;
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: {
-        ...originalLocation,
-        set href(url: string) {
-          locationAssign(url);
-        },
-      },
-    });
-
-    try {
-      const { wrapper } = createWrapper();
-      const { result } = renderHook(() => useLogout(), { wrapper });
-
-      result.current.mutate();
-
-      await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
-
-      const expectedRedirect = new URL("/", window.location.origin).toString();
-      expect(mockEndSession).toHaveBeenCalledWith(expectedRedirect);
-      expect(locationAssign).toHaveBeenCalledWith(mockEndSession.mock.results[0].value);
-    } finally {
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: originalLocation,
-      });
-    }
-  });
-
-  it("redirects to / directly in dev mode", async () => {
-    mockIsDevAuth = true;
-    vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
-
-    locationAssign = vi.fn();
-    const originalLocation = window.location;
-    Object.defineProperty(window, "location", {
-      writable: true,
-      value: {
-        ...originalLocation,
-        set href(url: string) {
-          locationAssign(url);
-        },
-      },
-    });
-
-    try {
-      const { wrapper } = createWrapper();
-      const { result } = renderHook(() => useLogout(), { wrapper });
-
-      result.current.mutate();
-
-      await waitFor(() => expect(api.auth.logout).toHaveBeenCalled());
-
-      expect(mockEndSession).not.toHaveBeenCalled();
-      expect(locationAssign).toHaveBeenCalledWith("/");
-    } finally {
-      Object.defineProperty(window, "location", {
-        writable: true,
-        value: originalLocation,
-      });
-    }
-  });
-
-  it("falls back to / when Authentik endSession URL construction fails", async () => {
-    vi.mocked(api.auth.logout).mockResolvedValueOnce(undefined);
-    mockEndSession.mockImplementationOnce(() => {
-      throw new Error("invalid URL");
-    });
 
     locationAssign = vi.fn();
     const originalLocation = window.location;
