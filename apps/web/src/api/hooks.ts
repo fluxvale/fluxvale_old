@@ -57,12 +57,15 @@ export function useMe() {
 }
 
 export function useLogout() {
-  const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: () => api.auth.logout(),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: queryKeys.auth.me });
+      // NOTE: Do NOT clear the useMe query cache here.
+      // removeQueries triggers useRequireAuth → navigate("/login") → LoginPage
+      // auto-redirect to /auth/user/authentik, which overrides the end-session
+      // URL below and silently re-authenticates the user via the still-alive
+      // Authentik SSO session. The full page navigation destroys the SPA and
+      // clears all cache anyway.
       if (isDevAuth) {
         window.location.href = "/";
         return;

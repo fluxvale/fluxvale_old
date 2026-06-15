@@ -9,6 +9,7 @@ and this project uses date-based sections instead of semantic versions.
 
 ### Fixed
 
+- Logout silently re-authenticated the user instead of ending the session — `useLogout` cleared the auth cache before navigating, which triggered a race condition where `useRequireAuth` redirected to `/login` and the `LoginPage` auto-redirected to OIDC login before the Authentik end-session URL could load
 - Logout redirect to Authentik used a generic end-session URL instead of the application-specific one — the `AUTHENTIK_BASE_URL` env var must now include the full OIDC application path (e.g. `https://id.fluxvale.com/application/o/fluxvale-staging`)
 
 ### Added
