@@ -21,3 +21,10 @@ The engineer decided to accept the trade-off: skip the Authentik end-session ent
 - Logout hook: `apps/web/src/api/hooks.ts` (`useLogout`)
 - Auth config: `apps/web/src/api/auth-config.ts` (kept but no longer used by logout)
 - Previous fixes: PR #143 (logout to `/`), #144 (end-session URL), #145 (race condition), #146 (blueprint IaC)
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-15
+- **Merged via:** PR #147
+- **Outcome:** Simplified `useLogout` to redirect directly to `/` after dropping the Phoenix session, skipping the Authentik end-session endpoint (which always renders a confirmation page). The Authentik SSO session stays alive — users can sign back in without re-entering credentials.
