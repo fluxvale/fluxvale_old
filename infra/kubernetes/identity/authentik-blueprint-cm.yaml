@@ -11,7 +11,7 @@ metadata:
   labels:
     app.kubernetes.io/name: authentik
     app.kubernetes.io/managed-by: fluxvale
-    app.kubernetes.io/version: "2025.2.4"
+    app.kubernetes.io/version: "2026.5.2"
     fluxvale.io/environment: production
 data:
   fluxvale-logout.yaml: |
@@ -54,6 +54,7 @@ data:
               matching_mode: strict
             - url: https://www.fluxvale.com/
               matching_mode: strict
+              redirect_uri_type: logout
 
       # Staging provider
       - model: authentik_providers_oauth2.oauth2provider
@@ -68,3 +69,4 @@ data:
               matching_mode: strict
             - url: https://staging.fluxvale.com/
               matching_mode: strict
+              redirect_uri_type: logout

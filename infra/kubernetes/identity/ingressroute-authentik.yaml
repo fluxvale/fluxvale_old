@@ -10,7 +10,7 @@ metadata:
   labels:
     app.kubernetes.io/name: authentik
     app.kubernetes.io/managed-by: fluxvale
-    app.kubernetes.io/version: "2025.2.4"
+    app.kubernetes.io/version: "2026.5.2"
     fluxvale.io/environment: production
 spec:
   entryPoints:

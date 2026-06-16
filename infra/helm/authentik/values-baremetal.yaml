@@ -51,12 +51,12 @@ authentik:
     container_image_base: "ghcr.io/goauthentik/dev-%(type)s:gh-%(build_hash)s"
 
 # Pin Authentik image to explicit release version (matching chart appVersion)
-# Chart: 2025.2.4, App: 2025.2.4
+# Chart: 2026.5.2, App: 2026.5.2
 # Use global.image.tag to set the version for all authentik components (server + worker)
 # Note: 'image' at top level is deprecated in chart 2025.2.4+.
 global:
   image:
-    tag: "2025.2.4"
+    tag: "2026.5.2"
 
 # Custom blueprints — mounted into worker pods (worker reconciles blueprints
 # into the database; server reads from DB). ConfigMap is created by Ansible

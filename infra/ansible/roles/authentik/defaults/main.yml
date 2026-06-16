@@ -9,7 +9,7 @@ authentik_helm_kubeconfig: "/root/.kube/config"
 
 # Pinned Authentik Helm chart version
 # See: https://github.com/goauthentik/helm/releases
-authentik_chart_version: "2025.2.4"
+authentik_chart_version: "2026.5.2"
 
 # Authentik Helm repository
 authentik_repo_url: "https://charts.goauthentik.io"
