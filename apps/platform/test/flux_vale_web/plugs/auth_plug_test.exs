@@ -430,7 +430,7 @@ defmodule FluxValeWeb.AuthPlugTest do
   end
 
   describe "AuthPlug callbacks" do
-    test "handle_success sets session and redirects to dashboard", %{conn: base_conn} do
+    test "handle_success sets session and redirects to frontend root", %{conn: base_conn} do
       user = Ash.Seed.seed!(Identity.User, %{email: "authplug-success@example.com"})
       conn = Plug.Conn.fetch_session(base_conn)
 
@@ -442,7 +442,7 @@ defmodule FluxValeWeb.AuthPlugTest do
       redirect_url =
         Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
 
-      assert redirect_url =~ "/dashboard"
+      assert redirect_url == "http://localhost:3000"
       assert Plug.Conn.get_session(result_conn, :user_id) == user.id
     end
 
