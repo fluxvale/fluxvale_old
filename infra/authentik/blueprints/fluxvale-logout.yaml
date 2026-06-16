@@ -37,6 +37,7 @@ entries:
           matching_mode: strict
         - url: https://www.fluxvale.com/
           matching_mode: strict
+          redirect_uri_type: logout
 
   # Staging provider — same treatment.
   - model: authentik_providers_oauth2.oauth2provider
@@ -51,3 +52,4 @@ entries:
           matching_mode: strict
         - url: https://staging.fluxvale.com/
           matching_mode: strict
+          redirect_uri_type: logout
