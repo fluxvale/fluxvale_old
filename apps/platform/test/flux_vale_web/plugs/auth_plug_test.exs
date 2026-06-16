@@ -442,7 +442,7 @@ defmodule FluxValeWeb.AuthPlugTest do
       redirect_url =
         Enum.find_value(result_conn.resp_headers, fn {k, v} -> if k == "location", do: v end)
 
-      assert redirect_url =~ "/dashboard"
+      assert redirect_url =~ "localhost:3000"
       assert Plug.Conn.get_session(result_conn, :user_id) == user.id
     end
 

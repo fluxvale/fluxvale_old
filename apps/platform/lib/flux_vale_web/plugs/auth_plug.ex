@@ -34,7 +34,7 @@ defmodule FluxValeWeb.AuthPlug do
 
   defp redirect_to_frontend(conn) do
     web_url = web_url()
-    Phoenix.Controller.redirect(conn, external: "#{web_url}/dashboard")
+    Phoenix.Controller.redirect(conn, external: web_url)
   end
 
   defp maybe_put_id_token(conn, nil), do: conn
