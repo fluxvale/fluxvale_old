@@ -19,5 +19,7 @@ PR #142 (fluxvale-eox) introduced a conditional home route — logged-out users 
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-16
+- **Closed at:** 2026-06-16
+- **Merged via:** PR #151
