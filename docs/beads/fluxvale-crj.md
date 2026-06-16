@@ -69,7 +69,8 @@ For each step:
 
 ## Completion
 
-- **Status:** Complete (pending PR merge)
+- **Status:** Closed
+- **Merged via:** PR #150
 - **Claimed at:** 2026-06-15
 - **Completed at:** 2026-06-16
 
