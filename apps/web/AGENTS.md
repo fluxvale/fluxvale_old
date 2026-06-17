@@ -120,17 +120,23 @@ All colors are defined as CSS custom properties in `src/index.css` using Tailwin
 
 **Always use semantic token utilities, never raw Tailwind color classes.** For example:
 
-| Use                  | Don't use         |
-| -------------------- | ----------------- |
-| `bg-primary`         | `bg-indigo-600`   |
-| `text-content`       | `text-gray-900`   |
-| `text-content-muted` | `text-gray-500`   |
-| `border-border`      | `border-gray-200` |
-| `bg-surface`         | `bg-white`        |
-| `bg-surface-raised`  | `bg-gray-50`      |
-| `bg-danger`          | `bg-red-600`      |
+| Use                  | Don't use                      |
+| -------------------- | ------------------------------ |
+| `bg-primary`         | `bg-indigo-600`                |
+| `text-content`       | `text-gray-900`                |
+| `text-content-muted` | `text-gray-500`                |
+| `border-border`      | `border-gray-200`              |
+| `bg-surface`         | `bg-white`                     |
+| `bg-surface-raised`  | `bg-gray-50`                   |
+| `bg-danger`          | `bg-red-600`                   |
+| `text-on-primary`    | `text-white` (on `bg-primary`) |
+| `focus:ring-ring`    | `focus:ring-indigo-500`        |
 
-Available semantic utilities: `primary`, `primary-hover`, `primary-active`, `primary-muted`, `accent`, `accent-secondary`, `surface`, `surface-raised`, `surface-sunken`, `content`, `content-muted`, `content-subtle`, `border`, `border-strong`, `success`, `warning`, `danger`, `danger-hover`.
+**`on-primary`**: Always use `text-on-primary` for text/icons placed on `bg-primary`. It automatically switches to dark text in dark mode (where primary is lighter) to maintain WCAG AA contrast.
+
+**Focus rings**: Use `focus-visible:ring-2 focus-visible:ring-ring` for interactive elements.
+
+Available semantic utilities: `primary`, `primary-hover`, `primary-active`, `primary-muted`, `on-primary` (text/bg color for elements placed on `primary`), `accent`, `accent-secondary`, `surface`, `surface-raised`, `surface-sunken`, `content`, `content-muted`, `content-subtle` (decorative only — placeholders, disabled text, dividers; does not meet WCAG AA for informational text), `border`, `border-strong`, `ring` (focus ring color), `success`, `warning`, `danger`, `danger-hover`.
 
 **Brand gradient** (`bg-brand-gradient`): indigo → violet → cyan. Reserved for hero/marketing surfaces only (login page, landing page). Do not use for buttons or data UI.
 
