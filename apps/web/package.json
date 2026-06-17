@@ -17,7 +17,9 @@
     "format:check": "prettier --check .",
     "ci": "npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run build",
     "ci:check": "npm run lint && npm run format:check && npm run typecheck && npm run test:run",
-    "generate-types": "openapi-typescript http://localhost:4000/api/json/open_api -o src/api/types.ts"
+    "generate-types": "openapi-typescript http://localhost:4000/api/json/open_api -o src/api/types.ts",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
@@ -34,6 +36,9 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
+    "@storybook/addon-docs": "^10.4.6",
+    "@storybook/addon-themes": "^10.4.6",
+    "@storybook/react-vite": "^10.4.6",
     "@tailwindcss/postcss": "4.2.2",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
@@ -47,11 +52,13 @@
     "eslint": "9.39.4",
     "eslint-plugin-react-hooks": "7.0.1",
     "eslint-plugin-react-refresh": "0.5.2",
+    "eslint-plugin-storybook": "^10.4.6",
     "globals": "17.4.0",
     "jsdom": "29.0.2",
     "openapi-typescript": "7.13.0",
     "postcss": "8.5.9",
     "prettier": "3.8.2",
+    "storybook": "^10.4.6",
     "tailwindcss": "4.2.2",
     "typescript": "5.8.3",
     "typescript-eslint": "8.58.1",
