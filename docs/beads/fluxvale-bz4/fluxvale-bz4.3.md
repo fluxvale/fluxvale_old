@@ -60,5 +60,8 @@ Depends on `fluxvale-bz4.1` (tokens must exist) and ideally `fluxvale-bz4.2` (lo
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-17
+- **Closed at:** 2026-06-17
+- **Merged via:** PR #153
+- **Outcome:** Storybook 10 installed with `@storybook/react-vite`, `addon-docs`, `addon-themes`. Design Tokens reference story (colors, typography, spacing, radius, gradient) with light/dark toggle via `withThemeByClassName`. Story stubs for Button (8 variants) and Spinner (3 sizes). Cleaned init bloat (Playwright, Chromatic, vitest browser). AGENTS.md documented.
