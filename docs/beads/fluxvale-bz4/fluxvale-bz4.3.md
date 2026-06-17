@@ -60,5 +60,5 @@ Depends on `fluxvale-bz4.1` (tokens must exist) and ideally `fluxvale-bz4.2` (lo
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** In Progress
+- **Claimed at:** 2026-06-17

@@ -166,21 +166,23 @@ describe("fromJsonApi", () => {
 
 ### NPM Scripts Reference
 
-| Script                   | Description                         |
-| ------------------------ | ----------------------------------- |
-| `npm run dev`            | Start Vite dev server + watch types |
-| `npm run build`          | Production build                    |
-| `npm run preview`        | Preview production build            |
-| `npm run test`           | Run tests in watch mode             |
-| `npm run test:run`       | Run tests once                      |
-| `npm run test:coverage`  | Run tests with coverage             |
-| `npm run typecheck`      | TypeScript type checking            |
-| `npm run lint`           | ESLint check                        |
-| `npm run lint:fix`       | ESLint auto-fix                     |
-| `npm run format`         | Prettier format                     |
-| `npm run format:check`   | Prettier check                      |
-| `npm run ci`             | Full CI pipeline                    |
-| `npm run generate-types` | Generate types from OpenAPI         |
+| Script                    | Description                            |
+| ------------------------- | -------------------------------------- |
+| `npm run dev`             | Start Vite dev server + watch types    |
+| `npm run build`           | Production build                       |
+| `npm run preview`         | Preview production build               |
+| `npm run test`            | Run tests in watch mode                |
+| `npm run test:run`        | Run tests once                         |
+| `npm run test:coverage`   | Run tests with coverage                |
+| `npm run typecheck`       | TypeScript type checking               |
+| `npm run lint`            | ESLint check                           |
+| `npm run lint:fix`        | ESLint auto-fix                        |
+| `npm run format`          | Prettier format                        |
+| `npm run format:check`    | Prettier check                         |
+| `npm run ci`              | Full CI pipeline                       |
+| `npm run generate-types`  | Generate types from OpenAPI            |
+| `npm run storybook`       | Start Storybook dev server (port 6006) |
+| `npm run build-storybook` | Build Storybook static output          |
 
 ### Development Workflow
 
@@ -307,3 +309,41 @@ type User = paths["/api/me"]["get"]["responses"]["200"]["content"]["application/
 - **Always** run linting and type checking before committing
 - Test files should be co-located with source files
 - Coverage reports are uploaded to CodeCov with the `web` flag
+
+### Storybook
+
+Storybook 10 (`@storybook/react-vite`) is the component sandbox for the FluxVale design system.
+
+**Starting Storybook:**
+
+```bash
+cd apps/web && npm run storybook
+```
+
+Opens on port 6006 with hot reload. Use the toolbar theme toggle to preview light/dark mode.
+
+**Writing stories:** Co-locate `*.stories.tsx` files next to components using CSF 3 format:
+
+```typescript
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button } from "./Button";
+
+const meta = {
+  title: "Components/Button",
+  component: Button,
+} satisfies Meta<typeof Button>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Primary: Story = {
+  args: { variant: "primary", children: "Click me" },
+};
+```
+
+**Design Tokens story:** `src/components/ui/tokens.stories.tsx` renders the full color palette, type scale, and spacing/radius system. Use it as a living reference.
+
+**Configuration:**
+
+- `.storybook/main.ts` — framework, story glob, addons (`@storybook/addon-docs`, `@storybook/addon-themes`)
+- `.storybook/preview.ts` — imports `@/index.css` (Tailwind + tokens apply to all stories), configures light/dark theme toggle via class strategy
