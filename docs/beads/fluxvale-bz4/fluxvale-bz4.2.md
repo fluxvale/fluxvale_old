@@ -94,5 +94,8 @@ The "F" mark is a stylized letterform with flowing curved elements. The SVG path
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-17
+- **Closed at:** 2026-06-17
+- **Merged via:** PR #154
+- **Outcome:** Brand Logo component with inline SVG "F" mark (brand gradient indigo→violet→cyan), three variants (full/mark/tagline), three sizes (sm/md/lg), gradient wordmark via bg-clip-text, favicon.svg, 6 Storybook stories, 9 unit tests. Drop-in replacement for existing Logo usages.
