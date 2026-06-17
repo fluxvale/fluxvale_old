@@ -1,21 +1,89 @@
+import { useId } from "react";
+import { cn } from "@/lib/utils";
+
+type LogoVariant = "full" | "mark" | "tagline";
+type LogoSize = "sm" | "md" | "lg";
+
 interface LogoProps {
+  variant?: LogoVariant;
+  size?: LogoSize;
   className?: string;
 }
 
-export function Logo({ className = "" }: LogoProps) {
+const markSizes: Record<LogoSize, string> = {
+  sm: "h-6 w-6",
+  md: "h-8 w-8",
+  lg: "h-12 w-12",
+};
+
+const wordmarkSizes: Record<LogoSize, string> = {
+  sm: "text-base",
+  md: "text-xl",
+  lg: "text-2xl",
+};
+
+const taglineSizes: Record<LogoSize, string> = {
+  sm: "text-xs",
+  md: "text-sm",
+  lg: "text-base",
+};
+
+export function Logo({ variant = "full", size = "md", className }: LogoProps) {
+  const gradientId = useId();
+
+  const mark = (
+    <svg
+      className={cn(markSizes[size], "shrink-0")}
+      viewBox="0 0 32 32"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role={variant === "mark" ? "img" : undefined}
+      aria-label={variant === "mark" ? "FluxVale" : undefined}
+    >
+      {variant === "mark" && <title>FluxVale</title>}
+      <defs>
+        <linearGradient
+          id={gradientId}
+          x1="4"
+          y1="4"
+          x2="24"
+          y2="28"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#6366F1" />
+          <stop offset="55%" stopColor="#8B5CF6" />
+          <stop offset="100%" stopColor="#22D3EE" />
+        </linearGradient>
+      </defs>
+      <g fill={`url(#${gradientId})`}>
+        <rect x="6" y="5" width="6" height="22" rx="3" />
+        <rect x="6" y="5" width="18" height="6" rx="3" />
+        <rect x="6" y="14" width="14" height="5" rx="2.5" />
+      </g>
+    </svg>
+  );
+
+  if (variant === "mark") {
+    return <span className={cn("inline-flex", className)}>{mark}</span>;
+  }
+
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
-      <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-        <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M13 10V3L4 14h7v7l9-11h-7z"
-          />
-        </svg>
+    <div className={cn("flex items-center gap-2.5", className)}>
+      {mark}
+      <div className="flex flex-col">
+        <span className={cn("font-bold leading-none", wordmarkSizes[size])}>
+          <span className="sr-only">FluxVale</span>
+          <span aria-hidden="true">
+            <span className="text-content">Flux</span>
+            <span className="bg-brand-gradient bg-clip-text text-transparent">Vale</span>
+          </span>
+        </span>
+        {variant === "tagline" && (
+          <span className={cn("mt-1 text-content-muted", taglineSizes[size])}>
+            Effortless self-hosting for modern teams
+          </span>
+        )}
       </div>
-      <span className="text-xl font-bold text-gray-900">FluxVale</span>
     </div>
   );
 }

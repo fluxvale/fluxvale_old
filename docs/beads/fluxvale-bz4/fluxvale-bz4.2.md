@@ -94,5 +94,5 @@ The "F" mark is a stylized letterform with flowing curved elements. The SVG path
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** In Progress
+- **Claimed at:** 2026-06-17
