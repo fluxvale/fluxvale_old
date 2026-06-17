@@ -1,4 +1,5 @@
 import type { Preview } from "@storybook/react-vite";
+import { withThemeByClassName } from "@storybook/addon-themes";
 import "@/index.css";
 
 const preview: Preview = {
@@ -13,14 +14,15 @@ const preview: Preview = {
   initialGlobals: {
     theme: "light",
   },
-  themes: {
-    default: "light",
-    property: "class",
-    list: [
-      { name: "light", class: "", color: "#ffffff" },
-      { name: "dark", class: "dark", color: "#0f172a" },
-    ],
-  },
+  decorators: [
+    withThemeByClassName({
+      themes: {
+        light: "",
+        dark: "dark",
+      },
+      defaultTheme: "light",
+    }),
+  ],
 };
 
 export default preview;

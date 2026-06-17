@@ -55,8 +55,9 @@ const textColors: TokenRow[] = [
 const borderColors: TokenRow[] = [
   { name: "border", value: "var(--border)", className: "border-border" },
   { name: "border-strong", value: "var(--border-strong)", className: "border-border-strong" },
-  { name: "ring", value: "var(--ring)", className: "bg-ring" },
 ];
+
+const ringColors: TokenRow[] = [{ name: "ring", value: "var(--ring)", className: "bg-ring" }];
 
 const typeScale = [
   { className: "text-xs", label: "xs", size: "0.75rem (12px)", weight: "400" },
@@ -150,6 +151,18 @@ export const ColorPalette: Story = {
       <Section title="Borders & Ring">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {borderColors.map((c) => (
+            <div key={c.name} className="flex items-center gap-3">
+              <div
+                className={`h-12 w-12 shrink-0 rounded-lg border-4 bg-surface ${c.className}`}
+                aria-hidden
+              />
+              <div>
+                <div className="text-sm font-medium text-content">{c.name}</div>
+                <div className="text-xs text-content-muted">{c.value}</div>
+              </div>
+            </div>
+          ))}
+          {ringColors.map((c) => (
             <Swatch key={c.name} {...c} />
           ))}
         </div>
