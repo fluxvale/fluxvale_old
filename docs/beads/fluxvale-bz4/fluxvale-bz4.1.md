@@ -119,3 +119,5 @@ Brand identity (from ChatGPT-generated brand sheet, Jun 16 2026):
 - **Status:** Complete
 - **Claimed at:** 2026-06-17
 - **Closed at:** 2026-06-17
+- **Merged via:** PR #152
+- **Outcome:** Design token foundation established — Inter font, brand tokens (indigo/violet/cyan), semantic tokens with light/dark pairs, `bg-brand-gradient` utility. Includes `on-primary` and `ring` tokens added during code review. AGENTS.md documented.
