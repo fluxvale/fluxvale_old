@@ -56,10 +56,10 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
           <stop offset="100%" stopColor="#22D3EE" />
         </linearGradient>
       </defs>
-      <g fill={`url(#${gradientId})`}>
-        <rect x="6" y="5" width="6" height="22" rx="3" />
-        <rect x="6" y="5" width="18" height="6" rx="3" />
-        <rect x="6" y="14" width="14" height="5" rx="2.5" />
+      <g stroke={`url(#${gradientId})`} strokeLinecap="round" fill="none">
+        <path d="M10 5 L10 27" strokeWidth="6" />
+        <path d="M9 8.5 C14 6.5, 20 6.5, 24 9" strokeWidth="5.5" />
+        <path d="M9 16 C13 14.5, 18 14.5, 21.5 16" strokeWidth="5" />
       </g>
     </svg>
   );
