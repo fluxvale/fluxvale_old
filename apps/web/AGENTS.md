@@ -111,6 +111,31 @@ import { cn } from "@/lib/utils";
 <button className={cn("base-class", isActive && "active-class", className)}>
 ```
 
+#### Design Tokens (Semantic Color System)
+
+All colors are defined as CSS custom properties in `src/index.css` using Tailwind v4's `@theme` directive. There are two tiers:
+
+1. **Brand tokens** (static, in `@theme`) — `--color-brand-indigo`, `--color-brand-violet`, `--color-brand-cyan`. The source of truth for brand colors. Do not reference these directly in components.
+2. **Semantic tokens** (theme-aware, in `:root` / `.dark`) — mapped to Tailwind utilities via `@theme inline`. These are what components should use.
+
+**Always use semantic token utilities, never raw Tailwind color classes.** For example:
+
+| Use                  | Don't use         |
+| -------------------- | ----------------- |
+| `bg-primary`         | `bg-indigo-600`   |
+| `text-content`       | `text-gray-900`   |
+| `text-content-muted` | `text-gray-500`   |
+| `border-border`      | `border-gray-200` |
+| `bg-surface`         | `bg-white`        |
+| `bg-surface-raised`  | `bg-gray-50`      |
+| `bg-danger`          | `bg-red-600`      |
+
+Available semantic utilities: `primary`, `primary-hover`, `primary-active`, `primary-muted`, `accent`, `accent-secondary`, `surface`, `surface-raised`, `surface-sunken`, `content`, `content-muted`, `content-subtle`, `border`, `border-strong`, `success`, `warning`, `danger`, `danger-hover`.
+
+**Brand gradient** (`bg-brand-gradient`): indigo → violet → cyan. Reserved for hero/marketing surfaces only (login page, landing page). Do not use for buttons or data UI.
+
+**Dark mode**: tokens are dark-mode-ready via `.dark` class on `<html>`. Components automatically adapt. Toggle by adding/removing `.dark` on the root element.
+
 ### Testing Guidelines
 
 - **Always** write tests for utilities and complex logic
