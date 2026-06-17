@@ -34,7 +34,7 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
   const mark = (
     <svg
       className={cn(markSizes[size], "shrink-0")}
-      viewBox="0 0 512 512"
+      viewBox="0 0 48 48"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role={variant === "mark" ? "img" : undefined}
@@ -45,21 +45,22 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
       <defs>
         <linearGradient
           id={gradientId}
-          x1="96"
-          y1="80"
-          x2="416"
-          y2="432"
+          x1="6"
+          y1="4"
+          x2="40"
+          y2="44"
           gradientUnits="userSpaceOnUse"
         >
           <stop stopColor="#8B5CF6" />
-          <stop offset="0.55" stopColor="#6366F1" />
+          <stop offset="0.5" stopColor="#6366F1" />
           <stop offset="1" stopColor="#22D3EE" />
         </linearGradient>
       </defs>
-      <path
-        d="M118 402L161 226C179 153 232 110 306 110H414C400 160 369 190 319 190H225C205 190 190 201 185 221L181 238C213 219 249 213 292 219C331 224 366 218 397 199C385 249 346 282 291 282H198L170 402H118Z"
-        fill={`url(#${gradientId})`}
-      />
+      <g fill={`url(#${gradientId})`}>
+        <rect x="9" y="5" width="11" height="38" rx="5.5" />
+        <path d="M20 5 L31 5 C35.5 5 39 7.5 39 11.5 C39 15.5 35.5 18 31 18 L20 18 Z" />
+        <path d="M20 20 L29 20 C33 20 36 22.5 36 26 C36 29.5 33 32 29 32 L20 32 Z" />
+      </g>
     </svg>
   );
 
