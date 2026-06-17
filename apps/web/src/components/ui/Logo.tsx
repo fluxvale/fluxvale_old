@@ -39,6 +39,7 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
       xmlns="http://www.w3.org/2000/svg"
       role={variant === "mark" ? "img" : undefined}
       aria-label={variant === "mark" ? "FluxVale" : undefined}
+      aria-hidden={variant !== "mark"}
     >
       {variant === "mark" && <title>FluxVale</title>}
       <defs>

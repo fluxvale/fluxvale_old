@@ -35,4 +35,30 @@ describe("Logo", () => {
     const { container } = render(<Logo className="custom-class" />);
     expect(container.querySelector(".custom-class")).toBeInTheDocument();
   });
+
+  it("defaults to md size", () => {
+    const { container } = render(<Logo />);
+    const mark = container.querySelector("svg");
+    expect(mark?.getAttribute("class")).toContain("h-8");
+    expect(mark?.getAttribute("class")).toContain("w-8");
+  });
+
+  it("applies gradient clip classes to the Vale wordmark", () => {
+    const { container } = render(<Logo />);
+    const valeSpan = container.querySelector(".bg-clip-text");
+    expect(valeSpan).toBeInTheDocument();
+    expect(valeSpan?.getAttribute("class")).toContain("text-transparent");
+    expect(valeSpan?.textContent).toBe("Vale");
+  });
+
+  it("mark variant includes a title element for tooltip fallback", () => {
+    const { container } = render(<Logo variant="mark" />);
+    const title = container.querySelector("svg title");
+    expect(title).toHaveTextContent("FluxVale");
+  });
+
+  it("exposes FluxVale as the accessible name in full variant", () => {
+    render(<Logo />);
+    expect(screen.getByText("FluxVale")).toHaveClass("sr-only");
+  });
 });
