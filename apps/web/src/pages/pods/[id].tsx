@@ -266,7 +266,7 @@ export function PodDetailPage() {
                 <ClusterInfo clusters={clusters} clusterId={pod.clusterId} />
                 {clustersError && (
                   <div className="bg-warning-muted rounded-lg border border-border-warning p-4">
-                    <p className="text-sm text-warning">Failed to load cluster details</p>
+                    <p className="text-sm text-content-muted">Failed to load cluster details</p>
                   </div>
                 )}
 

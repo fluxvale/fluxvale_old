@@ -53,7 +53,7 @@ export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayo
             {onAuthError && (
               <button
                 onClick={onAuthError}
-                className="inline-flex items-center justify-center px-6 py-3 bg-surface-strong hover:bg-surface-strong text-content-muted font-medium rounded-lg transition-colors"
+                className="inline-flex items-center justify-center px-6 py-3 bg-surface-sunken hover:bg-surface-strong text-content-muted font-medium rounded-lg transition-colors"
               >
                 Go Back
               </button>

@@ -326,7 +326,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <button
           type="button"
           onClick={() => navigate("/pods")}
-          className="px-6 py-2 bg-surface-strong text-content-muted font-medium rounded-md hover:bg-surface-strong transition-colors"
+          className="px-6 py-2 bg-surface-sunken text-content-muted font-medium rounded-md hover:bg-surface-strong transition-colors"
         >
           Cancel
         </button>
