@@ -5,7 +5,8 @@ import { Badge } from "./Badge";
 import { Button } from "./Button";
 
 export interface PlanFeature {
-  label: ReactNode;
+  /** Feature label. Must be unique within a plan (used as the list key). */
+  label: string;
   included: boolean;
 }
 
@@ -77,9 +78,9 @@ export function PlanCard({
         {plan.ctaLabel ?? "Choose plan"}
       </Button>
       <ul className="flex flex-col gap-2 border-t border-border pt-4 text-sm">
-        {plan.features.map((feature, i) => (
+        {plan.features.map((feature) => (
           <li
-            key={i}
+            key={feature.label}
             className={cn(
               "flex items-start gap-2",
               feature.included ? "text-content" : "text-content-subtle line-through"

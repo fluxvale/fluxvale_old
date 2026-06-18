@@ -50,7 +50,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
     >
       <span
         className={cn(
-          "inline-block transform rounded-full bg-white shadow-sm transition-transform duration-150 ease-in-out",
+          "inline-block transform rounded-full bg-surface shadow-sm transition-transform duration-150 ease-in-out",
           thumbSize[size],
           size === "sm" ? "translate-x-0.5" : "translate-x-1",
           checked && thumbTranslate[size]

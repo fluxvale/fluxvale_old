@@ -49,7 +49,7 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
       <path
         d="M13 16 L23 24 L13 32"
         fill="none"
-        stroke="#ffffff"
+        stroke="var(--on-primary)"
         strokeWidth="3.4"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -57,7 +57,7 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
       <path
         d="M23 16 L33 24 L23 32"
         fill="none"
-        stroke="#ffffff"
+        stroke="var(--on-primary)"
         strokeWidth="3.4"
         strokeLinecap="round"
         strokeLinejoin="round"

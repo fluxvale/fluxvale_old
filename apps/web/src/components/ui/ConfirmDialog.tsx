@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useCallback, useId, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +46,11 @@ export function ConfirmDialog({
   // Refs for focus management
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  // Stable IDs for aria-labelledby / aria-describedby — avoid collisions
+  // when multiple ConfirmDialog instances are open simultaneously.
+  const titleId = useId();
+  const messageId = useId();
 
   // Track if this dialog instance has incremented the counter
   const hasLockedRef = useRef(false);
@@ -150,8 +155,8 @@ export function ConfirmDialog({
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-message"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/50 transition-opacity" />
@@ -165,12 +170,12 @@ export function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Title */}
-        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-content mb-2">
+        <h2 id={titleId} className="text-lg font-semibold text-content mb-2">
           {title}
         </h2>
 
         {/* Message */}
-        <p id="confirm-dialog-message" className="text-sm text-content-muted mb-6">
+        <p id={messageId} className="text-sm text-content-muted mb-6">
           {message}
         </p>
 

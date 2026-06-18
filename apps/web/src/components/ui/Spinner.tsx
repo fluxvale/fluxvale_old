@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 interface SpinnerProps {
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -12,7 +14,7 @@ const sizeClasses = {
 
 export function Spinner({ size = "md", className = "", label = "Loading" }: SpinnerProps) {
   return (
-    <div role="status" aria-label={label} className={`relative ${sizeClasses[size]} ${className}`}>
+    <div role="status" aria-label={label} className={cn("relative", sizeClasses[size], className)}>
       <div className="absolute inset-0 border-4 border-primary-muted rounded-full" />
       <div className="absolute inset-0 border-4 border-primary rounded-full border-t-transparent animate-spin" />
     </div>
