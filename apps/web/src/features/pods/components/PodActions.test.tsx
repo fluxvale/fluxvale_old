@@ -406,5 +406,18 @@ describe("PodActions", () => {
         expect(onAction).toHaveBeenCalledWith("deploy");
       });
     });
+
+    it("shows inline error when a non-confirm action (deploy) fails", async () => {
+      const user = userEvent.setup();
+      mockDeploy.mockRejectedValue(new Error("deploy blew up"));
+
+      renderWithProvider(mockPod("pending"));
+
+      await user.click(screen.getByText("Deploy"));
+
+      await waitFor(() => {
+        expect(screen.getByText("deploy blew up")).toBeInTheDocument();
+      });
+    });
   });
 });
