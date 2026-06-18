@@ -77,7 +77,7 @@ Out of scope for v1 (follow-up): Table, Modal/Dialog (beyond existing ConfirmDia
 | `fluxvale-bz4.4` | Core UI components (Button refactor, Input, Card, Badge, Alert, Avatar, Field) | 3 — Components | open |
 | `fluxvale-bz4.5` | Form & layout primitives (Textarea, Select, Checkbox, Container, Stack, PageHeader, AppShell) | 3 — Components | open |
 | `fluxvale-bz4.6` | Feedback components (Spinner refactor, Skeleton, EmptyState) | 3 — Components | open |
-| `fluxvale-bz4.7` | Migrate existing pages & components to design tokens | 4 — Migration | open |
+| `fluxvale-bz4.7` | Migrate existing pages & components to design tokens | 4 — Migration | superseded by `fluxvale-ma6` |
 
 ## References
 
