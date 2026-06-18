@@ -29,5 +29,13 @@ The Open Design exploration produced an amber "Flux Stream" brand system and ~40
 - Quality gates: `format:check` ✓, `lint` 0 errors ✓, `typecheck` ✓, `build` (`tsc -b`) ✓, `test:coverage` 222/222 ✓
 
 ## Open items
-- New components have **no unit tests** yet. Coverage config has `all: false`, so v8 only measures files imported by tests — measured coverage is 89.55% weighted (baseline `.coverage-baseline.json` seeded; no regression vs `main`), but the new primitives should get unit tests in a follow-up.
-- Follow-up: Tooltip/Dialog/DropdownMenu tests; wire primitives into real pages (LogViewer into pod detail, ResourceGauge/UsageMeter into dashboard, DeploymentStepper into deploy flow, Command behind ⌘K).
+- ~~New components have no unit tests yet~~ — **resolved**: all 46 primitives now have unit tests (367/367 passing); weighted coverage 92.64%.
+- Follow-up: wire primitives into real pages (LogViewer into pod detail, ResourceGauge/UsageMeter into dashboard, DeploymentStepper into deploy flow, Command behind ⌘K).
+
+## Completion
+
+- **Status:** Closed
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #156
+- **Outcome:** Amber "Flux Stream" brand migrated across `apps/web`; 46 Radix-based primitives shipped with full Storybook stories; Storybook dark mode fixed (`withThemeByClassName` + canvas-recolor `preview.css`) and prototype pages made theme-toggleable via `postMessage`; unit tests added for all primitives. Weighted web coverage 92.64% (+3.10% vs main), all CI checks green including `codecov/patch`.
+- **Note:** the beads issue `fluxvale-e1l` referenced here was not present in the shared (synced) beads DB at merge time — reconcile tracking on the originating machine (the related shared epic is `fluxvale-bz4`).
