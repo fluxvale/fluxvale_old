@@ -355,6 +355,7 @@ This repo includes agent skills in `.agents/skills/` that extend AI assistant ca
 | **branch-hygiene** | `.agents/skills/branch-hygiene/` | Prevents branch pollution and unauthorized merges |
 | **pr-approval** | `.agents/skills/pr-approval/` | End-to-end PR approval and merge workflow |
 | **task-planning** | `.agents/skills/task-planning/` | Enforces planning documents in `docs/beads/` before implementation starts |
+| **create-epic** | `.agents/skills/create-epic/` | Creates beads epics with sub-tasks: epic + children, dependency wiring, all N+1 planning docs, and supersession |
 | **ansible-provisioning** | `.agents/skills/ansible-provisioning/` | Server provisioning with Ansible: inventory setup, SSH verification, playbook execution |
 | **live-server-testing** | `.agents/skills/live-server-testing/` | Safety-first workflow for testing infrastructure against live servers |
 
