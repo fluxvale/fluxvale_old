@@ -75,10 +75,13 @@ Use `bd dep add <child> <depends-on>`. Common patterns:
 
 ```bash
 bd dep add fluxvale-ma6.3 fluxvale-ma6.1 --no-cycle-check   # page depends on enabler
-bd dep add fluxvale-ma6.10 fluxvale-ma6.9 --no-cycle-check  # closeout depends on all
+# closeout depends on EVERY body task — wire one edge per body task:
+for child in fluxvale-ma6.{1..9}; do
+  bd dep add fluxvale-ma6.10 "$child" --no-cycle-check
+done
 ```
 
-Use `--no-cycle-check` for bulk wiring, then verify: `bd dep cycles` must report "No dependency cycles detected".
+Use `--no-cycle-check` for bulk wiring, then verify: `bd dep cycles` must report no cycles (exit 0).
 
 ## Step 4: Handle Supersession
 
@@ -124,7 +127,7 @@ This is typically PM-only work (docs + beads state, no app code) → use a `pm/`
 ## Verification Checklist
 
 Before declaring the epic created:
-- [ ] Epic issue exists in beads (`bd show <epic-id>` shows N children)
+- [ ] Epic issue exists in beads (`bd children <epic-id>` lists N children)
 - [ ] All N child issues exist with correct titles/priorities
 - [ ] `bd dep cycles` reports no cycles
 - [ ] Superseded ticket (if any) is closed with a pointer to the new epic
