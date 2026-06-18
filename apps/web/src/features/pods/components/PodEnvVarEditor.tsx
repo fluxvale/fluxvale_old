@@ -144,7 +144,7 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
                 "w-full px-3 py-2 border rounded-md text-sm",
                 duplicateKeys.includes(row.key.trim())
                   ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                  : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                  : "border-gray-300 focus:border-primary focus:ring-ring"
               )}
             />
             {duplicateKeys.includes(row.key.trim()) && (
@@ -157,7 +157,7 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
               placeholder="Value"
               value={row.value}
               onChange={(e) => updateRow(row.id, "value", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:border-primary focus:ring-ring"
             />
           </div>
           <button
@@ -174,7 +174,7 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
       <button
         type="button"
         onClick={addRow}
-        className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+        className="text-sm text-primary hover:text-primary-active font-medium"
       >
         + Add environment variable
       </button>

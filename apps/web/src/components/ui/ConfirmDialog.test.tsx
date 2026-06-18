@@ -88,7 +88,7 @@ describe("ConfirmDialog", () => {
     render(<ConfirmDialog {...defaultProps} confirmVariant="danger" />);
 
     const confirmButton = screen.getByText("Confirm");
-    expect(confirmButton).toHaveClass("bg-red-600");
+    expect(confirmButton).toHaveClass("bg-danger");
   });
 
   it("has correct ARIA attributes", () => {
@@ -96,7 +96,12 @@ describe("ConfirmDialog", () => {
 
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", "confirm-dialog-title");
+    // aria-labelledby / aria-describedby use stable useId() values (not hardcoded)
+    // so multiple simultaneous instances don't produce colliding IDs. Verify the
+    // attributes exist and resolve to real elements rather than asserting a literal.
+    const labelledBy = dialog.getAttribute("aria-labelledby");
+    expect(labelledBy).toBeTruthy();
+    expect(document.getElementById(labelledBy!)).not.toBeNull();
   });
 
   it("handles multiple simultaneous dialogs without clobbering overflow", () => {

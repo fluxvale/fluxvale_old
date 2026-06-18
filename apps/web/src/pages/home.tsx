@@ -31,7 +31,7 @@ export function HomePage() {
           <Logo />
           <Link
             to="/login"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary hover:text-primary-hover transition-colors"
           >
             <Icon name="log-in" className="w-4 h-4" aria-hidden="true" />
             Sign in
@@ -43,7 +43,7 @@ export function HomePage() {
         <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 tracking-tight">
             Ship your apps.
-            <span className="block text-indigo-600">Skip the infrastructure.</span>
+            <span className="block text-primary">Skip the infrastructure.</span>
           </h1>
           <p className="mt-6 text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto">
             FluxVale is a platform-as-a-service that lets you deploy containerized applications to
@@ -52,7 +52,7 @@ export function HomePage() {
           <div className="mt-10 flex items-center justify-center gap-4">
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-on-primary font-medium rounded-lg transition-colors"
             >
               Get started
               <Icon name="chevron-right" className="w-4 h-4" aria-hidden="true" />
@@ -71,14 +71,10 @@ export function HomePage() {
             {FEATURES.map((feature) => (
               <div
                 key={feature.title}
-                className="p-6 rounded-xl border border-gray-100 hover:border-indigo-200 hover:shadow-sm transition-all"
+                className="p-6 rounded-xl border border-gray-100 hover:border-primary hover:shadow-sm transition-all"
               >
-                <div className="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center mb-4">
-                  <Icon
-                    name={feature.icon}
-                    className="w-5 h-5 text-indigo-600"
-                    aria-hidden="true"
-                  />
+                <div className="w-10 h-10 bg-primary-muted rounded-lg flex items-center justify-center mb-4">
+                  <Icon name={feature.icon} className="w-5 h-5 text-primary" aria-hidden="true" />
                 </div>
                 <h2 className="text-lg font-semibold text-gray-900 mb-2">{feature.title}</h2>
                 <p className="text-gray-600">{feature.description}</p>

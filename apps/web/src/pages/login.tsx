@@ -87,7 +87,7 @@ export function LoginPage() {
             devLoginAttemptedRef.current = false;
             setDevLoginError(false);
           }}
-          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-primary hover:bg-primary-hover text-on-primary font-medium rounded-lg transition-colors"
         >
           Try again
           <Icon name="chevron-right" />
@@ -95,7 +95,7 @@ export function LoginPage() {
       ) : (
         <a
           href="/auth/user/authentik"
-          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors"
+          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-primary hover:bg-primary-hover text-on-primary font-medium rounded-lg transition-colors"
         >
           Try again
           <Icon name="chevron-right" />

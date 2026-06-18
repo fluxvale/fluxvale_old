@@ -13,11 +13,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-700 disabled:bg-indigo-300",
-  secondary: "bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:bg-gray-100",
-  danger: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300",
+  primary:
+    "bg-primary text-on-primary hover:bg-primary-hover disabled:bg-primary-muted disabled:cursor-not-allowed",
+  secondary:
+    "bg-surface-sunken text-content border border-border hover:bg-surface-raised disabled:opacity-50 disabled:cursor-not-allowed",
+  danger:
+    "bg-danger text-on-primary hover:bg-danger-hover disabled:opacity-50 disabled:cursor-not-allowed",
   ghost:
-    "bg-transparent text-gray-700 hover:bg-gray-100 disabled:bg-transparent disabled:text-gray-400",
+    "bg-transparent text-content hover:bg-surface-sunken disabled:bg-transparent disabled:text-content-subtle disabled:cursor-not-allowed",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -39,7 +42,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500",
+        "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
         variantClasses[variant],
         sizeClasses[size],
         className

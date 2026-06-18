@@ -69,14 +69,14 @@ export function PodListPage() {
               <h1 className="text-2xl font-bold text-gray-900">Your Pods</h1>
               <p className="text-gray-600 mt-1">Manage your containerized applications</p>
               {hasTransitionalPods && (
-                <span className="text-sm text-indigo-600 mt-1 block">
+                <span className="text-sm text-primary mt-1 block">
                   Polling for status updates...
                 </span>
               )}
             </div>
             <Link
               to="/pods/new"
-              className="px-4 py-2 bg-indigo-600 text-white font-medium rounded-md hover:bg-indigo-700 transition-colors"
+              className="px-4 py-2 bg-primary text-on-primary font-medium rounded-md hover:bg-primary-hover transition-colors"
             >
               Create Pod
             </Link>
@@ -92,7 +92,7 @@ export function PodListPage() {
                 </p>
                 <Link
                   to="/pods/new"
-                  className="inline-flex items-center px-6 py-3 bg-indigo-600 text-white font-medium rounded-md hover:bg-indigo-700 transition-colors"
+                  className="inline-flex items-center px-6 py-3 bg-primary text-on-primary font-medium rounded-md hover:bg-primary-hover transition-colors"
                 >
                   Deploy Your First App
                 </Link>

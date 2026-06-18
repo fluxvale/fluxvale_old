@@ -134,7 +134,7 @@ export function PodDetailPage() {
             </p>
             <Link
               to="/pods"
-              className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors"
+              className="px-4 py-2 bg-primary text-on-primary rounded-md hover:bg-primary-hover transition-colors"
             >
               Back to Pods
             </Link>
@@ -147,7 +147,7 @@ export function PodDetailPage() {
             <div className="mb-6">
               <Link
                 to="/pods"
-                className="text-sm text-gray-600 hover:text-indigo-600 transition-colors"
+                className="text-sm text-gray-600 hover:text-primary transition-colors"
               >
                 ← Back to Pods
               </Link>
@@ -160,7 +160,7 @@ export function PodDetailPage() {
                 <div className="flex items-center gap-3 mt-2">
                   <PodStatusBadge status={pod.status} />
                   {shouldPoll(pod) && (
-                    <span className="text-sm text-indigo-600">Polling for status updates...</span>
+                    <span className="text-sm text-primary">Polling for status updates...</span>
                   )}
                 </div>
               </div>
@@ -176,8 +176,8 @@ export function PodDetailPage() {
 
             {/* Status message */}
             {pod.status_message && (
-              <div className="mb-6 p-4 bg-indigo-50 border border-indigo-200 rounded-lg">
-                <p className="text-sm text-indigo-800">{pod.status_message}</p>
+              <div className="mb-6 p-4 bg-primary-muted border border-primary rounded-lg">
+                <p className="text-sm text-primary-active">{pod.status_message}</p>
               </div>
             )}
 
@@ -227,7 +227,7 @@ export function PodDetailPage() {
                           key={key}
                           className="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0"
                         >
-                          <code className="text-sm font-mono text-indigo-700 bg-indigo-50 px-2 py-1 rounded flex-shrink-0">
+                          <code className="text-sm font-mono text-primary-active bg-primary-muted px-2 py-1 rounded flex-shrink-0">
                             {key}
                           </code>
                           <EnvVarValue value={value} />
