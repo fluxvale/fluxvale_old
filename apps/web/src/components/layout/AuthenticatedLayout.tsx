@@ -2,6 +2,7 @@ import { useRequireAuth } from "@/features/auth";
 import { useLogout } from "@/api/hooks";
 import { DashboardHeader } from "@/features/dashboard/DashboardHeader";
 import { Spinner } from "@/components/ui/Spinner";
+// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
 import { Icon } from "@/components/ui/Icon";
 import type { ReactNode } from "react";
 import { useState } from "react";

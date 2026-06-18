@@ -1,4 +1,5 @@
 import type { User } from "@/api/hooks";
+// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 

@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import { isDevAuth } from "@/api/auth-config";
 import { Spinner } from "@/components/ui/Spinner";
 import { AuthLayout } from "@/features/auth";
+// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
 import { Icon } from "@/components/ui/Icon";
 
 const ERROR_MESSAGES: Record<string, string> = {
