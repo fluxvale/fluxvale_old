@@ -13,22 +13,22 @@ export function GettingStartedCard({ email, pods, isLoading }: GettingStartedCar
   const hasPods = (pods?.length ?? 0) > 0;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-8">
+    <div className="bg-surface rounded-xl border border-border p-8">
       <div className="flex items-start gap-4">
         <div className="p-3 bg-primary-muted rounded-xl">
           <Icon name="package" className="w-6 h-6 text-primary" />
         </div>
         <div className="flex-1">
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Get Started with FluxVale</h2>
-          <p className="text-gray-700 mb-4 leading-relaxed">
-            You&apos;re now signed in as{" "}
-            <span className="font-semibold text-gray-900">{email}</span>.{" "}
+          <h2 className="text-xl font-bold text-content mb-3">Get Started with FluxVale</h2>
+          <p className="text-content-muted mb-4 leading-relaxed">
+            You&apos;re now signed in as <span className="font-semibold text-content">{email}</span>
+            .{" "}
             {hasPods
               ? "You have deployed applications ready to go."
               : "Your dashboard is ready for when you start deploying applications."}
           </p>
           {isLoading ? (
-            <div className="h-10 bg-gray-100 rounded-lg animate-pulse w-48" />
+            <div className="h-10 bg-surface-sunken rounded-lg animate-pulse w-48" />
           ) : hasPods ? (
             <Link
               to="/pods"

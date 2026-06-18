@@ -6,11 +6,13 @@ interface PodStatusBadgeProps {
   className?: string;
 }
 
+// TODO(ma6.6): replace this local badge with `ui/Badge`. Color-only rename
+// applied here so the sweep lands cleanly; structural replacement is .6.
 const statusConfig: Record<PodStatus, { label: string; classes: string; dotClasses: string }> = {
   pending: {
     label: "Pending",
-    classes: "bg-gray-100 text-gray-700",
-    dotClasses: "bg-gray-400",
+    classes: "bg-surface-sunken text-content-muted",
+    dotClasses: "bg-content-subtle",
   },
   deploying: {
     label: "Deploying",
@@ -19,26 +21,26 @@ const statusConfig: Record<PodStatus, { label: string; classes: string; dotClass
   },
   running: {
     label: "Running",
-    classes: "bg-green-50 text-green-700",
-    dotClasses: "bg-green-500",
+    classes: "bg-success-muted text-success",
+    dotClasses: "bg-success",
   },
   stopped: {
     label: "Stopped",
-    classes: "bg-amber-50 text-amber-700",
-    dotClasses: "bg-amber-500",
+    classes: "bg-warning-muted text-warning",
+    dotClasses: "bg-warning",
   },
   error: {
     label: "Error",
-    classes: "bg-red-50 text-red-700",
-    dotClasses: "bg-red-500",
+    classes: "bg-danger-muted text-danger",
+    dotClasses: "bg-danger",
   },
 };
 
 // Fallback config for unknown statuses
 const fallbackConfig = {
   label: "Unknown",
-  classes: "bg-gray-100 text-gray-500",
-  dotClasses: "bg-gray-300",
+  classes: "bg-surface-sunken text-content-muted",
+  dotClasses: "bg-content-subtle",
 };
 
 export function PodStatusBadge({ status, className }: PodStatusBadgeProps) {

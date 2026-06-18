@@ -11,16 +11,21 @@ interface StatCardProps {
   isLoading?: boolean;
 }
 
+// TODO(ma6.5): replace this local StatCard with `ui/StatCard`. The colored
+// icon-tile classes below (bg-green-100/text-green-600/bg-blue-100/...) are
+// intentionally left as raw Tailwind until that refactor lands — they are
+// decorative category indicators, not semantic state, and the new StatCard
+// API will supply them via props.
 export function StatCard({ icon, iconBg, iconColor, value, label, isLoading }: StatCardProps) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-6">
+    <div className="bg-surface rounded-xl border border-border p-6">
       <div className="mb-4">
         <div className={`p-2 ${iconBg} rounded-lg w-fit`}>
           <Icon name={icon} className={`w-5 h-5 ${iconColor}`} />
         </div>
       </div>
-      <p className="text-3xl font-bold text-gray-900">{isLoading ? "—" : value}</p>
-      <p className="text-sm font-medium text-gray-600">{label}</p>
+      <p className="text-3xl font-bold text-content">{isLoading ? "—" : value}</p>
+      <p className="text-sm font-medium text-content-muted">{label}</p>
     </div>
   );
 }

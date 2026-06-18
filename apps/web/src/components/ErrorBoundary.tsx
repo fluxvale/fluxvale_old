@@ -11,7 +11,7 @@ interface ErrorBoundaryState {
 }
 
 const WarningIcon = () => (
-  <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+  <svg className="w-8 h-8 text-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor">
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -40,17 +40,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const isDev = import.meta.env.DEV;
 
       return (
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+        <div className="min-h-screen bg-surface-sunken flex items-center justify-center p-4">
           <div className="text-center max-w-md">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-danger-muted rounded-full flex items-center justify-center mx-auto mb-4">
               <WarningIcon />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h1>
-            <p className="text-gray-600 mb-6">
+            <h1 className="text-2xl font-bold text-content mb-2">Something went wrong</h1>
+            <p className="text-content-muted mb-6">
               An unexpected error occurred. Please try refreshing the page.
             </p>
             {isDev && this.state.error && (
-              <pre className="text-left text-sm text-red-600 bg-red-50 p-4 rounded-lg mb-6 overflow-auto max-h-32">
+              <pre className="text-left text-sm text-danger bg-danger-muted p-4 rounded-lg mb-6 overflow-auto max-h-32">
                 {this.state.error.message}
               </pre>
             )}
@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </button>
               <Link
                 to="/"
-                className="inline-flex items-center justify-center px-6 py-3 border border-gray-200 hover:border-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
+                className="inline-flex items-center justify-center px-6 py-3 border border-border hover:border-border-strong text-content-muted font-medium rounded-lg transition-colors"
               >
                 Go Home
               </Link>

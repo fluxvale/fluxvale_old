@@ -143,12 +143,12 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
               className={cn(
                 "w-full px-3 py-2 border rounded-md text-sm",
                 duplicateKeys.includes(row.key.trim())
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                  : "border-gray-300 focus:border-primary focus:ring-ring"
+                  ? "border-danger focus:border-danger focus:ring-danger"
+                  : "border-border-strong focus:border-primary focus:ring-ring"
               )}
             />
             {duplicateKeys.includes(row.key.trim()) && (
-              <p className="text-xs text-red-600 mt-1">Duplicate key</p>
+              <p className="text-xs text-danger mt-1">Duplicate key</p>
             )}
           </div>
           <div className="flex-1">
@@ -157,13 +157,13 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
               placeholder="Value"
               value={row.value}
               onChange={(e) => updateRow(row.id, "value", e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:border-primary focus:ring-ring"
+              className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:border-primary focus:ring-ring"
             />
           </div>
           <button
             type="button"
             onClick={() => removeRow(row.id)}
-            className="px-3 py-2 text-red-600 hover:text-red-800 hover:bg-red-50 rounded-md transition-colors"
+            className="px-3 py-2 text-danger hover:text-danger-hover hover:bg-danger-muted rounded-md transition-colors"
             aria-label="Remove environment variable"
           >
             ×
@@ -179,7 +179,7 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
         + Add environment variable
       </button>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }
