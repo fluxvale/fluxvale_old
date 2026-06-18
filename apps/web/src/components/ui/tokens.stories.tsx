@@ -24,9 +24,16 @@ interface TokenRow {
 }
 
 const brandColors: TokenRow[] = [
-  { name: "brand-indigo", value: "#6366F1", className: "bg-brand-indigo" },
-  { name: "brand-violet", value: "#8B5CF6", className: "bg-brand-violet" },
-  { name: "brand-cyan", value: "#22D3EE", className: "bg-brand-cyan" },
+  { name: "brand-50", value: "oklch(97% .02 70)", className: "bg-brand-50" },
+  { name: "brand-100", value: "oklch(95% .045 68)", className: "bg-brand-100" },
+  { name: "brand-200", value: "oklch(90% .08 65)", className: "bg-brand-200" },
+  { name: "brand-300", value: "oklch(84% .12 60)", className: "bg-brand-300" },
+  { name: "brand-400", value: "oklch(78% .15 58)", className: "bg-brand-400" },
+  { name: "brand-500", value: "oklch(72% .17 55)", className: "bg-brand-500" },
+  { name: "brand-600", value: "oklch(60% .17 50)", className: "bg-brand-600" },
+  { name: "brand-700", value: "oklch(52% .15 48)", className: "bg-brand-700" },
+  { name: "brand-800", value: "oklch(42% .11 47)", className: "bg-brand-800" },
+  { name: "brand-900", value: "oklch(32% .07 48)", className: "bg-brand-900" },
 ];
 
 const semanticColors: TokenRow[] = [

@@ -115,7 +115,7 @@ import { cn } from "@/lib/utils";
 
 All colors are defined as CSS custom properties in `src/index.css` using Tailwind v4's `@theme` directive. There are two tiers:
 
-1. **Brand tokens** (static, in `@theme`) — `--color-brand-indigo`, `--color-brand-violet`, `--color-brand-cyan`. The source of truth for brand colors. Do not reference these directly in components.
+1. **Brand tokens** (static, in `@theme`) — the Flux Stream amber ramp `--color-brand-50` … `--color-brand-900` (hue ~55). The source of truth for brand colors. Do not reference these directly in components.
 2. **Semantic tokens** (theme-aware, in `:root` / `.dark`) — mapped to Tailwind utilities via `@theme inline`. These are what components should use.
 
 **Always use semantic token utilities, never raw Tailwind color classes.** For example:
@@ -138,9 +138,19 @@ All colors are defined as CSS custom properties in `src/index.css` using Tailwin
 
 Available semantic utilities: `primary`, `primary-hover`, `primary-active`, `primary-muted`, `on-primary` (text/bg color for elements placed on `primary`), `accent`, `accent-secondary`, `surface`, `surface-raised`, `surface-sunken`, `content`, `content-muted`, `content-subtle` (decorative only — placeholders, disabled text, dividers; does not meet WCAG AA for informational text), `border`, `border-strong`, `ring` (focus ring color), `success`, `warning`, `danger`, `danger-hover`.
 
-**Brand gradient** (`bg-brand-gradient`): indigo → violet → cyan. Reserved for hero/marketing surfaces only (login page, landing page). Do not use for buttons or data UI.
+**Brand gradient** (`bg-brand-gradient`): Flux Stream amber tonal ramp (brand-400 → 600 → 700). Reserved for hero/marketing surfaces only (login page, landing page). Do not use for buttons or data UI.
 
-**Dark mode**: tokens are dark-mode-ready via `.dark` class on `<html>`. Components automatically adapt. Toggle by adding/removing `.dark` on the root element.
+**Dark mode**: tokens are dark-mode-ready via `.dark` class on `<html>`. Components automatically adapt. Toggle by adding/removing `.dark` on the root element. In Storybook, the theme toolbar flips `.dark` on `<html>` via a decorator in `.storybook/preview.ts`.
+
+#### Component Library (`src/components/ui/`)
+
+A full primitive library built on **Radix UI** (`@radix-ui/*`) plus `cmdk` and `lucide-react`. Conventions:
+
+- **Generic primitives** (Button, Badge, Input, Select, Checkbox, Dialog, Drawer, Tooltip, Popover, DropdownMenu, Tabs, Accordion, etc.) wrap Radix and expose the same `cn()`-based className API. Overlays/menus inherit Radix's focus-trap, escape, click-outside, and roving-keyboard handling — do not reimplement those.
+- **FluxVale-domain components** (`src/components/ui/` under the `FluxVale/` Storybook folder): `LogViewer`, `ResourceGauge`, `UsageMeter`, `RegionPicker`, `AppCatalogCard`, `PlanCard`, `DeploymentStepper`, `CopyField`. These are PaaS-specific.
+- **`prototypes/`**: standalone HTML prototypes (`dashboard.html`, `marketing.html`) served via Storybook's `staticDirs` and embedded in `Pages.stories.tsx` iframes. They have their own `:root` token block + dark-mode toggle and are intentionally isolated from the React app — edit the HTML directly, refresh to iterate.
+- Every component has a co-located CSF-3 `.stories.tsx`. Render-only showcase stories (Grid, Dashboard, Sizes) include baseline `args` because `StoryObj<typeof meta>` requires `args` when the component has required props.
+- **Props typing**: components extending `HTMLAttributes<HTMLDivElement>` must `Omit` any DOM handler whose name collides with a domain callback (e.g. `onSelect`, `onChange`, `title`) to avoid `TS2430`.
 
 ### Testing Guidelines
 
@@ -347,3 +357,54 @@ export const Primary: Story = {
 
 - `.storybook/main.ts` — framework, story glob, addons (`@storybook/addon-docs`, `@storybook/addon-themes`)
 - `.storybook/preview.ts` — imports `@/index.css` (Tailwind + tokens apply to all stories), configures light/dark theme toggle via class strategy
+
+<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ccf33ec3 -->
+
+## Beads Issue Tracker
+
+This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+
+### Quick Reference
+
+```bash
+bd ready              # Find available work
+bd show <id>          # View issue details
+bd update <id> --claim  # Claim work
+bd close <id>         # Complete work
+```
+
+### Rules
+
+- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
+- Run `bd prime` for detailed command reference and session close protocol
+- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+
+**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
+
+## Session Completion
+
+**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until `git push` succeeds.
+
+**MANDATORY WORKFLOW:**
+
+1. **File issues for remaining work** - Create issues for anything that needs follow-up
+2. **Run quality gates** (if code changed) - Tests, linters, builds
+3. **Update issue status** - Close finished work, update in-progress items
+4. **PUSH TO REMOTE** - This is MANDATORY:
+   ```bash
+   git pull --rebase
+   bd dolt push
+   git push
+   git status  # MUST show "up to date with origin"
+   ```
+5. **Clean up** - Clear stashes, prune remote branches
+6. **Verify** - All changes committed AND pushed
+7. **Hand off** - Provide context for next session
+
+**CRITICAL RULES:**
+
+- Work is NOT complete until `git push` succeeds
+- NEVER stop before pushing - that leaves work stranded locally
+- NEVER say "ready to push when you are" - YOU must push
+- If push fails, resolve and retry until it succeeds
+<!-- END BEADS INTEGRATION -->

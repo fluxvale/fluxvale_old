@@ -119,7 +119,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.name
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+              : "border-gray-300 focus:border-primary focus:ring-ring"
           )}
           placeholder="My Application"
         />
@@ -139,7 +139,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.image
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+              : "border-gray-300 focus:border-primary focus:ring-ring"
           )}
           placeholder="nginx:alpine"
         />
@@ -161,7 +161,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.port
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+              : "border-gray-300 focus:border-primary focus:ring-ring"
           )}
         />
         {errors.port && <p className="mt-1 text-sm text-red-600">{errors.port.message}</p>}
@@ -180,7 +180,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             "w-full px-3 py-2 border rounded-md",
             errors.cluster_id || clustersError
               ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500",
+              : "border-gray-300 focus:border-primary focus:ring-ring",
             (clustersLoading || clustersError) && "bg-gray-100"
           )}
         >
@@ -223,7 +223,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             min={0.25}
             max={4}
             {...register("cpu_cores", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-primary focus:ring-ring"
           />
           <input
             type="range"
@@ -244,7 +244,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           <select
             id="memory_mb"
             {...register("memory_mb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-primary focus:ring-ring"
           >
             {memoryOptions.map((opt) => (
               <option key={opt} value={opt}>
@@ -262,7 +262,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           <select
             id="storage_gb"
             {...register("storage_gb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-indigo-500 focus:ring-indigo-500"
+            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-primary focus:ring-ring"
           >
             {storageOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -313,7 +313,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <button
           type="submit"
           disabled={isSubmitting || createPod.isPending || hasEnvVarError}
-          className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-md hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-not-allowed transition-colors"
+          className="px-6 py-2 bg-primary text-on-primary font-medium rounded-md hover:bg-primary-hover disabled:bg-primary-muted disabled:cursor-not-allowed transition-colors"
         >
           {isSubmitting || createPod.isPending
             ? "Creating..."

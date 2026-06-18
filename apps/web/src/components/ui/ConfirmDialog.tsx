@@ -159,25 +159,25 @@ export function ConfirmDialog({
       {/* Dialog */}
       <div
         className={cn(
-          "relative bg-white rounded-lg shadow-xl max-w-md w-full p-6",
+          "relative bg-surface rounded-lg shadow-xl max-w-md w-full p-6",
           "transform transition-all"
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Title */}
-        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-gray-900 mb-2">
+        <h2 id="confirm-dialog-title" className="text-lg font-semibold text-content mb-2">
           {title}
         </h2>
 
         {/* Message */}
-        <p id="confirm-dialog-message" className="text-sm text-gray-600 mb-6">
+        <p id="confirm-dialog-message" className="text-sm text-content-muted mb-6">
           {message}
         </p>
 
         {/* Error */}
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm text-red-700">{error}</p>
+          <div className="mb-4 p-3 bg-danger/10 border border-danger/30 rounded-md">
+            <p className="text-sm text-danger">{error}</p>
           </div>
         )}
 

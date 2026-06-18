@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 type LogoVariant = "full" | "mark" | "tagline";
@@ -28,13 +27,17 @@ const taglineSizes: Record<LogoSize, string> = {
   lg: "text-base",
 };
 
+/**
+ * Flux Stream mark — amber squircle holding a double forward chevron
+ * ("apps in continuous flux"). Solid colour: never recolour, skew, or
+ * square the corners. The squircle fills with the semantic primary token
+ * so it tracks light/dark themes automatically.
+ */
 export function Logo({ variant = "full", size = "md", className }: LogoProps) {
-  const gradientId = useId();
-
   const mark = (
     <svg
       className={cn(markSizes[size], "shrink-0")}
-      viewBox="0 0 32 32"
+      viewBox="0 0 48 48"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role={variant === "mark" ? "img" : undefined}
@@ -42,25 +45,24 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
       aria-hidden={variant !== "mark"}
     >
       {variant === "mark" && <title>FluxVale</title>}
-      <defs>
-        <linearGradient
-          id={gradientId}
-          x1="4"
-          y1="4"
-          x2="24"
-          y2="28"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#6366F1" />
-          <stop offset="55%" stopColor="#8B5CF6" />
-          <stop offset="100%" stopColor="#22D3EE" />
-        </linearGradient>
-      </defs>
-      <g fill={`url(#${gradientId})`}>
-        <rect x="6" y="5" width="6" height="22" rx="3" />
-        <rect x="6" y="5" width="18" height="6" rx="3" />
-        <rect x="6" y="14" width="14" height="5" rx="2.5" />
-      </g>
+      <rect x="2" y="2" width="44" height="44" rx="12" fill="var(--color-primary)" />
+      <path
+        d="M13 16 L23 24 L13 32"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M23 16 L33 24 L23 32"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity="0.55"
+      />
     </svg>
   );
 
@@ -72,11 +74,11 @@ export function Logo({ variant = "full", size = "md", className }: LogoProps) {
     <div className={cn("flex items-center gap-2.5", className)}>
       {mark}
       <div className="flex flex-col">
-        <span className={cn("font-bold leading-none", wordmarkSizes[size])}>
+        <span className={cn("font-bold leading-none tracking-tight", wordmarkSizes[size])}>
           <span className="sr-only">FluxVale</span>
           <span aria-hidden="true">
             <span className="text-content">Flux</span>
-            <span className="bg-brand-gradient bg-clip-text text-transparent">Vale</span>
+            <span className="text-primary">Vale</span>
           </span>
         </span>
         {variant === "tagline" && (

@@ -14,8 +14,8 @@ const statusConfig: Record<PodStatus, { label: string; classes: string; dotClass
   },
   deploying: {
     label: "Deploying",
-    classes: "bg-indigo-50 text-indigo-700",
-    dotClasses: "bg-indigo-500 animate-pulse",
+    classes: "bg-primary-muted text-primary-active",
+    dotClasses: "bg-primary animate-pulse",
   },
   running: {
     label: "Running",

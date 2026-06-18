@@ -23,8 +23,8 @@ export function DashboardHeader({ user, isLoggingOut, onLogout }: DashboardHeade
                     <p className="text-sm font-semibold text-gray-900">{user.email}</p>
                     <p className="text-xs font-medium text-gray-600">Free Plan</p>
                   </div>
-                  <div className="w-9 h-9 bg-indigo-100 rounded-full flex items-center justify-center">
-                    <span className="text-sm font-medium text-indigo-700">
+                  <div className="w-9 h-9 bg-primary-muted rounded-full flex items-center justify-center">
+                    <span className="text-sm font-medium text-primary">
                       {user.email.charAt(0).toUpperCase()}
                     </span>
                   </div>

@@ -7,6 +7,7 @@ const config: StorybookConfig = {
     name: "@storybook/react-vite",
     options: {},
   },
+  staticDirs: [{ from: "../src/prototypes", to: "/prototypes" }],
 };
 
 export default config;

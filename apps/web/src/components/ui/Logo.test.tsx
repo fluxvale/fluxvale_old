@@ -43,12 +43,10 @@ describe("Logo", () => {
     expect(mark?.getAttribute("class")).toContain("w-8");
   });
 
-  it("applies gradient clip classes to the Vale wordmark", () => {
-    const { container } = render(<Logo />);
-    const valeSpan = container.querySelector(".bg-clip-text");
-    expect(valeSpan).toBeInTheDocument();
-    expect(valeSpan?.getAttribute("class")).toContain("text-transparent");
-    expect(valeSpan?.textContent).toBe("Vale");
+  it("applies primary color to the Vale wordmark", () => {
+    render(<Logo />);
+    const valeSpan = screen.getByText("Vale");
+    expect(valeSpan).toHaveClass("text-primary");
   });
 
   it("mark variant includes a title element for tooltip fallback", () => {
