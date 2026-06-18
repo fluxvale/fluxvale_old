@@ -1,8 +1,6 @@
 # Task: Amber design system + full component library
 
-> **Note:** `bd` (beads) was not available in the agent's shell, so this work is
-> not yet linked to a beads issue. Create/claim a beads issue and rename this
-> file to `fluxvale-<id>.md` (or move under an epic dir) when `bd` is set up.
+**Beads:** `fluxvale-e1l` (P1, in_progress)
 
 ## Goal
 Migrate `apps/web` from the inherited indigo→violet→cyan brand to the Flux Stream **amber** identity, fix the existing `Button` token violation, ship a complete Radix-based component library, add the HTML prototypes to Storybook, and wire dark mode across the library.
@@ -30,5 +28,5 @@ The Open Design exploration produced an amber "Flux Stream" brand system and ~40
 - Quality gates: `format:check` ✓, `lint` 0 errors ✓, `typecheck` ✓, `build` (`tsc -b`) ✓, `test:coverage` 222/222 ✓
 
 ## Open items
-- New components have **no unit tests** yet (coverage config has `all` off, so they don't currently count against the percentage — but they should be tested in a follow-up).
-- `bd`/beads issue + Rust coverage-baseline comparison not runnable in this shell (bd not installed; no `.coverage-baseline.json`). Recommend seeding a baseline after `bd bootstrap`.
+- New components have **no unit tests** yet. Coverage config has `all: false`, so v8 only measures files imported by tests — measured coverage stayed at 90.11% (no regression vs `main`), but the new primitives should get unit tests in a follow-up.
+- Follow-up: Tooltip/Dialog/DropdownMenu tests; wire primitives into real pages (LogViewer into pod detail, ResourceGauge/UsageMeter into dashboard, DeploymentStepper into deploy flow, Command behind ⌘K).
