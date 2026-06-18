@@ -1,17 +1,8 @@
 import type { Preview } from "@storybook/react-vite";
-import { useEffect } from "react";
+import { withThemeByClassName } from "@storybook/addon-themes";
 import "@/index.css";
+import "./preview.css";
 
-/**
- * Dark mode decorator.
- *
- * `withThemeByClassName` from `@storybook/addon-themes` adds the class to
- * `<body>`, but in Storybook 10's preview iframe the `useEffect` that sets
- * the class is unreliable and the class often doesn't stick. We set
- * `.dark` directly on `<html>` (`document.documentElement`) instead — the
- * ancestor of every element, so CSS custom properties cascade correctly to
- * both the body background and all rendered components.
- */
 const preview: Preview = {
   parameters: {
     controls: {
@@ -21,31 +12,31 @@ const preview: Preview = {
       },
     },
   },
-  globalTypes: {
-    theme: {
-      name: "Theme",
-      description: "Light / dark mode",
-      defaultValue: "light",
-      toolbar: {
-        icon: "circlehollow",
-        items: [
-          { value: "light", icon: "sun", title: "Light" },
-          { value: "dark", icon: "moon", title: "Dark" },
-        ],
-      },
-    },
-  },
-  initialGlobals: {
-    theme: "light",
-  },
   decorators: [
-    (Story, context) => {
-      const theme = (context.globals.theme as string) || "light";
-      useEffect(() => {
-        document.documentElement.classList.toggle("dark", theme === "dark");
-      }, [theme]);
-      return Story();
-    },
+    /**
+     * Tailwind v4 class-based dark mode.
+     *
+     * The token system in `src/index.css` redefines every semantic CSS
+     * variable under a `.dark` class, so components never need `dark:`
+     * variants — flipping `.dark` on the root element recolors everything.
+     *
+     * `withThemeByClassName` is the canonical wiring from
+     * `@storybook/addon-themes`: it owns the `theme` global + toolbar and
+     * toggles only the theme classes on the parent element. Its default
+     * `parentSelector` is `"html"`, which is what Tailwind's
+     * `@custom-variant dark (&:where(.dark, .dark *))` matches against.
+     *
+     * Do NOT also declare a custom `globalTypes.theme` here — that would
+     * re-introduce the collision between the addon's toolbar and a
+     * hand-rolled one that left the class toggle unreliable.
+     */
+    withThemeByClassName({
+      themes: {
+        light: "",
+        dark: "dark",
+      },
+      defaultTheme: "light",
+    }),
   ],
 };
 

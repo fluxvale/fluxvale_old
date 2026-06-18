@@ -1,0 +1,21 @@
+/*
+ * Make the Storybook canvas follow the active theme.
+ *
+ * Storybook's backgrounds addon injects a background-color onto `.sb-show-main`
+ * (canvas view) and `.docs-story` (docs view) — a light surface by default —
+ * which leaves dark-mode components floating on a white page.
+ *
+ * These selectors target the token system from `src/index.css`: `--surface` /
+ * `--content` are defined on `:root` and overridden under `.dark` on `<html>`
+ * (toggled by `withThemeByClassName` in `preview.ts`), so the canvas recolors
+ * with the theme toolbar. `!important` is required to win over the addon's
+ * dynamically-injected `<style>` tag (equal specificity, later source order).
+ *
+ * Intentionally preview-only: this file is imported solely by `.storybook/preview.ts`
+ * so these Storybook-chrome selectors never reach the production bundle.
+ */
+.sb-show-main,
+.docs-story {
+  background-color: var(--surface) !important;
+  color: var(--content);
+}

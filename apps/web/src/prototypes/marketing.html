@@ -1952,6 +1952,20 @@
       })();
     </script>
     <script>
+      // Sync theme with the Storybook toolbar when embedded as an iframe.
+      // Pages.stories.tsx posts { type: "fluxvale-theme", theme } on toggle;
+      // the floating toggle below still works standalone.
+      window.addEventListener("message", function (event) {
+        var t = event.data && event.data.type === "fluxvale-theme" && event.data.theme;
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+          try {
+            localStorage.setItem("fluxvale-theme", t);
+          } catch (e) {}
+        }
+      });
+    </script>
+    <script>
       // Floating theme toggle — sun (dark mode, click → light) / moon (light mode, click → dark).
       (function () {
         var btn = document.createElement("button");

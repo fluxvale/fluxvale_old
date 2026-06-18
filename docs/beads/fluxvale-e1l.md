@@ -13,13 +13,14 @@ The Open Design exploration produced an amber "Flux Stream" brand system and ~40
 - **Radix Primitives** chosen over hand-rolled overlays/menus — gives focus-trap, escape, click-outside, roving-keyboard for free across Dialog/Tooltip/Popover/DropdownMenu/Select/Accordion/etc. Token-driven, so amber applies unchanged.
 - **Semantic tokens only** — raw `indigo-*` swept out of all 12 affected pages/features; `Button` fixed from `bg-indigo-600` → `bg-primary`. Zero residual brand hex in `src`.
 - **Prototypes in Storybook** via `staticDirs` + iframe stories (`Pages.stories.tsx`), isolated from the React app so the HTML stays directly editable.
-- **Dark mode**: only neutrals flip; amber brand-500 holds in both modes. Storybook toolbar flips `.dark` on `<html>` via a `preview.ts` decorator (the `withThemeByClassName` addon was unreliable in the SB10 iframe).
+- **Dark mode**: only neutrals flip; amber brand-500 holds in both modes. Storybook toolbar is wired via `withThemeByClassName` from `@storybook/addon-themes` (default `parentSelector: "html"`, toggles `.dark`), plus a preview-only `.storybook/preview.css` that forces the Storybook canvas (`.sb-show-main` / `.docs-story`) onto the `--surface` token with `!important` so the chrome recolors with the theme. The earlier "unreliable" experience was a self-inflicted collision between a hand-rolled `globalTypes.theme` + `useEffect` decorator and the addon's own `theme` global — removing the custom machinery fixed it.
 - **Story typing**: render-only showcase stories include baseline `args` because `StoryObj<typeof meta>` requires `args` when a component has required props. Components extending `HTMLAttributes` `Omit` colliding DOM handlers (`onSelect`/`onChange`/`title`) to avoid `TS2430`.
 
 ## Scope shipped
 - 38 new primitives + FluxVale-domain components (Forms, Overlays, Feedback, Data, Navigation, domain: LogViewer/ResourceGauge/UsageMeter/RegionPicker/AppCatalogCard/PlanCard/DeploymentStepper/CopyField).
 - `ConfirmDialog` token fix (the one dark-mode gap).
-- Prototype dark-mode blocks + `DarkMode.stories.tsx` coverage canvas.
+- Prototype dark-mode blocks. The `Theme/DarkMode` coverage canvas (`DarkMode.stories.tsx`) was removed once the toolbar reliably flipped every component canvas — it was redundant.
+- Prototype pages (`dashboard.html` / `marketing.html`) are theme-toggleable from the Storybook toolbar: `Pages.stories.tsx` reads the `theme` global (via `useGlobals()` inside the story `render`) and `postMessage`s it to the nested iframe, which applies its `data-theme`. The prototypes' own floating toggle still works standalone.
 - `AGENTS.md` updated (brand, dark mode, component-library conventions).
 
 ## References
@@ -28,5 +29,5 @@ The Open Design exploration produced an amber "Flux Stream" brand system and ~40
 - Quality gates: `format:check` ✓, `lint` 0 errors ✓, `typecheck` ✓, `build` (`tsc -b`) ✓, `test:coverage` 222/222 ✓
 
 ## Open items
-- New components have **no unit tests** yet. Coverage config has `all: false`, so v8 only measures files imported by tests — measured coverage stayed at 90.11% (no regression vs `main`), but the new primitives should get unit tests in a follow-up.
+- New components have **no unit tests** yet. Coverage config has `all: false`, so v8 only measures files imported by tests — measured coverage is 89.55% weighted (baseline `.coverage-baseline.json` seeded; no regression vs `main`), but the new primitives should get unit tests in a follow-up.
 - Follow-up: Tooltip/Dialog/DropdownMenu tests; wire primitives into real pages (LogViewer into pod detail, ResourceGauge/UsageMeter into dashboard, DeploymentStepper into deploy flow, Command behind ⌘K).
