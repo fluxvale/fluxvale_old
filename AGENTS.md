@@ -391,10 +391,11 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    git checkout -b 435-add-quality-gate-agent-skill
    ```
 3. **Create the beads task doc** in `docs/beads/` before or during development:
-   - `docs/beads/fluxvale-435.md` for standalone tasks
-   - `docs/beads/fluxvale-epic/fluxvale-435.md` for tasks within an epic
+   - `docs/beads/fluxvale-<id>.md` for standalone tasks
+   - `docs/beads/fluxvale-<epic>/fluxvale-<id>.md` for tasks within an epic (e.g. `docs/beads/fluxvale-bz4/fluxvale-bz4.4.md`)
    
    The doc should capture: goal, context, decisions, and references.
+   **Epic docs**: an epic also gets its own doc at `docs/beads/fluxvale-<epic>.md` (alongside its child-doc directory). When creating an epic, create all N+1 docs upfront — one epic doc plus one per child. Use the `create-epic` skill.
 4. **Start coding.**
 
 ## Session Completion
