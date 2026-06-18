@@ -61,3 +61,5 @@ Depends on `.1` (`Button asChild`, `EmptyState`) and `.2` (token sweep).
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-18
 - **Branch:** `ma6.4-adopt-design-system-login-404`
+- **PR:** #162
+- **Automated review:** CODE_REVIEW_APPROVED (no issues — asChild correctness, test-pinned auth behavior, a11y, and token compliance all verified).
