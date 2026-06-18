@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
-import { Icon } from "@/components/ui/Icon";
+import { Home } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 export function NotFoundPage() {
   return (
@@ -19,13 +19,12 @@ export function NotFoundPage() {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-primary hover:bg-primary-hover text-on-primary font-medium rounded-lg transition-colors"
-          >
-            <Icon name="home" />
-            Go Home
-          </Link>
+          <Button asChild>
+            <Link to="/">
+              <Home className="w-4 h-4" aria-hidden="true" />
+              Go Home
+            </Link>
+          </Button>
         </div>
       </div>
     </div>

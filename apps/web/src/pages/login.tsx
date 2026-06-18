@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { AlertCircle, ChevronRight } from "lucide-react";
 import { useMe } from "@/api/hooks";
 import { api } from "@/api/client";
 import { isDevAuth } from "@/api/auth-config";
 import { Spinner } from "@/components/ui/Spinner";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import { AuthLayout } from "@/features/auth";
-// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
-import { Icon } from "@/components/ui/Icon";
 
 const ERROR_MESSAGES: Record<string, string> = {
   auth_failed: "Authentication failed. Please try again.",
@@ -73,34 +74,30 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Sign in" subtitle="Welcome to FluxVale">
-      <div className="mb-6 p-4 bg-danger-muted border border-border-danger rounded-lg">
-        <p className="text-sm text-danger flex items-center gap-2">
-          <Icon name="exclamation-circle" className="w-4 h-4 shrink-0" />
-          {devLoginError
-            ? "Dev login failed. Is the backend running?"
-            : (ERROR_MESSAGES[capturedError] ?? "An error occurred. Please try again.")}
-        </p>
-      </div>
+      <Alert variant="danger" className="mb-6" icon={<AlertCircle className="w-4 h-4" />}>
+        {devLoginError
+          ? "Dev login failed. Is the backend running?"
+          : (ERROR_MESSAGES[capturedError] ?? "An error occurred. Please try again.")}
+      </Alert>
       {isDevAuth ? (
-        <button
+        <Button
           type="button"
+          className="w-full"
           onClick={() => {
             devLoginAttemptedRef.current = false;
             setDevLoginError(false);
           }}
-          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-primary hover:bg-primary-hover text-on-primary font-medium rounded-lg transition-colors"
         >
           Try again
-          <Icon name="chevron-right" />
-        </button>
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+        </Button>
       ) : (
-        <a
-          href="/auth/user/authentik"
-          className="w-full flex justify-center items-center gap-2 py-3 px-4 bg-primary hover:bg-primary-hover text-on-primary font-medium rounded-lg transition-colors"
-        >
-          Try again
-          <Icon name="chevron-right" />
-        </a>
+        <Button asChild className="w-full">
+          <a href="/auth/user/authentik">
+            Try again
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </a>
+        </Button>
       )}
     </AuthLayout>
   );
