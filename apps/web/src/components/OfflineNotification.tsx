@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
 import { Icon } from "@/components/ui/Icon";
 
 /**

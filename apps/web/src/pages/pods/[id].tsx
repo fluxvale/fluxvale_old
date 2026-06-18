@@ -5,6 +5,7 @@ import { usePod, useClusters, queryKeys } from "@/api/hooks";
 import { PodStatusBadge, PodActions, PodActionsProvider, type ActionType } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
+// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
 import { Icon } from "@/components/ui/Icon";
 import type { PodStatus } from "@/api/pod-types";
 import { useState, useCallback } from "react";
