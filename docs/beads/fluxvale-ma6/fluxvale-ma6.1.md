@@ -38,5 +38,8 @@ First task of the Design System Adoption epic (`fluxvale-ma6`). Every per-page t
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** Closed
+- **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #158
+- **Outcome:** Added `Button asChild` (via `@radix-ui/react-slot`) and the `PageHeader` primitive (`title`/`description`/`actions`/`breadcrumbs` slots). Recorded the icon-strategy decision: `lucide-react` is the standard, `Icon.tsx` deprecated (migrated during `ma6.3`–`ma6.8`, removed in `ma6.10`). Button.tsx + PageHeader.tsx at 100% coverage; web coverage 89.55% → 93.18%. Unblocks the per-page migration tickets.
