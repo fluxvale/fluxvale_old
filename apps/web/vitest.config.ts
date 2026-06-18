@@ -16,6 +16,12 @@ export default defineConfig({
     coverage: {
       reporter: ["text", "json", "html"],
       reportsDirectory: "./coverage",
+      exclude: [
+        // Storybook is a dev sandbox, not shipped code — never count it.
+        ".storybook/**",
+        "src/prototypes/**",
+        "**/*.stories.{ts,tsx,js,jsx,mjs}",
+      ],
     },
   },
 });
