@@ -11,12 +11,12 @@ First task of the Design System Adoption epic (`fluxvale-ma6`). Every per-page t
 2. A `PageHeader` primitive — every page repeats an `<h1 class="text-2xl/3xl font-bold text-gray-900">` + subtitle pattern.
 3. A decided icon strategy — `Icon.tsx` (hand-rolled, 15 icons) coexists with `lucide-react` (already used by the new domain components). Pick one to avoid fragmentation.
 
-## Decisions
+## Decisions (resolved 2026-06-18, engineer-approved)
 
-- Add `asChild` slot support to `Button` (Radix `Slot` pattern) so `<Button asChild><Link to="..."/></Button>` works. Verify router `Link` merges `className` correctly via `cn()`.
-- Add `PageHeader` component to `apps/web/src/components/ui/` — props: `title`, `description?`, `actions?`, `breadcrumbs?`. Co-located story + test.
-- Icon strategy: recommend adopting `lucide-react` app-wide and migrating `Icon.tsx` usages (or formally scoping `Icon` to legacy). Record the decision in `docs/beads/fluxvale-ma6.md` and via `bd remember` if persistent.
-- If `AppShell` is needed for `.9`, stub it here (optional — may defer to `.9`).
+- **`Button asChild`**: Add `asChild?: boolean` via `@radix-ui/react-slot` (already a transitive dep at 1.3.0, added as direct). Standard shadcn/Radix `Slot` pattern — `<Button asChild><Link to="…"/></Button>` merges classes onto the child. When `asChild`, the `isLoading` swap is bypassed (Slot needs the single child element). No API break for existing `<Button>` usage.
+- **`PageHeader`**: New `src/components/ui/PageHeader.tsx`. Props: `title` (string), `description?` (string), `actions?` (ReactNode, right-aligned, shrink-0), `breadcrumbs?` (ReactNode, rendered above title). Standalone (not Card-wrapped). Title renders as `<h1>` for page-level heading semantics.
+- **Icon strategy — standardize on `lucide-react`**: `lucide-react` (^1.20.0) is the icon standard; the hand-rolled `Icon.tsx` (15 icons) is **deprecated** (frozen, no new usages). The 15 existing `<Icon>` usages across 9 files are migrated opportunistically during the per-page tickets (`.3`–`.8`) that already touch those files. `Icon.tsx` is deleted in `.10` once all consumers are migrated. Decision recorded via `bd remember` and a `@deprecated` JSDoc on the component.
+- **`AppShell`**: deferred to `.9` (stretch) — not stubbed here.
 
 ## Scope Boundaries
 
@@ -38,5 +38,8 @@ First task of the Design System Adoption epic (`fluxvale-ma6`). Every per-page t
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** Closed
+- **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #158
+- **Outcome:** Added `Button asChild` (via `@radix-ui/react-slot`) and the `PageHeader` primitive (`title`/`description`/`actions`/`breadcrumbs` slots). Recorded the icon-strategy decision: `lucide-react` is the standard, `Icon.tsx` deprecated (migrated during `ma6.3`–`ma6.8`, removed in `ma6.10`). Button.tsx + PageHeader.tsx at 100% coverage; web coverage 89.55% → 93.18%. Unblocks the per-page migration tickets.

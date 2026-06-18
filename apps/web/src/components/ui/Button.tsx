@@ -1,3 +1,4 @@
+import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
@@ -10,6 +11,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
   isLoading?: boolean;
   loadingText?: string;
+  /** Render as the merged child element instead of a `<button>`. Use for router `<Link>` or `<a>` CTAs. */
+  asChild?: boolean;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -35,12 +38,14 @@ export function Button({
   children,
   isLoading = false,
   loadingText,
+  asChild = false,
   className,
   disabled,
   ...props
 }: ButtonProps) {
+  const Comp = asChild ? Slot : "button";
   return (
-    <button
+    <Comp
       className={cn(
         "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",
         variantClasses[variant],
@@ -50,7 +55,7 @@ export function Button({
       disabled={disabled || isLoading}
       {...props}
     >
-      {isLoading ? loadingText || "Loading..." : children}
-    </button>
+      {!asChild && isLoading ? (loadingText ?? "Loading...") : children}
+    </Comp>
   );
 }
