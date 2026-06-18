@@ -13,8 +13,16 @@ Depends on `.1` (`Button asChild`) and `.2` (token sweep).
 ## Decisions
 
 - Header nav CTAs + hero CTA → `<Button>` with `asChild`+`<Link>` (from `.1`).
-- Hero background → `bg-brand-gradient`.
+- **Hero background stays `bg-surface` — NOT `bg-brand-gradient`.** Deviation from the
+  task doc's literal "Hero background → `bg-brand-gradient`": the hero headline uses
+  `text-primary` ("Skip the infrastructure."), which would be amber-on-amber and
+  illegible on the amber gradient. The `marketing.html` prototype also keeps the hero
+  on plain `--bg`. The brand gradient remains reserved-but-unused on this surface;
+  revisit if the headline color strategy changes. (Approved by engineer.)
 - Feature cards (3-up grid) → `<Card>` + `CardHeader`/`CardTitle`/`CardContent`.
+- Icons migrated `Icon` → `lucide-react`: `lightning`→`Zap`, `package`→`Package`,
+  `time`→`Clock`, `log-in`→`LogIn`, `chevron-right`→`ChevronRight`. Removes the
+  deprecated `Icon` import + its `no-restricted-imports` eslint-disable.
 - Footer links → keep as plain `<a>`/`<Link>` but token-compliant (handled by `.2`).
 - Preserve all copy/verbatim text and link targets.
 
@@ -32,12 +40,17 @@ Depends on `.1` (`Button asChild`) and `.2` (token sweep).
 
 ## Validation
 
-- `pages/home.test.tsx` passes.
-- Visual: matches the intent of `apps/web/src/prototypes/marketing.html`.
-- Dark-mode check passes.
-- `npm run ci` passes.
+- `pages/home.test.tsx` passes — 5/5 (all existing tests green).
+- Full web suite: 396/396 pass.
+- `npm run typecheck` — clean.
+- `npm run lint` — 0 errors (30 pre-existing warnings, none in `home.tsx`).
+- `npm run format:check` — clean.
+- `npm run build` — succeeds.
+- Coverage: `home.tsx` at 100% (stmts/branch/func/lines); quality-gate verdict READY TO COMMIT.
+- Dark-mode: tokens already semantic from `.2`; no raw color classes introduced.
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** In Progress — ready for review
+- **Claimed at:** 2026-06-18
+- **Branch:** `ma6.3-adopt-design-system-home-page`
