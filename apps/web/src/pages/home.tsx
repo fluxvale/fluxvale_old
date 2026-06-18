@@ -66,6 +66,7 @@ export function HomePage() {
         </section>
 
         <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
+          <h2 className="sr-only">Features</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {FEATURES.map((feature) => {
               const Icon = feature.icon;
