@@ -55,7 +55,7 @@ export function Button({
       disabled={disabled || isLoading}
       {...props}
     >
-      {asChild ? children : isLoading ? loadingText || "Loading..." : children}
+      {!asChild && isLoading ? (loadingText ?? "Loading...") : children}
     </Comp>
   );
 }
