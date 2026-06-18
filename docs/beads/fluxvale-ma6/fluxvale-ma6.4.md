@@ -58,8 +58,10 @@ Depends on `.1` (`Button asChild`, `EmptyState`) and `.2` (token sweep).
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #162
 - **Branch:** `ma6.4-adopt-design-system-login-404`
-- **PR:** #162
 - **Automated review:** CODE_REVIEW_APPROVED (no issues — asChild correctness, test-pinned auth behavior, a11y, and token compliance all verified).
+- **Outcome:** Login + 404 migrated to the design-system library (`Alert`, `Button asChild`, lucide-react icons); `AuthLayout` background moved to `bg-brand-gradient`. All OIDC/dev-login behavior preserved; 396/396 tests + CI green.
