@@ -9,6 +9,16 @@ and this project uses date-based sections instead of semantic versions.
 
 ### Changed
 
+- Brand identity migrated from indigo/violet/cyan to the amber "Flux Stream" system — primary color, logo mark, and brand gradients now use the amber ramp anchored at `oklch(72% 0.17 55)`; status colors (green for healthy/running) kept separate so they read distinct from the brand primary
+- `Button` and `ConfirmDialog` now use semantic tokens (`bg-primary`, `bg-danger`) instead of raw color classes, fixing token-convention violations that predated the migration
+
+### Added
+
+- Component library built on Radix UI Primitives — 38 components covering forms, overlays, feedback, data display, navigation, and FluxVale-domain modules (LogViewer, ResourceGauge, UsageMeter, RegionPicker, DeploymentStepper, etc.). Token-driven, fully typed, with Storybook 10 stories and dark mode support
+- Storybook prototypes for the dashboard and marketing page designs (Pages → Prototypes) with light/dark mode toggle
+
+### Changed
+
 - Logout now uses OIDC RP-initiated logout with `id_token_hint` — the backend captures the ID token during login, builds the Authentik end-session URL at logout time, and the frontend navigates there so Authentik ends the SSO session and redirects to the landing page without a confirmation page
 
 ### Fixed
