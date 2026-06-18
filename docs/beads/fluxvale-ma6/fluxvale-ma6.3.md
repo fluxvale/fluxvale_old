@@ -51,8 +51,10 @@ Depends on `.1` (`Button asChild`) and `.2` (token sweep).
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #161
 - **Branch:** `ma6.3-adopt-design-system-home-page`
-- **PR:** #161
 - **Automated review:** found + fixed heading-hierarchy regression (feature cards skipped h1→h3; added `sr-only` h2 section heading). CI re-passed.
+- **Outcome:** Marketing home page migrated to the design-system library — `Button asChild` for header/hero CTAs, `Card`/`CardHeader`/`CardTitle`/`CardContent` for the feature grid, `lucide-react` icons replacing the deprecated `Icon`. All copy and link targets preserved; hero kept on `bg-surface` (documented deviation). 396/396 tests + CI green.
