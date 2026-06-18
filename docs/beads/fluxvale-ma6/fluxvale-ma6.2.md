@@ -172,8 +172,8 @@ Plus the matching `@theme inline` mappings (`--color-surface-strong`, `--color-d
 
 ## Completion
 
-- **Status:** Ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-18
-- **Closed at:** —
-- **Merged via:** —
-- **Outcome:** Swept ~150 raw Tailwind color utilities across 19 files (pages/features/components, excluding `components/ui/`) to semantic tokens. Added 7 new tokens to `index.css` (`surface-strong`, `danger-muted`, `success-muted`, `warning-muted`, `border-danger`, `border-success`, `border-warning`) with light + dark variants and `@theme inline` mappings. Only documented exceptions remain: StatsGrid's blue/purple/green icon-tile colors (deferred to ma6.5). All 382 tests pass, build succeeds, coverage improved from 89.55% → 92.70% (+3.15%).
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #160
+- **Outcome:** Swept ~150 raw Tailwind color utilities across 19 in-scope files (pages/features/components, excluding `components/ui/`) to semantic tokens. Added 7 new tokens to `index.css` (`surface-strong`, `danger-muted`, `success-muted`, `warning-muted`, `border-danger`, `border-success`, `border-warning`) with light + dark variants and `@theme inline` mappings. Added 14 new tests (ErrorBoundary, OfflineNotification, AuthenticatedLayout, DashboardHeader, GettingStartedCard, plus targeted PodActions/CreatePodForm cases) to close the codecov/patch gap and cover previously untested components. Only documented exceptions remain: StatsGrid's blue/purple/green icon-tile colors (deferred to ma6.5). All 396 tests pass, build succeeds, codecov/patch passes, coverage improved from 89.55% → 92.86% (+3.31%).
