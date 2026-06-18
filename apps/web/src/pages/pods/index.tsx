@@ -40,14 +40,14 @@ export function PodListPage() {
     return (
       <AuthenticatedLayout>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-            <h2 className="text-lg font-semibold text-red-800 mb-2">Failed to load pods</h2>
-            <p className="text-red-600 mb-4">
+          <div className="bg-danger-muted border border-border-danger rounded-lg p-6 text-center">
+            <h2 className="text-lg font-semibold text-danger mb-2">Failed to load pods</h2>
+            <p className="text-danger mb-4">
               There was an error loading your pods. Please try again.
             </p>
             <button
               onClick={() => refetch()}
-              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors"
+              className="px-4 py-2 bg-danger text-on-primary rounded-md hover:bg-danger-hover transition-colors"
             >
               Retry
             </button>
@@ -66,8 +66,8 @@ export function PodListPage() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Your Pods</h1>
-              <p className="text-gray-600 mt-1">Manage your containerized applications</p>
+              <h1 className="text-2xl font-bold text-content">Your Pods</h1>
+              <p className="text-content-muted mt-1">Manage your containerized applications</p>
               {hasTransitionalPods && (
                 <span className="text-sm text-primary mt-1 block">
                   Polling for status updates...
@@ -84,10 +84,10 @@ export function PodListPage() {
 
           {/* Content */}
           {isEmpty ? (
-            <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
+            <div className="bg-surface rounded-lg border border-border p-12 text-center">
               <div className="max-w-md mx-auto">
-                <h2 className="text-xl font-semibold text-gray-900 mb-2">No pods yet</h2>
-                <p className="text-gray-600 mb-6">
+                <h2 className="text-xl font-semibold text-content mb-2">No pods yet</h2>
+                <p className="text-content-muted mb-6">
                   Deploy your first containerized application to get started.
                 </p>
                 <Link

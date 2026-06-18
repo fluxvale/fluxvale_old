@@ -17,7 +17,7 @@ export function RootPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-sunken flex items-center justify-center">
         <Spinner size="lg" />
       </div>
     );

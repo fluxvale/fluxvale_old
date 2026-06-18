@@ -17,11 +17,11 @@ export function OfflineNotification(): ReactElement | null {
 
   return (
     <div className="fixed bottom-4 right-4 z-50 transition-all duration-300 ease-out">
-      <div className="bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 max-w-sm translate-y-0 opacity-100">
-        <Icon name="wifi-off" className="w-5 h-5 text-amber-600 flex-shrink-0" />
+      <div className="bg-warning-muted border border-border-warning text-content px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 max-w-sm translate-y-0 opacity-100">
+        <Icon name="wifi-off" className="w-5 h-5 text-warning flex-shrink-0" />
         <div className="flex-1">
           <p className="font-medium text-sm">Connection lost</p>
-          <p className="text-xs text-amber-700 mt-0.5">
+          <p className="text-xs text-content-muted mt-0.5">
             Changes may not be saved until connection is restored.
           </p>
         </div>

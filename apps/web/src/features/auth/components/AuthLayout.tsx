@@ -12,7 +12,7 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-surface-raised to-surface-sunken flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex justify-center mb-8">
@@ -20,18 +20,18 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
         </div>
 
         {/* Card */}
-        <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 border border-gray-100 overflow-hidden">
+        <div className="bg-surface rounded-2xl shadow-xl shadow-surface-strong/50 border border-border overflow-hidden">
           <div className="p-8">
             <div className="text-center mb-8">
-              <h1 className="text-2xl font-semibold text-gray-900 mb-2">{title}</h1>
-              {subtitle && <p className="text-gray-500">{subtitle}</p>}
+              <h1 className="text-2xl font-semibold text-content mb-2">{title}</h1>
+              {subtitle && <p className="text-content-muted">{subtitle}</p>}
             </div>
             {children}
           </div>
         </div>
 
         {/* Footer */}
-        <p className="text-center text-sm text-gray-400 mt-8">
+        <p className="text-center text-sm text-content-subtle mt-8">
           © {CURRENT_YEAR} FluxVale. All rights reserved.
         </p>
       </div>

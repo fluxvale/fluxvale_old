@@ -136,7 +136,7 @@ All colors are defined as CSS custom properties in `src/index.css` using Tailwin
 
 **Focus rings**: Use `focus-visible:ring-2 focus-visible:ring-ring` for interactive elements.
 
-Available semantic utilities: `primary`, `primary-hover`, `primary-active`, `primary-muted`, `on-primary` (text/bg color for elements placed on `primary`), `accent`, `accent-secondary`, `surface`, `surface-raised`, `surface-sunken`, `content`, `content-muted`, `content-subtle` (decorative only — placeholders, disabled text, dividers; does not meet WCAG AA for informational text), `border`, `border-strong`, `ring` (focus ring color), `success`, `warning`, `danger`, `danger-hover`.
+Available semantic utilities: `primary`, `primary-hover`, `primary-active`, `primary-muted`, `on-primary` (text/bg color for elements placed on `primary`), `accent`, `accent-secondary`, `surface`, `surface-raised`, `surface-sunken`, `surface-strong` (darker than sunken; card dividers, secondary buttons), `content`, `content-muted`, `content-subtle` (decorative only — placeholders, disabled text, dividers; does not meet WCAG AA for informational text), `border`, `border-strong`, `border-success`, `border-warning`, `border-danger` (status-colored borders for alert/badge outlines), `ring` (focus ring color), `success`, `success-muted` (light bg for success alerts/badges), `warning`, `warning-muted`, `danger`, `danger-muted`, `danger-hover`.
 
 **Brand gradient** (`bg-brand-gradient`): Flux Stream amber tonal ramp (brand-400 → 600 → 700). Reserved for hero/marketing surfaces only (login page, landing page). Do not use for buttons or data UI.
 

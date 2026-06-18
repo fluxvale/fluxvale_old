@@ -10,20 +10,20 @@ interface PodCardProps {
 
 export function PodCard({ pod }: PodCardProps) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5 hover:shadow-md transition-shadow">
+    <div className="bg-surface rounded-lg border border-border p-5 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <Link
             to={`/pods/${pod.id}`}
-            className="text-lg font-semibold text-gray-900 hover:text-primary truncate block"
+            className="text-lg font-semibold text-content hover:text-primary truncate block"
           >
             {pod.name}
           </Link>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-content-muted mt-1">
             {pod.image} · Port {pod.port}
           </p>
           {pod.subdomain && (
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="text-sm text-content-subtle mt-1">
               {pod.subdomain}.{config.domain}
             </p>
           )}
@@ -32,7 +32,7 @@ export function PodCard({ pod }: PodCardProps) {
       </div>
 
       <div className="mt-4 flex items-center justify-between">
-        <div className="text-sm text-gray-500">
+        <div className="text-sm text-content-muted">
           {pod.cpu_cores} CPU · {pod.memory_mb} MB RAM
           {pod.storage_gb > 0 && ` · ${pod.storage_gb} GB storage`}
         </div>

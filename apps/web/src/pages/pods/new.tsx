@@ -10,12 +10,14 @@ export function NewPodPage() {
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Create New Pod</h1>
-          <p className="text-gray-600 mt-1">Deploy a containerized application to the cluster</p>
+          <h1 className="text-2xl font-bold text-content">Create New Pod</h1>
+          <p className="text-content-muted mt-1">
+            Deploy a containerized application to the cluster
+          </p>
         </div>
 
         {/* Form */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-surface rounded-lg border border-border p-6">
           <CreatePodForm />
         </div>
       </main>

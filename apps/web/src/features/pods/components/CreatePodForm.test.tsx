@@ -143,6 +143,21 @@ describe("CreatePodForm", () => {
     });
   });
 
+  it("shows validation error when no cluster is selected", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CreatePodForm />);
+
+    // Fill in name and image so only cluster_id fails validation
+    await user.type(screen.getByLabelText(/Pod Name/i), "Test App");
+    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
+
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Please select a cluster/i)).toBeInTheDocument();
+    });
+  });
+
   it("has submit button that can be clicked", async () => {
     const user = userEvent.setup();
 

@@ -108,7 +108,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     <form onSubmit={handleSubmit(onSubmit)} className={cn("space-y-6", className)}>
       {/* Name */}
       <div>
-        <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="name" className="block text-sm font-medium text-content-muted mb-1">
           Pod Name
         </label>
         <input
@@ -118,17 +118,17 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           className={cn(
             "w-full px-3 py-2 border rounded-md",
             errors.name
-              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-primary focus:ring-ring"
+              ? "border-danger focus:border-danger focus:ring-danger"
+              : "border-border-strong focus:border-primary focus:ring-ring"
           )}
           placeholder="My Application"
         />
-        {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>}
+        {errors.name && <p className="mt-1 text-sm text-danger">{errors.name.message}</p>}
       </div>
 
       {/* Image */}
       <div>
-        <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="image" className="block text-sm font-medium text-content-muted mb-1">
           Docker Image
         </label>
         <input
@@ -138,17 +138,17 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           className={cn(
             "w-full px-3 py-2 border rounded-md",
             errors.image
-              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-primary focus:ring-ring"
+              ? "border-danger focus:border-danger focus:ring-danger"
+              : "border-border-strong focus:border-primary focus:ring-ring"
           )}
           placeholder="nginx:alpine"
         />
-        {errors.image && <p className="mt-1 text-sm text-red-600">{errors.image.message}</p>}
+        {errors.image && <p className="mt-1 text-sm text-danger">{errors.image.message}</p>}
       </div>
 
       {/* Port */}
       <div>
-        <label htmlFor="port" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="port" className="block text-sm font-medium text-content-muted mb-1">
           Container Port
         </label>
         <input
@@ -160,16 +160,16 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           className={cn(
             "w-full px-3 py-2 border rounded-md",
             errors.port
-              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-primary focus:ring-ring"
+              ? "border-danger focus:border-danger focus:ring-danger"
+              : "border-border-strong focus:border-primary focus:ring-ring"
           )}
         />
-        {errors.port && <p className="mt-1 text-sm text-red-600">{errors.port.message}</p>}
+        {errors.port && <p className="mt-1 text-sm text-danger">{errors.port.message}</p>}
       </div>
 
       {/* Cluster */}
       <div>
-        <label htmlFor="cluster_id" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="cluster_id" className="block text-sm font-medium text-content-muted mb-1">
           Cluster
         </label>
         <select
@@ -179,9 +179,9 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           className={cn(
             "w-full px-3 py-2 border rounded-md",
             errors.cluster_id || clustersError
-              ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-              : "border-gray-300 focus:border-primary focus:ring-ring",
-            (clustersLoading || clustersError) && "bg-gray-100"
+              ? "border-danger focus:border-danger focus:ring-danger"
+              : "border-border-strong focus:border-primary focus:ring-ring",
+            (clustersLoading || clustersError) && "bg-surface-sunken"
           )}
         >
           <option value="">
@@ -198,14 +198,14 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           ))}
         </select>
         {clustersError && (
-          <div className="mt-2 p-3 bg-red-50 border border-red-200 rounded-md">
-            <p className="text-sm text-red-700">
+          <div className="mt-2 p-3 bg-danger-muted border border-border-danger rounded-md">
+            <p className="text-sm text-danger">
               Failed to load clusters. Please check your connection and try again.
             </p>
           </div>
         )}
         {errors.cluster_id && (
-          <p className="mt-1 text-sm text-red-600">{errors.cluster_id.message}</p>
+          <p className="mt-1 text-sm text-danger">{errors.cluster_id.message}</p>
         )}
       </div>
 
@@ -213,7 +213,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* CPU */}
         <div>
-          <label htmlFor="cpu_cores" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="cpu_cores" className="block text-sm font-medium text-content-muted mb-1">
             CPU Cores
           </label>
           <input
@@ -223,7 +223,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
             min={0.25}
             max={4}
             {...register("cpu_cores", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-primary focus:ring-ring"
+            className="w-full px-3 py-2 border border-border-strong rounded-md focus:border-primary focus:ring-ring"
           />
           <input
             type="range"
@@ -238,13 +238,13 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
         {/* Memory */}
         <div>
-          <label htmlFor="memory_mb" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="memory_mb" className="block text-sm font-medium text-content-muted mb-1">
             Memory (MB)
           </label>
           <select
             id="memory_mb"
             {...register("memory_mb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-primary focus:ring-ring"
+            className="w-full px-3 py-2 border border-border-strong rounded-md focus:border-primary focus:ring-ring"
           >
             {memoryOptions.map((opt) => (
               <option key={opt} value={opt}>
@@ -256,13 +256,13 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
         {/* Storage */}
         <div>
-          <label htmlFor="storage_gb" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="storage_gb" className="block text-sm font-medium text-content-muted mb-1">
             Storage
           </label>
           <select
             id="storage_gb"
             {...register("storage_gb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:border-primary focus:ring-ring"
+            className="w-full px-3 py-2 border border-border-strong rounded-md focus:border-primary focus:ring-ring"
           >
             {storageOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -270,13 +270,15 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-gray-500">Persistent storage for your application data</p>
+          <p className="mt-1 text-xs text-content-muted">
+            Persistent storage for your application data
+          </p>
         </div>
       </div>
 
       {/* Environment Variables */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label className="block text-sm font-medium text-content-muted mb-2">
           Environment Variables
         </label>
         <Controller
@@ -295,8 +297,8 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
       {/* Error message */}
       {(createPod.isError || deployPod.isError) && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-600">
+        <div className="p-3 bg-danger-muted border border-border-danger rounded-md">
+          <p className="text-sm text-danger">
             {createPod.isError
               ? createPod.error instanceof Error && createPod.error.message
                 ? createPod.error.message
@@ -324,7 +326,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
         <button
           type="button"
           onClick={() => navigate("/pods")}
-          className="px-6 py-2 bg-gray-200 text-gray-700 font-medium rounded-md hover:bg-gray-300 transition-colors"
+          className="px-6 py-2 bg-surface-sunken text-content-muted font-medium rounded-md hover:bg-surface-strong transition-colors"
         >
           Cancel
         </button>

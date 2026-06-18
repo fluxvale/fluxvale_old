@@ -55,7 +55,7 @@ export function LoginPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-sunken flex items-center justify-center">
         <Spinner />
       </div>
     );
@@ -65,7 +65,7 @@ export function LoginPage() {
 
   if (!capturedError && !devLoginError) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-surface-sunken flex items-center justify-center">
         <Spinner />
       </div>
     );
@@ -73,8 +73,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Sign in" subtitle="Welcome to FluxVale">
-      <div className="mb-6 p-4 bg-red-50 border border-red-100 rounded-lg">
-        <p className="text-sm text-red-600 flex items-center gap-2">
+      <div className="mb-6 p-4 bg-danger-muted border border-border-danger rounded-lg">
+        <p className="text-sm text-danger flex items-center gap-2">
           <Icon name="exclamation-circle" className="w-4 h-4 shrink-0" />
           {devLoginError
             ? "Dev login failed. Is the backend running?"

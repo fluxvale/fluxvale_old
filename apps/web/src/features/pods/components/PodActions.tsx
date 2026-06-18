@@ -124,7 +124,7 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
     <>
       <div className="flex items-center gap-2 flex-wrap">
         {isDeploying ? (
-          <span className="text-sm text-gray-500 italic">Deployment in progress...</span>
+          <span className="text-sm text-content-muted italic">Deployment in progress...</span>
         ) : (
           availableActions.map((action) => {
             const config = actionConfigs[action];
@@ -147,7 +147,7 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
                   {config.label}
                 </Button>
                 {showInlineError && (
-                  <span className="text-xs text-red-600 max-w-[150px]">{actionError}</span>
+                  <span className="text-xs text-danger max-w-[150px]">{actionError}</span>
                 )}
               </div>
             );

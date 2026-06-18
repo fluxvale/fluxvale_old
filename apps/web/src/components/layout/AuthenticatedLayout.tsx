@@ -34,13 +34,13 @@ export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayo
   // Handle auth errors with retry option
   if (isAuthError) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-surface-sunken flex items-center justify-center p-4">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Icon name="warning-triangle" className="w-8 h-8 text-red-600" aria-hidden="true" />
+          <div className="w-16 h-16 bg-danger-muted rounded-full flex items-center justify-center mx-auto mb-4">
+            <Icon name="warning-triangle" className="w-8 h-8 text-danger" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Failed to load your session</h1>
-          <p className="text-gray-600 mb-6">
+          <h1 className="text-2xl font-bold text-content mb-2">Failed to load your session</h1>
+          <p className="text-content-muted mb-6">
             {authError?.message || "Please check your connection and try again."}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -53,7 +53,7 @@ export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayo
             {onAuthError && (
               <button
                 onClick={onAuthError}
-                className="inline-flex items-center justify-center px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium rounded-lg transition-colors"
+                className="inline-flex items-center justify-center px-6 py-3 bg-surface-sunken hover:bg-surface-strong text-content-muted font-medium rounded-lg transition-colors"
               >
                 Go Back
               </button>
@@ -67,7 +67,7 @@ export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayo
   // Loading state - show spinner with header (user is null during loading)
   if (isBlocked || !user) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-surface-sunken">
         <DashboardHeader user={null} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center py-12">
@@ -79,12 +79,12 @@ export function AuthenticatedLayout({ children, onAuthError }: AuthenticatedLayo
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-surface-sunken">
       <DashboardHeader user={user} isLoggingOut={isLoggingOut} onLogout={handleLogout} />
       {logoutError && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-red-700">{logoutError}</p>
+          <div className="p-4 bg-danger-muted border border-border-danger rounded-lg">
+            <p className="text-danger">{logoutError}</p>
           </div>
         </div>
       )}
