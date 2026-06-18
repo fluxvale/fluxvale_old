@@ -54,3 +54,5 @@ Depends on `.1` (`Button asChild`) and `.2` (token sweep).
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-18
 - **Branch:** `ma6.3-adopt-design-system-home-page`
+- **PR:** #161
+- **Automated review:** found + fixed heading-hierarchy regression (feature cards skipped h1→h3; added `sr-only` h2 section heading). CI re-passed.
