@@ -38,6 +38,12 @@ interface IconProps {
   "aria-hidden"?: boolean | "true" | "false";
 }
 
+/**
+ * @deprecated Use `lucide-react` icons instead. This hand-rolled set is frozen —
+ * do not add new icons or new usages. Existing consumers are being migrated to
+ * `lucide-react` under epic `fluxvale-ma6`; this file will be removed once all
+ * consumers are migrated (tracked in `fluxvale-ma6.10`).
+ */
 export function Icon({
   name,
   className = "w-5 h-5",

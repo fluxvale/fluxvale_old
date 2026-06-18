@@ -85,3 +85,11 @@ export const Disabled: Story = {
     children: "Disabled",
   },
 };
+
+export const AsChild: Story = {
+  args: {
+    variant: "primary",
+    asChild: true,
+    children: <a href="/pods/new">New Pod</a>,
+  },
+};
