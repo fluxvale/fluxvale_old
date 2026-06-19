@@ -30,20 +30,6 @@ export default defineConfig([
       "@typescript-eslint/explicit-function-return-type": "off",
       "@typescript-eslint/no-explicit-any": "warn",
       "no-console": ["warn", { allow: ["warn", "error"] }],
-      // Block new imports of the deprecated Icon.tsx. Existing consumers below
-      // carry an inline eslint-disable that is removed as they migrate (ma6.3-.8).
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            {
-              name: "@/components/ui/Icon",
-              message:
-                "Icon.tsx is deprecated. Use lucide-react for icons instead (tracked in fluxvale-ma6.10).",
-            },
-          ],
-        },
-      ],
     },
   },
   ...storybook.configs["flat/recommended"],
