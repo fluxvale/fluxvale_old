@@ -98,9 +98,73 @@ describe("AuthenticatedLayout", () => {
     renderLayout({ children: <div>page</div> });
 
     // The logout error banner only appears after the logout mutation fails,
-    // so trigger it by clicking the sign-out button in the header.
+    // so trigger it by clicking the sign-out button in the sidebar footer.
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByText("session conflict")).toBeInTheDocument();
+  });
+
+  it("shows a generic logout error when the error is not an Error instance", async () => {
+    mockedUseRequireAuth.mockReturnValue({
+      user: {
+        id: "u1",
+        email: "user@example.com",
+        inserted_at: "",
+        updated_at: "",
+      },
+      isBlocked: false,
+      isAuthenticated: true,
+      isError: false,
+      error: null,
+    });
+    mockedUseLogout.mockReturnValue(
+      createMockMutation({
+        mutate: vi.fn((_vars, opts) => {
+          opts?.onError?.("a non-Error failure");
+        }),
+      })
+    );
+
+    renderLayout({ children: <div>page</div> });
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByText("Logout failed. Please try again.")).toBeInTheDocument();
+  });
+
+  it("renders a centered spinner while the session is loading (no user yet)", () => {
+    mockedUseRequireAuth.mockReturnValue({
+      user: null,
+      isBlocked: false,
+      isAuthenticated: false,
+      isError: false,
+      error: null,
+    });
+
+    renderLayout({ children: <div>page</div> });
+
+    expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(screen.queryByText("page")).not.toBeInTheDocument();
+  });
+
+  it("reloads the page when the auth-error Refresh button is clicked", () => {
+    mockedUseRequireAuth.mockReturnValue({
+      user: null,
+      isBlocked: false,
+      isAuthenticated: false,
+      isError: true,
+      error: new Error("session blew up"),
+    });
+    const reload = vi.fn();
+    Object.defineProperty(window, "location", {
+      value: { reload, href: "" },
+      writable: true,
+    });
+
+    renderLayout({ children: <div>page</div> });
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh Page" }));
+
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

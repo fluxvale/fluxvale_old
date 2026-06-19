@@ -5,6 +5,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FluxVale</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the wrong theme.
+      // Mirrors the logic in src/hooks/useTheme.ts (single source of truth = localStorage).
+      (function () {
+        try {
+          var raw = localStorage.getItem("fluxvale-theme");
+          // Validate exactly like useTheme.ts — only "light"/"dark" are accepted.
+          var stored = raw === "light" || raw === "dark" ? raw : null;
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = stored || (prefersDark ? "dark" : "light");
+          if (theme === "dark") document.documentElement.classList.add("dark");
+        } catch (e) {
+          /* localStorage unavailable — default light */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -43,3 +43,18 @@ if (!Element.prototype.setPointerCapture) {
 if (!Element.prototype.releasePointerCapture) {
   Element.prototype.releasePointerCapture = (() => {}) as Element["releasePointerCapture"];
 }
+
+// jsdom doesn't implement matchMedia. useTheme (prefers-color-scheme) and
+// AppShell (sidebar collapse breakpoint) both call it.
+if (!window.matchMedia) {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+}
