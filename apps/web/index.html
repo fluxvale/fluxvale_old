@@ -10,7 +10,9 @@
       // Mirrors the logic in src/hooks/useTheme.ts (single source of truth = localStorage).
       (function () {
         try {
-          var stored = localStorage.getItem("fluxvale-theme");
+          var raw = localStorage.getItem("fluxvale-theme");
+          // Validate exactly like useTheme.ts — only "light"/"dark" are accepted.
+          var stored = raw === "light" || raw === "dark" ? raw : null;
           var prefersDark =
             window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
           var theme = stored || (prefersDark ? "dark" : "light");
