@@ -120,6 +120,7 @@ resource "authentik_flow" "enrollment" {
   slug        = "fluxvale-${each.key}-enrollment"
   title       = "Sign Up — FluxVale ${each.value.name_suffix}"
   designation = "enrollment"
+  background  = var.authentik_flow_background_url
 }
 
 resource "authentik_flow" "authentication" {
@@ -129,6 +130,7 @@ resource "authentik_flow" "authentication" {
   slug        = "fluxvale-${each.key}-authentication"
   title       = "Log In — FluxVale ${each.value.name_suffix}"
   designation = "authentication"
+  background  = var.authentik_flow_background_url
 }
 
 resource "authentik_flow" "recovery" {
@@ -138,6 +140,7 @@ resource "authentik_flow" "recovery" {
   slug        = "fluxvale-${each.key}-recovery"
   title       = "Reset Password — FluxVale ${each.value.name_suffix}"
   designation = "recovery"
+  background  = var.authentik_flow_background_url
 }
 
 resource "authentik_flow" "email-verification" {
@@ -147,6 +150,7 @@ resource "authentik_flow" "email-verification" {
   slug        = "fluxvale-${each.key}-email-verification"
   title       = "Verify Email — FluxVale ${each.value.name_suffix}"
   designation = "stage_configuration"
+  background  = var.authentik_flow_background_url
 }
 
 resource "authentik_stage_prompt" "enrollment-prompt" {
@@ -434,8 +438,9 @@ resource "authentik_application" "fluxvale-staging" {
 # amber brand requires custom flow templates (a separate, deeper task).
 # ---------------------------------------------------------------------------
 resource "authentik_brand" "fluxvale" {
-  domain           = var.authentik_brand_domain
-  branding_title   = "FluxVale"
-  branding_logo    = var.authentik_brand_logo_url
-  branding_favicon = var.authentik_brand_logo_url
+  domain                           = var.authentik_brand_domain
+  branding_title                   = "FluxVale"
+  branding_logo                    = var.authentik_brand_logo_url
+  branding_favicon                 = var.authentik_brand_logo_url
+  branding_default_flow_background = var.authentik_flow_background_url
 }
