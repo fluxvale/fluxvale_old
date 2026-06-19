@@ -60,8 +60,11 @@ Depends on `.1` (`Button asChild`, `EmptyState`) and `.2` (token sweep).
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #164
 - **Branch:** `ma6.6-adopt-design-system-pod-list`
-- **PR:** #164
 - **Automated review:** CODE_REVIEW_APPROVED (no issues — `PodStatus` index safety + unknown fallback, asChild correctness, a11y of Alert/EmptyState/Badge dots, token compliance, and all list-page state branches verified).
+- **codecov/patch:** initially failed on 3 uncovered patch locations; fixed by removing unreachable `PodStatusBadge` fallbacks and adding Retry-click + transitional-pod test coverage. Final: all checks green incl. codecov/patch.
+- **Outcome:** Pod list page + `PodCard`/`PodStatusBadge` migrated to the design-system library; `PodStatusBadge` → thin `ui/Badge` wrapper (kept for `.8`'s barrel dependency); raw-color status badges eliminated; 397/397 tests + CI green.
