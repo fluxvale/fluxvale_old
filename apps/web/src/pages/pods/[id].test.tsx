@@ -161,7 +161,7 @@ describe("PodDetailPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Test Pod")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
       expect(screen.getByText("nginx:alpine")).toBeInTheDocument();
     });
   });
@@ -183,7 +183,8 @@ describe("PodDetailPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Back to Pods/i)).toBeInTheDocument();
+      const podsLink = screen.getByRole("link", { name: /^Pods$/ });
+      expect(podsLink).toHaveAttribute("href", "/pods");
     });
   });
 
@@ -457,7 +458,7 @@ describe("PodDetailPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Test Pod")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
     });
 
     expect(screen.queryByText("Polling for status updates...")).not.toBeInTheDocument();
@@ -514,7 +515,7 @@ describe("PodDetailPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Test Pod")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
     });
 
     // The error is caught in the action handler and handled by mutation state
@@ -522,5 +523,42 @@ describe("PodDetailPage", () => {
     // For a running pod, we should see action buttons
     const stopButton = screen.getByRole("button", { name: "Stop" });
     expect(stopButton).toBeInTheDocument();
+  });
+
+  it("renders absent optional fields and a status message", async () => {
+    const minimalPod = {
+      ...mockPod,
+      subdomain: null,
+      namespace: null,
+      env_vars: {},
+      storage_gb: 5,
+      status_message: "Deploying image",
+    };
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: minimalPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
+    });
+
+    // status message renders (Alert)
+    expect(screen.getByText("Deploying image")).toBeInTheDocument();
+    // absent subdomain -> "Not set"; storage > 0 -> "5 GB"
+    expect(screen.getByText("Not set")).toBeInTheDocument();
+    expect(screen.getByText("5 GB")).toBeInTheDocument();
+    // no namespace + no env vars -> those panels/rows absent
+    expect(screen.queryByText("Environment Variables")).not.toBeInTheDocument();
   });
 });

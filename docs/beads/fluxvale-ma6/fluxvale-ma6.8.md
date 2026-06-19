@@ -12,12 +12,14 @@ Depends on `.1` (`Button asChild`, `PageHeader`, `Breadcrumbs` already exists) a
 
 ## Decisions
 
-- "← Back to Pods" link → `ui/Breadcrumbs` (with `renderItem` for router `<Link>`); add Pod name as current crumb.
-- Three `<dl>` blocks (Configuration, Resources, Timeline) → `ui/DescriptionList`.
-- Multiple card panels → `ui/Card` + slots.
-- Env var reveal (`EnvVarValue` with eye toggle) → evaluate `ui/CopyField` (has `mask` + reveal for secrets) — use for sensitive values; plain values can stay as `DescriptionList` entries.
-- Status indicators → `ui/Badge`; error/warning boxes → `ui/Alert`.
-- Timeline panel → evaluate `ui/DeploymentStepper`; if the data shape does not match a deploy timeline, defer and keep as a `DescriptionList`.
+- **Breadcrumb → `ui/Breadcrumbs`** with a `renderItem` that renders a router `<Link to="/pods">Pods</Link>` for the first crumb and the pod name as the `aria-current="page"` current crumb. The old single "← Back to Pods" link is replaced → the `renders back link` test is updated to assert the breadcrumb link to `/pods`.
+- **Three `<dl>` blocks (Configuration / Resources / Timeline) → `ui/Card` + `ui/DescriptionList`.** Conditional entries (Namespace, Subdomain "Not set", Storage "None") expressed via item filtering.
+- **ClusterInfo → `ui/Card`.**
+- **EnvVarValue: REJECT `ui/CopyField`, keep the local component.** `CopyField` uses variable-length `•` masking (would render "•••••" for "value", breaking the `getByText("••••••••")` assertion), a text "Reveal"/"Hide" control (no `aria-label="Show value"/"Hide value"`), and adds a copy-to-clipboard button (new feature, out of scope). Instead, migrate EnvVarValue's deprecated `Icon` (eye-on/eye-off) → `lucide-react` `Eye`/`EyeOff`, preserving the exact mask + aria-label behavior the tests pin.
+- **Not-found box → `ui/Alert variant="danger"` + `ui/Button asChild` "Back to Pods"** (preserves the "Pod not found" / "Back to Pods" assertions).
+- **Cluster-error box → `ui/Alert variant="warning"`** ("Failed to load cluster details").
+- **Header kept custom** (h1 + `PodStatusBadge` + polling note + `PodActions`): the status-badge row doesn't fit `PageHeader`'s string `description`, and `.8` doesn't require `PageHeader`. Already token-compliant from `.2`.
+- **Coverage:** apply the `.6`/`.7` lesson — run the local patch-coverage check before pushing. Rewriting the file makes several conditional branches patch lines (status_message, cluster-not-found, absent optional fields); add targeted tests so `codecov/patch` is green on the first CI run.
 
 ## Scope Boundaries
 
@@ -32,12 +34,13 @@ Depends on `.1` (`Button asChild`, `PageHeader`, `Breadcrumbs` already exists) a
 
 ## Validation
 
-- `pages/pods/[id].test.tsx` passes.
-- Breadcrumbs navigate back to `/pods`; description lists render all fields; copy-field masks/reveals secrets.
-- Dark-mode check passes.
-- `npm run ci` passes.
+- `pages/pods/[id].test.tsx` — 16/16 pass (incl. a new "absent optional fields + status message" test); full web suite 403/403, 0 unhandled errors.
+- typecheck, lint (0 errors), format:check, build all green; quality-gate verdict READY TO COMMIT.
+- **codecov/patch verified clean locally before push**: every `+` line is covered. Remaining uncovered lines in the file are pre-existing (`handleAction` branches, the not-found conditional) that this PR did **not** modify — confirmed by intersecting uncovered lines with the diff's added-line set (none overlap).
+- Breadcrumb, description lists, not-found/cluster-error alerts, and the env-var reveal all asserted.
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** In Progress — ready for review
+- **Claimed at:** 2026-06-19
+- **Branch:** `ma6.8-adopt-design-system-pod-detail`

@@ -1,15 +1,18 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { Eye, EyeOff } from "lucide-react";
 import { useRequireAuth } from "@/features/auth";
 import { usePod, useClusters, queryKeys } from "@/api/hooks";
 import { PodStatusBadge, PodActions, PodActionsProvider, type ActionType } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
-// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
-import { Icon } from "@/components/ui/Icon";
+import { Card } from "@/components/ui/Card";
+import { DescriptionList } from "@/components/ui/DescriptionList";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 import type { PodStatus } from "@/api/pod-types";
 import { useState, useCallback } from "react";
-import { cn } from "@/lib/utils";
 import { config } from "@/config";
 
 // Sub-component to display cluster info
@@ -24,11 +27,15 @@ function ClusterInfo({
   if (!cluster) return null;
 
   return (
-    <div className="bg-surface rounded-lg border border-border p-6">
+    <Card className="p-6">
       <h2 className="text-lg font-semibold text-content mb-4">Cluster</h2>
-      <p className="text-sm font-medium text-content">{cluster.name}</p>
-      <p className="text-sm text-content-muted">{cluster.region}</p>
-    </div>
+      <DescriptionList
+        items={[
+          { term: "Name", description: cluster.name },
+          { term: "Region", description: cluster.region },
+        ]}
+      />
+    </Card>
   );
 }
 
@@ -41,10 +48,11 @@ function EnvVarValue({ value }: { value: string }) {
   return (
     <div className="flex items-center gap-2 flex-1 min-w-0">
       <span
-        className={cn(
-          "text-sm font-mono truncate",
-          show ? "text-content" : "text-content-subtle italic"
-        )}
+        className={
+          show
+            ? "text-sm font-mono truncate text-content"
+            : "text-sm font-mono truncate text-content-subtle italic"
+        }
         title={show ? value : "Click to reveal"}
       >
         {show ? value : "••••••••"}
@@ -56,7 +64,11 @@ function EnvVarValue({ value }: { value: string }) {
         aria-label={show ? "Hide value" : "Show value"}
         title={show ? "Hide value" : "Show value"}
       >
-        <Icon name={show ? "eye-off" : "eye-on"} className="w-4 h-4" aria-hidden="true" />
+        {show ? (
+          <EyeOff className="w-4 h-4" aria-hidden="true" />
+        ) : (
+          <Eye className="w-4 h-4" aria-hidden="true" />
+        )}
       </button>
     </div>
   );
@@ -128,31 +140,34 @@ export function PodDetailPage() {
         </main>
       ) : podError || !pod ? (
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="bg-danger-muted border border-border-danger rounded-lg p-6 text-center">
-            <h2 className="text-lg font-semibold text-danger mb-2">Pod not found</h2>
-            <p className="text-danger mb-4">
+          <Alert variant="danger" title="Pod not found" className="text-center">
+            <p className="mb-4">
               The pod you're looking for doesn't exist or you don't have access to it.
             </p>
-            <Link
-              to="/pods"
-              className="px-4 py-2 bg-primary text-on-primary rounded-md hover:bg-primary-hover transition-colors"
-            >
-              Back to Pods
-            </Link>
-          </div>
+            <Button asChild variant="secondary">
+              <Link to="/pods">Back to Pods</Link>
+            </Button>
+          </Alert>
         </main>
       ) : (
         <PodActionsProvider>
           <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             {/* Breadcrumb */}
-            <div className="mb-6">
-              <Link
-                to="/pods"
-                className="text-sm text-content-muted hover:text-primary transition-colors"
-              >
-                ← Back to Pods
-              </Link>
-            </div>
+            <Breadcrumbs
+              className="mb-6"
+              items={[{ label: "Pods" }, { label: pod.name }]}
+              renderItem={(item, isLast) =>
+                isLast ? (
+                  <span aria-current="page" className="font-medium text-content">
+                    {item.label}
+                  </span>
+                ) : (
+                  <Link to="/pods" className="text-content-muted hover:text-content">
+                    {item.label}
+                  </Link>
+                )
+              }
+            />
 
             {/* Header */}
             <div className="flex items-start justify-between mb-8">
@@ -177,48 +192,36 @@ export function PodDetailPage() {
 
             {/* Status message */}
             {pod.status_message && (
-              <div className="mb-6 p-4 bg-primary-muted border border-primary rounded-lg">
-                <p className="text-sm text-primary-active">{pod.status_message}</p>
-              </div>
+              <Alert variant="info" className="mb-6">
+                {pod.status_message}
+              </Alert>
             )}
 
             {/* Details Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Main Info */}
               <div className="lg:col-span-2 space-y-6">
-                <div className="bg-surface rounded-lg border border-border p-6">
+                <Card className="p-6">
                   <h2 className="text-lg font-semibold text-content mb-4">Configuration</h2>
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <dt className="text-sm font-medium text-content-muted">Image</dt>
-                      <dd className="mt-1 text-sm text-content">{pod.image}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm font-medium text-content-muted">Port</dt>
-                      <dd className="mt-1 text-sm text-content">{pod.port}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm font-medium text-content-muted">Subdomain</dt>
-                      <dd className="mt-1 text-sm text-content">
-                        {pod.subdomain ? `${pod.subdomain}.${config.domain}` : "Not set"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm font-medium text-content-muted">Slug</dt>
-                      <dd className="mt-1 text-sm text-content">{pod.slug}</dd>
-                    </div>
-                    {pod.namespace && (
-                      <div>
-                        <dt className="text-sm font-medium text-content-muted">Namespace</dt>
-                        <dd className="mt-1 text-sm text-content">{pod.namespace}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </div>
+                  <DescriptionList
+                    items={[
+                      { term: "Image", description: pod.image },
+                      { term: "Port", description: pod.port },
+                      {
+                        term: "Subdomain",
+                        description: pod.subdomain
+                          ? `${pod.subdomain}.${config.domain}`
+                          : "Not set",
+                      },
+                      { term: "Slug", description: pod.slug },
+                      ...(pod.namespace ? [{ term: "Namespace", description: pod.namespace }] : []),
+                    ]}
+                  />
+                </Card>
 
                 {/* Environment Variables */}
                 {Object.keys(pod.env_vars).length > 0 && (
-                  <div className="bg-surface rounded-lg border border-border p-6">
+                  <Card className="p-6">
                     <h2 className="text-lg font-semibold text-content mb-4">
                       Environment Variables
                     </h2>
@@ -235,59 +238,47 @@ export function PodDetailPage() {
                         </div>
                       ))}
                     </div>
-                  </div>
+                  </Card>
                 )}
               </div>
 
               {/* Sidebar */}
               <div className="space-y-6">
                 {/* Resources */}
-                <div className="bg-surface rounded-lg border border-border p-6">
+                <Card className="p-6">
                   <h2 className="text-lg font-semibold text-content mb-4">Resources</h2>
-                  <dl className="space-y-3">
-                    <div className="flex justify-between">
-                      <dt className="text-sm text-content-muted">CPU</dt>
-                      <dd className="text-sm font-medium text-content">{pod.cpu_cores} cores</dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-sm text-content-muted">Memory</dt>
-                      <dd className="text-sm font-medium text-content">{pod.memory_mb} MB</dd>
-                    </div>
-                    <div className="flex justify-between">
-                      <dt className="text-sm text-content-muted">Storage</dt>
-                      <dd className="text-sm font-medium text-content">
-                        {pod.storage_gb > 0 ? `${pod.storage_gb} GB` : "None"}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
+                  <DescriptionList
+                    items={[
+                      { term: "CPU", description: `${pod.cpu_cores} cores` },
+                      { term: "Memory", description: `${pod.memory_mb} MB` },
+                      {
+                        term: "Storage",
+                        description: pod.storage_gb > 0 ? `${pod.storage_gb} GB` : "None",
+                      },
+                    ]}
+                  />
+                </Card>
 
                 {/* Cluster */}
                 <ClusterInfo clusters={clusters} clusterId={pod.clusterId} />
-                {clustersError && (
-                  <div className="bg-warning-muted rounded-lg border border-border-warning p-4">
-                    <p className="text-sm text-content-muted">Failed to load cluster details</p>
-                  </div>
-                )}
+                {clustersError && <Alert variant="warning">Failed to load cluster details</Alert>}
 
                 {/* Timestamps */}
-                <div className="bg-surface rounded-lg border border-border p-6">
+                <Card className="p-6">
                   <h2 className="text-lg font-semibold text-content mb-4">Timeline</h2>
-                  <dl className="space-y-3 text-sm">
-                    <div>
-                      <dt className="text-content-muted">Created</dt>
-                      <dd className="font-medium text-content">
-                        {new Date(pod.inserted_at).toLocaleString()}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-content-muted">Last Updated</dt>
-                      <dd className="font-medium text-content">
-                        {new Date(pod.updated_at).toLocaleString()}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
+                  <DescriptionList
+                    items={[
+                      {
+                        term: "Created",
+                        description: new Date(pod.inserted_at).toLocaleString(),
+                      },
+                      {
+                        term: "Last Updated",
+                        description: new Date(pod.updated_at).toLocaleString(),
+                      },
+                    ]}
+                  />
+                </Card>
               </div>
             </div>
           </main>
