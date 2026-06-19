@@ -418,3 +418,24 @@ resource "authentik_application" "fluxvale-staging" {
   slug              = "fluxvale-staging"
   protocol_provider = authentik_provider_oauth2.fluxvale-staging.id
 }
+
+# ---------------------------------------------------------------------------
+# Branding (fluxvale-0vj.10)
+# A domain-scoped Brand for id.fluxvale.com so the Authentik login/recovery/
+# enrollment pages render with FluxVale styling instead of the stock Authentik
+# theme. The default (fallback) brand is left untouched; this more-specific
+# domain match takes precedence for the production host.
+#
+# Logo + favicon point at the brand mark hosted on the web app
+# (apps/web/public/favicon.svg). They must be reachable before this is applied.
+#
+# NOTE: the authentik_brand resource exposes title/logo/favicon + flow routing
+# only — there is no custom-CSS field, so recoloring Authentik's primary to the
+# amber brand requires custom flow templates (a separate, deeper task).
+# ---------------------------------------------------------------------------
+resource "authentik_brand" "fluxvale" {
+  domain           = var.authentik_brand_domain
+  branding_title   = "FluxVale"
+  branding_logo    = var.authentik_brand_logo_url
+  branding_favicon = var.authentik_brand_logo_url
+}
