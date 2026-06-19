@@ -68,3 +68,5 @@ Depends on `.1` (`Button`) and `.2` (token sweep).
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-18
 - **Branch:** `ma6.7-adopt-design-system-create-pod-form`
+- **PR:** #165
+- **Automated review:** found + fixed one a11y issue (Radix Slider's `aria-label` landed on the role-less Root, not the `role="slider"` thumb) — extended `ui/Slider` to forward `thumbAriaLabel` to the thumb. CI re-passed, `codecov/patch` green.
