@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <title>FluxVale flow background</title>
+  <defs>
+    <!-- Flux Stream amber tonal ramp (brand-400 -> brand-600 -> brand-700),
+         matching the .bg-brand-gradient utility in apps/web/src/index.css. -->
+    <linearGradient id="fv-flow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="oklch(78% 0.15 58)" />
+      <stop offset="55%" stop-color="oklch(60% 0.17 50)" />
+      <stop offset="100%" stop-color="oklch(52% 0.15 48)" />
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#fv-flow-bg)" />
+</svg>
