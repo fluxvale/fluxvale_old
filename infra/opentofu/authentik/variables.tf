@@ -17,6 +17,12 @@ variable "authentik_brand_logo_url" {
   default     = "https://www.fluxvale.com/favicon.svg"
 }
 
+variable "authentik_flow_background_url" {
+  description = "Public URL of the FluxVale-branded flow background image"
+  type        = string
+  default     = "https://www.fluxvale.com/flow-background.svg"
+}
+
 variable "authentik_token" {
   description = "Authentik API token (from BWS)"
   type        = string
