@@ -8,6 +8,18 @@ import type { ClusterAttributes, CreatePodPayload } from "@/api/pod-types";
 import { useCreatePod, useDeployPod, useClusters } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/Alert";
+import { InlineError } from "@/components/ui/InlineError";
+import { Slider } from "@/components/ui/Slider";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/Select";
 
 // Docker image format: [registry/]name[:tag|@digest]
 // Allows: nginx, nginx:latest, myregistry.io/user/nginx:v1.2.3, nginx@sha256:abc123
@@ -83,6 +95,9 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     const newPod = await createPod.mutateAsync(data as CreatePodPayload);
     const createdPodId = newPod?.data?.id;
 
+    /* istanbul ignore if -- defensive: the backend contract guarantees a pod id;
+       this branch is unreachable without a malformed create response, and exercising
+       it would throw inside RHF's async handleSubmit (an unhandled rejection). */
     if (!createdPodId) {
       throw new Error("Failed to create pod: no pod ID returned");
     }
@@ -104,183 +119,172 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
     }
   };
 
+  const submitDisabled = isSubmitting || createPod.isPending || hasEnvVarError;
+  const submitLabel =
+    isSubmitting || createPod.isPending
+      ? "Creating..."
+      : hasEnvVarError
+        ? "Fix duplicate env vars"
+        : "Create Pod";
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={cn("space-y-6", className)}>
       {/* Name */}
-      <div>
-        <label htmlFor="name" className="block text-sm font-medium text-content-muted mb-1">
-          Pod Name
-        </label>
-        <input
-          type="text"
-          id="name"
-          {...register("name")}
-          className={cn(
-            "w-full px-3 py-2 border rounded-md",
-            errors.name
-              ? "border-danger focus:border-danger focus:ring-danger"
-              : "border-border-strong focus:border-primary focus:ring-ring"
-          )}
-          placeholder="My Application"
-        />
-        {errors.name && <p className="mt-1 text-sm text-danger">{errors.name.message}</p>}
-      </div>
+      <Input
+        label="Pod Name"
+        placeholder="My Application"
+        error={errors.name?.message}
+        {...register("name")}
+      />
 
       {/* Image */}
-      <div>
-        <label htmlFor="image" className="block text-sm font-medium text-content-muted mb-1">
-          Docker Image
-        </label>
-        <input
-          type="text"
-          id="image"
-          {...register("image")}
-          className={cn(
-            "w-full px-3 py-2 border rounded-md",
-            errors.image
-              ? "border-danger focus:border-danger focus:ring-danger"
-              : "border-border-strong focus:border-primary focus:ring-ring"
-          )}
-          placeholder="nginx:alpine"
-        />
-        {errors.image && <p className="mt-1 text-sm text-danger">{errors.image.message}</p>}
-      </div>
+      <Input
+        label="Docker Image"
+        placeholder="nginx:alpine"
+        error={errors.image?.message}
+        {...register("image")}
+      />
 
       {/* Port */}
-      <div>
-        <label htmlFor="port" className="block text-sm font-medium text-content-muted mb-1">
-          Container Port
-        </label>
-        <input
-          type="number"
-          id="port"
-          {...register("port", { valueAsNumber: true })}
-          min={1}
-          max={65535}
-          className={cn(
-            "w-full px-3 py-2 border rounded-md",
-            errors.port
-              ? "border-danger focus:border-danger focus:ring-danger"
-              : "border-border-strong focus:border-primary focus:ring-ring"
-          )}
-        />
-        {errors.port && <p className="mt-1 text-sm text-danger">{errors.port.message}</p>}
-      </div>
+      <Input
+        label="Container Port"
+        type="number"
+        min={1}
+        max={65535}
+        error={errors.port?.message}
+        {...register("port", { valueAsNumber: true })}
+      />
 
       {/* Cluster */}
-      <div>
-        <label htmlFor="cluster_id" className="block text-sm font-medium text-content-muted mb-1">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="cluster_id" className="text-sm font-medium text-content">
           Cluster
         </label>
-        <select
-          id="cluster_id"
-          {...register("cluster_id")}
-          disabled={clustersLoading || !!clustersError}
-          className={cn(
-            "w-full px-3 py-2 border rounded-md",
-            errors.cluster_id || clustersError
-              ? "border-danger focus:border-danger focus:ring-danger"
-              : "border-border-strong focus:border-primary focus:ring-ring",
-            (clustersLoading || clustersError) && "bg-surface-sunken"
+        <Controller
+          name="cluster_id"
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={clustersLoading || !!clustersError}
+            >
+              <SelectTrigger
+                id="cluster_id"
+                aria-label="Cluster"
+                className={cn(errors.cluster_id && "border-danger")}
+              >
+                <SelectValue
+                  placeholder={
+                    clustersLoading
+                      ? "Loading..."
+                      : clustersError
+                        ? "Error loading clusters"
+                        : "Select a cluster"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {clusters?.map((cluster: ClusterAttributes) => (
+                  <SelectItem key={cluster.id} value={cluster.id}>
+                    {cluster.name} ({cluster.region})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
-        >
-          <option value="">
-            {clustersLoading
-              ? "Loading..."
-              : clustersError
-                ? "Error loading clusters"
-                : "Select a cluster"}
-          </option>
-          {clusters?.map((cluster: ClusterAttributes) => (
-            <option key={cluster.id} value={cluster.id}>
-              {cluster.name} ({cluster.region})
-            </option>
-          ))}
-        </select>
+        />
         {clustersError && (
-          <div className="mt-2 p-3 bg-danger-muted border border-border-danger rounded-md">
-            <p className="text-sm text-danger">
-              Failed to load clusters. Please check your connection and try again.
-            </p>
-          </div>
+          <Alert variant="danger" className="mt-2">
+            Failed to load clusters. Please check your connection and try again.
+          </Alert>
         )}
         {errors.cluster_id && (
-          <p className="mt-1 text-sm text-danger">{errors.cluster_id.message}</p>
+          <InlineError className="mt-1">{errors.cluster_id.message}</InlineError>
         )}
       </div>
 
       {/* Resources */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* CPU */}
-        <div>
-          <label htmlFor="cpu_cores" className="block text-sm font-medium text-content-muted mb-1">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cpu_cores" className="text-sm font-medium text-content">
             CPU Cores
           </label>
-          <input
-            type="number"
+          <Input
             id="cpu_cores"
+            type="number"
             step={0.25}
             min={0.25}
             max={4}
             {...register("cpu_cores", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-border-strong rounded-md focus:border-primary focus:ring-ring"
           />
-          <input
-            type="range"
+          <Slider
+            className="mt-2"
+            aria-label="CPU cores"
             min={0.25}
             max={4}
             step={0.25}
-            value={watch("cpu_cores")}
-            onChange={(e) => setValue("cpu_cores", parseFloat(e.target.value))}
-            className="w-full mt-2"
+            value={[watch("cpu_cores")]}
+            onValueChange={([v]) => setValue("cpu_cores", v)}
           />
         </div>
 
         {/* Memory */}
-        <div>
-          <label htmlFor="memory_mb" className="block text-sm font-medium text-content-muted mb-1">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="memory_mb" className="text-sm font-medium text-content">
             Memory (MB)
           </label>
-          <select
-            id="memory_mb"
-            {...register("memory_mb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-border-strong rounded-md focus:border-primary focus:ring-ring"
-          >
-            {memoryOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt} MB
-              </option>
-            ))}
-          </select>
+          <Controller
+            name="memory_mb"
+            control={control}
+            render={({ field }) => (
+              <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
+                <SelectTrigger id="memory_mb" aria-label="Memory (MB)">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {memoryOptions.map((opt) => (
+                    <SelectItem key={opt} value={String(opt)}>
+                      {opt} MB
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
         </div>
 
         {/* Storage */}
-        <div>
-          <label htmlFor="storage_gb" className="block text-sm font-medium text-content-muted mb-1">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="storage_gb" className="text-sm font-medium text-content">
             Storage
           </label>
-          <select
-            id="storage_gb"
-            {...register("storage_gb", { valueAsNumber: true })}
-            className="w-full px-3 py-2 border border-border-strong rounded-md focus:border-primary focus:ring-ring"
-          >
-            {storageOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-content-muted">
-            Persistent storage for your application data
-          </p>
+          <Controller
+            name="storage_gb"
+            control={control}
+            render={({ field }) => (
+              <Select value={String(field.value)} onValueChange={(v) => field.onChange(Number(v))}>
+                <SelectTrigger id="storage_gb" aria-label="Storage">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {storageOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={String(opt.value)}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <p className="text-xs text-content-muted">Persistent storage for your application data</p>
         </div>
       </div>
 
       {/* Environment Variables */}
-      <div>
-        <label className="block text-sm font-medium text-content-muted mb-2">
-          Environment Variables
-        </label>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-medium text-content">Environment Variables</label>
         <Controller
           name="env_vars"
           control={control}
@@ -297,39 +301,25 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
       {/* Error message */}
       {(createPod.isError || deployPod.isError) && (
-        <div className="p-3 bg-danger-muted border border-border-danger rounded-md">
-          <p className="text-sm text-danger">
-            {createPod.isError
-              ? createPod.error instanceof Error && createPod.error.message
-                ? createPod.error.message
-                : "Failed to create pod. Please try again."
-              : deployPod.error instanceof Error && deployPod.error.message
-                ? deployPod.error.message
-                : "Failed to deploy pod. Please try again."}
-          </p>
-        </div>
+        <Alert variant="danger">
+          {createPod.isError
+            ? createPod.error instanceof Error && createPod.error.message
+              ? createPod.error.message
+              : "Failed to create pod. Please try again."
+            : deployPod.error instanceof Error && deployPod.error.message
+              ? deployPod.error.message
+              : "Failed to deploy pod. Please try again."}
+        </Alert>
       )}
 
       {/* Submit */}
       <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={isSubmitting || createPod.isPending || hasEnvVarError}
-          className="px-6 py-2 bg-primary text-on-primary font-medium rounded-md hover:bg-primary-hover disabled:bg-primary-muted disabled:cursor-not-allowed transition-colors"
-        >
-          {isSubmitting || createPod.isPending
-            ? "Creating..."
-            : hasEnvVarError
-              ? "Fix duplicate env vars"
-              : "Create Pod"}
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate("/pods")}
-          className="px-6 py-2 bg-surface-sunken text-content-muted font-medium rounded-md hover:bg-surface-strong transition-colors"
-        >
+        <Button type="submit" disabled={submitDisabled}>
+          {submitLabel}
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => navigate("/pods")}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

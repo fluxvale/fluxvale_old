@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -45,6 +45,12 @@ const mockClusters = [
   { id: "550e8400-e29b-41d4-a716-446655440001", name: "Local", region: "local" },
   { id: "550e8400-e29b-41d4-a716-446655440002", name: "Production", region: "us-east" },
 ];
+
+// Radix Select interaction: click the trigger to open, then click the option.
+async function pickCluster(user: Awaited<ReturnType<typeof userEvent.setup>>, name: RegExp) {
+  await user.click(screen.getByLabelText(/Cluster/i));
+  await user.click(await screen.findByRole("option", { name }));
+}
 
 describe("CreatePodForm", () => {
   const mockCreatePod = vi.fn();
@@ -373,12 +379,13 @@ describe("CreatePodForm", () => {
     expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
   });
 
-  it("populates cluster select with available clusters", () => {
+  it("populates cluster select with available clusters", async () => {
+    const user = userEvent.setup();
     renderWithProviders(<CreatePodForm />);
 
-    const clusterSelect = screen.getByLabelText(/Cluster/i);
-    expect(clusterSelect).toHaveTextContent("Local");
-    expect(clusterSelect).toHaveTextContent("Production");
+    await user.click(screen.getByLabelText(/Cluster/i));
+    expect(await screen.findByRole("option", { name: /Local/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Production/i })).toBeInTheDocument();
   });
 
   it("has default values for resources", () => {
@@ -431,19 +438,78 @@ describe("CreatePodForm", () => {
     expect(clusterSelect).toBeDisabled();
   });
 
-  it("renders CPU cores range slider with correct attributes", () => {
+  it("renders CPU cores slider with correct bounds", () => {
     renderWithProviders(<CreatePodForm />);
 
-    // Find the CPU cores range input (the second input in the CPU section)
-    const cpuSection = screen.getByLabelText(/CPU Cores/i).closest("div");
-    const cpuSlider = cpuSection?.querySelector('input[type="range"]') as HTMLInputElement;
+    const cpuSlider = screen.getByRole("slider");
+    expect(cpuSlider).toHaveAttribute("aria-valuemin", "0.25");
+    expect(cpuSlider).toHaveAttribute("aria-valuemax", "4");
+  });
 
-    // Verify range input exists with correct attributes (covers line 226)
-    expect(cpuSlider).toHaveAttribute("type", "range");
-    expect(cpuSlider).toHaveAttribute("min", "0.25");
-    expect(cpuSlider).toHaveAttribute("max", "4");
-    expect(cpuSlider).toHaveAttribute("step", "0.25");
-    expect(cpuSlider).toHaveClass("w-full", "mt-2");
+  it("updates cpu_cores when the slider is moved", () => {
+    renderWithProviders(<CreatePodForm />);
+
+    const slider = screen.getByRole("slider");
+    slider.focus();
+    // Radix Slider: ArrowRight increments by the configured step (0.25)
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+
+    const cpuInput = screen.getByRole("spinbutton", { name: /CPU Cores/i }) as HTMLInputElement;
+    expect(cpuInput.value).toBe("0.75");
+  });
+
+  it("updates memory via the memory select", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CreatePodForm />);
+
+    await user.click(screen.getByLabelText(/Memory/i));
+    await user.click(await screen.findByRole("option", { name: "512 MB" }));
+
+    expect(screen.getByLabelText(/Memory/i)).toHaveTextContent("512 MB");
+  });
+
+  it("updates storage via the storage select", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CreatePodForm />);
+
+    await user.click(screen.getByLabelText(/Storage/i));
+    await user.click(await screen.findByRole("option", { name: "5 GB" }));
+
+    expect(screen.getByLabelText(/Storage/i)).toHaveTextContent("5 GB");
+  });
+
+  it("shows Loading placeholder while clusters are loading", () => {
+    vi.mocked(hooks.useClusters).mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isPending: true,
+      isError: false,
+      isSuccess: false,
+      isFetching: true,
+      isStale: false,
+      fetchStatus: "fetching",
+      refetch: vi.fn(),
+      promise: Promise.resolve(undefined),
+    } as unknown as ReturnType<typeof hooks.useClusters>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
+  });
+
+  it("shows 'Fix duplicate env vars' submit label when env vars collide", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CreatePodForm />);
+
+    const keyInputs = screen.getAllByPlaceholderText("Key");
+    await user.type(keyInputs[0], "DUPLICATE");
+
+    await user.click(screen.getByRole("button", { name: /Add environment variable/i }));
+
+    const keyInputsAfter = screen.getAllByPlaceholderText("Key");
+    await user.type(keyInputsAfter[1], "DUPLICATE");
+
+    expect(screen.getByRole("button", { name: /Fix duplicate env vars/i })).toBeInTheDocument();
   });
 
   it("navigates back to pods list when cancel is clicked", async () => {
@@ -513,9 +579,8 @@ describe("CreatePodForm", () => {
     await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
     await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
 
-    // Select cluster - use valid UUID format
-    const clusterSelect = screen.getByLabelText(/Cluster/i);
-    await user.selectOptions(clusterSelect, "550e8400-e29b-41d4-a716-446655440001");
+    // Select cluster (Radix Select: open trigger, click option)
+    await pickCluster(user, /Local/i);
 
     // Submit form
     const submitButton = screen.getByRole("button", { name: /Create Pod/i });
@@ -593,9 +658,8 @@ describe("CreatePodForm", () => {
     await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
     await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
 
-    // Select cluster - use valid UUID format
-    const clusterSelect = screen.getByLabelText(/Cluster/i);
-    await user.selectOptions(clusterSelect, "550e8400-e29b-41d4-a716-446655440001");
+    // Select cluster (Radix Select: open trigger, click option)
+    await pickCluster(user, /Local/i);
 
     // Submit form
     const submitButton = screen.getByRole("button", { name: /Create Pod/i });
