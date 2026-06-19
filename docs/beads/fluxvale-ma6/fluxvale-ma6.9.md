@@ -60,3 +60,6 @@ Depends on `.5` (Dashboard) and `.6` (Pod list) — the shell wraps these pages.
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-19
 - **Branch:** `ma6.9-app-shell-sidebar-darkmode`
+- **PR:** #167
+- **Automated review:** 2 LOW findings — fixed the no-FOUC `index.html` script to validate the stored theme identically to `useTheme` (was: accepted any truthy value → potential flash on a corrupt value); kept `item.href!` (controlled static nav config; the suggested stricter type doesn't propagate into the Sidebar's `renderItem` callback param). CI + codecov/patch re-green.
+- **CI note:** first run failed in CI (real `localStorage` leaked theme state across `useTheme` tests — locally jsdom omits localStorage); fixed with per-test in-memory localStorage isolation.
