@@ -67,3 +67,5 @@ Depends on `.1` (`Button asChild`, `PageHeader`) and `.2` (token sweep).
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-18
 - **Branch:** `ma6.5-adopt-design-system-dashboard`
+- **PR:** #163
+- **Automated review:** CODE_REVIEW_APPROVED (no issues — type safety, asChild correctness, a11y of icon-only logout button, token compliance, StatCard/Avatar prop mapping, and loading/null-user behavior all verified).
