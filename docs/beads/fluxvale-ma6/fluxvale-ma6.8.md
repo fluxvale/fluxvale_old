@@ -44,3 +44,5 @@ Depends on `.1` (`Button asChild`, `PageHeader`, `Breadcrumbs` already exists) a
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-19
 - **Branch:** `ma6.8-adopt-design-system-pod-detail`
+- **PR:** #166
+- **Automated review:** CODE_REVIEW_APPROVED (no issues — a11y of breadcrumb/Alert/toggle, token compliance, keying, asChild correctness, and all loading/error/not-found/env-var flows verified).
