@@ -24,8 +24,8 @@ const statusLabel: Record<PodStatus, string> = {
 
 export function PodStatusBadge({ status, className }: PodStatusBadgeProps) {
   return (
-    <Badge variant={statusVariant[status] ?? "neutral"} dot className={className}>
-      {statusLabel[status] ?? "Unknown"}
+    <Badge variant={statusVariant[status]} dot className={className}>
+      {statusLabel[status]}
     </Badge>
   );
 }

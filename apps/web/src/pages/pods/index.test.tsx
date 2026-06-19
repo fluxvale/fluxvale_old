@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { PodListPage } from "./index";
 import * as hooks from "@/api/hooks";
 import * as auth from "@/features/auth";
@@ -151,6 +151,9 @@ describe("PodListPage", () => {
 
     const retryButton = screen.getByText("Retry");
     expect(retryButton).toBeInTheDocument();
+
+    fireEvent.click(retryButton);
+    expect(mockRefetch).toHaveBeenCalled();
   });
 
   it("has Create Pod button", async () => {
@@ -179,6 +182,20 @@ describe("PodListPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Your Pods")).toBeInTheDocument();
       expect(screen.getByText("Manage your containerized applications")).toBeInTheDocument();
+    });
+  });
+
+  it("shows polling indicator when pods are in transitional states", async () => {
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: [{ ...mockPods[0], status: "deploying" as const }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePods>);
+
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<PodListPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText("Polling for status updates...")).toBeInTheDocument();
     });
   });
 
