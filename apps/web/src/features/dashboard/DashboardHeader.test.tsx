@@ -27,6 +27,6 @@ describe("DashboardHeader", () => {
       },
     });
     expect(screen.getAllByText("alice@fluxvale.com").length).toBeGreaterThan(0);
-    expect(screen.getByText("A")).toBeInTheDocument();
+    expect(screen.getByText("AL")).toBeInTheDocument();
   });
 });

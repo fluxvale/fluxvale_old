@@ -15,10 +15,32 @@ Depends on `.1` (`Button asChild`, `PageHeader`) and `.2` (token sweep).
 
 ## Decisions
 
-- **Delete the local `StatCard` in `StatsGrid.tsx`**; use `ui/StatCard`. Map props: local takes `iconBg`/`iconColor` strings + `value`/`label`; `ui/StatCard` takes `icon: ReactNode`, `label`, `value`, optional `delta`. Adapt the three KPI tiles.
-- `GettingStartedCard` → `ui/Card` + slots; its CTAs → `<Button>` (with `asChild`+`<Link>`).
-- `DashboardHeader` avatar → `ui/Avatar` (`name={user.email}`, size `md`); logout → `<Button variant="ghost">`.
-- Dashboard page headings → `PageHeader` (from `.1`) where appropriate.
+- **`DashboardHeader` is shared by every authenticated page** via `AuthenticatedLayout`
+  (both loading + authed states), so changes here affect all authed surfaces — kept
+  behavior-preserving.
+- **Delete the local `StatCard` in `StatsGrid.tsx`**; adopt `ui/StatCard`. Map props:
+  local `value`/`label`/`isLoading` → `value={isLoading ? "—" : value}` + `label`. The
+  colored icon *tiles* (`bg-green-100`/`text-green-600`/…) are dropped (they violate the
+  token rule); instead pass **semantic-colored lucide icons** as `ui/StatCard`'s `icon`
+  prop — `CheckCircle2` (`text-success`), `Zap` (`text-primary`), `Clock`
+  (`text-content-muted`) — so category hints survive without raw Tailwind colors.
+- **GettingStartedCard → `<Card>` container only.** Its horizontal (icon-tile + content)
+  layout doesn't fit `CardHeader`/`CardContent` vertical slots, so adopt `Card` as the
+  outer box and keep the bespoke inner flex. Title stays `<h2>` (preserves `h1→h2`
+  hierarchy; avoids the `.3`-style heading skip). CTAs → `<Button asChild><Link>`;
+  icons `package`/`plus` → lucide `Package`/`Plus`. Loading skeleton (`.animate-pulse`)
+  kept as-is (test-asserted; token-compliant).
+- **DashboardHeader avatar → `ui/Avatar`** (size `md`); logout button → `<Button
+  variant="ghost">` with lucide `LogOut`, keeping `title="Sign out"`. Null-user fallback
+  (`?`) is preserved — `ui/Avatar` with no `name` renders `?`.
+- **Avatar initials — ADOPT 2-char (approved).** Use `ui/Avatar` with `name={user.email}`;
+  emails are single words → first 2 chars (`test@example.com` → "TE", `alice@fluxvale.com`
+  → "AL"). Update the 2 pinning assertions: `dashboard.test.tsx` "T"→"TE",
+  `DashboardHeader.test.tsx` "A"→"AL". Design-system-idiomatic per the task doc.
+- **Dashboard page heading → `PageHeader`** (`title="Welcome back!"`, `description=…`).
+- All deprecated `Icon` usages in the three feature components → `lucide-react`;
+  eslint-disables removed. (`AuthenticatedLayout` keeps its own `Icon` for now — out of
+  scope for .5; tracked for later cleanup.)
 
 ## Scope Boundaries
 
@@ -33,12 +55,15 @@ Depends on `.1` (`Button asChild`, `PageHeader`) and `.2` (token sweep).
 
 ## Validation
 
-- `pages/dashboard.test.tsx` passes.
-- KPI tiles render via `ui/StatCard`; avatar shows initial correctly.
-- Dark-mode check passes.
-- `npm run ci` passes.
+- `dashboard.test.tsx` (6), `DashboardHeader.test.tsx` (2), `GettingStartedCard.test.tsx` (3) — all pass.
+- Avatar assertions updated: `dashboard.test.tsx` "T"→"TE", `DashboardHeader.test.tsx` "A"→"AL" (reflects `ui/Avatar` 2-char email initials).
+- Full web suite: 396/396 pass.
+- typecheck, lint (0 errors), format:check, build all green.
+- quality-gate verdict: READY TO COMMIT (no coverage regression).
+- Dark-mode: tokens already semantic from `.2`; no raw color classes introduced.
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:** —
+- **Status:** In Progress — ready for review
+- **Claimed at:** 2026-06-18
+- **Branch:** `ma6.5-adopt-design-system-dashboard`

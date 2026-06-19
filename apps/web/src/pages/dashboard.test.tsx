@@ -69,7 +69,7 @@ describe("DashboardPage", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<DashboardPage />, { wrapper });
 
-    expect(screen.getByText("T")).toBeInTheDocument();
+    expect(screen.getByText("TE")).toBeInTheDocument();
   });
 
   it("calls logout with correct arguments when clicking sign out button", async () => {
