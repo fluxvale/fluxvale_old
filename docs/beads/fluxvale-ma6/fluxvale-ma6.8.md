@@ -41,8 +41,10 @@ Depends on `.1` (`Button asChild`, `PageHeader`, `Breadcrumbs` already exists) a
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-19
+- **Closed at:** 2026-06-19
+- **Merged via:** PR #166
 - **Branch:** `ma6.8-adopt-design-system-pod-detail`
-- **PR:** #166
 - **Automated review:** CODE_REVIEW_APPROVED (no issues — a11y of breadcrumb/Alert/toggle, token compliance, keying, asChild correctness, and all loading/error/not-found/env-var flows verified).
+- **Outcome:** Pod detail page migrated to the design-system library — `Breadcrumbs`, `Card`+`DescriptionList` panels, `Alert` (danger/warning/info), `Button asChild`; env-var reveal kept with lucide `Eye`/`EyeOff`. 403/403 tests + CI (incl. codecov/patch) green.
