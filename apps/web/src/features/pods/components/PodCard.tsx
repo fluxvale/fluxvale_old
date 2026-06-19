@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { PodWithRelationships } from "@/api/pod-types";
 import { config } from "@/config";
+import { Card } from "@/components/ui/Card";
 import { PodStatusBadge } from "./PodStatusBadge";
 import { PodActions } from "./PodActions";
 
@@ -10,7 +11,7 @@ interface PodCardProps {
 
 export function PodCard({ pod }: PodCardProps) {
   return (
-    <div className="bg-surface rounded-lg border border-border p-5 hover:shadow-md transition-shadow">
+    <Card className="p-5 hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
           <Link
@@ -38,6 +39,6 @@ export function PodCard({ pod }: PodCardProps) {
         </div>
         <PodActions pod={pod} size="sm" />
       </div>
-    </div>
+    </Card>
   );
 }
