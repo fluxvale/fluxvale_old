@@ -441,7 +441,7 @@ describe("CreatePodForm", () => {
   it("renders CPU cores slider with correct bounds", () => {
     renderWithProviders(<CreatePodForm />);
 
-    const cpuSlider = screen.getByRole("slider");
+    const cpuSlider = screen.getByRole("slider", { name: /CPU cores/i });
     expect(cpuSlider).toHaveAttribute("aria-valuemin", "0.25");
     expect(cpuSlider).toHaveAttribute("aria-valuemax", "4");
   });

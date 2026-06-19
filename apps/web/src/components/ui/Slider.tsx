@@ -11,8 +11,20 @@ import { forwardRef } from "react";
  */
 export const Slider = forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(function Slider({ className, defaultValue, value, ...props }, ref) {
+  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
+    /**
+     * Accessible label applied to the slider thumb (the `role="slider"` element).
+     * The Radix Root is a role-less wrapper, so an `aria-label` set on `<Slider>`
+     * itself would be ignored — the label must reach the thumb. Primarily for
+     * single-thumb sliders; range sliders would need per-thumb labels.
+     */
+    thumbAriaLabel?: string;
+    thumbAriaLabelledBy?: string;
+  }
+>(function Slider(
+  { className, defaultValue, value, thumbAriaLabel, thumbAriaLabelledBy, ...props },
+  ref
+) {
   const source = value ?? defaultValue ?? [0];
   const thumbCount = Array.isArray(source) ? source.length : 1;
 
@@ -34,6 +46,8 @@ export const Slider = forwardRef<
       {Array.from({ length: thumbCount }).map((_, i) => (
         <SliderPrimitive.Thumb
           key={i}
+          aria-label={thumbAriaLabel}
+          aria-labelledby={thumbAriaLabelledBy}
           className={cn(
             "block h-4 w-4 rounded-full border border-primary bg-surface shadow-sm transition-colors",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface",

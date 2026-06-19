@@ -221,7 +221,7 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
           />
           <Slider
             className="mt-2"
-            aria-label="CPU cores"
+            thumbAriaLabel="CPU cores"
             min={0.25}
             max={4}
             step={0.25}
