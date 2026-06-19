@@ -43,9 +43,10 @@ Depends on all other sub-tasks (`.1`–`.9`).
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-19
+- **Closed at:** 2026-06-19
+- **Merged via:** PR #168
 - **Branch:** `ma6.10-cleanup-closeout`
-- **PR:** #168
 - **Automated review:** 1 LOW finding — removed the now-dead `no-restricted-imports` eslint rule (Icon module is gone) and updated the `AGENTS.md` icons note. CI + codecov/patch re-green.
 - **Outcome:** Deprecated `Icon` fully removed (last consumer `OfflineNotification` → `lucide` `WifiOff`); zero raw color classes remain; `build-storybook` succeeds; `bz4.4/.5/.6` closed. **Completes the `fluxvale-ma6` epic.**
