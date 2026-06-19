@@ -65,8 +65,10 @@ Depends on `.1` (`Button`) and `.2` (token sweep).
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-19
+- **Merged via:** PR #165
 - **Branch:** `ma6.7-adopt-design-system-create-pod-form`
-- **PR:** #165
 - **Automated review:** found + fixed one a11y issue (Radix Slider's `aria-label` landed on the role-less Root, not the `role="slider"` thumb) — extended `ui/Slider` to forward `thumbAriaLabel` to the thumb. CI re-passed, `codecov/patch` green.
+- **Outcome:** Create Pod form + PodEnvVarEditor migrated to library primitives — `ui/Input`, Radix `ui/Select` (RHF `Controller`), Radix `ui/Slider`, `ui/Button`, `ui/Alert`/`ui/InlineError`, `ui/Card`/`PageHeader`. Added a pointer-capture polyfill to `test/setup.ts`; rewrote select/slider test assertions to Radix semantics. 402/402 tests + CI (incl. codecov/patch) green.
