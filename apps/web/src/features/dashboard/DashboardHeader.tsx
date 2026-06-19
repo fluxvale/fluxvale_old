@@ -1,6 +1,7 @@
+import { LogOut } from "lucide-react";
 import type { User } from "@/api/hooks";
-// eslint-disable-next-line no-restricted-imports -- deprecated; migrating to lucide-react (fluxvale-ma6)
-import { Icon } from "@/components/ui/Icon";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/ui/Logo";
 
 interface DashboardHeaderProps {
@@ -24,25 +25,21 @@ export function DashboardHeader({ user, isLoggingOut, onLogout }: DashboardHeade
                     <p className="text-sm font-semibold text-content">{user.email}</p>
                     <p className="text-xs font-medium text-content-muted">Free Plan</p>
                   </div>
-                  <div className="w-9 h-9 bg-primary-muted rounded-full flex items-center justify-center">
-                    <span className="text-sm font-medium text-primary">
-                      {user.email.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
+                  <Avatar name={user.email} size="md" />
                 </>
               ) : (
-                <div className="w-9 h-9 bg-surface-sunken rounded-full flex items-center justify-center">
-                  <span className="text-sm font-medium text-content-subtle">?</span>
-                </div>
+                <Avatar size="md" />
               )}
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={onLogout}
                 disabled={isLoggingOut}
-                className="p-2 text-content-muted hover:text-content hover:bg-surface-sunken rounded-lg transition-colors disabled:opacity-50"
                 title="Sign out"
+                aria-label="Sign out"
               >
-                <Icon name="log-out" />
-              </button>
+                <LogOut className="w-4 h-4" aria-hidden="true" />
+              </Button>
             </div>
           </div>
         </div>
