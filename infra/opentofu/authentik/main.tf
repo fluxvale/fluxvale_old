@@ -363,8 +363,14 @@ resource "authentik_provider_oauth2" "fluxvale-production" {
 
   allowed_redirect_uris = [
     {
-      matching_mode = "strict"
-      url           = "https://www.fluxvale.com/auth/user/authentik/callback"
+      matching_mode     = "strict"
+      redirect_uri_type = "authorization"
+      url               = "https://www.fluxvale.com/auth/user/authentik/callback"
+    },
+    {
+      matching_mode     = "strict"
+      redirect_uri_type = "logout"
+      url               = "https://www.fluxvale.com/"
     },
   ]
 
@@ -382,12 +388,19 @@ resource "authentik_provider_oauth2" "fluxvale-staging" {
 
   allowed_redirect_uris = [
     {
-      matching_mode = "strict"
-      url           = "https://staging.fluxvale.com/auth/user/authentik/callback"
+      matching_mode     = "strict"
+      redirect_uri_type = "authorization"
+      url               = "https://staging.fluxvale.com/auth/user/authentik/callback"
     },
     {
-      matching_mode = "strict"
-      url           = "http://localhost:4000/auth/user/authentik/callback"
+      matching_mode     = "strict"
+      redirect_uri_type = "authorization"
+      url               = "http://localhost:4000/auth/user/authentik/callback"
+    },
+    {
+      matching_mode     = "strict"
+      redirect_uri_type = "logout"
+      url               = "https://staging.fluxvale.com/"
     },
   ]
 
