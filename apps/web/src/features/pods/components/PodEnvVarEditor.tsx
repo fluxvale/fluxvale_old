@@ -1,5 +1,7 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from "react";
-import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { InlineError } from "@/components/ui/InlineError";
 
 // Shallow equality check for objects
 function shallowEqual(a: Record<string, string>, b: Record<string, string>): boolean {
@@ -134,52 +136,45 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
     <div className="space-y-3">
       {rows.map((row) => (
         <div key={row.id} className="flex items-start gap-2">
-          <div className="flex-1">
-            <input
-              type="text"
-              placeholder="Key"
-              value={row.key}
-              onChange={(e) => updateRow(row.id, "key", e.target.value)}
-              className={cn(
-                "w-full px-3 py-2 border rounded-md text-sm",
-                duplicateKeys.includes(row.key.trim())
-                  ? "border-danger focus:border-danger focus:ring-danger"
-                  : "border-border-strong focus:border-primary focus:ring-ring"
-              )}
-            />
-            {duplicateKeys.includes(row.key.trim()) && (
-              <p className="text-xs text-danger mt-1">Duplicate key</p>
-            )}
-          </div>
-          <div className="flex-1">
-            <input
-              type="text"
-              placeholder="Value"
-              value={row.value}
-              onChange={(e) => updateRow(row.id, "value", e.target.value)}
-              className="w-full px-3 py-2 border border-border-strong rounded-md text-sm focus:border-primary focus:ring-ring"
-            />
-          </div>
-          <button
+          <Input
+            className="flex-1"
+            inputSize="sm"
+            placeholder="Key"
+            value={row.key}
+            onChange={(e) => updateRow(row.id, "key", e.target.value)}
+            error={duplicateKeys.includes(row.key.trim()) ? "Duplicate key" : undefined}
+          />
+          <Input
+            className="flex-1"
+            inputSize="sm"
+            placeholder="Value"
+            value={row.value}
+            onChange={(e) => updateRow(row.id, "value", e.target.value)}
+          />
+          <Button
             type="button"
-            onClick={() => removeRow(row.id)}
-            className="px-3 py-2 text-danger hover:text-danger-hover hover:bg-danger-muted rounded-md transition-colors"
+            variant="ghost"
+            size="sm"
             aria-label="Remove environment variable"
+            onClick={() => removeRow(row.id)}
+            className="text-danger hover:text-danger-hover hover:bg-danger-muted"
           >
             ×
-          </button>
+          </Button>
         </div>
       ))}
 
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="sm"
         onClick={addRow}
-        className="text-sm text-primary hover:text-primary-active font-medium"
+        className="text-primary hover:text-primary-active"
       >
         + Add environment variable
-      </button>
+      </Button>
 
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <InlineError>{error}</InlineError>}
     </div>
   );
 }
