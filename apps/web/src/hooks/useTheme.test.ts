@@ -3,7 +3,24 @@ import { renderHook, act } from "@testing-library/react";
 import { useTheme } from "./useTheme";
 
 describe("useTheme", () => {
+  // Fresh, isolated localStorage for every test so persisted themes can't leak
+  // between tests (CI runs with a real localStorage; locally jsdom may omit it).
+  let store: Record<string, string>;
+
   beforeEach(() => {
+    store = {};
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn((k: string) => store[k] ?? null),
+      setItem: vi.fn((k: string, v: string) => {
+        store[k] = String(v);
+      }),
+      removeItem: vi.fn((k: string) => {
+        delete store[k];
+      }),
+      clear: vi.fn(() => {
+        store = {};
+      }),
+    });
     document.documentElement.classList.remove("dark");
   });
 
@@ -32,6 +49,14 @@ describe("useTheme", () => {
     expect(result.current.theme).toBe("dark");
   });
 
+  it("uses a stored preference on first render", () => {
+    store["fluxvale-theme"] = "dark";
+
+    const { result } = renderHook(() => useTheme());
+    expect(result.current.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+  });
+
   it("toggles to dark and applies the .dark class on <html>", () => {
     const { result } = renderHook(() => useTheme());
     expect(result.current.theme).toBe("light");
@@ -53,24 +78,11 @@ describe("useTheme", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 
-  it("uses a stored preference on first render", () => {
-    const store: Record<string, string> = { "fluxvale-theme": "dark" };
-    vi.stubGlobal("localStorage", {
-      getItem: vi.fn((k: string) => store[k] ?? null),
-      setItem: vi.fn((k: string, v: string) => {
-        store[k] = String(v);
-      }),
-      removeItem: vi.fn((k: string) => {
-        delete store[k];
-      }),
-      clear: vi.fn(() => {
-        for (const k of Object.keys(store)) delete store[k];
-      }),
-    });
-
+  it("persists the choice to localStorage", () => {
     const { result } = renderHook(() => useTheme());
-    expect(result.current.theme).toBe("dark");
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    act(() => result.current.setTheme("dark"));
+
+    expect(store["fluxvale-theme"]).toBe("dark");
   });
 
   it("falls back to the OS preference when localStorage throws", () => {
@@ -88,27 +100,5 @@ describe("useTheme", () => {
     const { result } = renderHook(() => useTheme());
     // No stored value (getItem threw) and matchMedia prefers light → light, no crash.
     expect(result.current.theme).toBe("light");
-  });
-
-  it("persists the choice to localStorage", () => {
-    const store: Record<string, string> = {};
-    const setItem = vi.fn((k: string, v: string) => {
-      store[k] = String(v);
-    });
-    vi.stubGlobal("localStorage", {
-      getItem: vi.fn((k: string) => store[k] ?? null),
-      setItem,
-      removeItem: vi.fn((k: string) => {
-        delete store[k];
-      }),
-      clear: vi.fn(() => {
-        for (const k of Object.keys(store)) delete store[k];
-      }),
-    });
-
-    const { result } = renderHook(() => useTheme());
-    act(() => result.current.setTheme("dark"));
-
-    expect(setItem).toHaveBeenCalledWith("fluxvale-theme", "dark");
   });
 });

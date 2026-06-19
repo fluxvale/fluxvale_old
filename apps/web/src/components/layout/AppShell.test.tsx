@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -26,6 +26,13 @@ function renderShell({
 }
 
 describe("AppShell", () => {
+  // Each test renders ThemeToggle (useTheme), which can persist theme state —
+  // reset both so tests start from a clean light theme.
+  beforeEach(() => {
+    document.documentElement.classList.remove("dark");
+    window.localStorage?.removeItem?.("fluxvale-theme");
+  });
+
   it("renders the brand and page content", () => {
     renderShell();
     expect(screen.getAllByText("FluxVale").length).toBeGreaterThan(0);
