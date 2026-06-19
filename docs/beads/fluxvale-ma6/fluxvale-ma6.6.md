@@ -63,3 +63,5 @@ Depends on `.1` (`Button asChild`, `EmptyState`) and `.2` (token sweep).
 - **Status:** In Progress — ready for review
 - **Claimed at:** 2026-06-18
 - **Branch:** `ma6.6-adopt-design-system-pod-list`
+- **PR:** #164
+- **Automated review:** CODE_REVIEW_APPROVED (no issues — `PodStatus` index safety + unknown fallback, asChild correctness, a11y of Alert/EmptyState/Badge dots, token compliance, and all list-page state branches verified).
