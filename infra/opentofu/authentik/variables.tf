@@ -4,6 +4,19 @@ variable "authentik_url" {
   default     = "https://id.fluxvale.com"
 }
 
+# Branding (fluxvale-0vj.10)
+variable "authentik_brand_domain" {
+  description = "Hostname this FluxVale brand applies to (must match the Authentik ingress host)"
+  type        = string
+  default     = "id.fluxvale.com"
+}
+
+variable "authentik_brand_logo_url" {
+  description = "Public URL of the FluxVale mark used for the brand logo + favicon"
+  type        = string
+  default     = "https://www.fluxvale.com/favicon.svg"
+}
+
 variable "authentik_token" {
   description = "Authentik API token (from BWS)"
   type        = string

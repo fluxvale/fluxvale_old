@@ -32,14 +32,20 @@ The Terraform provider is set up (0vj.9). Branding is purely cosmetic and indepe
 
 ## Validation
 
-- [ ] Login page at `id.fluxvale.com` shows FluxVale logo
-- [ ] Colors match FluxVale brand
-- [ ] Title/heading shows FluxVale copy
+- [x] Login page at `id.fluxvale.com` shows FluxVale logo (confirmed: rendered HTML serves `https://www.fluxvale.com/favicon.svg` as `.branding-logo` + `<link rel="icon">`; `core/brands` API lists the FluxVale brand).
+- [ ] Colors match FluxVale brand — **deferred**: the `authentik_brand` resource has no custom-CSS field; amber accent theming needs custom flow templates (separate task).
+- [x] Title/heading shows FluxVale copy (`branding_title = "FluxVale"`).
+
+## Decisions (added during implementation)
+
+- **Prerequisite fixed first** (`fluxvale-2wf` / PR #170): the authentik TF provider was pinned `~> 2025.2.0` vs the live `2026.5.2` server — the 2025.2 provider couldn't read the server's email stages (`token_expiry` schema change), blocking all plan/apply. Bumped to `~> 2026.5` and reconciled OAuth2 provider drift (declared `redirect_uri_type` + logout redirect URIs so apply wouldn't delete them and break logout).
+- Brand uses the already-hosted mark `https://www.fluxvale.com/favicon.svg` for both logo + favicon (no new asset / no deploy ordering).
+- Domain-scoped brand for `id.fluxvale.com` (more-specific than the `authentik-default` fallback); default brand untouched.
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Status:** Closed
+- **Closed at:** 2026-06-19
+- **Merged via:** PR #171
+- **Branch:** `0vj.10-authentik-branding`
+- **Outcome:** Authentik login/recovery/enrollment pages on `id.fluxvale.com` now show the FluxVale title + logo/favicon (amber Flux Stream mark). Applied via `tofu apply` (1 added, 0 changed, 0 destroyed; post-apply plan = no drift). Amber accent-color theming deferred to custom flow templates.
