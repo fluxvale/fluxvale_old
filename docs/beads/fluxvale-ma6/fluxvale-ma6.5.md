@@ -64,8 +64,10 @@ Depends on `.1` (`Button asChild`, `PageHeader`) and `.2` (token sweep).
 
 ## Completion
 
-- **Status:** In Progress — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-18
+- **Closed at:** 2026-06-18
+- **Merged via:** PR #163
 - **Branch:** `ma6.5-adopt-design-system-dashboard`
-- **PR:** #163
 - **Automated review:** CODE_REVIEW_APPROVED (no issues — type safety, asChild correctness, a11y of icon-only logout button, token compliance, StatCard/Avatar prop mapping, and loading/null-user behavior all verified).
+- **Outcome:** Dashboard + StatsGrid/GettingStartedCard/DashboardHeader migrated to the design-system library; local `StatCard` duplicate deleted; raw-color tiles replaced with semantic-colored lucide icons; avatar → `ui/Avatar` (2-char initials), logout → ghost `Button`. 396/396 tests + CI green.
