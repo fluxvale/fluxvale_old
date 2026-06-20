@@ -31,26 +31,11 @@ Activate whenever:
 
 ## Running tofu (credentials workflow)
 
-The sensitive vars (`authentik_token`, Postmark keys) and the R2 backend creds come from Bitwarden via `fnox` (config lives in `infra/secrets/fnox.toml`, under the **`infrastructure`** profile). `fnox` must be run from `infra/secrets/` (it does not discover the config from the repo root).
+The general tofu credentials + R2 backend + live-apply workflow is covered by the **`tofu-workflow`** skill — load it for the fnox/`infrastructure`-profile env-var block, `tofu init`/`plan`/`validate`/`apply`, and the permission gate. Quick recap for this dir:
 
-```bash
-cd infra/secrets
-export AWS_ACCESS_KEY_ID="$(fnox -P infrastructure get TF_STATE_R2_ACCESS_KEY_ID)"
-export AWS_SECRET_ACCESS_KEY="$(fnox -P infrastructure get TF_STATE_R2_SECRET_ACCESS_KEY)"
-export AWS_REGION=auto
-export TF_VAR_authentik_token="$(fnox -P infrastructure get AUTHENTIK_TOKEN)"
-export TF_VAR_postmark_api_key_staging="$(fnox get POSTMARK_API_KEY)"
-export TF_VAR_postmark_sender_email_staging="$(fnox get POSTMARK_SENDER_EMAIL)"
-export TF_VAR_postmark_api_key_production="$(fnox -P production get POSTMARK_API_KEY)"
-export TF_VAR_postmark_sender_email_production="$(fnox -P production get POSTMARK_SENDER_EMAIL)"
-cd ../opentofu/authentik
-tofu init -input=false          # first time, or after a provider bump
-tofu validate && tofu fmt -check
-tofu plan -input=false          # read-only — no permission needed
-tofu apply -auto-approve -input=false   # ⚠️ LIVE — requires explicit permission
-```
-
-`tofu validate` / `tofu fmt -check` run without creds/backend and are what the `Infra CI` job enforces on PRs. After any apply, re-run `tofu plan` and confirm **"No changes"** (zero drift) before finishing.
+- `tofu plan` is read-only (no permission); **`tofu apply` on `id.fluxvale.com` requires explicit permission** — load `live-server-testing` first.
+- After any apply, re-run `tofu plan` and confirm **"No changes"** (zero drift) before finishing.
+- The provider pin must match the server version (see the provider-skew pitfall in `tofu-workflow`).
 
 ## What the brand resource can set
 
