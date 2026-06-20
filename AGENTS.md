@@ -365,6 +365,7 @@ This repo includes agent skills in `.agents/skills/` that extend AI assistant ca
 | **live-server-testing**  | `.agents/skills/live-server-testing/`  | Safety-first workflow for testing infrastructure against live servers                                                                                                  |
 | **authentik-branding**   | `.agents/skills/authentik-branding/`   | Theming/branding the Authentik instance via Terraform: brand resource, the tofu credentials workflow, and the PatternFly CSS-variable accent technique                 |
 | **tofu-workflow**        | `.agents/skills/tofu-workflow/`        | Running OpenTofu in the repo: the opentofu dirs, the fnox/Bitwarden credentials workflow for remote backends, the R2 state backend, and the live-apply permission gate |
+| **worktree-workflow**    | `.agents/skills/worktree-workflow/`    | Always use git worktrees for task isolation — each task gets its own directory + branch, keeping main clean and enabling parallel work                                 |
 
 ### Installing Skills
 
