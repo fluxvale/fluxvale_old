@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -18,15 +18,36 @@ struct ExcoverallsReport {
 }
 
 #[derive(Debug, Deserialize)]
+struct Position {
+    line: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct LocSpan {
+    start: Position,
+}
+
+#[derive(Debug, Deserialize)]
+struct BranchEntry {
+    loc: Option<LocSpan>,
+    line: Option<usize>,
+}
+
+#[derive(Debug, Deserialize)]
 struct VitestCoverageFile {
     #[allow(dead_code)]
     path: String,
     #[serde(default)]
     s: HashMap<String, i64>,
     #[serde(default)]
+    #[allow(dead_code)]
     f: HashMap<String, i64>,
     #[serde(default)]
     b: HashMap<String, Vec<i64>>,
+    #[serde(default, rename = "statementMap")]
+    statement_map: HashMap<String, LocSpan>,
+    #[serde(default, rename = "branchMap")]
+    branch_map: HashMap<String, BranchEntry>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -72,7 +93,8 @@ fn extract_web_coverage() -> Result<f64, String> {
     }
 
     let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let files: HashMap<String, VitestCoverageFile> = serde_json::from_str(&content).map_err(|e| e.to_string())?;
+    let files: HashMap<String, VitestCoverageFile> =
+        serde_json::from_str(&content).map_err(|e| e.to_string())?;
 
     let mut total_s = 0;
     let mut found_s = 0;
@@ -118,6 +140,146 @@ fn extract_web_coverage() -> Result<f64, String> {
     Ok((s_pct * 0.5 + f_pct * 0.3 + b_pct * 0.2) * 100.0)
 }
 
+/// Lines (per absolute file path) that are uncovered in the web coverage report
+/// — statement hits == 0, or any branch-location hit == 0.
+fn web_uncovered_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
+    let path = "apps/web/coverage/coverage-final.json";
+    if !Path::new(path).exists() {
+        return Err(format!("Web coverage file not found: {}", path));
+    }
+    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let files: HashMap<String, VitestCoverageFile> =
+        serde_json::from_str(&content).map_err(|e| e.to_string())?;
+
+    let mut out: HashMap<String, HashSet<usize>> = HashMap::new();
+    for (file_path, data) in &files {
+        let mut lines: HashSet<usize> = HashSet::new();
+        // Uncovered statements
+        for (id, hits) in &data.s {
+            if let Some(span) = data.statement_map.get(id).filter(|_| *hits == 0) {
+                lines.insert(span.start.line);
+            }
+        }
+        // Uncovered branch locations (a branch group with any 0 hit)
+        for (id, hits) in &data.b {
+            if let Some(entry) = data.branch_map.get(id).filter(|_| hits.contains(&0)) {
+                let line = entry
+                    .loc
+                    .as_ref()
+                    .map(|l| l.start.line)
+                    .or(entry.line)
+                    .unwrap_or(0);
+                if line > 0 {
+                    lines.insert(line);
+                }
+            }
+        }
+        if !lines.is_empty() {
+            out.insert(file_path.clone(), lines);
+        }
+    }
+    Ok(out)
+}
+
+/// Lines added on the current branch vs origin/main, as repo-relative paths.
+/// Returns Ok(empty) if origin/main is unavailable (so the caller can skip).
+fn diff_added_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
+    // Verify origin/main exists; if not, treat as "nothing to compare".
+    let verify = std::process::Command::new("git")
+        .args(["rev-parse", "--verify", "origin/main"])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !verify.status.success() {
+        return Ok(HashMap::new());
+    }
+
+    let out = std::process::Command::new("git")
+        // Empty src/dst prefixes so paths are bare (the repo sets
+        // diff.mnemonicprefix, which would otherwise yield `w/…`/`i/…` prefixes
+        // that don't match the coverage report's paths).
+        .args([
+            "diff",
+            "origin/main",
+            "-U0",
+            "--no-color",
+            "--src-prefix=",
+            "--dst-prefix=",
+        ])
+        .output()
+        .map_err(|e| e.to_string())?;
+    let text = String::from_utf8_lossy(&out.stdout);
+
+    let mut map: HashMap<String, HashSet<usize>> = HashMap::new();
+    let mut file: Option<String> = None;
+    let mut new_line: usize = 0;
+    for line in text.lines() {
+        if line.starts_with("diff --git") {
+            new_line = 0;
+        } else if let Some(rest) = line.strip_prefix("+++ ") {
+            let p = rest.trim().to_string();
+            file = if p == "/dev/null" { None } else { Some(p) };
+        } else if line.starts_with("@@") {
+            // Hunk header: `@@ -a,b +c,d @@` — parse the `+c` start line.
+            if let Some(plus_idx) = line.find(" +") {
+                let after = &line[plus_idx + 2..];
+                let num: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if let Ok(c) = num.parse::<usize>() {
+                    new_line = c;
+                }
+            }
+        } else if line.starts_with('+') {
+            // Added line — record it at the current new-line, then advance.
+            if let Some(f) = &file {
+                map.entry(f.clone()).or_default().insert(new_line);
+            }
+            new_line += 1;
+        } else if line.starts_with('-') {
+            // Removed line — does not advance the new-file line counter.
+        }
+    }
+    Ok(map)
+}
+
+enum PatchCoverage {
+    Clean,
+    Skipped(String),
+    Uncovered(Vec<(String, usize)>),
+}
+
+/// Intersect uncovered web lines with added lines on the branch.
+fn check_patch_coverage() -> PatchCoverage {
+    let added = match diff_added_lines() {
+        Ok(m) => m,
+        Err(_) => return PatchCoverage::Skipped("could not run git diff".to_string()),
+    };
+    if added.is_empty() {
+        return PatchCoverage::Skipped("no diff vs origin/main".to_string());
+    }
+    let uncovered = match web_uncovered_lines() {
+        Ok(m) => m,
+        Err(e) => return PatchCoverage::Skipped(format!("no web coverage ({})", e)),
+    };
+    let mut misses: Vec<(String, usize)> = Vec::new();
+    for (rel, lines) in &added {
+        for (abs, uncov) in &uncovered {
+            if abs.ends_with(rel.as_str()) {
+                for ln in lines {
+                    if uncov.contains(ln) {
+                        misses.push((rel.clone(), *ln));
+                    }
+                }
+            }
+        }
+    }
+    misses.sort();
+    misses.dedup();
+    if misses.is_empty() {
+        PatchCoverage::Clean
+    } else {
+        PatchCoverage::Uncovered(misses)
+    }
+}
+
 fn load_baseline() -> Result<CoverageBaseline, String> {
     let path = ".coverage-baseline.json";
     if !Path::new(path).exists() {
@@ -154,7 +316,12 @@ fn check_branch_safety() -> Result<(), String> {
     Ok(())
 }
 
-fn generate_report(platform: Option<f64>, web: Option<f64>, baseline: &CoverageBaseline) {
+fn generate_report(
+    platform: Option<f64>,
+    web: Option<f64>,
+    baseline: &CoverageBaseline,
+    patch: &PatchCoverage,
+) {
     println!("\n=== Precommit Guard Report ===\n");
 
     if let Some(p) = platform {
@@ -168,13 +335,12 @@ fn generate_report(platform: Option<f64>, web: Option<f64>, baseline: &CoverageB
             None => 0.0,
         };
 
-        let status = if delta < -0.01 {
-            "❌"
-        } else {
-            "✅"
-        };
+        let status = if delta < -0.01 { "❌" } else { "✅" };
 
-        println!("{} Platform: {:.2}% (main: {}, delta: {:+.2}%)", status, p, baseline_str, delta);
+        println!(
+            "{} Platform: {:.2}% (main: {}, delta: {:+.2}%)",
+            status, p, baseline_str, delta
+        );
     }
 
     if let Some(w) = web {
@@ -188,13 +354,12 @@ fn generate_report(platform: Option<f64>, web: Option<f64>, baseline: &CoverageB
             None => 0.0,
         };
 
-        let status = if delta < -0.01 {
-            "❌"
-        } else {
-            "✅"
-        };
+        let status = if delta < -0.01 { "❌" } else { "✅" };
 
-        println!("{} Web: {:.2}% (main: {}, delta: {:+.2}%)", status, w, baseline_str, delta);
+        println!(
+            "{} Web: {:.2}% (main: {}, delta: {:+.2}%)",
+            status, w, baseline_str, delta
+        );
     }
 
     let platform_ok = match (platform, baseline.platform) {
@@ -209,10 +374,40 @@ fn generate_report(platform: Option<f64>, web: Option<f64>, baseline: &CoverageB
         _ => true,
     };
 
-    if platform_ok && web_ok {
+    // Patch coverage — uncovered added lines on this branch (web only).
+    let patch_ok = match patch {
+        PatchCoverage::Clean => {
+            println!("✅ Patch: no uncovered added lines");
+            true
+        }
+        PatchCoverage::Skipped(reason) => {
+            println!("⏭️  Patch: skipped ({})", reason);
+            true
+        }
+        PatchCoverage::Uncovered(misses) => {
+            println!("❌ Patch: {} uncovered added line(s):", misses.len());
+            for (file, line) in misses {
+                println!("       {}:{}", file, line);
+            }
+            false
+        }
+    };
+
+    let mut reasons: Vec<&str> = Vec::new();
+    if !platform_ok {
+        reasons.push("coverage regression (platform)");
+    }
+    if !web_ok {
+        reasons.push("coverage regression (web)");
+    }
+    if !patch_ok {
+        reasons.push("uncovered patch lines");
+    }
+
+    if reasons.is_empty() {
         println!("\n✅ VERDICT: READY TO COMMIT");
     } else {
-        println!("\n❌ VERDICT: BLOCKED — Coverage regression detected");
+        println!("\n❌ VERDICT: BLOCKED — {}", reasons.join("; "));
         std::process::exit(1);
     }
 }
@@ -246,6 +441,9 @@ fn main() {
         web: None,
     });
 
+    // Patch coverage (added-but-uncovered lines vs origin/main)
+    let patch = check_patch_coverage();
+
     // Generate report
-    generate_report(platform, web, &baseline);
+    generate_report(platform, web, &baseline, &patch);
 }

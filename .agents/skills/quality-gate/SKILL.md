@@ -11,6 +11,7 @@ This skill guides you through a complete quality gate checklist for the FluxVale
 ## When to Use
 
 Activate this skill whenever:
+
 - The user asks to commit, push, "make the PR", "create a PR", "open a PR", or "finish up"
 - The user says "I'm done", "wrap up", "let's ship this", or "PR is ready"
 - Before any `git commit`, `git add`, `git push`, `gh pr create`, or PR-related operation
@@ -49,11 +50,13 @@ What kind of changes are these?
 **Never commit directly to `main`.** All work must happen on a feature branch.
 
 ### 0a: Check Current Branch
+
 ```bash
 git branch --show-current
 ```
 
 - **If on `main`:** Create a feature branch immediately:
+
   ```bash
   git checkout -b <branch-name>
   ```
@@ -76,11 +79,13 @@ If you already claimed an issue for this work, use its ID as the branch name.
 If there is **no beads issue** for the current work:
 
 1. **Create one immediately:**
+
    ```bash
    bd create --title "<short description>" --priority <P0|P1|P2>
    ```
 
 2. **Claim it:**
+
    ```bash
    bd update <new-id> --claim
    ```
@@ -88,6 +93,7 @@ If there is **no beads issue** for the current work:
 3. **Then proceed to create the branch.**
 
 **Do not write a single line of code until the work is tracked in beads.** This rule exists so that:
+
 - Work history is searchable and auditable
 - Context is preserved for future engineers
 - The roadmap reflects reality
@@ -134,12 +140,14 @@ git checkout -b pm/update-m71-dependencies
 This makes PM branches immediately recognizable in `git branch` listings and groups them together.
 
 ### 0d: Verify Branch is Up to Date
+
 ```bash
 git fetch origin
 git status
 ```
 
 If the branch is behind `origin/main`, rebase first:
+
 ```bash
 git pull --rebase origin main
 ```
@@ -153,22 +161,23 @@ git diff --name-only origin/main...HEAD
 ```
 
 Also check unstaged/uncommitted changes:
+
 ```bash
 git status --short
 ```
 
 Categorize every changed path:
 
-| Pattern | App/Area |
-|---------|----------|
-| `apps/platform/**` | Platform (Elixir/Phoenix) |
-| `apps/web/**` | Web (React/Vite) |
-| `infra/**/*.tf`, `infra/**/*.tfvars`, `mise.toml` | Infra (OpenTofu) |
-| `infra/helm/**` | Infra (Helm) |
-| `infra/kubernetes/templates/**` | Infra (K8s) |
-| `AGENTS.md`, `apps/**/AGENTS.md` | Agent docs |
-| `README.md`, `docs/**` | Human docs |
-| `.beads/**` | Beads metadata |
+| Pattern                                           | App/Area                  |
+| ------------------------------------------------- | ------------------------- |
+| `apps/platform/**`                                | Platform (Elixir/Phoenix) |
+| `apps/web/**`                                     | Web (React/Vite)          |
+| `infra/**/*.tf`, `infra/**/*.tfvars`, `mise.toml` | Infra (OpenTofu)          |
+| `infra/helm/**`                                   | Infra (Helm)              |
+| `infra/kubernetes/templates/**`                   | Infra (K8s)               |
+| `AGENTS.md`, `apps/**/AGENTS.md`                  | Agent docs                |
+| `README.md`, `docs/**`                            | Human docs                |
+| `.beads/**`                                       | Beads metadata            |
 
 ## Step 2: Review Generated Migrations
 
@@ -189,6 +198,7 @@ For each new or modified migration file:
 1. **Scope check**: Does the migration only touch tables related to the PR's purpose? If it modifies unrelated tables (e.g., an OIDC PR touching the `pods` table), investigate why.
 
 2. **Null constraint changes**: Search for `modify ... null: true` — this makes a previously NOT NULL column nullable. Verify this is intentional and documented:
+
    ```bash
    git diff origin/main...HEAD -- 'apps/platform/priv/repo/migrations/' | grep -n 'null: true'
    ```
@@ -223,6 +233,7 @@ mix coveralls.json
 ```
 
 **Failure conditions:**
+
 - `compile --warnings-as-errors` exits non-zero
 - `lint.ci` (formatter or credo) exits non-zero
 - `dialyzer` exits non-zero
@@ -241,6 +252,7 @@ npm run build
 ```
 
 **Failure conditions:**
+
 - Any of the above exits non-zero
 
 ### Infrastructure Quality Gates
@@ -248,6 +260,7 @@ npm run build
 Check based on what changed:
 
 - **OpenTofu files changed** (`**/*.tf`, `**/*.tfvars`):
+
   ```bash
   cd infra/opentofu/local  # or relevant workspace
   tofu fmt -check -recursive
@@ -255,6 +268,7 @@ Check based on what changed:
   ```
 
 - **Helm values changed** (`infra/helm/**`):
+
   ```bash
   helm lint <chart-path>
   ```
@@ -271,6 +285,7 @@ We use a Rust-based quality gate script located at `.agents/skills/quality-gate/
 ### Prerequisites
 
 Ensure Rust is installed via `mise`:
+
 ```bash
 mise install  # Installs rust from mise.toml if not already present
 ```
@@ -278,12 +293,14 @@ mise install  # Installs rust from mise.toml if not already present
 ### 4a: Extract Current Coverage
 
 Run the quality gate to generate a report:
+
 ```bash
 cd .agents/skills/quality-gate/scripts/quality-gate
 cargo run
 ```
 
 This will:
+
 - Extract Platform coverage from `apps/platform/cover/excoveralls.json`
 - Extract Web coverage from `apps/web/coverage/coverage-final.json` (weighted: 50% statements, 30% functions, 20% branches)
 - Compare against the baseline in `.coverage-baseline.json`
@@ -292,11 +309,13 @@ This will:
 ### 4b: Fetch Main Branch Baseline
 
 Check for a stored baseline first:
+
 ```bash
 cat .coverage-baseline.json 2>/dev/null || echo "No local baseline"
 ```
 
 If no baseline exists, **create one by running coverage on main**:
+
 ```bash
 # Save current state
 STASHED=$(git stash list | head -1)
@@ -333,22 +352,42 @@ fi
 The Rust script enforces the rule automatically: **Coverage must stay the same or improve — any drop, even 0.01%, blocks the commit.**
 
 Example output:
+
 ```
 ✅ Platform: 87.12% (main: 87.12%, delta: 0.00%)
 ✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
+✅ Patch: no uncovered added lines
 
 ✅ VERDICT: READY TO COMMIT
 ```
 
 Example failure:
+
 ```
 ❌ Platform: 85.64% (main: 87.12%, delta: -1.48%)
 ✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
 
-❌ VERDICT: BLOCKED — Coverage regression detected
+❌ VERDICT: BLOCKED — coverage regression (platform)
 ```
 
 If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 3-4.
+
+### 4c+: Patch coverage (added-line coverage)
+
+The script **also** checks **patch coverage** — that every line _added_ on the branch (vs `origin/main`) is covered. This pre-empts the CI `codecov/patch` gate locally (so you fix uncovered added lines _before_ pushing, not after a failed CI run). It intersects uncovered statement/branch lines from `apps/web/coverage/coverage-final.json` with the lines added in `git diff origin/main` (web files only; infra/docs are ignored).
+
+- `✅ Patch: no uncovered added lines` — good.
+- `⏭️ Patch: skipped (…)` — no diff vs `origin/main`, or no web coverage (e.g. an infra-only PR). Not blocking.
+- `❌ Patch: N uncovered added line(s):` + a `file:line` list — **blocked**. Add a test for each listed line (or an `istanbul ignore` per Step 4d), regenerate coverage (`npm run test:coverage`), and re-run.
+
+```
+❌ Patch: 3 uncovered added line(s):
+       apps/web/src/pages/pods/index.tsx:50
+       apps/web/src/pages/pods/index.tsx:77
+❌ VERDICT: BLOCKED — uncovered patch lines
+```
+
+If the local patch check is green, CI's `codecov/patch` will be green too. Run `npm run test:coverage` (web) to refresh `coverage-final.json` before running the script — it reads that file, not the live test run.
 
 ### 4d: Coverage Exceptions — Defensive / Unreachable Code
 
@@ -357,6 +396,7 @@ There is one legitimate exception: **defensive programming branches that are ext
 If you encounter such code:
 
 1. **You MUST inform the engineer explicitly** before deciding to skip tests:
+
    > "The new error handler on line 42 drops coverage by 0.03%. This is defensive code for a database connection failure that would require mocking the Postgrex adapter at the TCP level. I recommend marking it with a coverage ignore and documenting the justification rather than writing a brittle mock test. Do you approve?"
 
 2. **If approved**, mark it properly:
@@ -385,6 +425,7 @@ If you encounter such code:
 FluxVale uses `bd` (beads) for issue tracking. Before committing, ensure work tracking is accurate.
 
 ### 5a: Check Claimed Work
+
 ```bash
 bd ready
 ```
@@ -392,7 +433,9 @@ bd ready
 Look for issues with `◐ in_progress` status claimed by you.
 
 ### 5b: Update Completed Work
+
 If you finished a task:
+
 ```bash
 # If the issue is complete
 bd close <issue-id>
@@ -402,7 +445,9 @@ bd update <issue-id> --status <status>
 ```
 
 ### 5c: Ensure Linked Epics/Tasks
+
 If your changes relate to an open epic or task, verify the parent issue reflects progress. Add a comment if needed:
+
 ```bash
 bd comment <issue-id> "Implemented X in commit <sha>"
 ```
@@ -413,15 +458,15 @@ bd comment <issue-id> "Implemented X in commit <sha>"
 
 Check if code changes require documentation updates. **If docs are stale, update them before committing.**
 
-| If you changed... | You must update... |
-|-------------------|-------------------|
-| `apps/platform/lib/flux_vale/**` (domain logic) | `apps/platform/AGENTS.md` if patterns changed |
+| If you changed...                                | You must update...                                          |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| `apps/platform/lib/flux_vale/**` (domain logic)  | `apps/platform/AGENTS.md` if patterns changed               |
 | `apps/platform/lib/flux_vale_web/**` (web layer) | `apps/platform/AGENTS.md` if APIs/LiveView patterns changed |
-| `apps/web/src/api/**` | `apps/web/AGENTS.md` if API client patterns changed |
-| `apps/web/src/pages/**` or `src/components/**` | `apps/web/AGENTS.md` if new UI patterns introduced |
-| Cross-app communication | Root `AGENTS.md` |
-| `infra/**/*.tf`, cluster setup | `docs/infra/**` or root `AGENTS.md` Infra section |
-| `README.md` content | Human-facing `README.md` |
+| `apps/web/src/api/**`                            | `apps/web/AGENTS.md` if API client patterns changed         |
+| `apps/web/src/pages/**` or `src/components/**`   | `apps/web/AGENTS.md` if new UI patterns introduced          |
+| Cross-app communication                          | Root `AGENTS.md`                                            |
+| `infra/**/*.tf`, cluster setup                   | `docs/infra/**` or root `AGENTS.md` Infra section           |
+| `README.md` content                              | Human-facing `README.md`                                    |
 
 **Rule of thumb:** If another engineer (or future you) would need to know something to work in this area, document it in the relevant `AGENTS.md`.
 
@@ -431,13 +476,13 @@ Check if code changes require documentation updates. **If docs are stale, update
 
 **Rules:**
 
-| If you changed... | Changelog needed? | Notes |
-|-------------------|-------------------|-------|
-| `apps/platform/**` (user-facing code) | Ask engineer | Offer your recommendation |
-| `apps/web/**` (user-facing code) | Ask engineer | Offer your recommendation |
-| `apps/**` (internal refactor, tests, tooling) | No | Unless it affects user behavior |
-| Infrastructure (`infra/`, `.github/workflows`) | No | Users don't care |
-| Both apps | Ask per app | Each app has its own CHANGELOG |
+| If you changed...                              | Changelog needed? | Notes                           |
+| ---------------------------------------------- | ----------------- | ------------------------------- |
+| `apps/platform/**` (user-facing code)          | Ask engineer      | Offer your recommendation       |
+| `apps/web/**` (user-facing code)               | Ask engineer      | Offer your recommendation       |
+| `apps/**` (internal refactor, tests, tooling)  | No                | Unless it affects user behavior |
+| Infrastructure (`infra/`, `.github/workflows`) | No                | Users don't care                |
+| Both apps                                      | Ask per app       | Each app has its own CHANGELOG  |
 
 **Process:**
 
@@ -463,11 +508,13 @@ Check if code changes require documentation updates. **If docs are stale, update
    - No "cutting" or version releases needed
 
 **Examples of what to include:**
+
 - "Add magic link authentication flow"
 - "Fix dashboard loading state on slow connections"
 - "Change API response format for user profiles"
 
 **Examples of what to exclude:**
+
 - "Update GitHub Actions workflow"
 - "Refactor test setup"
 - "Fix yq syntax in deploy script"
@@ -487,10 +534,12 @@ ls docs/beads/$(git branch --show-current).md 2>/dev/null || \
 ```
 
 **If no doc exists, create one before committing.** The doc should live at:
+
 - `docs/beads/fluxvale-xxx.md` — for standalone tasks (no epic)
 - `docs/beads/fluxvale-epic/fluxvale-xxx.md` — for tasks within an epic
 
 **Minimum content for a new beads task doc:**
+
 - **Goal** — What this task achieves in one sentence
 - **Context** — Why this task exists, what problem it solves
 - **Decisions** — Any architectural or design decisions made during implementation
@@ -536,7 +585,7 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 - **All green (✅)** → Automatically push branch, create PR (Step 8), then **wait for CI checks to pass (Step 9) and automated code review to complete (Step 10) before declaring done**. Local gates passing does NOT mean the work is ready for review.
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
-  - *Exception:* Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
+  - _Exception:_ Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
 - **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
 - **Beads out of sync** → Update beads first
 - **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 6c)
@@ -547,23 +596,27 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 When committing, follow the project's style — **normal descriptive messages**, not conventional commits.
 
 **Examples from the project's history:**
+
 - `Add Pod Management UI`
 - `Fix magic link authentication`
 - `Reorganize infra/ directory by tool`
 - `Setup Beads issue tracking and restructure roadmap for revenue-first launch`
 
 **Rules:**
+
 - Use present tense ("Add feature" not "Added feature")
 - Write a short, descriptive sentence that explains what the commit does
 - **Do NOT** use prefixes like `feat:`, `fix:`, `docs:`, `chore:`, etc.
 - **Do NOT** use scope parentheses like `feat(pods):`
 - If a beads issue is relevant, reference it naturally in the message body, not as a prefix:
+
   ```
   Add Pod Management UI
 
   Implements the pods list, detail, and creation pages.
   Related to fluxvale-435.
   ```
+
 - Keep the "why" in the message body if it helps reviewers understand the change
 
 ## Step 8: Push & Create PR
@@ -571,11 +624,13 @@ When committing, follow the project's style — **normal descriptive messages**,
 After the quality gate report shows all green, **proceed automatically.** Push the branch and create the PR without asking for approval.
 
 ### 8a: Push
+
 ```bash
 git push -u origin $(git branch --show-current)
 ```
 
 ### 8b: Create PR via GitHub CLI
+
 ```bash
 gh pr create --title "<descriptive title>" --body "$(cat <<'EOF'
 ## Summary
@@ -601,6 +656,7 @@ gh pr create --title "Setup Beads issue tracking" --body "..."
 After creating the PR, **wait for all GitHub Actions checks to pass** before declaring the work complete. This is the ultimate signal that the code is truly ready.
 
 ### 9a: Check PR Status
+
 Use the GitHub CLI to poll for check status:
 
 ```bash
@@ -612,6 +668,7 @@ gh pr checks $PR_NUMBER --watch
 ```
 
 Or check workflow runs directly:
+
 ```bash
 # List runs for this branch
 gh run list --branch $(git branch --show-current) --limit 5
@@ -621,7 +678,9 @@ gh run watch $(gh run list --branch $(git branch --show-current) --limit 1 --jso
 ```
 
 ### 9b: What to Do If Checks Fail
+
 If any CI check fails:
+
 1. Read the failure logs: `gh run view <run-id>` or click the check in the PR
 2. Fix the issue locally
 3. Commit the fix: `git add -A && git commit -m "Fix <issue>"`
@@ -648,21 +707,21 @@ git diff origin/main...HEAD
 
 Based on the changed files from Step 1, invoke the appropriate specialized review skill. Use the `explore` subagent type (Haiku model, fast and low-cost) with read-only restrictions.
 
-| Changed Files | Review Skill |
-|---|---|
-| `apps/platform/lib/flux_vale/**` (non-web) | `review-elixir` |
-| `apps/platform/lib/flux_vale_web/**` | `review-phoenix` |
-| `apps/platform/lib/flux_vale/domains/**` (Ash resources) | `review-ash-framework` |
-| `apps/web/**` | `review-typescript-react-vite` |
-| `infra/ansible/**` | `review-ansible` |
-| `infra/kubernetes/**` or `infra/helm/**` | `review-kubernetes-helm` |
-| `infra/opentofu/**` or `**/*.tf` | `review-opentofu-terraform` |
-| `Dockerfile*` or `docker-compose*` | `review-docker` |
-| `.github/workflows/**` | `review-github-actions` |
-| `priv/repo/migrations/**` | `review-postgresql` |
-| `infra/helm/traefik/**` or `infra/kubernetes/ingress-routes/**` | `review-traefik` |
-| `infra/flux/**` | `review-fluxcd-gitops` |
-| Multiple areas | Run relevant skills in parallel, or use the most critical one |
+| Changed Files                                                   | Review Skill                                                  |
+| --------------------------------------------------------------- | ------------------------------------------------------------- |
+| `apps/platform/lib/flux_vale/**` (non-web)                      | `review-elixir`                                               |
+| `apps/platform/lib/flux_vale_web/**`                            | `review-phoenix`                                              |
+| `apps/platform/lib/flux_vale/domains/**` (Ash resources)        | `review-ash-framework`                                        |
+| `apps/web/**`                                                   | `review-typescript-react-vite`                                |
+| `infra/ansible/**`                                              | `review-ansible`                                              |
+| `infra/kubernetes/**` or `infra/helm/**`                        | `review-kubernetes-helm`                                      |
+| `infra/opentofu/**` or `**/*.tf`                                | `review-opentofu-terraform`                                   |
+| `Dockerfile*` or `docker-compose*`                              | `review-docker`                                               |
+| `.github/workflows/**`                                          | `review-github-actions`                                       |
+| `priv/repo/migrations/**`                                       | `review-postgresql`                                           |
+| `infra/helm/traefik/**` or `infra/kubernetes/ingress-routes/**` | `review-traefik`                                              |
+| `infra/flux/**`                                                 | `review-fluxcd-gitops`                                        |
+| Multiple areas                                                  | Run relevant skills in parallel, or use the most critical one |
 
 ```
 Task: Review the following PR diff using the <appropriate-skill> skill.
@@ -681,10 +740,10 @@ If no issues found, respond with exactly: CODE_REVIEW_APPROVED
   1. Read the feedback carefully
   2. Apply the fixes locally
   3. Run affected quality gates from Step 2 for the changed files
-   4. Commit: `git add -A && git commit -m "Address automated code review feedback"`
-   5. Push: `git push`
-   6. Re-run Step 9a (wait for CI) and Step 10 **one more time**
-   7. If issues are found again, proceed to Step 11 with the subagent's feedback included in the handoff message
+  4. Commit: `git add -A && git commit -m "Address automated code review feedback"`
+  5. Push: `git push`
+  6. Re-run Step 9a (wait for CI) and Step 10 **one more time**
+  7. If issues are found again, proceed to Step 11 with the subagent's feedback included in the handoff message
 
 **Max one fix round.** Do not loop more than once. If the subagent still finds issues after the first round of fixes, hand off to the engineer with the feedback rather than iterating further.
 
@@ -709,6 +768,7 @@ Your role in quality-gate ends here. The `pr-approval` skill will handle merging
 ### Step 11b: Self-Check (Mandatory Before Any Action)
 
 Before typing any command or message after the handoff, ask yourself:
+
 - Did the engineer say "approve", "ship it", "merge it", or "I'm happy with this" in their LAST message?
 - If NO → **STOP. Do not merge. Wait for a response.**
 - If YES → Load the `pr-approval` skill and let it handle the merge.
@@ -722,7 +782,7 @@ Use this template (includes an explicit question):
 > "All quality gates passed locally, all CI checks passed on the PR, and automated code review is complete. The work is ready for your review.
 >
 > Here's the summary:
->    [paste the Step 7 report]
+> [paste the Step 7 report]
 >
 > **PR:** https://github.com/fluxvale/fluxvale/pull/XXX
 > **Branch:** $(git branch --show-current)
@@ -743,11 +803,13 @@ Use this template (includes an explicit question):
 ### Step 11d: Transition to PR-Approval
 
 When the engineer responds with explicit approval (e.g., "I approve", "ship it", "merge it"):
+
 1. Load the `pr-approval` skill
 2. Let it guide you through the merge
 3. Do NOT attempt to merge directly from within quality-gate
 
 If the engineer provides feedback instead of approval:
+
 1. Apply the fixes
 2. Commit and push
 3. Re-run Step 9 (wait for CI) and Step 10 (automated review)
@@ -765,17 +827,18 @@ If push fails, resolve and retry until it succeeds. **Work is NOT complete until
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| `mix dialyzer` takes too long | It caches PLTs; subsequent runs are faster. Do not skip. |
-| `npm ci` fails | Ensure you're in `apps/web/`, not monorepo root |
-| Coverage baseline creation is slow | It's a one-time cost. After `.coverage-baseline.json` exists, comparisons are instant. |
-| Can't find `bd` command | Run `bd bootstrap` first (see root `AGENTS.md`) |
-| `git stash` conflicts during baseline | Use `git stash push -m "quality-gate"` and carefully resolve after popping |
+| Problem                               | Solution                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| `mix dialyzer` takes too long         | It caches PLTs; subsequent runs are faster. Do not skip.                               |
+| `npm ci` fails                        | Ensure you're in `apps/web/`, not monorepo root                                        |
+| Coverage baseline creation is slow    | It's a one-time cost. After `.coverage-baseline.json` exists, comparisons are instant. |
+| Can't find `bd` command               | Run `bd bootstrap` first (see root `AGENTS.md`)                                        |
+| `git stash` conflicts during baseline | Use `git stash push -m "quality-gate"` and carefully resolve after popping             |
 
 ## One-Line Usage
 
 For power users, the full checklist can be triggered with:
+
 ```
 Run the quality gate
 ```
