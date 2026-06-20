@@ -809,6 +809,8 @@ When the engineer responds with explicit approval (e.g., "I approve", "ship it",
 2. Let it guide you through the merge
 3. Do NOT attempt to merge directly from within quality-gate
 
+**After any merge, re-arm the approval gate.** If the user said "do all of these one by one" or "continue to the next," that authorizes _starting_ the next task — NOT merging it. Each subsequent PR needs its own explicit "merge it" / "approve" before loading `pr-approval`. Do not carry approval from one PR to the next.
+
 If the engineer provides feedback instead of approval:
 
 1. Apply the fixes
