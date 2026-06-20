@@ -25,6 +25,7 @@ Activate this skill whenever:
 ```
 Are you on main?
 ├── Yes → Create feature branch (Step 0), then continue
+│         (the quality-gate Rust script also enforces this — it exits non-zero if on main)
 └── No  → Continue
 
 What kind of changes are these?
@@ -36,7 +37,7 @@ What kind of changes are these?
 │   └── All green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
 │       └── Any red?   → Fix first, then retry
 │
-├── Documentation only (AGENTS.md, README, human docs)
+├── Documentation / skill files only (AGENTS.md, README, `*.md`, `.agents/skills/**`, `docs/**`)
 │   ├── Need a beads issue?
 │   │   ├── Yes → Use it as the branch name (Step 0c)
 │   │   └── No  → Create one or use pm/ branch (Step 0c)
