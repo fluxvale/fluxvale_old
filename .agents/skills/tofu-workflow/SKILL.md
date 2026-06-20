@@ -50,7 +50,7 @@ Secrets are referenced in `infra/secrets/fnox.toml` and fetched with the `fnox` 
 
 ### The credential block
 
-For the authentik dir, set these before every `tofu` command (R2 backend + the module's sensitive vars):
+**Shortcut:** `source infra/secrets/load-tf-env-authentik.sh` loads all env vars for the authentik dir in one command. For other dirs (or manual control), set these before every `tofu` command (R2 backend + the module's sensitive vars):
 
 ```bash
 cd infra/secrets
