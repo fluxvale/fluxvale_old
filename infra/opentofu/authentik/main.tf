@@ -443,4 +443,27 @@ resource "authentik_brand" "fluxvale" {
   branding_logo                    = var.authentik_brand_logo_url
   branding_favicon                 = var.authentik_brand_logo_url
   branding_default_flow_background = var.authentik_flow_background_url
+
+  # FluxVale amber accent. Authentik's flow UI is built on PatternFly (PF4 + PF5)
+  # Lit web components; direct selectors can't cross the shadow DOM, so we override
+  # PatternFly's primary/active CSS variables, which inherit through the shadow
+  # boundary. brand-600 (oklch 60% 0.17 50) is the primary; brand-700 for hover.
+  # chomp() strips the heredoc's trailing newline so the value matches what
+  # Authentik stores (it stores no trailing newline) -> avoids a perpetual diff.
+  branding_custom_css = chomp(<<-EOT
+    :root {
+      --pf-global--primary-color--100: oklch(60% 0.17 50);
+      --pf-global--primary-color--200: oklch(52% 0.15 48);
+      --pf-global--primary-color--light-100: oklch(72% 0.17 55);
+      --pf-global--active-color--100: oklch(60% 0.17 50);
+      --pf-global--active-color--300: oklch(52% 0.15 48);
+      --pf-global--active-color--400: oklch(52% 0.15 48);
+      --pf-v5-global--primary-color--100: oklch(60% 0.17 50);
+      --pf-v5-global--primary-color--200: oklch(52% 0.15 48);
+      --pf-v5-global--active-color--100: oklch(60% 0.17 50);
+      --pf-v5-global--active-color--300: oklch(52% 0.15 48);
+      --pf-v5-global--active-color--400: oklch(52% 0.15 48);
+    }
+  EOT
+  )
 }
