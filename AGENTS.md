@@ -203,11 +203,13 @@ Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. W
 To provision a server (e.g., Netcup RS 2000 G12 running Debian):
 
 1. **Install tools:**
+
    ```bash
    mise install
    ```
 
 2. **Create your inventory:**
+
    ```bash
    cd infra/ansible
    cp inventory.example.yml inventory.yml
@@ -229,22 +231,23 @@ Key architectural decisions are documented in `.agent_notes/docs/`:
 - `04_job_queue.md` — Job queue design for background processing
 
 Other docs:
+
 - `00_scratchpad.md` — Design notes and scratchpad
 - `01_ticket_overview.md` — Ticket tracking and planning
 - `03_deployment.md` — Deployment strategies and considerations
 
 ## Quick Reference
 
-| Task                | Platform             | Web                     | Infrastructure                        |
-| ------------------- | -------------------- | ----------------------- | ------------------------------------- |
-| Install deps        | `mix deps.get`       | `npm install`           | `mise install`                        |
-| Dev server          | `mix phx.server`     | `npm run dev`           | `make dev-cluster`                    |
-| Destroy dev stack   | —                    | —                       | `make destroy-cluster`                |
-| Tests               | `mix test`           | `npm run test`          | `tofu validate`                       |
-| Coverage            | `mix coveralls.json` | `npm run test:coverage` | —                                     |
-| Linting             | `mix lint.ci`        | `npm run lint`          | `tofu fmt -check` / `helm lint`       |
-| Type check          | Built into compiler  | `npm run typecheck`     | —                                     |
-| Build               | N/A (compiled)       | `npm run build`         | —                                     |
+| Task              | Platform             | Web                     | Infrastructure                  |
+| ----------------- | -------------------- | ----------------------- | ------------------------------- |
+| Install deps      | `mix deps.get`       | `npm install`           | `mise install`                  |
+| Dev server        | `mix phx.server`     | `npm run dev`           | `make dev-cluster`              |
+| Destroy dev stack | —                    | —                       | `make destroy-cluster`          |
+| Tests             | `mix test`           | `npm run test`          | `tofu validate`                 |
+| Coverage          | `mix coveralls.json` | `npm run test:coverage` | —                               |
+| Linting           | `mix lint.ci`        | `npm run lint`          | `tofu fmt -check` / `helm lint` |
+| Type check        | Built into compiler  | `npm run typecheck`     | —                               |
+| Build             | N/A (compiled)       | `npm run build`         | —                               |
 
 ## Important Notes
 
@@ -289,21 +292,22 @@ Before executing live, you must:
 
 ### Why This Rule Exists
 
-The `live-server-testing` skill covers *how* to execute safely (check mode, backups, validation). This rule covers *whether* you are allowed to execute at all. Both are mandatory.
+The `live-server-testing` skill covers _how_ to execute safely (check mode, backups, validation). This rule covers _whether_ you are allowed to execute at all. Both are mandatory.
 
 **Violation example:** Running `ansible-playbook` without `--check` against a production server without asking first — even if the playbook is correct — is a policy violation because the user may have constraints you are unaware of (maintenance windows, other pending changes, observability concerns).
 
 ### Skill Mapping
 
-| Situation | Required Skill | Triggers On |
-|---|---|---|
-| Planning any work | `task-planning` | Starting a beads issue |
+| Situation                       | Required Skill        | Triggers On                       |
+| ------------------------------- | --------------------- | --------------------------------- |
+| Planning any work               | `task-planning`       | Starting a beads issue            |
 | Executing against a live server | `live-server-testing` | Any remote state-changing command |
-| Committing code | `quality-gate` | End of work session |
+| Committing code                 | `quality-gate`        | End of work session               |
 
 If a task involves live server execution, `task-planning` should note it in the Decisions, and `live-server-testing` must be loaded before execution.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
+
 ## Beads Issue Tracker
 
 This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
@@ -349,15 +353,16 @@ This repo includes agent skills in `.agents/skills/` that extend AI assistant ca
 
 ### Available Skills
 
-| Skill | Location | Purpose |
-|-------|----------|---------|
-| **quality-gate** | `.agents/skills/quality-gate/` | Quality gate checklist: tests, coverage, linting, beads sync, docs verification |
-| **branch-hygiene** | `.agents/skills/branch-hygiene/` | Prevents branch pollution and unauthorized merges |
-| **pr-approval** | `.agents/skills/pr-approval/` | End-to-end PR approval and merge workflow |
-| **task-planning** | `.agents/skills/task-planning/` | Enforces planning documents in `docs/beads/` before implementation starts |
-| **create-epic** | `.agents/skills/create-epic/` | Creates beads epics with sub-tasks: epic + children, dependency wiring, all N+1 planning docs, and supersession |
-| **ansible-provisioning** | `.agents/skills/ansible-provisioning/` | Server provisioning with Ansible: inventory setup, SSH verification, playbook execution |
-| **live-server-testing** | `.agents/skills/live-server-testing/` | Safety-first workflow for testing infrastructure against live servers |
+| Skill                    | Location                               | Purpose                                                                                                                                                |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **quality-gate**         | `.agents/skills/quality-gate/`         | Quality gate checklist: tests, coverage, linting, beads sync, docs verification                                                                        |
+| **branch-hygiene**       | `.agents/skills/branch-hygiene/`       | Prevents branch pollution and unauthorized merges                                                                                                      |
+| **pr-approval**          | `.agents/skills/pr-approval/`          | End-to-end PR approval and merge workflow                                                                                                              |
+| **task-planning**        | `.agents/skills/task-planning/`        | Enforces planning documents in `docs/beads/` before implementation starts                                                                              |
+| **create-epic**          | `.agents/skills/create-epic/`          | Creates beads epics with sub-tasks: epic + children, dependency wiring, all N+1 planning docs, and supersession                                        |
+| **ansible-provisioning** | `.agents/skills/ansible-provisioning/` | Server provisioning with Ansible: inventory setup, SSH verification, playbook execution                                                                |
+| **live-server-testing**  | `.agents/skills/live-server-testing/`  | Safety-first workflow for testing infrastructure against live servers                                                                                  |
+| **authentik-branding**   | `.agents/skills/authentik-branding/`   | Theming/branding the Authentik instance via Terraform: brand resource, the tofu credentials workflow, and the PatternFly CSS-variable accent technique |
 
 ### Installing Skills
 
@@ -375,6 +380,7 @@ Once installed, the skill activates automatically when you ask to commit, push, 
 ### Skill Philosophy
 
 Skills are **code-reviewed, versioned, and shared** just like any other project asset. If you improve a skill:
+
 1. Edit the skill in `.agents/skills/<name>/`
 2. Commit the change alongside the work that required the skill update
 3. Other engineers get the improved workflow on next pull
@@ -394,9 +400,10 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 3. **Create the beads task doc** in `docs/beads/` before or during development:
    - `docs/beads/fluxvale-<id>.md` for standalone tasks
    - `docs/beads/fluxvale-<epic>/fluxvale-<id>.md` for tasks within an epic (e.g. `docs/beads/fluxvale-bz4/fluxvale-bz4.4.md`)
-   
+
    The doc should capture: goal, context, decisions, and references.
    **Epic docs**: an epic also gets its own doc at `docs/beads/fluxvale-<epic>.md` (alongside its child-doc directory). When creating an epic, create all N+1 docs upfront — one epic doc plus one per child. Use the `create-epic` skill.
+
 4. **Start coding.**
 
 ## Session Completion
@@ -433,6 +440,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 9. **Hand off** - Inform the engineer that all checks passed and the work is ready for their review
 
 **CRITICAL RULES:**
+
 - **Never commit to `main`** — always create a feature branch
 - **Work is NOT ready for review until CI checks pass** — the quality gate catches local issues; CI catches environment-specific issues
 - NEVER stop before pushing - that leaves work stranded locally
