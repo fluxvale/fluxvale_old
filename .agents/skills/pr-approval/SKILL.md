@@ -11,6 +11,7 @@ This skill handles the end-to-end approval and merge flow for a reviewed PR. It 
 ## When to Use
 
 Activate this skill **only** when the engineer gives **explicit approval** to merge, using unambiguous phrases like:
+
 - "I approve these changes"
 - "This looks good, merge it"
 - "Ship it"
@@ -67,9 +68,19 @@ Before doing anything else, confirm the engineer's **most recent message** conta
 
 **Never infer approval from context.** Only the engineer can approve their own PR.
 
+### Batch / Sequential Work (CRITICAL)
+
+When the user asks to work through a list of tasks ("do all of these one by one", "let's continue to the next"):
+
+- Each task is authorized to **START** (implement, test, create PR).
+- **Each PR merge still requires its own explicit approval.** "Continue to the next" means implement the next task — do **NOT** merge the current PR without asking.
+- Approval for PR #1 does **NOT** carry over to PR #2. After each merge, re-load this skill and re-verify explicit approval before the next merge.
+- If you find yourself running `gh pr merge` without the engineer having explicitly approved _that specific PR_ in their _most recent message_, **STOP immediately** and ask.
+
 ### Self-Check: Did You Skip the Handoff?
 
 If you find yourself about to merge a PR but have NOT completed the quality-gate Step 10 handoff (where you asked the engineer to review and approve):
+
 1. **STOP** — do not merge
 2. Go back to quality-gate Step 10 and send the handoff message
 3. Wait for the engineer's explicit approval
@@ -81,7 +92,7 @@ If you find yourself about to merge a PR but have NOT completed the quality-gate
 
 Determine which PR the engineer is approving. Use context in this priority order:
 
-1. **Current branch** (if on a feature branch): 
+1. **Current branch** (if on a feature branch):
    - Branches starting with `<id>-` (e.g., `p85-restructure-server-provisioning-epic`) → beads ID is `fluxvale-p85`
    - Branches starting with `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/` → check for embedded beads ID or ask
    - Branches starting with `pm/` (e.g., `pm/restructure-server-provisioning-epic`) → **PM-only branch, no beads ID**
@@ -89,6 +100,7 @@ Determine which PR the engineer is approving. Use context in this priority order
 3. **Ask the engineer** if ambiguous: "Which PR are you approving?"
 
 For branches with a beads ID, retrieve the issue:
+
 ```bash
 bd show <issue-id> --format json | jq -r '.[0].title, .[0].status'
 ```
@@ -102,6 +114,7 @@ For `pm/` branches, skip beads retrieval — there may be no associated issue.
 ### 2a: Verify Beads Task/Epic Status
 
 Check the status of the associated beads issue:
+
 ```bash
 bd show <issue-id> --format json | jq -r '.[0].status'
 ```
@@ -116,6 +129,7 @@ bd show <issue-id> --format json | jq -r '.[0].status'
 ### 2b: Verify Task Document is Marked Done
 
 Check the task document in `docs/beads/`:
+
 ```bash
 grep -i "completion\|status.*done\|status.*closed" docs/beads/<issue-id>.md
 ```
@@ -130,10 +144,12 @@ grep -i "completion\|status.*done\|status.*closed" docs/beads/<issue-id>.md
 ## Step 3: Close the Beads Task (if applicable)
 
 If this is a **PM-only branch** (`pm/...`) or there is no associated beads issue:
+
 - **Skip this step.** PM-only work does not require a beads task to be closed.
 
 If there **is** a beads issue:
 Close the issue with a reference to the PR:
+
 ```bash
 bd close <issue-id> --reason "Merged via PR #N"
 ```
@@ -145,6 +161,7 @@ If the issue is already closed, note this and proceed.
 ### 4a: Update the Beads Task Document (if applicable)
 
 If this is a **PM-only branch** (`pm/...`) or there is no beads issue:
+
 - **Skip this step.** No task doc to update.
 
 If there **is** a beads issue, append a completion section to the task document in `docs/beads/`:
@@ -155,6 +172,7 @@ DOC="docs/beads/<issue-id>.md"
 ```
 
 Append a "Completion" section at the bottom:
+
 ```markdown
 ## Completion
 
@@ -165,6 +183,7 @@ Append a "Completion" section at the bottom:
 ```
 
 Example:
+
 ```markdown
 ## Completion
 
@@ -188,6 +207,7 @@ PR #N — <issue-id> completion
 ```
 
 Push to the feature branch. This adds the commit to the open PR:
+
 ```bash
 git push
 ```
@@ -234,6 +254,7 @@ git push origin --delete <branch-name> 2>/dev/null || echo "Remote branch alread
 Provide a concise completion summary. Adjust based on whether there was a beads issue:
 
 **With beads issue:**
+
 > ✅ **All done.**
 >
 > - **Beads issue** `<issue-id>` marked as closed
@@ -245,6 +266,7 @@ Provide a concise completion summary. Adjust based on whether there was a beads 
 > You're ready for the next task.
 
 **PM-only (no beads issue):**
+
 > ✅ **All done.**
 >
 > - **PR #N** merged
@@ -256,42 +278,55 @@ Provide a concise completion summary. Adjust based on whether there was a beads 
 ## Edge Cases
 
 ### PR Already Merged
+
 If the engineer already merged the PR manually before saying "approve":
+
 - Skip Step 6 (merge)
 - Proceed directly to Step 7 (cleanup)
 - The doc commit will need to be pushed to main directly (fast-follow PR) or committed on main if no branch protection prevents it
 
 ### Branch Protection Blocks Merge
+
 If `gh pr merge` fails due to branch protection:
+
 - Report the specific error
 - Ask the engineer to merge manually or adjust protection rules
 - After manual merge, proceed to Step 7
 
 ### No beads issue found
+
 If the PR has no associated beads issue:
+
 - Check if the branch is a `pm/` branch. If yes, proceed normally — PM-only work does not require a beads issue.
 - If it's a code branch (`<id>-description`) without a matching beads ID, **do not proceed.**
 - Remind the engineer: "Every unit of work must have a beads issue. Should I create one retroactively before closing this out?"
 
 ### Agent merged without explicit approval
+
 If you discover that a previous agent (or you) merged a PR without the engineer's explicit approval:
+
 - **Do NOT attempt to undo the merge** (revert, force-push, or reset) without the engineer's explicit permission.
 - **Report it immediately.** Tell the engineer: "This PR was merged without your explicit approval. I should not have proceeded. The merge commit is `<oid>` on `main`. Do you want me to revert it?"
 - **Wait for the engineer's direction.** They may accept the merge as-is, or they may ask you to open a revert PR.
 - **Update this skill** if the root cause was a gap in the skill instructions.
 
 ### Beads doc missing
+
 If `docs/beads/<issue-id>.md` does not exist:
+
 - Create it with a minimal structure (Goal, Context, Decisions, Reference, Completion)
 - Note in the commit that the doc was created retroactively
 
 ## One-Line Usage
 
 For power users, the approval workflow can be triggered with:
+
 ```
 Approve and merge this PR
 ```
+
 Or:
+
 ```
 This work is done — close it out
 ```
