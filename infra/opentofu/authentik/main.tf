@@ -444,25 +444,42 @@ resource "authentik_brand" "fluxvale" {
   branding_favicon                 = var.authentik_brand_logo_url
   branding_default_flow_background = var.authentik_flow_background_url
 
-  # FluxVale amber accent. Authentik's flow UI is built on PatternFly (PF4 + PF5)
-  # Lit web components; direct selectors can't cross the shadow DOM, so we override
-  # PatternFly's primary/active CSS variables, which inherit through the shadow
-  # boundary. brand-600 (oklch 60% 0.17 50) is the primary; brand-700 for hover.
-  # chomp() strips the heredoc's trailing newline so the value matches what
-  # Authentik stores (it stores no trailing newline) -> avoids a perpetual diff.
+  # FluxVale amber accent. Authentik's flow CSS defines the PatternFly (PF4)
+  # primary palette at :root with a blue value; overriding at :root ties on
+  # specificity and loses on source order, so we use the higher-specificity
+  # `html:root` selector to win, and override the FULL PF4 primary + active
+  # palette (the flow UI uses --dark-100 most). A dark-mode block matches the
+  # lighter amber so dark theme stays on-brand. CSS variables inherit through
+  # Authentik's Lit shadow DOM; class selectors can't reach it.
+  # chomp() drops the heredoc's trailing newline to match Authentik's stored
+  # format and avoid a perpetual plan diff.
   branding_custom_css = chomp(<<-EOT
-    :root {
+    html:root {
       --pf-global--primary-color--100: oklch(60% 0.17 50);
       --pf-global--primary-color--200: oklch(52% 0.15 48);
+      --pf-global--primary-color--300: oklch(60% 0.17 50);
       --pf-global--primary-color--light-100: oklch(72% 0.17 55);
+      --pf-global--primary-color--dark-100: oklch(60% 0.17 50);
       --pf-global--active-color--100: oklch(60% 0.17 50);
       --pf-global--active-color--300: oklch(52% 0.15 48);
       --pf-global--active-color--400: oklch(52% 0.15 48);
-      --pf-v5-global--primary-color--100: oklch(60% 0.17 50);
-      --pf-v5-global--primary-color--200: oklch(52% 0.15 48);
-      --pf-v5-global--active-color--100: oklch(60% 0.17 50);
-      --pf-v5-global--active-color--300: oklch(52% 0.15 48);
-      --pf-v5-global--active-color--400: oklch(52% 0.15 48);
+      --pf-global--link--Color: oklch(60% 0.17 50);
+      --pf-global--link--Color--hover: oklch(52% 0.15 48);
+      --pf-global--link--Color--light: oklch(72% 0.17 55);
+      --pf-global--link--Color--light--hover: oklch(60% 0.17 50);
+      --pf-global--link--Color--dark: oklch(60% 0.17 50);
+      --pf-global--link--Color--dark--hover: oklch(52% 0.15 48);
+      --pf-global--link--Color--visited: oklch(52% 0.15 48);
+    }
+    html:root[data-theme="dark"] {
+      --pf-global--primary-color--100: oklch(72% 0.17 55);
+      --pf-global--primary-color--300: oklch(72% 0.17 55);
+      --pf-global--primary-color--light-100: oklch(78% 0.15 58);
+      --pf-global--primary-color--dark-100: oklch(72% 0.17 55);
+      --pf-global--link--Color: oklch(72% 0.17 55);
+      --pf-global--link--Color--hover: oklch(78% 0.15 58);
+      --pf-global--link--Color--light: oklch(78% 0.15 58);
+      --pf-global--link--Color--dark: oklch(72% 0.17 55);
     }
   EOT
   )
