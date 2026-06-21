@@ -6,6 +6,6 @@ defmodule FluxValeWeb.AshJsonApiRouter do
   for all registered Ash domains.
   """
   use AshJsonApi.Router,
-    domains: [FluxVale.Infrastructure],
+    domains: [FluxVale.Infrastructure, FluxVale.Catalog],
     open_api: "/open_api"
 end
