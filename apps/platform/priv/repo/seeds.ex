@@ -17,6 +17,7 @@ defmodule FluxVale.Seeds do
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
   alias FluxVale.Infrastructure.Cluster
+  alias FluxVale.Seeds.CatalogData
 
   @doc """
   Runs all seeds in dependency order. Idempotent — safe to call repeatedly.
@@ -55,68 +56,29 @@ defmodule FluxVale.Seeds do
   end
 
   @doc """
-  Seeds catalog Categories, Apps, and AppVersions. Idempotent.
+  Seeds catalog Categories, Apps, and AppVersions from `CatalogData`.
 
-  Currently seeds:
-    * Category: `media` (Media & Entertainment)
-    * App: `kavita` (Kavita — ebook/manga/comics server)
-    * AppVersion: Kavita `0.9.0.2` (current stable as of 2026-06-21)
+  Idempotent — existing records are looked up by slug (Category, App) or
+  app_id + version (AppVersion) and reused; only missing records are created.
+  Existing records are never updated, so changes to the seed data only
+  affect fresh installs.
   """
   @spec seed_catalog! :: :ok
   def seed_catalog! do
-    media = seed_category!(media_category_attrs())
-    kavita = seed_app!(kavita_app_attrs(media.id))
-    seed_app_version!(kavita_version_attrs(kavita.id))
+    for %{category: cat_attrs, apps: apps} <- CatalogData.entries() do
+      category = seed_category!(cat_attrs)
+
+      for app_entry <- apps do
+        {versions, app_attrs} = Map.pop!(app_entry, :versions)
+        app = seed_app!(Map.put(app_attrs, :category_id, category.id))
+
+        for version_attrs <- versions do
+          seed_app_version!(Map.put(version_attrs, :app_id, app.id))
+        end
+      end
+    end
 
     :ok
-  end
-
-  # --- Catalog seed data ----------------------------------------------------
-
-  defp media_category_attrs do
-    %{
-      name: "Media & Entertainment",
-      slug: "media",
-      description: "Self-hosted media servers for streaming, reading, and browsing your library."
-    }
-  end
-
-  defp kavita_app_attrs(category_id) do
-    %{
-      name: "Kavita",
-      slug: "kavita",
-      tagline: "Self-hosted digital library for ebooks, manga, and comics",
-      description: """
-      Kavita is a fast, cross-platform reading server for your digital library.
-      Built for ebooks, manga, comics, and PDFs with a polished web reader,
-      user management, OIDC SSO, and OPDS support.
-      """,
-      icon_url: "https://raw.githubusercontent.com/Kareadita/Kavita/develop/Logo/kavita.svg",
-      source_url: "https://github.com/Kareadita/Kavita",
-      docs_url: "https://wiki.kavitareader.com",
-      category_id: category_id
-    }
-  end
-
-  defp kavita_version_attrs(app_id) do
-    %{
-      app_id: app_id,
-      version: "0.9.0.2",
-      image: "kareadita/kavita:0.9.0.2",
-      port: 5000,
-      default_env_vars: %{},
-      default_cpu_cores: Decimal.new("0.5"),
-      default_memory_mb: 512,
-      default_storage_gb: 5,
-      release_notes: """
-      Initial catalog entry. Current stable release (May 2026).
-
-      Addresses CVE-2026-47202 — all users should run this version or later.
-
-      Upstream changelog: https://github.com/Kareadita/Kavita/releases/tag/v0.9.0.2
-      """,
-      published_at: ~U[2026-05-14 14:04:05Z]
-    }
   end
 
   # --- Get-or-create helpers ------------------------------------------------
