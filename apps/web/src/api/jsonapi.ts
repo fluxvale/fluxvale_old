@@ -1,6 +1,9 @@
 export interface JsonApiResource<TAttributes> {
   id: string;
+  /** JSON:API resource type (e.g. "app", "category"). Present on wire resources. */
+  type?: string;
   attributes: TAttributes;
+  relationships?: Relationships;
 }
 
 export interface RelationshipData {
@@ -86,4 +89,45 @@ export function withRelationships<
     ...flat,
     ...mappedIds,
   } as { id: string } & TAttributes & Partial<Record<TMapping[keyof TMapping], string>>;
+}
+
+/**
+ * A lookup index for the `included` side of a JSON:API compound document,
+ * keyed by `${type}:${id}`.
+ */
+export type IncludedIndex = Map<string, JsonApiResource<unknown>>;
+
+/**
+ * Build a lookup index from the `included` array of a JSON:API compound
+ * document, keyed by `${type}:${id}`. Returns an empty index when `included`
+ * is absent. Resources lacking a `type` are skipped defensively.
+ *
+ * @example
+ * const index = buildIncludedIndex(response.included);
+ * getIncluded<CategoryAttributes>(index, "category", "1");
+ */
+export function buildIncludedIndex(included?: JsonApiResource<unknown>[]): IncludedIndex {
+  const index: IncludedIndex = new Map();
+  if (!included) return index;
+  for (const resource of included) {
+    const type = resource.type;
+    if (type) index.set(`${type}:${resource.id}`, resource);
+  }
+  return index;
+}
+
+/**
+ * Resolve a single included resource by type and id, with its attributes
+ * flattened (via {@link fromJsonApi}). Returns `undefined` when the resource
+ * is not present in the index or `id` is falsy.
+ */
+export function getIncluded<TAttributes>(
+  index: IncludedIndex,
+  type: string,
+  id: string | undefined
+): ({ id: string } & TAttributes) | undefined {
+  if (!id) return undefined;
+  const resource = index.get(`${type}:${id}`);
+  if (!resource) return undefined;
+  return fromJsonApi(resource as JsonApiResource<TAttributes>);
 }

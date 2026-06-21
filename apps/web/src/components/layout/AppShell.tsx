@@ -6,6 +6,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Store,
   Sun,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -37,6 +38,12 @@ const NAV: NavItem[] = [
     label: "Pods",
     href: "/pods",
     icon: <Boxes className="h-4 w-4" aria-hidden="true" />,
+  },
+  {
+    key: "catalog",
+    label: "Catalog",
+    href: "/catalog",
+    icon: <Store className="h-4 w-4" aria-hidden="true" />,
   },
 ];
 

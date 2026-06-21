@@ -17,6 +17,7 @@ import { NotFoundPage } from "./pages/404";
 import { PodListPage } from "./pages/pods";
 import { NewPodPage } from "./pages/pods/new";
 import { PodDetailPage } from "./pages/pods/[id]";
+import { CatalogPage } from "./pages/catalog";
 
 /**
  * Wraps a route element with its own error boundary.
@@ -71,6 +72,14 @@ function App() {
             element={
               <RouteErrorBoundary>
                 <PodDetailPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/catalog"
+            element={
+              <RouteErrorBoundary>
+                <CatalogPage />
               </RouteErrorBoundary>
             }
           />
