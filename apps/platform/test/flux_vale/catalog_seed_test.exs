@@ -15,6 +15,7 @@ defmodule FluxVale.CatalogSeedTest do
   use FluxVale.DataCase, async: true
 
   alias FluxVale.Catalog.App
+  alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Seeds
@@ -59,6 +60,22 @@ defmodule FluxVale.CatalogSeedTest do
       assert version.default_memory_mb == 512
       assert version.default_storage_gb == 5
       assert version.published_at == ~U[2026-05-14 14:04:05.000000Z]
+    end
+
+    test "exercises the create branches when catalog is empty" do
+      # The persistent test DB already has kavita from `db.setup` running
+      # seeds. Tear down all catalog rows within this sandbox so the
+      # create branches in seed_category!/seed_app!/seed_app_version! fire.
+      destroy_catalog!()
+
+      assert :ok == Seeds.seed_catalog!()
+
+      # If the create branches executed, the records exist with the seed data.
+      assert Category.get_by_slug!("media", authorize?: false).name == "Media & Entertainment"
+
+      app = App.get_by_slug!("kavita", authorize?: false)
+      loaded_app = Ash.load!(app, [:app_versions], authorize?: false)
+      assert hd(loaded_app.app_versions).image == "kareadita/kavita:0.9.0.2"
     end
   end
 
@@ -129,5 +146,23 @@ defmodule FluxVale.CatalogSeedTest do
       assert cluster.name == "Local Development"
       assert cluster.provider == :kind
     end
+  end
+
+  # Destroys all catalog rows in the current sandbox in FK-safe order
+  # (AppVersion -> App -> Category). Used by tests that need to exercise
+  # the create branches of the seed helpers, which otherwise see the
+  # persistent test DB's seed data from `db.setup`.
+  defp destroy_catalog! do
+    [authorize?: false]
+    |> AppVersion.read!()
+    |> Enum.each(&AppVersion.destroy!(&1, authorize?: false))
+
+    [authorize?: false]
+    |> App.read!()
+    |> Enum.each(&App.destroy!(&1, authorize?: false))
+
+    [authorize?: false]
+    |> Category.read!()
+    |> Enum.each(&Category.destroy!(&1, authorize?: false))
   end
 end
