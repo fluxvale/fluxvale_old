@@ -61,17 +61,19 @@ The issue title listed four entities (App, AppVersion, AppTemplate, Category), b
 
 - Existing deploy primitive: `apps/platform/lib/flux_vale/domains/infrastructure/resources/pod.ex`
 - Domain patterns: `lib/flux_vale/domains/identity.ex`, `lib/flux_vale/domains/infrastructure.ex`
-- Unblocks: `fluxvale-5qa` (catalog frontend), `fluxvale-br3` (Forgejo seed)
+- Unblocks: `fluxvale-5qa` (catalog frontend), `fluxvale-br3` (seed app — first app TBD)
 - Platform guidelines: `apps/platform/AGENTS.md`
 
 ## Validation
 
 - `mix test` — 359 tests, 0 failures (catalog + existing suite). New tests: `category_test.exs`, `app_test.exs`, `app_version_test.exs`.
 - `mix precommit` (compile --warnings-as-errors, deps.unlock --unused, format, credo, dialyzer, test) — **passes**.
-- `mix coveralls` — 93.7% total; catalog resource files report 0% consistent with all other pure-DSL Ash resources in the repo (Identity, Infrastructure domains and enum modules report identically).
+- `mix coveralls` — 93.93% total (identical to main; no coverable lines added); catalog resource files report 0% consistent with all other pure-DSL Ash resources in the repo (Identity, Infrastructure domains and enum modules report identically).
 - Catalog JSON:API endpoints registered under `/api/json/` via `AshJsonApiRouter` (Category → `/categories`, App → `/apps`, AppVersion → `/app-versions`).
 - Migration reviewed: `20260621001515_add_catalog_domain.exs` only touches `categories`, `apps`, `app_versions`, and adds `pods.app_version_id` FK — no unrelated changes.
-- Seed: `mix run priv/repo/seeds.exs` populates Developer Tools category + Forgejo app + version (idempotent, get-or-create).
+
+### Deferred to seed task (`fluxvale-br3`)
+- No specific app is seeded in this PR. The first seed app (and whether Forgejo is the right starting point) is decided in `br3`.
 
 ### Deferred to frontend task (`fluxvale-5qa`)
 - `npm run generate-types` (needs Phoenix running) to emit catalog TypeScript types.
@@ -83,4 +85,4 @@ The issue title listed four entities (App, AppVersion, AppTemplate, Category), b
 - **Claimed at:** 2026-06-21
 - **Closed at:** _(pending)_
 - **Merged via:** _(pending)_
-- **Outcome:** Added `FluxVale.Catalog` domain (Category, App, AppVersion Ash resources), wired into config + JSON:API router, linked `Pod → AppVersion` (optional), generated + reviewed migration/snapshots, seeded Forgejo, and added resource tests. All gates pass.
+- **Outcome:** Added `FluxVale.Catalog` domain (Category, App, AppVersion Ash resources), wired into config + JSON:API router, linked `Pod → AppVersion` (optional), generated + reviewed migration/snapshots, and added resource tests. Catalog data model only — no seed data (deferred to `br3`). All gates pass.
