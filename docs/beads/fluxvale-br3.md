@@ -121,8 +121,8 @@ Use `FluxVale.DataCase` (matches the catalog resource tests). The test will invo
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** In Progress (ready for engineer review)
 - **Claimed at:** 2026-06-21
-- **Closed at:** _TBD_
-- **Merged via:** _PR #TBD_
-- **Outcome:** _TBD_
+- **Closed at:** _TBD (pending PR merge)_
+- **Merged via:** PR #186
+- **Outcome:** Seeded Kavita (v0.9.0.2) as the first catalog app under a new `media` category. Extracted seed logic into `FluxVale.Seeds` module so it can be exercised from tests. 8 new tests covering correctness, idempotency, and create-when-missing paths. All gates green locally and on CI; automated review passed after addressing 2 minor issues (struct field access + defensive catch-all). Coverage 94.1% (+0.46% vs main).
