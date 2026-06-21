@@ -1,7 +1,13 @@
 import { useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
-import { withRelationships, fromJsonApi, buildIncludedIndex, getIncluded } from "./jsonapi";
+import {
+  withRelationships,
+  fromJsonApi,
+  buildIncludedIndex,
+  getIncluded,
+  type Relationship,
+} from "./jsonapi";
 import type {
   CreatePodPayload,
   UpdatePodPayload,
@@ -216,14 +222,13 @@ export function useClusters() {
 /**
  * Resolve an app's `app_versions` has-many relationship from the compound
  * document's `included` array. Returns versions sorted newest-first by
- * `published_at` (falling back to `inserted_at`); unpublished versions sort
- * after published ones.
+ * `published_at`, falling back to `inserted_at` when `published_at` is unset.
  */
 function resolveAppVersions(
   index: ReturnType<typeof buildIncludedIndex>,
-  rel: unknown
+  rel: Relationship | undefined
 ): AppVersionAttributes[] {
-  const data = (rel as { data?: { type: string; id: string }[] } | undefined)?.data;
+  const data = Array.isArray(rel?.data) ? rel.data : undefined;
   if (!data) return [];
   return data
     .map((d) => getIncluded<AppVersionAttributes>(index, d.type, d.id))
