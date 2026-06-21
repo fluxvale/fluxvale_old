@@ -100,24 +100,10 @@ defmodule FluxVale.CatalogSeedTest do
 
     test "preserves the original published_at across re-runs (does not reset)" do
       assert :ok == Seeds.seed_catalog!()
-
-      original =
-        "kavita"
-        |> App.get_by_slug!(authorize?: false)
-        |> Ash.load!([:app_versions], authorize?: false)
-        |> Map.get(:app_versions)
-        |> hd()
-        |> Map.get(:published_at)
+      original = kavita_version!().published_at
 
       assert :ok == Seeds.seed_catalog!()
-
-      rerun =
-        "kavita"
-        |> App.get_by_slug!(authorize?: false)
-        |> Ash.load!([:app_versions], authorize?: false)
-        |> Map.get(:app_versions)
-        |> hd()
-        |> Map.get(:published_at)
+      rerun = kavita_version!().published_at
 
       assert rerun == original
     end
@@ -164,5 +150,15 @@ defmodule FluxVale.CatalogSeedTest do
     [authorize?: false]
     |> Category.read!()
     |> Enum.each(&Category.destroy!(&1, authorize?: false))
+  end
+
+  # Fetches the single Kavita AppVersion for the currently-seeded Kavita app.
+  # Assumes the seed has run; raises if there is not exactly one version.
+  defp kavita_version! do
+    "kavita"
+    |> App.get_by_slug!(authorize?: false)
+    |> Ash.load!([:app_versions], authorize?: false)
+    |> Map.fetch!(:app_versions)
+    |> hd()
   end
 end
