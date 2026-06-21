@@ -47,8 +47,8 @@ Docs/skills-only change → ran the **reduced** quality gate (decision tree: Ste
 
 ## Completion
 
-- **Status:** In Progress (implementation complete; pending review)
+- **Status:** Closed
 - **Claimed at:** 2026-06-21
-- **Closed at:** _(pending)_
-- **Merged via:** _(pending)_
+- **Closed at:** 2026-06-21
+- **Merged via:** PR #184
 - **Outcome:** Strengthened `task-planning` (new Step 0 scope-assessment + worktree, strengthened Step 4 explicit-approval gate); rewired `quality-gate` Step 0/0c to worktrees; rewrote AGENTS.md "Starting Work" (worktree + scope + explicit approval) and extended the "Skill Mapping" table. `worktree-workflow` and `create-epic` left unchanged (correct; now wired in).
