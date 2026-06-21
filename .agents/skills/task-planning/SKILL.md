@@ -27,6 +27,31 @@ This rule exists so that:
 - Scope creep is caught early
 - The agent doesn't charge ahead with a wrong assumption
 
+## Step 0: Assess Scope and Set Up a Worktree
+
+Before planning, do two things **in order**. Skipping these is how a multi-layer feature becomes one mega-PR and how the main working copy gets dirtied.
+
+### 0a: Assess scope — epic or single task?
+
+Judge whether the work spans multiple **independent deliverables** (e.g. a data model vs. a UI vs. a seed vs. infra), each of which could ship as its own PR. Soft heuristic: if the task touches **more than one app** (`apps/platform` + `apps/web` + `infra`) or **more than three distinct layers**, propose splitting it into an epic using the `create-epic` skill and **STOP** for confirmation before planning further.
+
+- If it splits → load `create-epic`, propose the breakdown, wait for approval. Do not plan the children in detail until the split is agreed.
+- If it's a single cohesive task → continue to 0b.
+
+Relatedness is a reason to **sequence** PRs, not to bundle them. Interdependent edits that must land together (e.g. an AGENTS.md change and the skill it references) are one task; separable layers are not.
+
+### 0b: Create a worktree off `origin/main`
+
+**Always work in a git worktree, never in the main working copy.** This keeps `main` clean (`HEAD` at `origin/main`, never dirty) and lets another agent work in parallel. Follow the `worktree-workflow` skill:
+
+```bash
+git fetch origin
+git worktree add ../fluxvale-<id> -b <id>-<short-description> origin/main
+cd ../fluxvale-<id>
+```
+
+Do all subsequent work — **including writing this planning doc** — inside the worktree. The ONLY exception is a truly trivial one-line edit on an already-clean branch.
+
 ## Step 1: Check for Existing Plan
 
 Before creating anything, check if a beads task doc already exists. Remember that tasks belonging to an epic live inside the epic directory:
@@ -166,15 +191,29 @@ After creating the document, **show the user a summary of the plan** — not the
 >
 > **Open question:** Should we also whitelist the engineer's home IP to prevent accidental self-lockout?
 
-## Step 4: Wait for User Confirmation
+## Step 4: Wait for an Explicit Approval Signal
 
-**Do NOT proceed to implementation until the user responds.** The user may:
+**Do NOT proceed to implementation until the engineer gives an explicit go-signal.** This is a separate, deliberate gate — it is NOT satisfied by the engineer answering a design question or reacting positively to the plan. The most common mistake is treating an answer to a Decisions question as approval to start coding. It is not.
+
+Acceptable go-signals (mirror the `pr-approval` skill's standard):
+- "begin", "start coding", "proceed", "plan approved", "go ahead and start", "yes please get started"
+
+What does **NOT** count as approval:
+- Answering a Decisions question ("we should only use App", "use Postgres")
+- A positive reaction with no action verb ("looks good", "interesting", "makes sense")
+- Silence, or a follow-up question
+
+If the plan changes during discussion (new Decisions, scope adjustment), **re-require** an explicit go-signal before coding — an earlier signal does not carry over a plan change.
+
+The engineer may:
 - Approve the plan as-is → Proceed to Step 5
-- Request changes → Update the doc, go back to Step 3
-- Add constraints → Update Decisions, proceed
-- Ask follow-up questions → Answer, then proceed
+- Request changes → Update the doc, go back to Step 3, then re-confirm approval
+- Add constraints → Update Decisions, then re-confirm approval
+- Ask follow-up questions → Answer, then re-confirm approval
 
-**If the user explicitly says "skip planning, just do it"** → Document that decision in the planning doc under Decisions (`- **Planning waived:** User requested immediate implementation.`) and proceed.
+When in doubt about whether you have approval, **ask**: "That answers the design question — do I have the go-ahead to start implementing?"
+
+**If the engineer explicitly says "skip planning, just do it"** → Document that decision in the planning doc under Decisions (`- **Planning waived:** User requested immediate implementation.`) and proceed.
 
 ## Step 5: Update the Doc During Implementation
 
@@ -245,6 +284,6 @@ Before writing code, confirm:
 - [ ] Beads issue claimed (`bd update <id> --claim`)
 - [ ] Planning document exists in `docs/beads/`
 - [ ] Document has Goal, Context, Decisions, References, Validation, Completion sections
-- [ ] User has seen the plan and given approval (or waived planning)
-- [ ] Branch created from `main` (see `branch-hygiene` skill)
+- [ ] User has seen the plan and given an **explicit go-signal** to implement (not just answered a design question) — or waived planning
+- [ ] Worktree created off `origin/main` (see `worktree-workflow` skill); not working in the main working copy
 - [ ] **Live server execution flagged** — If the plan involves executing commands on a remote/live server (Ansible, Terraform, kubectl against real infrastructure), add a Decision note: `⚠️ Live server execution required — must ask for permission before applying (see AGENTS.md Live Server Execution Rule)`. This ensures the agent does not silently proceed to real execution later.

@@ -299,11 +299,15 @@ The `live-server-testing` skill covers _how_ to execute safely (check mode, back
 
 ### Skill Mapping
 
-| Situation                       | Required Skill        | Triggers On                       |
-| ------------------------------- | --------------------- | --------------------------------- |
-| Planning any work               | `task-planning`       | Starting a beads issue            |
-| Executing against a live server | `live-server-testing` | Any remote state-changing command |
-| Committing code                 | `quality-gate`        | End of work session               |
+| Situation                                     | Required Skill        | Triggers On                                                       |
+| --------------------------------------------- | --------------------- | ----------------------------------------------------------------- |
+| Starting any code/config task                 | `worktree-workflow` + `task-planning` | "start X", "work on Y", claiming a beads issue           |
+| Task looks multi-layer / multi-PR             | `create-epic`         | Task spans >1 app or >3 separable layers; "break this up"         |
+| Planning any work                             | `task-planning`       | After scope assessment; before implementation                     |
+| Executing against a live server               | `live-server-testing` | Any remote state-changing command                                 |
+| Committing / pushing / opening a PR           | `quality-gate`        | End of work session                                               |
+| Engineer approves a PR for merge              | `pr-approval`         | "merge it", "ship it", "I approve" (explicit only)                |
+| Keeping branches clean / merge authorization  | `branch-hygiene`      | Branch creation, merge decisions                                  |
 
 If a task involves live server execution, `task-planning` should note it in the Decisions, and `live-server-testing` must be loaded before execution.
 
@@ -390,24 +394,28 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 
 ## Starting Work
 
-**Before writing any code**, ensure the work is properly tracked.
+**Before writing any code**, ensure the work is properly tracked and isolated.
 
 1. **Find or create a beads issue** - Every unit of work MUST have a beads issue. No exceptions.
    - `bd ready` to see available work
    - `bd update <id> --claim` to claim an existing issue
    - `bd create --title "..." --priority P0` if no issue exists
-2. **Create a feature branch** using the beads ID plus a short description:
+2. **Assess scope** — if the work spans multiple independent deliverables (e.g. a data model vs. a UI vs. a seed), each shippable as its own PR, propose splitting it into an epic with the `create-epic` skill and **stop for confirmation** before planning further. Relatedness is a reason to sequence PRs, not to bundle them. See `task-planning` Step 0a.
+3. **Create a worktree off `origin/main`** — never do task work in the main working copy. Use the beads ID plus a short description:
    ```bash
-   git checkout -b 435-add-quality-gate-agent-skill
+   git fetch origin
+   git worktree add ../fluxvale-<id> -b <id>-<short-description> origin/main
+   cd ../fluxvale-<id>
    ```
-3. **Create the beads task doc** in `docs/beads/` before or during development:
+   This keeps `main` clean (always at `origin/main`) and lets another agent work in parallel. See the `worktree-workflow` skill. The only exception is a truly trivial one-line edit.
+4. **Create the beads task doc** in `docs/beads/` **inside the worktree**, before implementation:
    - `docs/beads/fluxvale-<id>.md` for standalone tasks
    - `docs/beads/fluxvale-<epic>/fluxvale-<id>.md` for tasks within an epic (e.g. `docs/beads/fluxvale-bz4/fluxvale-bz4.4.md`)
 
    The doc should capture: goal, context, decisions, and references.
    **Epic docs**: an epic also gets its own doc at `docs/beads/fluxvale-<epic>.md` (alongside its child-doc directory). When creating an epic, create all N+1 docs upfront — one epic doc plus one per child. Use the `create-epic` skill.
-
-4. **Start coding.**
+5. **Get an explicit go-signal before coding.** Showing the plan or answering a design question is **not** approval — wait for an unambiguous "begin" / "start coding" / "plan approved". See `task-planning` Step 4.
+6. **Start coding** — in the worktree.
 
 ## Session Completion
 

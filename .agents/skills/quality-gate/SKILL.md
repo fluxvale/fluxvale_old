@@ -24,7 +24,7 @@ Activate this skill whenever:
 
 ```
 Are you on main?
-├── Yes → Create feature branch (Step 0), then continue
+├── Yes → Create a feature branch in a worktree (Step 0), then continue
 │         (the quality-gate Rust script also enforces this — it exits non-zero if on main)
 └── No  → Continue
 
@@ -48,7 +48,7 @@ What kind of changes are these?
 
 ## Step 0: Branch Safety Check
 
-**Never commit directly to `main`.** All work must happen on a feature branch.
+**Never commit directly to `main`.** All work must happen on a feature branch, in a worktree (see the `worktree-workflow` skill). The main working copy should stay at `origin/main` and never carry task changes.
 
 ### 0a: Check Current Branch
 
@@ -56,13 +56,15 @@ What kind of changes are these?
 git branch --show-current
 ```
 
-- **If on `main`:** Create a feature branch immediately:
+- **If on `main`:** A worktree should have been created at task start (see `task-planning` Step 0b). If you find yourself on `main` with uncommitted task work, move it into a worktree now:
 
   ```bash
-  git checkout -b <branch-name>
+  git worktree add ../fluxvale-<id> -b <id>-<short-description> origin/main
+  cd ../fluxvale-<id>
   ```
 
-- **If NOT on `main`:** Load the `branch-hygiene` skill and switch to `main` first. **Never create a branch from a feature branch.**
+- **If on a feature branch inside the main working copy (not a worktree):** Allowed only for a truly trivial one-line edit. For real work, prefer a worktree so another agent can work in parallel. Load the `branch-hygiene` skill for the naming rules that still apply.
+- **Never create a branch from another feature branch** — always branch off `origin/main`.
 
 ### 0b: Beads Task Requirement — All Work Must Be Tracked
 
@@ -102,14 +104,14 @@ If there is **no beads issue** for the current work:
 
 ### 0c: Branch Naming
 
-**Use the beads issue ID plus a short description as the branch name.**
+**Use the beads issue ID plus a short description as the branch name.** Branches are created with `git worktree add` (see Step 0a / `worktree-workflow`); the naming rules below still apply.
 
 Drop the `fluxvale-` prefix (it's redundant — this is the FluxVale repo). Use the numeric ID followed by a short kebab-case description:
 
 ```bash
-git checkout -b 435-add-quality-gate-agent-skill
-git checkout -b 22-pod-management-ui
-git checkout -b 14-fix-magic-link-auth
+git worktree add ../fluxvale-435 -b 435-add-quality-gate-agent-skill origin/main
+git worktree add ../fluxvale-22 -b 22-pod-management-ui origin/main
+git worktree add ../fluxvale-14 -b 14-fix-magic-link-auth origin/main
 ```
 
 This makes branches readable in `git branch` listings while still tracing directly back to the beads issue.
@@ -121,9 +123,9 @@ This makes branches readable in `git branch` listings while still tracing direct
 For code work with a beads issue, prefer the `<id>-<description>` format above. You may also use conventional prefixes for the type of change:
 
 ```bash
-git checkout -b feat/435-add-quality-gate-agent-skill
-git checkout -b fix/14-magic-link-auth
-git checkout -b chore/update-dependencies
+git worktree add ../fluxvale-435 -b feat/435-add-quality-gate-agent-skill origin/main
+git worktree add ../fluxvale-14 -b fix/14-magic-link-auth origin/main
+git worktree add ../fluxvale-deps -b chore/update-dependencies origin/main
 ```
 
 Allowed prefixes for code branches: `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/`
@@ -133,9 +135,9 @@ Allowed prefixes for code branches: `feat/`, `fix/`, `chore/`, `docs/`, `refacto
 For **project management work** (reorganizing task docs, updating roadmaps, restructuring epics — no code changes), use the `pm/` prefix with a descriptive kebab-case name:
 
 ```bash
-git checkout -b pm/restructure-server-provisioning-epic
-git checkout -b pm/close-superseded-issues-k7d-v5n
-git checkout -b pm/update-m71-dependencies
+git worktree add ../fluxvale-pm-m71 -b pm/restructure-server-provisioning-epic origin/main
+git worktree add ../fluxvale-pm-supersede -b pm/close-superseded-issues-k7d-v5n origin/main
+git worktree add ../fluxvale-pm-deps -b pm/update-m71-dependencies origin/main
 ```
 
 This makes PM branches immediately recognizable in `git branch` listings and groups them together.
