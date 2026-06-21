@@ -93,6 +93,7 @@ defmodule FluxVale.MixProject do
       {:styler, "1.10.0", only: [:dev, :test], runtime: false},
       {:swoosh, "1.22.1"},
       {:tailwind, "0.4.1", runtime: Mix.env() == :dev},
+      {:yaml_elixir, "~> 2.11"},
       {:telemetry_metrics, "1.1.0"},
       {:telemetry_poller, "1.3.0"}
     ]

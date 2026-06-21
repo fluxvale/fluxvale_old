@@ -30,6 +30,20 @@ defmodule FluxVale.Release do
     :ok
   end
 
+  @spec seed() :: :ok
+  def seed do
+    load_app()
+
+    for repo <- repos() do
+      {:ok, _repo, _result} =
+        Ecto.Migrator.with_repo(repo, fn _repo ->
+          FluxVale.Seeds.run()
+        end)
+    end
+
+    :ok
+  end
+
   defp repos do
     Application.fetch_env!(@app, :ecto_repos)
   end

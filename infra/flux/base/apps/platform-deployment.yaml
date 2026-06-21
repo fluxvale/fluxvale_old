@@ -57,6 +57,32 @@ spec:
             limits:
               cpu: 200m
               memory: 256Mi
+        # Run database seeds after migrations.
+        # Idempotent (get-or-create) — safe to run on every deploy.
+        - name: seed
+          image: ghcr.io/fluxvale/fluxvale-platform
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          command: ["/app/bin/flux_vale", "eval", "FluxVale.Release.seed()"]
+          envFrom:
+            - secretRef:
+                name: fluxvale-platform-secrets
+          env:
+            - name: PHX_SERVER
+              value: "false"
+            - name: K8S_ENABLED
+              value: "false"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
       containers:
         - name: platform
           image: ghcr.io/fluxvale/fluxvale-platform
