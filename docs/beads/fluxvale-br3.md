@@ -62,6 +62,14 @@ The existing seed for `Cluster.get_by_slug("local-dev")` uses **get-or-create** 
 - All seed calls use `authorize?: false` (no user session during seeding).
 - Re-running `mix run priv/repo/seeds.exs` must be idempotent — no duplicate rows, no error on existing data.
 
+### Production entry point: `FluxVale.Release.seed/0`
+
+Mirrors the existing `migrate/0` and `rollback/2` functions in `FluxVale.Release`. Used via `bin/flux_vale eval "FluxVale.Release.seed()"` in production releases (where Mix is unavailable).
+
+- Loads the app, opens a repo context via `Ecto.Migrator.with_repo/2`, then `Code.eval_file/1` evaluates `priv/repo/seeds.exs` inside that context so Ash writes land in the right DB.
+- `seeds.exs` itself just calls `FluxVale.Seeds.run/0` (which is also what tests exercise).
+- The `FluxVale.Seeds` module lives at `priv/repo/seeds.ex` (alongside `migrations/`), and `priv/repo` is included in `elixirc_paths` for all envs so the module compiles in production releases.
+
 ### Tests: add a dedicated catalog-seed test file
 
 No seed tests exist yet (only resource tests in `test/flux_vale/domains/catalog/`). Create `test/flux_vale/catalog_seed_test.exs` covering:
