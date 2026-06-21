@@ -1,7 +1,13 @@
 import { useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, type User } from "./client";
-import { withRelationships, fromJsonApi } from "./jsonapi";
+import {
+  withRelationships,
+  fromJsonApi,
+  buildIncludedIndex,
+  getIncluded,
+  type Relationship,
+} from "./jsonapi";
 import type {
   CreatePodPayload,
   UpdatePodPayload,
@@ -9,6 +15,7 @@ import type {
   PodWithRelationships,
   PodStatus,
 } from "./pod-types";
+import type { CatalogApp, CategoryAttributes, AppVersionAttributes } from "./catalog-types";
 
 export const queryKeys = {
   auth: {
@@ -20,6 +27,9 @@ export const queryKeys = {
   },
   clusters: {
     all: ["clusters"] as const,
+  },
+  catalog: {
+    apps: ["catalog", "apps"] as const,
   },
 };
 
@@ -204,6 +214,59 @@ export function useClusters() {
       return response.data.map(fromJsonApi) as ClusterAttributes[];
     },
     staleTime: 5 * 60 * 1000, // Clusters change rarely
+  });
+}
+
+// Catalog hooks
+
+/**
+ * Resolve an app's `app_versions` has-many relationship from the compound
+ * document's `included` array. Returns versions sorted newest-first by
+ * `published_at`, falling back to `inserted_at` when `published_at` is unset.
+ */
+function resolveAppVersions(
+  index: ReturnType<typeof buildIncludedIndex>,
+  rel: Relationship | undefined
+): AppVersionAttributes[] {
+  const data = Array.isArray(rel?.data) ? rel.data : undefined;
+  if (!data) return [];
+  return data
+    .map((d) => getIncluded<AppVersionAttributes>(index, d.type, d.id))
+    .filter((v): v is { id: string } & AppVersionAttributes => v !== undefined)
+    .sort((a, b) => {
+      const ta = a.published_at ?? a.inserted_at;
+      const tb = b.published_at ?? b.inserted_at;
+      return tb.localeCompare(ta);
+    });
+}
+
+/**
+ * Hook to fetch all catalog apps with their Category and AppVersions resolved
+ * from the JSON:API compound document. The backend exposes GET-only endpoints.
+ */
+export function useApps() {
+  return useQuery({
+    queryKey: queryKeys.catalog.apps,
+    queryFn: async (): Promise<CatalogApp[]> => {
+      const response = await api.catalog.apps.list();
+      const index = buildIncludedIndex(response.included);
+
+      return response.data.map((resource) => {
+        const flat = withRelationships(resource, { category: "categoryId" }) as Omit<
+          CatalogApp,
+          "category" | "appVersions"
+        >;
+        const category = getIncluded<CategoryAttributes>(index, "category", flat.categoryId);
+        const appVersions = resolveAppVersions(index, resource.relationships?.app_versions);
+
+        return {
+          ...flat,
+          category,
+          appVersions,
+        } as CatalogApp;
+      });
+    },
+    staleTime: 60 * 1000,
   });
 }
 

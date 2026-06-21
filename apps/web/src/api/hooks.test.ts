@@ -14,6 +14,7 @@ import {
   useStopPod,
   useStartPod,
   useDestroyK8s,
+  useApps,
 } from "./hooks";
 import { api, ApiError } from "./client";
 import { createWrapper, createTestQueryClient } from "@/test/utils";
@@ -39,6 +40,18 @@ vi.mock("./client", () => ({
     },
     clusters: {
       list: vi.fn(),
+    },
+    catalog: {
+      apps: {
+        list: vi.fn(),
+        get: vi.fn(),
+      },
+      categories: {
+        list: vi.fn(),
+      },
+      appVersions: {
+        list: vi.fn(),
+      },
     },
   },
   ApiError: class ApiError extends Error {
@@ -767,6 +780,251 @@ describe("Pod hooks", () => {
       });
 
       expect(result.current.data).toHaveLength(2);
+    });
+  });
+
+  describe("Catalog hooks", () => {
+    describe("useApps", () => {
+      it("resolves apps with their Category and AppVersions from included", async () => {
+        vi.mocked(api.catalog.apps.list).mockResolvedValue({
+          data: [
+            {
+              id: "app-1",
+              type: "app",
+              attributes: {
+                name: "Nginx",
+                slug: "nginx",
+                tagline: "Web server",
+                description: "High-performance web server.",
+                icon_url: null,
+                source_url: null,
+                docs_url: null,
+                inserted_at: "2026-05-04T12:00:00Z",
+                updated_at: "2026-05-04T12:00:00Z",
+              },
+              relationships: {
+                category: { data: { type: "category", id: "cat-1" } },
+                app_versions: {
+                  data: [
+                    { type: "app_version", id: "v-old" },
+                    { type: "app_version", id: "v-new" },
+                  ],
+                },
+              },
+            },
+          ],
+          included: [
+            {
+              id: "cat-1",
+              type: "category",
+              attributes: {
+                name: "Web Servers",
+                slug: "web-servers",
+                description: null,
+                icon: null,
+                inserted_at: "2026-05-04T12:00:00Z",
+                updated_at: "2026-05-04T12:00:00Z",
+              },
+            },
+            {
+              id: "v-new",
+              type: "app_version",
+              attributes: {
+                version: "1.25",
+                image: "nginx:1.25",
+                port: 8080,
+                default_cpu_cores: "0.5",
+                default_memory_mb: 256,
+                default_storage_gb: 0,
+                default_env_vars: {},
+                release_notes: null,
+                published_at: "2026-06-01T00:00:00Z",
+                inserted_at: "2026-06-01T00:00:00Z",
+                updated_at: "2026-06-01T00:00:00Z",
+              },
+            },
+            {
+              id: "v-old",
+              type: "app_version",
+              attributes: {
+                version: "1.24",
+                image: "nginx:1.24",
+                port: 8080,
+                default_cpu_cores: "0.5",
+                default_memory_mb: 256,
+                default_storage_gb: 0,
+                default_env_vars: {},
+                release_notes: null,
+                published_at: "2026-05-01T00:00:00Z",
+                inserted_at: "2026-05-01T00:00:00Z",
+                updated_at: "2026-05-01T00:00:00Z",
+              },
+            },
+          ],
+        });
+
+        const { wrapper } = createWrapper();
+        const { result } = renderHook(() => useApps(), { wrapper });
+
+        await waitFor(() => {
+          expect(result.current.isSuccess).toBe(true);
+        });
+
+        const apps = result.current.data!;
+        expect(apps).toHaveLength(1);
+        expect(apps[0].id).toBe("app-1");
+        expect(apps[0].name).toBe("Nginx");
+        expect(apps[0].categoryId).toBe("cat-1");
+        expect(apps[0].category?.name).toBe("Web Servers");
+        // Versions resolved and sorted newest-first by published_at
+        expect(apps[0].appVersions).toHaveLength(2);
+        expect(apps[0].appVersions?.[0].version).toBe("1.25");
+        expect(apps[0].appVersions?.[1].version).toBe("1.24");
+      });
+
+      it("handles an app whose related resources are missing from included", async () => {
+        vi.mocked(api.catalog.apps.list).mockResolvedValue({
+          data: [
+            {
+              id: "app-1",
+              type: "app",
+              attributes: {
+                name: "Ghost",
+                slug: "ghost",
+                tagline: null,
+                description: null,
+                icon_url: null,
+                source_url: null,
+                docs_url: null,
+                inserted_at: "2026-05-04T12:00:00Z",
+                updated_at: "2026-05-04T12:00:00Z",
+              },
+              relationships: {
+                category: { data: { type: "category", id: "missing" } },
+                // No app_versions relationship at all — resolveAppVersions must
+                // tolerate the missing data and return [].
+              },
+            },
+          ],
+          included: [],
+        });
+
+        const { wrapper } = createWrapper();
+        const { result } = renderHook(() => useApps(), { wrapper });
+
+        await waitFor(() => {
+          expect(result.current.isSuccess).toBe(true);
+        });
+
+        const app = result.current.data![0];
+        expect(app.categoryId).toBe("missing");
+        expect(app.category).toBeUndefined();
+        expect(app.appVersions).toEqual([]);
+      });
+
+      it("sorts versions newest-first, falling back to inserted_at when published_at is null", async () => {
+        vi.mocked(api.catalog.apps.list).mockResolvedValue({
+          data: [
+            {
+              id: "app-1",
+              type: "app",
+              attributes: {
+                name: "Nginx",
+                slug: "nginx",
+                tagline: "Web server",
+                description: null,
+                icon_url: null,
+                source_url: null,
+                docs_url: null,
+                inserted_at: "2026-05-04T12:00:00Z",
+                updated_at: "2026-05-04T12:00:00Z",
+              },
+              relationships: {
+                category: { data: { type: "category", id: "cat-1" } },
+                app_versions: {
+                  data: [
+                    { type: "app_version", id: "v-older" },
+                    { type: "app_version", id: "v-newer" },
+                  ],
+                },
+              },
+            },
+          ],
+          included: [
+            {
+              id: "cat-1",
+              type: "category",
+              attributes: {
+                name: "Web Servers",
+                slug: "web-servers",
+                description: null,
+                icon: null,
+                inserted_at: "2026-05-04T12:00:00Z",
+                updated_at: "2026-05-04T12:00:00Z",
+              },
+            },
+            {
+              id: "v-newer",
+              type: "app_version",
+              attributes: {
+                version: "1.0-dev",
+                image: "nginx:dev",
+                port: 8080,
+                default_cpu_cores: "0.5",
+                default_memory_mb: 256,
+                default_storage_gb: 0,
+                default_env_vars: {},
+                release_notes: null,
+                // Unpublished: published_at null forces the inserted_at fallback
+                published_at: null,
+                inserted_at: "2026-05-20T00:00:00Z",
+                updated_at: "2026-05-20T00:00:00Z",
+              },
+            },
+            {
+              id: "v-older",
+              type: "app_version",
+              attributes: {
+                version: "0.9-dev",
+                image: "nginx:olddev",
+                port: 8080,
+                default_cpu_cores: "0.5",
+                default_memory_mb: 256,
+                default_storage_gb: 0,
+                default_env_vars: {},
+                release_notes: null,
+                published_at: null,
+                inserted_at: "2026-05-10T00:00:00Z",
+                updated_at: "2026-05-10T00:00:00Z",
+              },
+            },
+          ],
+        });
+
+        const { wrapper } = createWrapper();
+        const { result } = renderHook(() => useApps(), { wrapper });
+
+        await waitFor(() => {
+          expect(result.current.isSuccess).toBe(true);
+        });
+
+        // Both unpublished: sort falls back to inserted_at — newer (05-20)
+        // before older (05-10).
+        const versions = result.current.data![0].appVersions!;
+        expect(versions[0].version).toBe("1.0-dev");
+        expect(versions[1].version).toBe("0.9-dev");
+      });
+
+      it("handles error state", async () => {
+        vi.mocked(api.catalog.apps.list).mockRejectedValue(new Error("Failed to fetch"));
+
+        const { wrapper } = createWrapper();
+        const { result } = renderHook(() => useApps(), { wrapper });
+
+        await waitFor(() => {
+          expect(result.current.isError).toBe(true);
+        });
+      });
     });
   });
 

@@ -4,6 +4,7 @@ import type {
   UpdatePodPayload,
   ClusterAttributes,
 } from "./pod-types";
+import type { AppAttributes, AppVersionAttributes, CategoryAttributes } from "./catalog-types";
 import type { JsonApiResource } from "./jsonapi";
 
 const API_BASE = "/api";
@@ -12,6 +13,15 @@ const JSON_API_CONTENT_TYPE = "application/vnd.api+json";
 
 type JsonApiPod = JsonApiResource<Omit<PodAttributes, "id">>;
 type JsonApiCluster = JsonApiResource<Omit<ClusterAttributes, "id">>;
+type JsonApiApp = JsonApiResource<Omit<AppAttributes, "id">>;
+type JsonApiCategory = JsonApiResource<Omit<CategoryAttributes, "id">>;
+type JsonApiAppVersion = JsonApiResource<Omit<AppVersionAttributes, "id">>;
+
+/** Response shape for a JSON:API compound document (data + included). */
+export interface JsonApiResponse<T> {
+  data: T;
+  included?: JsonApiResource<unknown>[];
+}
 
 export class ApiError extends Error {
   status: number;
@@ -236,5 +246,32 @@ export const api = {
       apiFetch<{ data: JsonApiCluster[] }>("/json/clusters", {
         headers: { Accept: JSON_API_CONTENT_TYPE },
       }),
+  },
+  catalog: {
+    // GET-only. Includes are requested explicitly so the related Category and
+    // AppVersions are present in the compound document regardless of backend
+    // default-include behavior.
+    apps: {
+      list: () =>
+        apiFetch<JsonApiResponse<JsonApiApp[]>>("/json/apps?include=category,app_versions", {
+          headers: { Accept: JSON_API_CONTENT_TYPE },
+        }),
+      get: (id: string) =>
+        apiFetch<JsonApiResponse<JsonApiApp>>(`/json/apps/${id}?include=category,app_versions`, {
+          headers: { Accept: JSON_API_CONTENT_TYPE },
+        }),
+    },
+    categories: {
+      list: () =>
+        apiFetch<{ data: JsonApiCategory[] }>("/json/categories", {
+          headers: { Accept: JSON_API_CONTENT_TYPE },
+        }),
+    },
+    appVersions: {
+      list: () =>
+        apiFetch<{ data: JsonApiAppVersion[] }>("/json/app-versions", {
+          headers: { Accept: JSON_API_CONTENT_TYPE },
+        }),
+    },
   },
 };

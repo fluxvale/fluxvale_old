@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   fromJsonApi,
   withRelationships,
+  buildIncludedIndex,
+  getIncluded,
   type JsonApiResource,
   type Relationships,
 } from "./jsonapi";
@@ -152,5 +154,78 @@ describe("withRelationships", () => {
       id: "1",
       name: "John",
     });
+  });
+});
+
+describe("buildIncludedIndex", () => {
+  it("builds an index keyed by type:id", () => {
+    const included: JsonApiResource<unknown>[] = [
+      { id: "1", type: "category", attributes: { name: "Databases" } },
+      { id: "2", type: "category", attributes: { name: "DevOps" } },
+      { id: "a", type: "app_version", attributes: { version: "1.0" } },
+    ];
+
+    const index = buildIncludedIndex(included);
+
+    expect(index.has("category:1")).toBe(true);
+    expect(index.has("category:2")).toBe(true);
+    expect(index.has("app_version:a")).toBe(true);
+    expect(index.has("category:3")).toBe(false);
+  });
+
+  it("returns an empty map when included is absent", () => {
+    const index = buildIncludedIndex(undefined);
+    expect(index.size).toBe(0);
+  });
+
+  it("skips resources lacking a type", () => {
+    const included: JsonApiResource<unknown>[] = [
+      { id: "1", attributes: { name: "no type" } },
+      { id: "2", type: "category", attributes: { name: "Databases" } },
+    ];
+
+    const index = buildIncludedIndex(included);
+
+    expect(index.size).toBe(1);
+    expect(index.has("category:2")).toBe(true);
+  });
+});
+
+describe("getIncluded", () => {
+  const included: JsonApiResource<unknown>[] = [
+    { id: "1", type: "category", attributes: { name: "Databases", slug: "databases" } },
+    { id: "2", type: "category", attributes: { name: "DevOps", slug: "devops" } },
+  ];
+
+  it("resolves an included resource with flattened attributes", () => {
+    interface CategoryAttributes {
+      name: string;
+      slug: string;
+    }
+
+    const index = buildIncludedIndex(included);
+    const result = getIncluded<CategoryAttributes>(index, "category", "1");
+
+    expect(result).toEqual({ id: "1", name: "Databases", slug: "databases" });
+  });
+
+  it("returns undefined for an unknown id", () => {
+    const index = buildIncludedIndex(included);
+    expect(getIncluded(index, "category", "999")).toBeUndefined();
+  });
+
+  it("returns undefined for an unknown type", () => {
+    const index = buildIncludedIndex(included);
+    expect(getIncluded(index, "app_version", "1")).toBeUndefined();
+  });
+
+  it("returns undefined when id is undefined", () => {
+    const index = buildIncludedIndex(included);
+    expect(getIncluded(index, "category", undefined)).toBeUndefined();
+  });
+
+  it("returns undefined when the index is empty", () => {
+    const index = buildIncludedIndex(undefined);
+    expect(getIncluded(index, "category", "1")).toBeUndefined();
   });
 });

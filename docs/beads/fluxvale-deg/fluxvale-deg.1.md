@@ -17,12 +17,20 @@ Catalog seed data is **out of scope** (separate epic), so the page must render a
 - **Manual types over generated**: follow the `pod-types.ts` pattern with a new `apps/web/src/api/catalog-types.ts` (`CategoryAttributes`, `AppAttributes`, `AppVersionAttributes`, `AppWithRelationships`, etc.). The OpenAPI spec does not yet expose complete path schemas (`apps/web/src/api/client.ts:143-145`).
 - **API client**: extend the `api` object in `apps/web/src/api/client.ts` with a `catalog` group (`categories.list/get`, `apps.list/get`, `appVersions.list/get`), all GET-only, `Accept: application/vnd.api+json`, hitting `/json/{categories,apps,app-versions}`.
 - **TanStack hooks**: add a `catalog` branch to `queryKeys` and `useCategories`/`useApps`/`useApp` hooks in `apps/web/src/api/hooks.ts`. Use `withRelationships(r, { category: "categoryId" })` for apps.
-- **JSON:API `included` parsing**: `apps/web/src/api/jsonapi.ts` currently only resolves relationship IDs, not the `included` side of compound documents. The backend auto-includes `:category` and `:app_versions` on App, so extend `jsonapi.ts` with an `included`-lookup helper (resolve by `{type,id}`) so the card can render the category name and latest version without N+1 fetches. Exact API to be finalized in detailed planning.
-- **Adapter**: write `appToCatalogItem(app, category, latestVersion): AppCatalogItem` bridging real data to the existing card. `license`/`stars`/`installed` stay empty/optional (out of scope for `.1`; `installed` lands in `.2`).
-- **Page structure**: mirror `apps/web/src/pages/pods/index.tsx` — `useRequireAuth()` + `<AuthenticatedLayout>`, three explicit render branches (loading/empty/error/success), `<PageHeader>` + grid. Grid uses `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` (per `AppCatalogCard.stories.tsx`).
-- **Search + filter**: client-side filter over the fetched apps (search by name/tagline, filter by category). The exact control set (SearchInput + category Select/Tabs) to be finalized in detailed planning.
-- **Routing + nav**: add `<Route path="/catalog">` in `apps/web/src/App.tsx` (wrapped in `<RouteErrorBoundary>`), and a `catalog` entry in the `NAV` constant in `apps/web/src/components/layout/AppShell.tsx` (icon from `lucide-react`, e.g. `Store`).
-- **Tests + stories**: colocated `.test.tsx` (mock `useApps`/`useCategories`, assert loading/empty/grid/error branches, following `pods/index.test.tsx`) and `.stories.tsx` per existing conventions.
+- **JSON:API `included` parsing** (resolved): extend `apps/web/src/api/jsonapi.ts` with a compound-document index. Add:
+  - `IncludedIndex` type (a `Map` keyed by `${type}:${id}`)
+  - `buildIncludedIndex(included?: JsonApiResource<unknown>[]): IncludedIndex`
+  - `getIncluded<T>(index, type, id): JsonApiResource<T> | undefined`
+  The backend auto-includes `:category` and `:app_versions` on each App, so the page builds one index from `response.included` and resolves each app's category name and latest version without N+1 fetches.
+- **Adapter** (resolved): a pure `appToCatalogItem(app, categoryName, latestVersion): AppCatalogItem` living alongside the page (or in `catalog-types.ts`). `license`/`stars` left undefined (no backend fields). `installed` stays `undefined` in `.1` → cards render "Install".
+- **Latest version** (resolved): from the app's included `app_versions`, pick the one with the newest `published_at` (fall back to `inserted_at`); render its `version` string. If none, omit the version badge.
+- **Install CTA in `.1`** (resolved): wire `onInstall` to navigate to the existing `/pods/new` page as a placeholder destination. `deg.2` upgrades this to the AppVersion-prefilled one-click deploy.
+- **Page structure** (resolved): mirror `apps/web/src/pages/pods/index.tsx` — `useRequireAuth()` + `<AuthenticatedLayout>`, three explicit render branches (loading/empty/error/success), `<PageHeader>` + grid. Grid uses `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` (per `AppCatalogCard.stories.tsx`).
+- **Search control** (resolved): `Input` with a leading `Search` icon (lucide), placeholder "Search apps…". Client-side filter on `name` + `tagline`, case-insensitive.
+- **Category filter** (resolved): `Tabs` with an "All" tab + one tab per category (sorted by name), single-select. Switch to `Select` later if the category count grows beyond ~6.
+- **Routing + nav** (resolved): add `<Route path="/catalog">` in `apps/web/src/App.tsx` (wrapped in `<RouteErrorBoundary>`), and a `catalog` entry in the `NAV` constant in `apps/web/src/components/layout/AppShell.tsx` (icon from `lucide-react`, e.g. `Store`).
+- **Hooks location** (resolved): add `queryKeys.catalog` + `useApps` to `apps/web/src/api/hooks.ts` (matching the existing centralized-hooks pattern), not a new feature dir. The page derives the category-filter tabs from the resolved apps' categories (unique + sorted), so no separate `useCategories` fetch is needed — this avoids showing empty categories as filter tabs and avoids dead code. `useApp(id)`/`useCategories` deferred until a consumer needs them.
+- **Tests** (resolved): colocated `pages/catalog/index.test.tsx` — mock `useApps`/`useCategories`, assert loading / empty / error+retry / success (grid render + search narrowing + category filtering), following `pages/pods/index.test.tsx`. Add unit tests for `buildIncludedIndex`/`getIncluded` in `jsonapi.test.ts`.
 
 ## Scope Boundaries
 
@@ -51,5 +59,9 @@ Catalog seed data is **out of scope** (separate epic), so the page must render a
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** (to fill)
+- **Status:** Closed
+- **Claimed at:** 2026-06-21
+- **Closed at:** 2026-06-21
+- **Merged via:** PR #187
+- **Outcome:** Browsable `/catalog` page with grid + search + category filter, backed by the Catalog JSON:API. Added `buildIncludedIndex`/`getIncluded` to `jsonapi.ts`, hand-maintained `catalog-types.ts`, `api.catalog.*` client methods, `useApps` hook, and the `pages/catalog` page. Route + sidebar nav entry registered. Install CTA routes to `/pods/new` as a placeholder for `fluxvale-deg.2`.
+- **Validation results:** `npm run ci` passes (lint, format, typecheck, 444 tests, build). Quality gate: Web 94.60% (main 89.55%, +5.06%), patch coverage clean. Two automated reviews (CODE_REVIEW_APPROVED).

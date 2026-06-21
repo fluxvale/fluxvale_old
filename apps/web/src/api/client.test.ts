@@ -604,3 +604,100 @@ describe("api.clusters", () => {
     );
   });
 });
+
+describe("api.catalog", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = mockFetch as typeof fetch;
+    mockFetch.mockClear();
+  });
+
+  afterEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = originalFetch;
+  });
+
+  it("apps.list requests apps with category,app_versions includes", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: [], included: [] }),
+    });
+
+    await api.catalog.apps.list();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/apps?include=category,app_versions",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("apps.get requests a single app with includes", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: { id: "app-1", type: "app", attributes: { name: "Nginx" } },
+        }),
+    });
+
+    await api.catalog.apps.get("app-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/apps/app-1?include=category,app_versions",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+        }),
+      })
+    );
+  });
+
+  it("categories.list requests categories", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: [] }),
+    });
+
+    await api.catalog.categories.list();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/categories",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+        }),
+      })
+    );
+  });
+
+  it("appVersions.list requests app-versions", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: [] }),
+    });
+
+    await api.catalog.appVersions.list();
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/app-versions",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+        }),
+      })
+    );
+  });
+});
