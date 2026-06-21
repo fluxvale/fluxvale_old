@@ -16,43 +16,17 @@ defmodule FluxVale.Seeds do
   alias FluxVale.Catalog.App
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
-  alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Seeds.CatalogData
 
   @doc """
   Runs all seeds in dependency order. Idempotent — safe to call repeatedly.
 
-  Called from `priv/repo/seeds.exs`. Individual `seed_*!` functions are
-  exposed for tests and partial re-seeds.
+  Called from `priv/repo/seeds.exs` and `FluxVale.Release.seed/0`.
   """
   @spec run :: :ok
   def run do
-    seed_local_dev_cluster!()
     seed_catalog!()
     :ok
-  end
-
-  @doc "Seeds the local-dev Cluster if missing. No-op if it already exists."
-  @spec seed_local_dev_cluster! :: Cluster.t()
-  def seed_local_dev_cluster! do
-    case Cluster.get_by_slug("local-dev", authorize?: false) do
-      {:ok, cluster} ->
-        cluster
-
-      {:error, _not_found} ->
-        Cluster.create!(
-          %{
-            name: "Local Development",
-            slug: "local-dev",
-            provider: :kind,
-            region: "local",
-            environment: :local,
-            api_endpoint: "https://127.0.0.1",
-            kubeconfig_path: ".kube/fluxvale-dev-kubeconfig.yaml"
-          },
-          authorize?: false
-        )
-    end
   end
 
   @doc """

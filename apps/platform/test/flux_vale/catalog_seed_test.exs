@@ -17,7 +17,6 @@ defmodule FluxVale.CatalogSeedTest do
   alias FluxVale.Catalog.App
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
-  alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Seeds
 
   describe "seed_catalog!/0" do
@@ -110,27 +109,11 @@ defmodule FluxVale.CatalogSeedTest do
   end
 
   describe "run/0" do
-    test "runs both the cluster seed and the catalog seed without error" do
+    test "runs the catalog seed without error" do
       assert :ok == Seeds.run()
 
       # Catalog side effect
       assert App.get_by_slug!("kavita", authorize?: false).slug == "kavita"
-    end
-  end
-
-  describe "seed_local_dev_cluster!/0" do
-    test "creates the local-dev cluster when it does not exist" do
-      # The persistent test DB already has local-dev from `db.setup` running
-      # seeds. Destroy it within this sandbox so the create branch fires.
-      [authorize?: false]
-      |> Cluster.read!()
-      |> Enum.each(&Cluster.destroy!(&1, authorize?: false))
-
-      cluster = Seeds.seed_local_dev_cluster!()
-
-      assert cluster.slug == "local-dev"
-      assert cluster.name == "Local Development"
-      assert cluster.provider == :kind
     end
   end
 
