@@ -59,13 +59,9 @@ Catalog seed data is **out of scope** (separate epic), so the page must render a
 
 ## Completion
 
-- **Status:** In PR
+- **Status:** Closed
 - **Claimed at:** 2026-06-21
-- **Implementation notes:**
-  - `apps/web/src/api/jsonapi.ts` — added `IncludedIndex`, `buildIncludedIndex`, `getIncluded` (compound-document lookup), with unit tests.
-  - `apps/web/src/api/catalog-types.ts` — `CategoryAttributes`/`AppAttributes`/`AppVersionAttributes`/`CatalogApp`.
-  - `apps/web/src/api/client.ts` — `api.catalog.{apps,categories,appVersions}` (GET-only, JSON:API, `?include=category,app_versions`).
-  - `apps/web/src/api/hooks.ts` — `queryKeys.catalog.apps` + `useApps` (resolves category + appVersions from `included`; versions sorted newest-first).
-  - `apps/web/src/pages/catalog/{index.tsx,adapter.ts,index.test.tsx}` — grid + search + category-filter Tabs, loading/empty/error branches, install→`/pods/new` placeholder.
-  - `apps/web/src/App.tsx`, `apps/web/src/components/layout/AppShell.tsx` — `/catalog` route + `Store` nav entry.
-- **Validation results:** `npm run ci` passes (lint, format, typecheck, 444 tests, build). Quality gate: Web 94.60% (main 89.55%, +5.06%), patch coverage clean.
+- **Closed at:** 2026-06-21
+- **Merged via:** PR #187
+- **Outcome:** Browsable `/catalog` page with grid + search + category filter, backed by the Catalog JSON:API. Added `buildIncludedIndex`/`getIncluded` to `jsonapi.ts`, hand-maintained `catalog-types.ts`, `api.catalog.*` client methods, `useApps` hook, and the `pages/catalog` page. Route + sidebar nav entry registered. Install CTA routes to `/pods/new` as a placeholder for `fluxvale-deg.2`.
+- **Validation results:** `npm run ci` passes (lint, format, typecheck, 444 tests, build). Quality gate: Web 94.60% (main 89.55%, +5.06%), patch coverage clean. Two automated reviews (CODE_REVIEW_APPROVED).
