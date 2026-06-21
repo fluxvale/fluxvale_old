@@ -81,8 +81,8 @@ The issue title listed four entities (App, AppVersion, AppTemplate, Category), b
 
 ## Completion
 
-- **Status:** In Progress (implementation complete; pending review)
+- **Status:** Closed
 - **Claimed at:** 2026-06-21
-- **Closed at:** _(pending)_
-- **Merged via:** _(pending)_
-- **Outcome:** Added `FluxVale.Catalog` domain (Category, App, AppVersion Ash resources), wired into config + JSON:API router, linked `Pod → AppVersion` (optional), generated + reviewed migration/snapshots, and added resource tests. Catalog data model only — no seed data (deferred to `br3`). All gates pass.
+- **Closed at:** 2026-06-21
+- **Merged via:** PR #183
+- **Outcome:** Added `FluxVale.Catalog` domain (Category, App, AppVersion Ash resources), wired into config + JSON:API router, linked `Pod → AppVersion` (optional), generated + reviewed migration/snapshots, and added resource tests. Catalog data model only — no seed data (deferred to `br3`). All gates pass; CI green.
