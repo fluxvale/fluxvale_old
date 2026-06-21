@@ -23,11 +23,11 @@ defmodule FluxVale.Seeds.CatalogData do
   field names (no `String.to_atom/1` on arbitrary input).
   """
 
-  @path Path.join(:code.priv_dir(:flux_vale), "repo/seeds/catalog_data.yaml")
-
   @spec entries :: [map()]
   def entries do
-    @path
+    :flux_vale
+    |> :code.priv_dir()
+    |> Path.join("repo/seeds/catalog_data.yaml")
     |> File.read!()
     |> YamlElixir.read_from_string!()
     |> Enum.map(&normalize_entry/1)
