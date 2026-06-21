@@ -36,6 +36,7 @@ defmodule FluxVale.Catalog.AppVersion do
     domain FluxVale.Catalog
     define :create
     define :read
+    define :update
     define :destroy
     define :get_by_id, args: [:id]
   end
@@ -83,14 +84,6 @@ defmodule FluxVale.Catalog.AppVersion do
   end
 
   validations do
-    validate present(:version),
-      on: :create,
-      message: "is required"
-
-    validate present(:image),
-      on: :create,
-      message: "is required"
-
     validate compare(:port, greater_than_or_equal_to: 1, less_than_or_equal_to: 65_535),
       on: [:create, :update],
       message: "must be a valid port number (1-65535)"
@@ -145,7 +138,7 @@ defmodule FluxVale.Catalog.AppVersion do
       public? true
     end
 
-    attribute :published_at, :utc_datetime do
+    attribute :published_at, :utc_datetime_usec do
       allow_nil? true
       public? true
     end

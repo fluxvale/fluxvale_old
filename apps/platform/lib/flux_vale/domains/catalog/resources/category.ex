@@ -33,6 +33,7 @@ defmodule FluxVale.Catalog.Category do
     domain FluxVale.Catalog
     define :create
     define :read
+    define :update
     define :destroy
     define :get_by_id, args: [:id]
     define :get_by_slug, args: [:slug]

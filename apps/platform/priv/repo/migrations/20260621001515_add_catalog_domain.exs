@@ -87,7 +87,7 @@ defmodule FluxVale.Repo.Migrations.AddCatalogDomain do
       add :default_memory_mb, :bigint, null: false, default: 256
       add :default_storage_gb, :bigint, null: false, default: 0
       add :release_notes, :text
-      add :published_at, :utc_datetime
+      add :published_at, :utc_datetime_usec
 
       add :inserted_at, :utc_datetime_usec,
         null: false,

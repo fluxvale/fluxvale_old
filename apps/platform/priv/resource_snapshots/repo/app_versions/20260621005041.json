@@ -118,7 +118,7 @@
       "scale": null,
       "size": null,
       "source": "published_at",
-      "type": "utc_datetime"
+      "type": "utc_datetime_usec"
     },
     {
       "allow_nil?": false,
@@ -182,7 +182,7 @@
   "custom_indexes": [],
   "custom_statements": [],
   "has_create_action": true,
-  "hash": "AEABFA6E9F094F2EBB0B043CEBDCD4ABF3F9C4FDA71368E826ECE12835DD5FD7",
+  "hash": "1CF4FDF554EF2A373142374631E9194534DA8A67B043C9EE531D81BA7C137C2F",
   "identities": [
     {
       "all_tenants?": false,

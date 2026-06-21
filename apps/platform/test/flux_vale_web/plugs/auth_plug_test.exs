@@ -508,7 +508,14 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert_receive :ready
       assert :ets.lookup(:oidc_id_tokens, child) != []
 
+      # Monitor the child from the test so we can deterministically wait
+      # until the VM has emitted :DOWN to all monitors (including the
+      # OidcTokenStore GenServer) before syncing. Because the GenServer's
+      # :DOWN is enqueued before this process sends :sync, the GenServer
+      # processes it first, so the post-sync cleanup is guaranteed.
+      monitor_ref = Process.monitor(child)
       Process.exit(child, :kill)
+      assert_receive {:DOWN, ^monitor_ref, :process, ^child, _reason}
 
       # Synchronous call forces the GenServer to process the :DOWN
       # message (queued before this call) before replying
