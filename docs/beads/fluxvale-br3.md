@@ -129,8 +129,8 @@ Use `FluxVale.DataCase` (matches the catalog resource tests). The test will invo
 
 ## Completion
 
-- **Status:** In Progress (ready for engineer review)
+- **Status:** Closed
 - **Claimed at:** 2026-06-21
-- **Closed at:** _TBD (pending PR merge)_
+- **Closed at:** 2026-06-21
 - **Merged via:** PR #186
-- **Outcome:** Seeded Kavita (v0.9.0.2) as the first catalog app under a new `media` category. Extracted seed logic into `FluxVale.Seeds` module so it can be exercised from tests. 8 new tests covering correctness, idempotency, and create-when-missing paths. All gates green locally and on CI; automated review passed after addressing 2 minor issues (struct field access + defensive catch-all). Coverage 94.1% (+0.46% vs main).
+- **Outcome:** Seeded Kavita v0.9.0.2 as the first FluxVale catalog app under a new `media` category. Catalog seed data lives in a declarative YAML file (`priv/repo/seeds/catalog_data.yaml`); seed logic in `FluxVale.Seeds` (`lib/flux_vale/seeds.ex`) reads the YAML via `FluxVale.Seeds.CatalogData` and performs idempotent get-or-create for each record. Added `FluxVale.Release.seed/0` as the production entry point (mirrors `migrate/0`), wired into the K8s deployment as a post-migration initContainer so seeds run automatically on every deploy. 7 tests covering correctness, idempotency, and create-when-missing paths. All gates green on CI.
