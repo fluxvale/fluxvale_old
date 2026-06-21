@@ -39,6 +39,7 @@ defmodule FluxVale.Infrastructure.Pod do
     extensions: [AshJsonApi.Resource],
     authorizers: [Ash.Policy.Authorizer]
 
+  alias FluxVale.Catalog.AppVersion
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
   alias FluxVale.Clients.K8s.Resources.Deployment
@@ -70,7 +71,8 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     includes [
-      :cluster
+      :cluster,
+      :app_version
     ]
   end
 
@@ -108,7 +110,8 @@ defmodule FluxVale.Infrastructure.Pod do
         :cpu_cores,
         :memory_mb,
         :storage_gb,
-        :env_vars
+        :env_vars,
+        :app_version_id
       ]
 
       change FluxVale.Infrastructure.Pod.SetUserFromActor
@@ -443,6 +446,11 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     belongs_to :user, User do
+      allow_nil? true
+      public? true
+    end
+
+    belongs_to :app_version, AppVersion do
       allow_nil? true
       public? true
     end
