@@ -119,7 +119,8 @@ defmodule FluxVale.CatalogSeedTest do
     test "creates the local-dev cluster when it does not exist" do
       # The persistent test DB already has local-dev from `db.setup` running
       # seeds. Destroy it within this sandbox so the create branch fires.
-      Cluster.read!(authorize?: false)
+      [authorize?: false]
+      |> Cluster.read!()
       |> Enum.each(&Cluster.destroy!(&1, authorize?: false))
 
       cluster = Seeds.seed_local_dev_cluster!()
