@@ -37,10 +37,7 @@ defmodule FluxVale.Release do
     for repo <- repos() do
       {:ok, _repo, _result} =
         Ecto.Migrator.with_repo(repo, fn _repo ->
-          # seeds.exs is the seed script that calls FluxVale.Seeds.run/0.
-          # Eval'd inside the repo process so Ash writes land in the right DB.
-          seeds_path = Application.app_dir(@app, "priv/repo/seeds.exs")
-          Code.eval_file(seeds_path)
+          FluxVale.Seeds.run()
         end)
     end
 
