@@ -153,12 +153,16 @@ defmodule FluxVale.Seeds do
       [] ->
         AppVersion.create!(attrs, authorize?: false)
 
+      # coveralls-ignore-start - defensive: unique_version_per_app identity
+      # prevents this; only fires on data drift / schema corruption.
       multiples ->
         raise """
         seed_app_version!/1 expected 0 or 1 existing AppVersion rows for
         app_id=#{inspect(attrs.app_id)} version=#{inspect(attrs.version)},
         got #{length(multiples)}. Possible data drift on the unique_version_per_app identity.
         """
+
+        # coveralls-ignore-stop
     end
   end
 end
