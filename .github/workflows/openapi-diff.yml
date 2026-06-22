@@ -76,14 +76,27 @@ jobs:
           # Full changelog (breaking + non-breaking)
           oasdiff changelog /tmp/base.json /tmp/head.json --format markdown > /tmp/changelog.md || true
 
+          # oasdiff outputs "No changes detected" text even when there are no changes;
+          # detect that to produce a clean one-liner instead of empty sections.
+          if grep -qi "No changes detected" /tmp/changelog.md 2>/dev/null; then
+            CHANGELOG_EMPTY=true
+          else
+            CHANGELOG_EMPTY=false
+          fi
+          if grep -qi "No changes detected" /tmp/breaking.md 2>/dev/null; then
+            BREAKING_EMPTY=true
+          else
+            BREAKING_EMPTY=false
+          fi
+
           # Build the PR comment
           {
             echo "## 🔍 OpenAPI Diff"
             echo
-            if [ ! -s /tmp/changelog.md ]; then
+            if [ "$CHANGELOG_EMPTY" = true ]; then
               echo "✅ **No API changes detected.**"
             else
-              if [ -s /tmp/breaking.md ]; then
+              if [ "$BREAKING_EMPTY" = false ]; then
                 echo "### ⚠️ Breaking Changes"
                 echo
                 cat /tmp/breaking.md
