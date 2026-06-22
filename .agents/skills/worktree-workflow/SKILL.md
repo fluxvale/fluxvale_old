@@ -72,13 +72,13 @@ Run `npm run typecheck` / `npm run lint` / `npm run test:run` — they work with
 
 ### Platform (`apps/platform`)
 
-Elixir deps are small; re-fetch:
+Re-fetch deps and compile fresh — this is reliable and fast (~30s for deps, ~1-2 min compile):
 
 ```bash
-cd apps/platform && mix deps.get
+cd apps/platform && mix deps.get && mix compile
 ```
 
-Or symlink `_build` + `deps` from the main repo if you want to skip recompilation.
+**Do NOT symlink `_build` from the main repo.** The symlinked `_build` directory is frequently stale or compiled for a different source SHA, causing hard compilation errors (e.g. `exited in: :gen_server.call(:elixir_code_server, ...)` / `no process`). Symlinking `deps` alone (without `_build`) can work to skip the dep fetch, but a clean `mix deps.get` is safer and rarely the bottleneck.
 
 ### No deps needed for
 

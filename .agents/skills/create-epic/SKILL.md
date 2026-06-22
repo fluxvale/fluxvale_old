@@ -64,6 +64,16 @@ bd create --type task --priority P1 --parent fluxvale-ma6 \
 
 Each child description should include: Goal, Context (where it fits + dependencies), Decisions/Scope, Validation, References (parent epic + dep IDs).
 
+**⚠️ Create children sequentially, NOT in parallel.** `bd create --parent` assigns child numbers (`.1`, `.2`, `.3`, …) by insertion order. Parallel `bd create` calls race on this counter and scramble the numbering non-deterministically — `.1` won't be your first child, `.2` won't be your second, etc. This makes dependency wiring (Step 3) and doc naming (`fluxvale-64o.1.md`) a guessing game. Run them one at a time, or use a single sequential loop:
+
+```bash
+for i in 1 2 3; do
+  bd create --type task --priority P1 --parent fluxvale-ma6 \
+    --title "$(sed -n ${i}p /tmp/titles.txt)" \
+    --body-file /tmp/epic-child-${i}.md --silent
+done
+```
+
 ## Step 3: Wire Dependencies
 
 Use `bd dep add <child> <depends-on>`. Common patterns:
@@ -138,6 +148,7 @@ Before declaring the epic created:
 
 ## Anti-Patterns
 
+- **Parallel child creation.** Running multiple `bd create --parent` calls concurrently races on the child-number counter and scrambles `.1`/`.2`/`.3` ordering non-deterministically. This caused a major rework cycle on `fluxvale-64o` (13 wrongly-wired dependency edges, rewritten epic docs). Always create children sequentially.
 - **Creating only the epic doc.** The per-child docs are required — they're where decisions and validation live per sub-task. (This was the gap that motivated this skill.)
 - **Hand-editing the epic doc location.** Epic doc lives at `docs/beads/fluxvale-<epic>.md` (root); child docs inside `docs/beads/fluxvale-<epic>/`. This matches the `bz4` and `m71` convention — keep it consistent.
 - **Forgetting `bd dolt push`.** Beads state lives in a local Dolt DB; without a push, other engineers/agents won't see the new epic.

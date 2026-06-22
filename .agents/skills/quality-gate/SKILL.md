@@ -29,13 +29,21 @@ Are you on main?
 └── No  → Continue
 
 What kind of changes are these?
-├── Code changes (Elixir, TypeScript, infra, etc.)
+├── Code changes (Elixir lib/, TypeScript src/, infra, etc.)
 │   ├── Need a beads issue? (Step 0b)
 │   │   ├── Yes → Use it as the branch name (Step 0c)
 │   │   └── No  → Create and claim one NOW (Step 0b)
 │   └── Run full checklist (Steps 1-7)
 │   └── All green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
 │       └── Any red?   → Fix first, then retry
+│
+├── CI / infra / utility changes (.github/workflows/**, priv/scripts/**, Dockerfile*, Makefile, etc.)
+│   │   These trigger app paths-filter gates in CI but don't affect compiled/tested lib/ or src/ code.
+│   ├── Need a beads issue? (Step 0b)
+│   └── Run compile + format only (no dialyzer, no coverage, no Postgres needed)
+│       └── Verify: `mix compile --warnings-as-errors` + `mix format --check-formatted` (platform)
+│           or `npm run typecheck` + `npm run lint` (web) — whichever app's paths-filter is triggered
+│       └── Green? → Commit, push, create PR (Step 8), wait for CI (Step 9), handoff (Step 11)
 │
 ├── Documentation / skill files only (AGENTS.md, README, `*.md`, `.agents/skills/**`, `docs/**`)
 │   ├── Need a beads issue?
