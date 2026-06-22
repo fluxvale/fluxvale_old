@@ -51,14 +51,14 @@ The worktree has its own working tree but shares `.git`. Dependencies need to be
 
 ### Web (`apps/web`)
 
-Symlink `node_modules` from the main repo to avoid re-installing. **You must be inside the worktree's `apps/web/` directory** — the relative path below assumes that CWD:
+Symlink `node_modules` from the main repo to avoid re-installing. Use `git rev-parse --git-common-dir` to resolve the main repo path dynamically — this works regardless of how deep the worktree is nested, so there's no `../` counting to get wrong:
 
 ```bash
 cd apps/web
-ln -s ../../../fluxvale/apps/web/node_modules node_modules
+ln -s "$(dirname "$(git rev-parse --git-common-dir)")/apps/web/node_modules" node_modules
 ```
 
-**Why three `../`?** The symlink lives at `<worktree>/apps/web/node_modules`. Relative paths resolve from the symlink's directory (`<worktree>/apps/web/`), so: `../` → `apps/`, `../../` → worktree root, `../../../` → the parent directory where both the worktree and main repo live as siblings (e.g. `~/Work/FluxVale/`). Then `fluxvale/apps/web/node_modules` reaches the main repo's `node_modules`.
+`git rev-parse --git-common-dir` returns the shared `.git` directory (e.g. `~/Work/FluxVale/fluxvale/.git`); `dirname` strips the `.git` to get the main repo root.
 
 **Verify it works** — a broken symlink fails silently (the directory listing shows the symlink, but Node can't resolve packages through it):
 
@@ -66,7 +66,7 @@ ln -s ../../../fluxvale/apps/web/node_modules node_modules
 node -e "console.log(require.resolve('vitest/package.json'))"
 ```
 
-If this prints a path, the symlink is correct. If it throws `MODULE_NOT_FOUND`, recreate the symlink with the right number of `../` levels.
+If this prints a path, the symlink is correct. If it throws `MODULE_NOT_FOUND`, the symlink is broken — re-run the `ln -s` command above.
 
 Run `npm run typecheck` / `npm run lint` / `npm run test:run` — they work with symlinked `node_modules`.
 
