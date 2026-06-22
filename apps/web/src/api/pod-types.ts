@@ -32,6 +32,8 @@ export interface PodWithRelationships extends PodAttributes {
   clusterId?: string;
   /** User ID if the pod is associated with a user */
   userId?: string;
+  /** AppVersion ID if the pod was deployed from a catalog app version */
+  appVersionId?: string;
 }
 
 export interface CreatePodPayload {

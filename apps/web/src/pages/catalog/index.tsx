@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Store } from "lucide-react";
 import { useRequireAuth } from "@/features/auth";
-import { useApps } from "@/api/hooks";
+import { useApps, usePods } from "@/api/hooks";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Input } from "@/components/ui/Input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { AppCatalogCard } from "@/components/ui/AppCatalogCard";
-import { appToCatalogItem } from "./adapter";
+import { appToCatalogItem, buildInstalledState } from "./adapter";
 
 const ALL_CATEGORY = "all";
 
@@ -21,9 +21,14 @@ export function CatalogPage() {
   const navigate = useNavigate();
 
   const { data: apps, isLoading, error, refetch } = useApps();
+  // Pods drive the "installed" state. Fail-safe: any error/loading on pods
+  // leaves installed=false so the catalog is never blocked on pod data.
+  const { data: pods } = usePods();
 
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORY);
+
+  const installedState = useMemo(() => buildInstalledState(apps ?? [], pods ?? []), [apps, pods]);
 
   // Derive category filter tabs from the apps that actually exist — avoids
   // showing empty categories as filter options.
@@ -134,13 +139,18 @@ export function CatalogPage() {
               />
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredApps.map((app) => (
-                  <AppCatalogCard
-                    key={app.id}
-                    app={appToCatalogItem(app)}
-                    onInstall={() => navigate("/pods/new")}
-                  />
-                ))}
+                {filteredApps.map((app) => {
+                  const podId = installedState.appIdToPodId.get(app.id);
+                  const installed = installedState.installedAppIds.has(app.id);
+                  return (
+                    <AppCatalogCard
+                      key={app.id}
+                      app={appToCatalogItem(app, installed)}
+                      onInstall={(appId) => navigate(`/pods/new?app=${appId}`)}
+                      onOpen={podId ? () => navigate(`/pods/${podId}`) : undefined}
+                    />
+                  );
+                })}
               </div>
             )}
           </>

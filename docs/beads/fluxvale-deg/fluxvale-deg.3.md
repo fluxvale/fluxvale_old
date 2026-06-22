@@ -95,4 +95,4 @@ Extend to accept an `installed` boolean: `appToCatalogItem(app, installed)`. The
 
 ## Completion
 
-- **Status:** Planning
+- **Status:** Implemented — ready for review
