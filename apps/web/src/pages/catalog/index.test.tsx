@@ -5,12 +5,14 @@ import * as hooks from "@/api/hooks";
 import * as auth from "@/features/auth";
 import { createWrapper } from "@/test/utils";
 import type { CatalogApp } from "@/api/catalog-types";
+import type { PodWithRelationships } from "@/api/pod-types";
 
 vi.mock("@/api/hooks", async () => {
   const actual = await vi.importActual<typeof import("@/api/hooks")>("@/api/hooks");
   return {
     ...actual,
     useApps: vi.fn(),
+    usePods: vi.fn(),
   };
 });
 
@@ -143,6 +145,12 @@ describe("CatalogPage", () => {
       isError: false,
       error: null,
     });
+
+    // Default: no pods installed. Individual tests override as needed.
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: [],
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePods>);
   });
 
   it("renders loading state", () => {
@@ -286,7 +294,7 @@ describe("CatalogPage", () => {
     expect(screen.queryByText("Nginx")).not.toBeInTheDocument();
   });
 
-  it("navigates to /pods/new when Install is clicked", async () => {
+  it("navigates to /pods/new?app=<id> when Install is clicked", async () => {
     vi.mocked(hooks.useApps).mockReturnValue({
       data: mockApps,
       isLoading: false,
@@ -299,6 +307,72 @@ describe("CatalogPage", () => {
 
     fireEvent.click(screen.getAllByText("Install")[0]);
 
-    expect(mockNavigate).toHaveBeenCalledWith("/pods/new");
+    expect(mockNavigate).toHaveBeenCalledWith("/pods/new?app=app-1");
+  });
+
+  it("shows Open and navigates to /pods/:id when the app is installed", async () => {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockApps,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    // Nginx (app-1) is installed via its latest version v-nginx-2.
+    const installedPod: PodWithRelationships = {
+      id: "pod-nginx",
+      name: "my-nginx",
+      slug: "my-nginx",
+      image: "nginx:1.25",
+      port: 8080,
+      subdomain: "my-nginx",
+      status: "running",
+      status_message: null,
+      cpu_cores: "0.5",
+      memory_mb: 256,
+      storage_gb: 0,
+      env_vars: {},
+      namespace: null,
+      inserted_at: "2026-06-15T00:00:00Z",
+      updated_at: "2026-06-15T00:00:00Z",
+      appVersionId: "v-nginx-2",
+    };
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: [installedPod],
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePods>);
+
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<CatalogPage />, { wrapper });
+
+    await waitFor(() => expect(screen.getByText("Nginx")).toBeInTheDocument());
+
+    // Nginx card now shows "Open"; PostgreSQL still shows "Install".
+    const openButtons = screen.getAllByText("Open");
+    expect(openButtons).toHaveLength(1);
+
+    fireEvent.click(openButtons[0]);
+
+    expect(mockNavigate).toHaveBeenCalledWith("/pods/pod-nginx");
+  });
+
+  it("fails safe to Install when usePods errors", async () => {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockApps,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.useApps>);
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error("boom"),
+    } as unknown as ReturnType<typeof hooks.usePods>);
+
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<CatalogPage />, { wrapper });
+
+    await waitFor(() => expect(screen.getByText("Nginx")).toBeInTheDocument());
+
+    // No "Open" buttons — every card shows "Install".
+    expect(screen.queryByText("Open")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Install")).toHaveLength(mockApps.length);
   });
 });

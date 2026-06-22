@@ -117,7 +117,7 @@ export function usePods(options: UsePodsOptions = {}) {
     queryFn: async (): Promise<PodWithRelationships[]> => {
       const response = await api.pods.list();
       return response.data.map((r) =>
-        withRelationships(r, { cluster: "clusterId" })
+        withRelationships(r, { cluster: "clusterId", app_version: "appVersionId" })
       ) as PodWithRelationships[];
     },
     // Enable polling when any pods are in transitional states
@@ -177,6 +177,7 @@ export function usePod(id: string, options: UsePodOptions = {}) {
       const response = await api.pods.get(id);
       return withRelationships(response.data, {
         cluster: "clusterId",
+        app_version: "appVersionId",
       }) as PodWithRelationships;
     },
     enabled: !!id,
