@@ -43,6 +43,7 @@ export interface CreatePodPayload {
   storage_gb: number;
   cluster_id: string;
   env_vars?: Record<string, string>;
+  app_version_id?: string;
 }
 
 export interface UpdatePodPayload {

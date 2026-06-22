@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useRequireAuth } from "@/features/auth";
 import { CreatePodForm } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
@@ -6,6 +7,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 
 export function NewPodPage() {
   useRequireAuth();
+  const [searchParams] = useSearchParams();
+  const initialAppId = searchParams.get("app") ?? undefined;
 
   return (
     <AuthenticatedLayout>
@@ -19,7 +22,7 @@ export function NewPodPage() {
 
         {/* Form */}
         <Card className="p-6">
-          <CreatePodForm />
+          <CreatePodForm initialAppId={initialAppId} />
         </Card>
       </main>
     </AuthenticatedLayout>

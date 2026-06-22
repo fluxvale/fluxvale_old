@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { CreatePodForm } from "./CreatePodForm";
 import * as hooks from "@/api/hooks";
+import type { CatalogApp } from "@/api/catalog-types";
 import { queryClient } from "@/lib/query-client";
 
 // Mock the hooks
@@ -15,6 +16,7 @@ vi.mock("@/api/hooks", async () => {
     useCreatePod: vi.fn(),
     useClusters: vi.fn(),
     useDeployPod: vi.fn(),
+    useApps: vi.fn(),
   };
 });
 
@@ -46,9 +48,45 @@ const mockClusters = [
   { id: "550e8400-e29b-41d4-a716-446655440002", name: "Production", region: "us-east" },
 ];
 
+const mockCatalogApps: CatalogApp[] = [
+  {
+    id: "app-1",
+    name: "WordPress",
+    slug: "wordpress",
+    tagline: "Blog platform",
+    description: "WordPress is a content management system.",
+    icon_url: null,
+    source_url: null,
+    docs_url: null,
+    inserted_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    appVersions: [
+      {
+        id: "ver-1",
+        version: "6.4.0",
+        image: "wordpress:6.4-apache",
+        port: 80,
+        default_cpu_cores: "0.5",
+        default_memory_mb: 512,
+        default_storage_gb: 5,
+        default_env_vars: { WORDPRESS_DB_HOST: "db" },
+        release_notes: null,
+        published_at: "2026-01-01T00:00:00Z",
+        inserted_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+    ],
+  },
+];
+
 // Radix Select interaction: click the trigger to open, then click the option.
 async function pickCluster(user: Awaited<ReturnType<typeof userEvent.setup>>, name: RegExp) {
   await user.click(screen.getByLabelText(/Cluster/i));
+  await user.click(await screen.findByRole("option", { name }));
+}
+
+async function pickCatalogApp(user: Awaited<ReturnType<typeof userEvent.setup>>, name: RegExp) {
+  await user.click(screen.getByLabelText(/Catalog app/i));
   await user.click(await screen.findByRole("option", { name }));
 }
 
@@ -104,13 +142,27 @@ describe("CreatePodForm", () => {
       failureReason: null,
       variables: undefined,
     } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    // Default mock for useApps (empty catalog — existing tests don't use the picker)
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: [],
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve([]),
+    } as unknown as ReturnType<typeof hooks.useApps>);
   });
 
   // Helper to render with providers
-  function renderWithProviders(ui: React.ReactElement) {
+  function renderWithProviders(ui: React.ReactElement, initialEntry?: string) {
     return render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={initialEntry ? [initialEntry] : undefined}>{ui}</MemoryRouter>
       </QueryClientProvider>
     );
   }
@@ -683,5 +735,245 @@ describe("CreatePodForm", () => {
     await waitFor(() => {
       expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods"] });
     });
+  });
+
+  // --- Catalog app picker (fluxvale-deg.2) ---
+
+  it("renders catalog app picker populated with catalog apps", async () => {
+    const user = userEvent.setup();
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockCatalogApps,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(mockCatalogApps),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    await user.click(screen.getByLabelText(/Catalog app/i));
+    expect(await screen.findByRole("option", { name: /WordPress/i })).toBeInTheDocument();
+  });
+
+  it("shows error placeholder when catalog apps fail to load", () => {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isPending: false,
+      isError: true,
+      isSuccess: false,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(undefined),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText("Error loading catalog")).toBeInTheDocument();
+  });
+
+  it("prefills form fields when a catalog app is selected", async () => {
+    const user = userEvent.setup();
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockCatalogApps,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(mockCatalogApps),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    await pickCatalogApp(user, /WordPress/i);
+
+    // Image prefilled from AppVersion
+    expect(screen.getByLabelText(/Docker Image/i)).toHaveValue("wordpress:6.4-apache");
+    // Port prefilled
+    expect(screen.getByLabelText(/Container Port/i)).toHaveValue(80);
+    // Memory prefilled (512 MB)
+    expect(screen.getByLabelText(/Memory/i)).toHaveTextContent("512 MB");
+    // Storage prefilled (5 GB)
+    expect(screen.getByLabelText(/Storage/i)).toHaveTextContent("5 GB");
+    // Env var prefilled
+    expect(screen.getByDisplayValue("WORDPRESS_DB_HOST")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("db")).toBeInTheDocument();
+  });
+
+  it("preselects app from ?app= query param on mount", async () => {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockCatalogApps,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(mockCatalogApps),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm initialAppId="app-1" />);
+
+    // Wait for the mount effect to prefill from the AppVersion
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Docker Image/i)).toHaveValue("wordpress:6.4-apache");
+    });
+    // Port prefilled too
+    expect(screen.getByLabelText(/Container Port/i)).toHaveValue(80);
+  });
+
+  it("does not preselect when ?app= refers to a non-existent app", () => {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockCatalogApps,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(mockCatalogApps),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm initialAppId="does-not-exist" />);
+
+    // Picker stays at the placeholder
+    expect(screen.getByLabelText(/Catalog app/i)).toHaveTextContent(
+      /Select a catalog app to prefill/i
+    );
+    // Image stays at the default (empty)
+    expect(screen.getByLabelText(/Docker Image/i)).toHaveValue("");
+  });
+
+  it("includes app_version_id in the create payload when an app is selected", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-789" } });
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: mockCatalogApps,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(mockCatalogApps),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // Pick the catalog app (prefills image/port/resources)
+    await pickCatalogApp(user, /WordPress/i);
+    // Fill in the pod name (the only field not prefilled)
+    await user.type(screen.getByLabelText(/Pod Name/i), "My WP");
+    // Select cluster
+    await pickCluster(user, /Local/i);
+
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ app_version_id: "ver-1" })
+      );
+    });
+  });
+
+  it("omits app_version_id from the create payload for a custom-image deploy", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-000" } });
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    // No catalog app selected — manual entry
+    await user.type(screen.getByLabelText(/Pod Name/i), "Custom App");
+    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
+    await pickCluster(user, /Local/i);
+
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalled();
+    });
+    const payload = mockCreateMutateAsync.mock.calls[0][0];
+    expect(payload.app_version_id).toBeUndefined();
   });
 });

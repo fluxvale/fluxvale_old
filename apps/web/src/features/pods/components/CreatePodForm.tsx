@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ClusterAttributes, CreatePodPayload } from "@/api/pod-types";
-import { useCreatePod, useDeployPod, useClusters } from "@/api/hooks";
+import type { CatalogApp } from "@/api/catalog-types";
+import { useCreatePod, useDeployPod, useClusters, useApps } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
@@ -56,9 +57,11 @@ const storageOptions = [
 
 interface CreatePodFormProps {
   className?: string;
+  /** App id to preselect on mount (e.g. from a ?app= query param). */
+  initialAppId?: string;
 }
 
-export function CreatePodForm({ className }: CreatePodFormProps) {
+export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   const navigate = useNavigate();
   const createPod = useCreatePod();
   const { data: clusters, isLoading: clustersLoading, error: clustersError } = useClusters();
@@ -86,13 +89,69 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
   const [hasEnvVarError, setHasEnvVarError] = useState(false);
 
+  // Catalog app picker (optional prefill from a catalog AppVersion)
+  const { data: apps, isLoading: appsLoading, isError: appsError } = useApps();
+
+  const catalogApps = useMemo(
+    () => (apps ?? []).filter((app) => !!app.appVersions?.length),
+    [apps]
+  );
+
+  const [selectedAppId, setSelectedAppId] = useState<string>("");
+  const didInitFromUrl = useRef(false);
+
+  const selectedAppVersionId = useMemo(() => {
+    const app = catalogApps.find((a) => a.id === selectedAppId);
+    return app?.appVersions?.[0]?.id;
+  }, [catalogApps, selectedAppId]);
+
+  function prefillFromApp(app: CatalogApp) {
+    const latest = app.appVersions?.[0];
+    /* istanbul ignore if -- defensive: catalogApps filters for apps with versions */
+    if (!latest) return;
+    setValue("image", latest.image);
+    setValue("port", latest.port);
+    setValue("cpu_cores", Number(latest.default_cpu_cores));
+    setValue("memory_mb", latest.default_memory_mb);
+    setValue("storage_gb", latest.default_storage_gb);
+    /* istanbul ignore next -- defensive: backend type is Record<string,string>, guards against null serialization */
+    setValue("env_vars", latest.default_env_vars ?? {});
+  }
+
+  // On mount: preselect app from initialAppId prop (catalog deep-link)
+  useEffect(() => {
+    /* istanbul ignore if -- guards against double-init in React StrictMode */
+    if (didInitFromUrl.current) return;
+    if (appsLoading || appsError || catalogApps.length === 0) return;
+    didInitFromUrl.current = true;
+
+    if (initialAppId) {
+      const app = catalogApps.find((a) => a.id === initialAppId);
+      if (app) {
+        setSelectedAppId(app.id);
+        prefillFromApp(app);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appsLoading, appsError, catalogApps, initialAppId]);
+
+  const handleAppChange = (appId: string) => {
+    setSelectedAppId(appId);
+    const app = catalogApps.find((a) => a.id === appId);
+    if (app) prefillFromApp(app);
+  };
+
   const queryClient = useQueryClient();
   const deployPod = useDeployPod();
 
   const onSubmit = async (data: CreatePodFormData) => {
     // Step 1: Create the pod (saves to database)
     // Backend auto-generates slug and subdomain
-    const newPod = await createPod.mutateAsync(data as CreatePodPayload);
+    const payload = {
+      ...data,
+      app_version_id: selectedAppVersionId,
+    } as CreatePodPayload;
+    const newPod = await createPod.mutateAsync(payload);
     const createdPodId = newPod?.data?.id;
 
     /* istanbul ignore if -- defensive: the backend contract guarantees a pod id;
@@ -129,6 +188,40 @@ export function CreatePodForm({ className }: CreatePodFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={cn("space-y-6", className)}>
+      {/* Catalog app (optional prefill) */}
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="catalog-app" className="text-sm font-medium text-content">
+          Catalog app (optional)
+        </label>
+        <Select
+          value={selectedAppId}
+          onValueChange={handleAppChange}
+          disabled={appsLoading || appsError}
+        >
+          <SelectTrigger id="catalog-app" aria-label="Catalog app">
+            <SelectValue
+              placeholder={
+                appsLoading
+                  ? "Loading..."
+                  : appsError
+                    ? "Error loading catalog"
+                    : "Select a catalog app to prefill"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {catalogApps.map((app) => (
+              <SelectItem key={app.id} value={app.id}>
+                {app.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-content-muted">
+          Choose a catalog app to prefill the defaults, or skip to enter a custom image.
+        </p>
+      </div>
+
       {/* Name */}
       <Input
         label="Pod Name"
