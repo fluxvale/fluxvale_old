@@ -77,6 +77,18 @@ jobs:
             helm lint cert-manager -f infra/helm/cert-manager/values.yaml
           fi
 
+      - name: Lint Reflector values against upstream chart
+        run: |
+          helm repo add emberstack https://emberstack.github.io/helm-charts
+          helm repo update
+          helm pull emberstack/reflector --untar
+          for values_file in infra/helm/reflector/values-*.yaml; do
+            if [ -f "$values_file" ]; then
+              echo "Linting $values_file against emberstack/reflector chart"
+              helm lint reflector -f "$values_file"
+            fi
+          done
+
   lint-k8s:
     if: inputs.lint-k8s
     runs-on: ubuntu-latest

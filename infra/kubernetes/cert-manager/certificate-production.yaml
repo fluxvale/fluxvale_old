@@ -1,6 +1,7 @@
 ---
 # Production wildcard Certificate for *.fluxvale.app
 # Serves all subdomains with a single certificate.
+# Reflector annotations auto-replicate the TLS secret to all app namespaces.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -18,3 +19,7 @@ spec:
   dnsNames:
     - "*.fluxvale.app"
     - "fluxvale.app"
+  secretTemplate:
+    annotations:
+      reflector.v1.k8s.emberstack.com/reflection-allowed: "true"
+      reflector.v1.k8s.emberstack.com/reflection-auto-enabled: "true"
