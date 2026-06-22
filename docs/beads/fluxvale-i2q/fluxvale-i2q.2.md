@@ -17,8 +17,8 @@ This means staging pods are not reachable via a real URL, which blocks any end-t
 ## Decisions
 
 - **Staging domain**: `staging.fluxvale.app` (not `staging.fluxvale.com` — `.com` is for the control plane)
-- **Wildcard strategy**: Re-use the existing `*.fluxvale.app` wildcard cert. The subdomain format is `<slug>.staging.fluxvale.app`, which is covered by `*.fluxvale.app`.
-- **Cluster record update**: The `Cluster` resource (or seed data) needs a `domain` field. Staging cluster should have `domain: "staging.fluxvale.app"`.
+- **Wildcard strategy**: A dedicated `*.staging.fluxvale.app` wildcard cert (created in `i2q.1`). The existing `*.fluxvale.app` cert does NOT cover `<slug>.staging.fluxvale.app` — it only matches single-label subdomains.
+- **Cluster record update**: The `Cluster` resource needs a `domain` field. Staging cluster should have `domain: "staging.fluxvale.app"`. Move domain selection from hardcoded `if/else` to data-driven via the Cluster record.
 
 ## References
 
