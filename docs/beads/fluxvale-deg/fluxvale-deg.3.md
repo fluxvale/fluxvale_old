@@ -95,4 +95,7 @@ Extend to accept an `installed` boolean: `appToCatalogItem(app, installed)`. The
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
+- **Closed at:** 2026-06-22
+- **Merged via:** PR #198
+- **Outcome:** Derived installed state for catalog apps from the user's pods via `app_version_id`. Catalog cards flip from Install to Open when deployed; Install deep-links to `/pods/new?app=<id>`, Open navigates to the most recently inserted pod detail page. Fails safe to Install when pod data is unavailable. Added `buildInstalledState` helper with a deterministic pod-id tie-break for equal timestamps. Covered by 23 tests.
