@@ -17,11 +17,36 @@ This task fixes the foundation so that all subsequent ingress tasks (i2q.2–i2q
 ## Decisions
 
 - **Two wildcard certs**: Production uses `wildcard-fluxvale-app-tls` (`*.fluxvale.app`); staging uses `wildcard-staging-fluxvale-app-tls` (`*.staging.fluxvale.app`). The staging cert is a new `Certificate` CRD mirroring the production one (`certificate-staging.yaml`), using the same Cloudflare DNS-01 ClusterIssuer.
-- **Copy-on-deploy strategy**: When the deployer creates an app namespace, it copies the appropriate wildcard secret from `platform` into that namespace (based on cluster environment).
-- **Why not TLSStore / defaultCertificate?** Traefik's `TLSStore` requires cluster-wide configuration changes and doesn't work well with namespace-scoped IngressRoutes. Copying the secret is simpler and more explicit.
-- **Secret copy mechanism**: Use `Kubereq` to read the secret from `platform`, then create it in the app namespace with the same data. This is a one-time copy per namespace, not per pod.
-- **Ingress module update**: Add `tls_secret_name` option to the `Ingress.create` spec. When provided, the IngressRoute uses `tls.secretName` instead of `tls.certResolver`.
+- **Secret replication via Reflector (IaC, not application code)**: Deploy the [Reflector](https://github.com/emmanuel-keller/reflector) Helm operator. It auto-replicates annotated K8s secrets across namespaces. Annotate the wildcard cert secrets (`reflector.v1.mittwald.de/reflects: "true"`) so they auto-copy from `platform` into `fluxvale-staging` / `fluxvale-production` namespaces. No `Kubereq.apply` calls in the deployer.
+- **Why Reflector, not fnox or manual copy**: fnox handles *static* secrets from Bitwarden (API tokens, DB URLs). TLS certs are *dynamic* — issued by cert-manager at runtime, rotating periodically. They can't be stored in Bitwarden. The existing manual duplication pattern (same secret declared multiple times in fnox/kubectl) is fragile and doesn't work for dynamic certs. Reflector is the standard IaC-native solution for this.
+- **Why not TLSStore / defaultCertificate?** Traefik's `TLSStore` requires `allowCrossNamespace` config and cluster-wide changes. Reflector is simpler and more explicit — each namespace gets its own copy of the secret.
+- **Ingress module update**: Add `tls_secret_name` to `Ingress.create` spec type and `build_manifest/3`. When `tls_secret_name` is present and `tls: true`, emit `tls: %{"secretName" => tls_secret_name}` instead of `tls: %{"certResolver" => cert_resolver}`. When absent, falls back to existing `certResolver` behavior (backward compatible).
+- **Environment-aware secret mapping**: `:production` → `wildcard-fluxvale-app-tls`, `:staging` → `wildcard-staging-fluxvale-app-tls`, `:local` → no-op (kind uses HTTP, no TLS).
+- **Scope boundary with i2q.2**: This task makes `ingress_spec/2` pass `tls_secret_name` for production. It does NOT change the staging domain (still `localhost`) or enable TLS for staging — that's i2q.2. The staging cert + Reflector will already be in place when i2q.2 flips the switch.
 - **Local dev**: In kind, keep using HTTP (`web` entrypoint, no TLS). Wildcard certs only matter for staging/production.
+
+## Implementation Plan
+
+### Infra changes (`infra/`)
+
+| File | Change |
+|------|--------|
+| `helm/reflector/values-baremetal.yaml` | **NEW** — Helm values for Reflector operator. |
+| `ansible/roles/reflector/tasks/main.yml` | **NEW** — Helm install role (repo add → upgrade --install → wait). Mirrors `cert_manager` role pattern. |
+| `ansible/roles/reflector/defaults/main.yml` | **NEW** — chart version, namespace, values path. |
+| `ansible/playbooks/bootstrap.yml` | Add `reflector` role after `cert_manager`, before `cert_manager_issuers`. |
+| `kubernetes/cert-manager/certificate-production.yaml` | Add Reflector annotations for auto-replication. |
+| `kubernetes/cert-manager/certificate-staging.yaml` | **NEW** — staging wildcard cert CRD for `*.staging.fluxvale.app`, with Reflector annotations. |
+| `ansible/roles/cert_manager_issuers/tasks/main.yml` | Add apply + wait-for-Ready + verify-secret block for staging cert. |
+
+### Backend changes (`apps/platform/`)
+
+| File | Change |
+|------|--------|
+| `lib/flux_vale/clients/k8s/resources/ingress.ex` | Add `tls_secret_name` to `@type spec` and `build_manifest/3`. When present → `tls.secretName`; else → `tls.certResolver`. |
+| `lib/flux_vale/domains/infrastructure/resources/pod.ex` | Update `ingress_spec/2` to pass `tls_secret_name` for production. |
+| `test/flux_vale/clients/k8s/resources/ingress_test.exs` | Add test: `tls_secret_name` present → `tls.secretName` emitted, `certResolver` absent. |
+| `test/flux_vale/domains/infrastructure/pod_test.exs` | Update deploy test: verify `tls_secret_name` is passed in ingress spec. |
 
 ## References
 
@@ -43,8 +68,8 @@ This task fixes the foundation so that all subsequent ingress tasks (i2q.2–i2q
 
 ## Completion
 
-- **Status:** Open
-- **Claimed at:**
+- **Status:** In Progress
+- **Claimed at:** 2026-06-22
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**
