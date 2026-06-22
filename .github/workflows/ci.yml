@@ -17,6 +17,7 @@ jobs:
       infra-helm: ${{ steps.filter.outputs.infra-helm }}
       infra-k8s: ${{ steps.filter.outputs.infra-k8s }}
       infra-ansible: ${{ steps.filter.outputs.infra-ansible }}
+      openapi: ${{ steps.openapi-changes.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,6 +56,27 @@ jobs:
               - '.github/workflows/infra-ci.yml'
               - 'mise.toml'
 
+      - name: Check for OpenAPI-relevant changes
+        id: openapi-changes
+        run: |
+          # OpenAPI spec changes when Ash domains (except identity), the router,
+          # or the diff workflow itself change.
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BASE"...HEAD -- \
+            'apps/platform/lib/flux_vale/domains/' \
+            'apps/platform/lib/flux_vale_web/ash_json_api_router.ex' \
+            '.github/workflows/openapi-diff.yml' \
+            | grep -v '/identity/' || true)
+          if [ -n "$CHANGED" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   platform-ci:
     name: Platform CI
     needs: check-changes
@@ -86,7 +108,7 @@ jobs:
     if: >-
       ${{
         github.event_name == 'pull_request' &&
-        needs.check-changes.outputs.platform == 'true'
+        needs.check-changes.outputs.openapi == 'true'
       }}
     uses: ./.github/workflows/openapi-diff.yml
 
