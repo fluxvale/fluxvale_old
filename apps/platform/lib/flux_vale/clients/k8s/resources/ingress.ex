@@ -12,7 +12,8 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
         service_name: "my-app",       # Required: target service name
         service_port: 80,             # Required: target service port
         tls: true,                    # Optional: enable TLS (default: false)
-        cert_resolver: "letsencrypt" # Optional: cert-manager resolver (default: "letsencrypt")
+        tls_secret_name: "wildcard-fluxvale-app-tls",  # Optional: reference existing TLS secret
+        cert_resolver: "letsencrypt"  # Optional: cert-manager resolver (used when no tls_secret_name)
       }
 
   In local dev, entryPoint is `web` (HTTP). In production, entryPoint is
@@ -30,6 +31,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
           required(:service_port) => integer(),
           optional(:tls) => boolean(),
           optional(:domain) => String.t(),
+          optional(:tls_secret_name) => String.t(),
           optional(:cert_resolver) => String.t()
         }
 
@@ -138,6 +140,7 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     service_port = spec.service_port
     tls_enabled = Map.get(spec, :tls, false)
     cert_resolver = Map.get(spec, :cert_resolver, @default_cert_resolver)
+    tls_secret_name = Map.get(spec, :tls_secret_name)
     # Default to "localhost" for local dev, but allow custom domain for production
     domain = Map.get(spec, :domain, "localhost")
 
@@ -164,12 +167,19 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
       "routes" => [route]
     }
 
-    # Add TLS config if enabled
+    # Add TLS config if enabled.
+    # Prefer tls_secret_name (references a pre-existing wildcard cert) over
+    # cert_resolver (which requests a new cert per subdomain — rate-limit risk).
     spec_with_tls =
-      if tls_enabled do
-        Map.put(base_spec, "tls", %{"certResolver" => cert_resolver})
-      else
-        base_spec
+      cond do
+        not tls_enabled ->
+          base_spec
+
+        tls_secret_name ->
+          Map.put(base_spec, "tls", %{"secretName" => tls_secret_name})
+
+        true ->
+          Map.put(base_spec, "tls", %{"certResolver" => cert_resolver})
       end
 
     %{

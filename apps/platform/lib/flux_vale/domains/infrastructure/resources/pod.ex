@@ -574,17 +574,15 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp ingress_spec(pod, cluster) do
+    production? = cluster.environment == :production
+
     %{
       subdomain: pod.subdomain,
       service_name: "app",
       service_port: 80,
-      tls: cluster.environment == :production,
-      domain:
-        if cluster.environment == :production do
-          "fluxvale.app"
-        else
-          "localhost"
-        end
+      tls: production?,
+      tls_secret_name: if(production?, do: "wildcard-fluxvale-app-tls"),
+      domain: if(production?, do: "fluxvale.app", else: "localhost")
     }
   end
 
