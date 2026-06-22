@@ -55,7 +55,13 @@ export function buildInstalledState(
     const appId = pod.appVersionId ? versionToApp.get(pod.appVersionId) : undefined;
     if (!appId) continue;
     const incumbent = latestPodByApp.get(appId);
-    if (!incumbent || pod.inserted_at > incumbent.insertedAt) {
+    // Deterministic: newest inserted_at wins, tie-break by pod id so the
+    // result is stable regardless of the pods endpoint's iteration order.
+    if (
+      !incumbent ||
+      pod.inserted_at > incumbent.insertedAt ||
+      (pod.inserted_at === incumbent.insertedAt && pod.id > incumbent.podId)
+    ) {
       latestPodByApp.set(appId, { podId: pod.id, insertedAt: pod.inserted_at });
     }
   }

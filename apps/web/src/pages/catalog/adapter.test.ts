@@ -114,6 +114,19 @@ describe("buildInstalledState", () => {
     expect(state.appIdToPodId.get("app-1")).toBe("pod-new");
   });
 
+  it("tie-breaks deterministically by pod id when inserted_at is equal", () => {
+    const apps = [makeApp()];
+    const pods = [
+      makePod({ id: "pod-a", inserted_at: "2026-06-10T00:00:00Z" }),
+      makePod({ id: "pod-c", inserted_at: "2026-06-10T00:00:00Z" }),
+      makePod({ id: "pod-b", inserted_at: "2026-06-10T00:00:00Z" }),
+    ];
+    const state = buildInstalledState(apps, pods);
+
+    // Equal timestamps — highest pod id wins, regardless of input order.
+    expect(state.appIdToPodId.get("app-1")).toBe("pod-c");
+  });
+
   it("ignores pods without an app_version_id (manual deploys)", () => {
     const apps = [makeApp()];
     const pods = [makePod({ appVersionId: undefined })];
