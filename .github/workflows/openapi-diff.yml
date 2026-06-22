@@ -1,10 +1,7 @@
 name: OpenAPI Diff
 
 on:
-  pull_request:
-    paths:
-      - 'apps/platform/**'
-      - '.github/workflows/openapi-diff.yml'
+  workflow_call:
 
 env:
   ELIXIR_VERSION: '1.19.5'

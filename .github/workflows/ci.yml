@@ -33,6 +33,7 @@ jobs:
               - '.github/workflows/platform-ci.yml'
               - '.github/workflows/platform-build.yml'
               - '.github/workflows/platform-publish.yml'
+              - '.github/workflows/openapi-diff.yml'
             web:
               - 'apps/web/**'
               - '.github/workflows/web-ci.yml'
@@ -75,6 +76,19 @@ jobs:
     uses: ./.github/workflows/platform-build.yml
     with:
       ref: ${{ github.sha }}
+
+  openapi-diff:
+    name: OpenAPI Diff
+    needs: check-changes
+    permissions:
+      contents: read
+      pull-requests: write
+    if: >-
+      ${{
+        github.event_name == 'pull_request' &&
+        needs.check-changes.outputs.platform == 'true'
+      }}
+    uses: ./.github/workflows/openapi-diff.yml
 
   platform-publish:
     name: Publish Platform Image
@@ -231,6 +245,7 @@ jobs:
       - platform-ci
       - platform-build
       - platform-publish
+      - openapi-diff
       - web-ci
       - web-build
       - web-publish
@@ -255,6 +270,14 @@ jobs:
           fi
           if [ "${{ needs.platform-build.result }}" = "cancelled" ]; then
             echo "Platform build was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.openapi-diff.result }}" = "failure" ]; then
+            echo "OpenAPI diff failed"
+            exit 1
+          fi
+          if [ "${{ needs.openapi-diff.result }}" = "cancelled" ]; then
+            echo "OpenAPI diff was cancelled"
             exit 1
           fi
           if [ "${{ needs.platform-publish.result }}" = "failure" ]; then
