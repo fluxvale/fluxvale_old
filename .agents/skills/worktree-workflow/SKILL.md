@@ -51,11 +51,22 @@ The worktree has its own working tree but shares `.git`. Dependencies need to be
 
 ### Web (`apps/web`)
 
-Symlink `node_modules` from the main repo to avoid re-installing:
+Symlink `node_modules` from the main repo to avoid re-installing. **You must be inside the worktree's `apps/web/` directory** — the relative path below assumes that CWD:
 
 ```bash
-ln -s ../../fluxvale/apps/web/node_modules apps/web/node_modules
+cd apps/web
+ln -s ../../../fluxvale/apps/web/node_modules node_modules
 ```
+
+**Why three `../`?** The symlink lives at `<worktree>/apps/web/node_modules`. Relative paths resolve from the symlink's directory (`<worktree>/apps/web/`), so: `../` → `apps/`, `../../` → worktree root, `../../../` → the parent directory where both the worktree and main repo live as siblings (e.g. `~/Work/FluxVale/`). Then `fluxvale/apps/web/node_modules` reaches the main repo's `node_modules`.
+
+**Verify it works** — a broken symlink fails silently (the directory listing shows the symlink, but Node can't resolve packages through it):
+
+```bash
+node -e "console.log(require.resolve('vitest/package.json'))"
+```
+
+If this prints a path, the symlink is correct. If it throws `MODULE_NOT_FOUND`, recreate the symlink with the right number of `../` levels.
 
 Run `npm run typecheck` / `npm run lint` / `npm run test:run` — they work with symlinked `node_modules`.
 
