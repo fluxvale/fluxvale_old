@@ -26,16 +26,23 @@ This epic unblocks the MVP App Catalog (`fluxvale-0t1`) and Billing (`fluxvale-b
 
 ## Subtasks
 
-To be created as child beads issues:
+Created as child beads issues — linear dependency chain (each enables the next):
 
-### i2q.1 — Staging Subdomain Assignment
+### i2q.1 — Wildcard Certificate Rollout to App Namespaces
+**Goal:** The `*.fluxvale.app` wildcard cert is available in app namespaces so IngressRoutes can reference it without requesting new certs per pod.
+
+- Copy wildcard secret from `platform` namespace into each app namespace at deploy time
+- Add `tls_secret_name` option to `Ingress.create` spec; use it instead of `certResolver`
+- Decision: copy-on-deploy (simpler than TLSStore/defaultCertificate)
+
+### i2q.2 — Staging Subdomain Assignment  *(depends on i2q.1)*
 **Goal:** Deployed pods in the staging cluster get real subdomains like `hidden-waterfall-4821.staging.fluxvale.app` instead of `hidden-waterfall-4821.localhost`.
 
-- Update `ingress_spec/2` in `Pod` resource to use `staging.fluxvale.app` for `:staging` environment clusters
-- Update `Cluster` resource seed data (or create a staging cluster record) with `domain: "staging.fluxvale.app"`
+- Add `domain` field to `Cluster` resource; move domain selection from hardcoded `if/else` to data-driven
+- Staging cluster gets `domain: "staging.fluxvale.app"`
 - Verify end-to-end: deploy a test pod, `curl https://<subdomain>.staging.fluxvale.app` returns the app
 
-### i2q.2 — Production Subdomain End-to-End Validation
+### i2q.3 — Production Subdomain End-to-End Validation  *(depends on i2q.2)*
 **Goal:** Confirm that pods deployed to the production cluster are reachable via `https://<subdomain>.fluxvale.app`.
 
 - Deploy a test pod to production namespace
@@ -43,24 +50,24 @@ To be created as child beads issues:
 - Document the verification steps
 - Fix any issues found (Traefik rule, cert reference, DNS propagation)
 
-### i2q.3 — Custom Domain Support (Backend)
+### i2q.4 — Custom Domain Support (Backend)  *(depends on i2q.3)*
 **Goal:** Users can assign their own domain to a pod, and cert-manager issues a dedicated TLS certificate for it.
 
-- Add `custom_domains` JSON/array attribute to `Pod` resource (was deferred from Pod Resource ticket)
-- Extend `ingress_spec/2` to generate additional `Host()` rules for each custom domain
-- Create `Certificate` CRD per custom domain via cert-manager (DNS-01 or HTTP-01)
-- CNAME validation: ensure user's DNS points to Netcup before attempting cert issuance
-- Store cert secret reference on the pod record
+- Create `Domain` Ash resource (separate table, not JSONB on Pod): `name`, `status` enum, `certificate_secret_name`, `belongs_to :pod`
+- Per-domain `Certificate` CRD via HTTP-01 challenge (Traefik handles `/.well-known/acme-challenge/`)
+- CNAME validation: ensure user's DNS points to our origin before cert issuance
+- Extend `Ingress.create` to support additional `Host()` rules for custom domains
+- MVP limit: 1 custom domain per pod
 
-### i2q.4 — Domain Management API
+### i2q.5 — Domain Management API  *(depends on i2q.4)*
 **Goal:** REST endpoints to list, add, and remove domains for a pod.
 
 - `GET /api/pods/:id/domains` — list primary subdomain + custom domains
 - `POST /api/pods/:id/domains` — add a custom domain (with CNAME validation)
-- `DELETE /api/pods/:id/domains/:domain` — remove a custom domain + clean up cert
-- Authorization: only pod owner can manage domains
+- `DELETE /api/domains/:id` — remove a custom domain + clean up cert
+- Authorization: only pod owner can manage domains (`relates_to_actor_via`)
 
-### i2q.5 — Domain Management UI
+### i2q.6 — Domain Management UI  *(depends on i2q.5)*
 **Goal:** Frontend page/modal where users see and configure their pod's domains.
 
 - Pod detail page shows primary subdomain (copy-to-clipboard)
@@ -68,18 +75,12 @@ To be created as child beads issues:
 - Display TLS status per domain (pending / active / error)
 - Remove custom domain button with confirmation
 
-### i2q.6 — Wildcard Certificate Rollout to App Namespaces
-**Goal:** The `*.fluxvale.app` wildcard cert is available in app namespaces so IngressRoutes can reference it without requesting new certs per pod.
-
-- Option A: Copy wildcard secret to app namespaces via cert-manager's `Certificate` in each namespace
-- Option B: Use Traefik `TLSStore` or `defaultCertificate` to avoid per-namespace secrets
-- Evaluate and implement the cleanest approach
-
 ## Decisions
 
-### 1. Staging Domain
+### 1. Staging Domain & TLS
 - **staging.fluxvale.app** — not `staging.fluxvale.com`. The `.com` domain is for the control plane; `.app` is for customer apps. Staging is functionally a "customer app environment" even though it hosts our own apps.
-- A wildcard cert for `*.staging.fluxvale.app` may be needed, OR staging can use the existing `*.fluxvale.app` wildcard with a staging subdomain prefix (`<pod>-staging.fluxvale.app`). Decision: use `*.fluxvale.app` with `staging` as a subdomain prefix to avoid extra cert management: `hidden-waterfall-4821.staging.fluxvale.app`.
+- **Separate `*.staging.fluxvale.app` wildcard cert.** The existing `*.fluxvale.app` wildcard does NOT cover two-level-deep subdomains (`<slug>.staging.fluxvale.app`). A wildcard `*.fluxvale.app` only matches single labels (e.g. `staging.fluxvale.app`), not `foo.staging.fluxvale.app`. Therefore a dedicated `Certificate` CRD for `*.staging.fluxvale.app` is required, mirroring the production pattern. cert-manager + Cloudflare DNS-01 is already in place, so this is one additional manifest (`certificate-staging.yaml`).
+- **URL format**: `<slug>.staging.fluxvale.app` (e.g. `hidden-waterfall-4821.staging.fluxvale.app`).
 
 ### 2. Custom Domain TLS Strategy
 - **Per-domain Certificate** (not wildcard). For `myapp.example.com`, cert-manager creates a dedicated `Certificate` CRD with DNS-01 or HTTP-01. This is safer and more standard than asking users to delegate DNS to us.
@@ -90,7 +91,8 @@ To be created as child beads issues:
 - Future: dynamic per-app A records via Cloudflare API when multi-region scaling makes it necessary.
 
 ### 4. IngressRoute TLS Reference
-- Production app IngressRoutes should reference the wildcard cert secret (`wildcard-fluxvale-app-tls`) directly instead of using `certResolver: letsencrypt`. This avoids rate-limiting and unnecessary cert issuance for every pod.
+- App IngressRoutes should reference the wildcard cert secret directly instead of using `certResolver: letsencrypt`. This avoids rate-limiting and unnecessary cert issuance for every pod.
+- Production clusters reference `wildcard-fluxvale-app-tls`; staging clusters reference `wildcard-staging-fluxvale-app-tls`.
 - The `Ingress.create/4` spec needs a `tls_secret_name` option for this.
 
 ### 5. Scope Boundaries
@@ -101,7 +103,7 @@ To be created as child beads issues:
 
 1. Does `*.fluxvale.app` already resolve to the Netcup server? (m71/8bu says yes, but needs live verification.)
 2. Is the wildcard cert secret (`wildcard-fluxvale-app-tls`) accessible from app namespaces, or only from `platform`?
-3. Should staging use the same `*.fluxvale.app` wildcard or a separate staging cert?
+3. ~~Should staging use the same `*.fluxvale.app` wildcard or a separate staging cert?~~ **Resolved:** Separate `*.staging.fluxvale.app` wildcard cert (Decision 1).
 4. Do we need a `Domain` Ash resource (separate table) or can `custom_domains` live as a JSONB array on `Pod`?
 5. For custom domains, should we support HTTP-01 (simpler, requires no DNS provider token) or DNS-01 (works behind proxies)?
 

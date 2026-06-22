@@ -1,4 +1,4 @@
-# beads Task: dtf — Task i2q.2: Production Subdomain E2E Validation
+# beads Task: i2q.3 — Production Subdomain E2E Validation
 
 ## Goal
 
@@ -8,7 +8,7 @@ Confirm that pods deployed to the production cluster are reachable via `https://
 
 Production theoretically already works — `ingress_spec/2` uses `fluxvale.app` for `:production` clusters, and the wildcard cert for `*.fluxvale.app` is in place. However, this has **never been end-to-end validated** with a real deployed app. This task closes that gap.
 
-If staging (mda) revealed any issues, apply the same fixes to production. If everything works, this is primarily a verification + documentation task.
+If staging (i2q.2) revealed any issues, apply the same fixes to production. If everything works, this is primarily a verification + documentation task.
 
 ## Decisions
 
@@ -19,8 +19,8 @@ If staging (mda) revealed any issues, apply the same fixes to production. If eve
 ## References
 
 - Parent epic: `fluxvale-i2q`
-- Depends on: `fluxvale-mda` (staging subdomain assignment)
-- Precedes: `fluxvale-bwr` (custom domain backend)
+- Depends on: `fluxvale-i2q.2` (staging subdomain assignment)
+- Precedes: `fluxvale-i2q.4` (custom domain backend)
 - Wildcard cert: `docs/beads/fluxvale-m71/fluxvale-m71.13.md`
 - Cloudflare DNS: `docs/beads/fluxvale-m71/fluxvale-8bu.md`
 

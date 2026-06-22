@@ -1,4 +1,4 @@
-# beads Task: j61 — Task i2q.4: Domain Management API
+# beads Task: i2q.5 — Domain Management API
 
 ## Goal
 
@@ -6,7 +6,7 @@ REST endpoints to list, add, and remove custom domains for a pod, with ownership
 
 ## Context
 
-This task exposes the `Domain` resource from `fluxvale-bwr` through the JSON:API layer. Users can manage their pod's domains without touching K8s directly.
+This task exposes the `Domain` resource from `fluxvale-i2q.4` through the JSON:API layer. Users can manage their pod's domains without touching K8s directly.
 
 ## Decisions
 
@@ -27,8 +27,8 @@ This task exposes the `Domain` resource from `fluxvale-bwr` through the JSON:API
 ## References
 
 - Parent epic: `fluxvale-i2q`
-- Depends on: `fluxvale-bwr` (custom domain backend)
-- Precedes: `fluxvale-rrg` (domain management UI)
+- Depends on: `fluxvale-i2q.4` (custom domain backend)
+- Precedes: `fluxvale-i2q.6` (domain management UI)
 - Router: `apps/platform/lib/flux_vale_web/ash_json_api_router.ex`
 - Domain pattern: See `FluxVale.Infrastructure.Cluster` and `FluxVale.Infrastructure.Pod` for JSON:API registration examples
 
