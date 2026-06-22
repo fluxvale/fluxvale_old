@@ -121,6 +121,21 @@ This skill guides a focused, one-shot code review of TypeScript, React, and Vite
    - Use fragments (`<>...</>`) instead of unnecessary wrapper `div`s
    - Keep JSX readable — extract complex expressions to variables or components
    - Use `key` prop correctly on list items (stable IDs, not array indices)
+
+6. **Form + Select Constraint Checking**
+   - When programmatically setting values on `Select`/dropdown components backed by **fixed option lists** (e.g. Radix Select with discrete values like `[128, 256, 512, 1024]`), verify the value falls within the available options.
+   - Values outside the option set render **blank** — the trigger shows no text, the user can't see or change the hidden value, and the form silently holds an invisible value.
+   - Check any `setValue` / `field.onChange` / `onChange` that writes a data-sourced value (API response, default, prefill) into a fixed-option field. Snap to the nearest valid option or relax the UI to a free-form input.
+   ```typescript
+   // BAD: default_memory_mb=768 is not in [128, 256, 512, 1024, 2048] → blank Select
+   setValue("memory_mb", latest.default_memory_mb);
+
+   // GOOD: snap to the nearest valid option
+   const nearest = (opts: number[], v: number) =>
+     opts.reduce((p, c) => (Math.abs(c - v) < Math.abs(p - v) ? c : p));
+   setValue("memory_mb", nearest(memoryOptions, latest.default_memory_mb));
+   ```
+   - Also check: can the user **clear** a `Select` once set? Radix Select has no built-in clear — add a "None" / placeholder `SelectItem` with `value=""` if clearing should be possible.
    ```typescript
    // BAD
    {items.map((item, index) => <div key={index}>...</div>)}

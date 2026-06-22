@@ -38,6 +38,8 @@ Judge whether the work spans multiple **independent deliverables** (e.g. a data 
 - If it splits → load `create-epic`, propose the breakdown, wait for approval. Do not plan the children in detail until the split is agreed.
 - If it's a single cohesive task → continue to 0b.
 
+**Also assess PR size**: if the likely diff exceeds ~6 source files or ~300 lines, proactively propose splitting into two sequenced PRs **before** writing a combined plan. Writing a combined plan first and splitting it later wastes time on doc rewrites and beads restructuring. Look for a natural seam (e.g. "write side" vs "read side" of a data linkage, "backend endpoint" vs "frontend consumption") and propose the split up front.
+
 Relatedness is a reason to **sequence** PRs, not to bundle them. Interdependent edits that must land together (e.g. an AGENTS.md change and the skill it references) are one task; separable layers are not.
 
 ### 0b: Create a worktree off `origin/main`
@@ -68,7 +70,23 @@ ls docs/beads/fluxvale-<epic>/fluxvale-<id>.md 2>/dev/null
 - **If a doc exists but is stale/incomplete** → Update it with current understanding
 - **If no doc exists** → Create one now (Step 2)
 
-## Step 2: Create the Planning Document
+## Step 2: Resolve Ambiguities, Then Create the Planning Document
+
+### 2a: Clarify ambiguous UX/interaction direction first
+
+Before writing a detailed plan, scan the issue description for ambiguity in **user-facing behavior** — interaction patterns, entry points, flow ordering, modal vs. page, etc. If the issue describes *what* to build but leaves *how the user gets there* open to interpretation, **ask the engineer to clarify the intended UX direction before committing to a plan.**
+
+This is the most common source of wasted planning effort: the agent picks one UX interpretation, writes a full plan around it, and the engineer redirects to a different approach. A 30-second question saves a full plan-and-pivot cycle.
+
+> **Example:** An issue says "one-click deploy flow from the catalog." This could mean:
+> - A dedicated deploy route opened from the catalog card, OR
+> - An app picker added to the existing create form that the catalog deep-links into.
+>
+> Ask: "Should the deploy flow be a dedicated page launched from the catalog, or should the catalog app picker live inside the existing pod create form?" — then plan around the answer.
+
+If the issue is unambiguous about UX, skip this step.
+
+### 2b: Create the Planning Document
 
 Create a markdown file at the correct location:
 
