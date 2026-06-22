@@ -1,4 +1,4 @@
-# beads Task: rrg — Task i2q.5: Domain Management UI
+# beads Task: i2q.6 — Domain Management UI
 
 ## Goal
 
@@ -6,7 +6,7 @@ Frontend components for viewing and configuring pod domains: primary subdomain d
 
 ## Context
 
-This is the user-facing surface for the domain management API (`fluxvale-j61`). It lives on the pod detail page and in a modal/dialog for adding domains.
+This is the user-facing surface for the domain management API (`fluxvale-i2q.5`). It lives on the pod detail page and in a modal/dialog for adding domains.
 
 ## Decisions
 
@@ -25,8 +25,8 @@ This is the user-facing surface for the domain management API (`fluxvale-j61`). 
 ## References
 
 - Parent epic: `fluxvale-i2q`
-- Depends on: `fluxvale-j61` (domain management API)
-- Pod detail page: `apps/web/src/pages/pod-detail.tsx` (or similar)
+- Depends on: `fluxvale-i2q.5` (domain management API)
+- Pod detail page: `apps/web/src/pages/pods/[id].tsx`
 - API types: Regenerate from OpenAPI after API changes
 - Components: `ConfirmDialog`, `PodActions` patterns
 

@@ -1,4 +1,4 @@
-# beads Task: hda — Task i2q.6: Wildcard Certificate Rollout to App Namespaces
+# beads Task: i2q.1 — Wildcard Certificate Rollout to App Namespaces
 
 ## Goal
 
@@ -10,7 +10,7 @@ The wildcard cert (`wildcard-fluxvale-app-tls`) was issued by cert-manager into 
 1. Use `certResolver: letsencrypt` — requests a new cert for every subdomain (rate limit risk, slow)
 2. Reference a non-existent secret — TLS fails
 
-This task fixes the foundation so that all subsequent ingress tasks (i2q.1–i2q.5) work efficiently.
+This task fixes the foundation so that all subsequent ingress tasks (i2q.2–i2q.6) work efficiently.
 
 ## Decisions
 
@@ -23,7 +23,7 @@ This task fixes the foundation so that all subsequent ingress tasks (i2q.1–i2q
 ## References
 
 - Parent epic: `fluxvale-i2q`
-- Precedes: `fluxvale-mda` (staging subdomain assignment)
+- Precedes: `fluxvale-i2q.2` (staging subdomain assignment)
 - Wildcard cert: `docs/beads/fluxvale-m71/fluxvale-m71.13.md`
 - Ingress module: `apps/platform/lib/flux_vale/clients/k8s/resources/ingress.ex`
 - K8s Secret API: Use `Kubereq` with `api_version: "v1"`, `kind: "Secret"`

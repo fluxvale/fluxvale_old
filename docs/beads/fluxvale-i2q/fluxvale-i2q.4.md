@@ -1,4 +1,4 @@
-# beads Task: bwr — Task i2q.3: Custom Domain Support (Backend)
+# beads Task: i2q.4 — Custom Domain Support (Backend)
 
 ## Goal
 
@@ -8,7 +8,7 @@ Create a `Domain` Ash resource and integrate it into the pod deployment flow so 
 
 The `Pod` resource already has `subdomain` (auto-generated). This task adds `custom_domains` support via a separate `Domain` resource. For MVP, limit to **1 custom domain per pod**.
 
-**Prerequisite:** `fluxvale-dtf` (production subdomain E2E) must prove that basic ingress + TLS works end-to-end. Custom domains build on the same pipeline.
+**Prerequisite:** `fluxvale-i2q.3` (production subdomain E2E) must prove that basic ingress + TLS works end-to-end. Custom domains build on the same pipeline.
 
 ## Decisions
 
@@ -39,8 +39,8 @@ The `Pod` resource already has `subdomain` (auto-generated). This task adds `cus
 ## References
 
 - Parent epic: `fluxvale-i2q`
-- Depends on: `fluxvale-dtf` (production E2E validation)
-- Precedes: `fluxvale-j61` (domain management API)
+- Depends on: `fluxvale-i2q.3` (production E2E validation)
+- Precedes: `fluxvale-i2q.5` (domain management API)
 - Pod resource: `apps/platform/lib/flux_vale/domains/infrastructure/resources/pod.ex`
 - Ingress module: `apps/platform/lib/flux_vale/clients/k8s/resources/ingress.ex`
 - cert-manager Certificate docs: https://cert-manager.io/docs/usage/certificate/

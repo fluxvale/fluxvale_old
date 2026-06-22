@@ -1,4 +1,4 @@
-# beads Task: mda — Task i2q.1: Staging Subdomain Assignment
+# beads Task: i2q.2 — Staging Subdomain Assignment
 
 ## Goal
 
@@ -12,7 +12,7 @@ The `ingress_spec/2` function in `FluxVale.Infrastructure.Pod` currently returns
 
 This means staging pods are not reachable via a real URL, which blocks any end-to-end testing of the ingress pipeline. We need staging to use a real domain so we can validate Traefik routing + TLS before touching production.
 
-**Prerequisite:** `fluxvale-hda` (wildcard cert rollout to app namespaces) must be complete first — otherwise the IngressRoute will request a new cert via `certResolver`, which is wasteful and may fail.
+**Prerequisite:** `fluxvale-i2q.1` (wildcard cert rollout to app namespaces) must be complete first — otherwise the IngressRoute will request a new cert via `certResolver`, which is wasteful and may fail.
 
 ## Decisions
 
@@ -23,8 +23,8 @@ This means staging pods are not reachable via a real URL, which blocks any end-t
 ## References
 
 - Parent epic: `fluxvale-i2q`
-- Depends on: `fluxvale-hda` (wildcard cert to app namespaces)
-- Precedes: `fluxvale-dtf` (production E2E)
+- Depends on: `fluxvale-i2q.1` (wildcard cert to app namespaces)
+- Precedes: `fluxvale-i2q.3` (production E2E)
 - Code: `apps/platform/lib/flux_vale/domains/infrastructure/resources/pod.ex` (`ingress_spec/2`)
 - Code: `apps/platform/lib/flux_vale/clients/k8s/resources/ingress.ex` (`build_manifest`)
 
