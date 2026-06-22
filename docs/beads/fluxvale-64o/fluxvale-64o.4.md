@@ -41,11 +41,13 @@ For each: feasibility against current codebase/infra, cost to build, maintenance
 
 ## Validation
 
-- Findings doc exists with a row per candidate and a now/defer/reject recommendation each.
-- Engineer signs off on the recommendation (explicit go-signal before implementation sub-tasks proceed).
-- Child tasks updated: deferred items marked, rejected items closed with reason.
+- ✅ Findings doc exists (`fluxvale-64o.4-spike-findings.md`) with a row per candidate and a now/defer/reject recommendation each.
+- ✅ Engineer signed off on the recommendation (2026-06-22): `64o.5`/`64o.6`/`64o.7`/`64o.8` = NOW; `64o.1`/`64o.2` = DEFER.
+- ✅ Child tasks updated: `64o.1`/`64o.2` deferred via `bd defer` + deferral-rationale notes; closeout (`64o.3`) deps on the two deferred items removed so it gates on the 4 "now" items.
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Closed
+- **Closed at:** 2026-06-22
+- **Merged via:** PR (this doc PR)
+- **Outcome:** Produced the now/defer split. 4 "now" items unblocked; 2 deferred post-launch with revisit triggers recorded. Findings doc is the durable artifact.

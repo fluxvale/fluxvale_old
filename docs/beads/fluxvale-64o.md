@@ -24,6 +24,13 @@ The engineer flagged that early-days volatility makes some options impractical *
 - **Phase 2 (`.1` video, `.2` review apps, `.7` Storybook preview)** = higher investment; likely partially deferred per spike recommendation.
 - **Phase 3 (`.3` closeout)** = runbook + AGENTS.md.
 
+### Spike outcome (engineer-approved 2026-06-22)
+- **Spike doc:** `docs/beads/fluxvale-64o/fluxvale-64o.4-spike-findings.md`
+- **4 "now" (Phase 1 quick wins):** `64o.6` (OpenAPI diff), `64o.8` (Playwright screenshots w/ MSW), `64o.7` (Storybook artifact v1), `64o.5` (Bruno smoke).
+- **2 deferred (post-launch):** `64o.1` (Playwright video — flow specs break on every UX change pre-launch), `64o.2` (review apps — prerequisite gaps: no PR image push, no wildcard cert, Postgres-per-PR; staging already auto-deploys from main).
+- **Codebase findings that drove the split:** PR builds don't push images (`push: false`); staging auto-deploys continuously from `main` via FluxCD image-automation; platform needs Postgres per env; OpenAPI spec is dynamic (`/api/json/open_api`); full-page screenshots don't need selectors (low maintenance despite UX churn).
+- **Closeout (`64o.3`) deps updated** to gate on the 4 "now" items only.
+
 ### Preserved / out of scope
 - No production monitoring/observability (covered by `fluxvale-5yx`).
 - CI quality gates themselves are already mature — this epic adds *verification artifacts*, not more gates.
@@ -36,27 +43,29 @@ Child IDs (`.1`-`.8`) were assigned non-deterministically by `bd create` under c
 
 | Issue | Task | Phase | Status |
 |-------|------|-------|--------|
-| `fluxvale-64o.4` | Investigation spike: rank all options vs current state; produce now/defer recommendation doc | 0 — Enabler | open |
-| `fluxvale-64o.5` | Bruno API smoke suite (OpenAPI import + `bru run` in CI vs staging) | 1 — Quick wins (gated by `.4`) | open |
-| `fluxvale-64o.6` | OpenAPI diff PR comment (`oasdiff`) | 1 — Quick wins (gated by `.4`) | open |
-| `fluxvale-64o.8` | Playwright E2E smoke + per-PR screenshot artifacts | 1 — Quick wins (gated by `.4`) | open |
-| `fluxvale-64o.1` | Playwright video recordings of key UX flows as PR artifacts | 2 — Higher investment (gated by `.4`) | open |
-| `fluxvale-64o.2` | Ephemeral review apps per PR (full stack + subdomain + teardown) | 2 — Higher investment (gated by `.4`) | open |
-| `fluxvale-64o.7` | Per-PR Storybook preview deploy | 2 — Higher investment (gated by `.4`) | open |
+| `fluxvale-64o.4` | Investigation spike: rank all options vs current state; produce now/defer recommendation doc | 0 — Enabler | **closed** ✓ |
+| `fluxvale-64o.6` | OpenAPI diff PR comment (`oasdiff`) | 1 — Quick wins | open |
+| `fluxvale-64o.8` | Playwright E2E smoke + per-PR screenshot artifacts | 1 — Quick wins | open |
+| `fluxvale-64o.7` | Per-PR Storybook preview deploy | 1 — Quick wins | open |
+| `fluxvale-64o.5` | Bruno API smoke suite (OpenAPI import + `bru run` in CI vs staging) | 1 — Quick wins | open |
+| `fluxvale-64o.1` | Playwright video recordings of key UX flows as PR artifacts | 2 — Higher investment | **deferred** ❄ (post-launch) |
+| `fluxvale-64o.2` | Ephemeral review apps per PR (full stack + subdomain + teardown) | 2 — Higher investment | **deferred** ❄ (post-launch) |
 | `fluxvale-64o.3` | Closeout: runbook + AGENTS.md verification section + deferred-why record | 3 — Closeout | open |
 
 ### Dependency graph
 
 ```
-64o.4 (spike) ──┬──> 64o.5 (bruno)       ──┐
-                ├──> 64o.6 (oas diff)       │
-                ├──> 64o.8 (screenshots)    ├──> 64o.3 (closeout)
-                ├──> 64o.1 (video)          │
-                ├──> 64o.2 (review apps)    │
-                └──> 64o.7 (storybook)      ┘
+64o.4 (spike) ✓ ──┬──> 64o.6 (oas diff)     ──┐
+                  ├──> 64o.8 (screenshots)     ├──> 64o.3 (closeout)
+                  ├──> 64o.7 (storybook)       │
+                  └──> 64o.5 (bruno)           ┘
+
+Deferred (not gating closeout):
+  ❄ 64o.1 (video)       — revisit post-launch / when UX flows stabilize
+  ❄ 64o.2 (review apps) — revisit post-launch / when fluxvale-i2q delivers wildcard subdomains
 ```
 
-The spike gates ALL implementation sub-tasks (investigation-first model). Closeout depends on everything.
+The spike (`64o.4`, now closed) gated all implementation sub-tasks. Per its findings (engineer-approved 2026-06-22), 4 items are "now", 2 are deferred. Closeout gates on the 4 "now" items only.
 
 ## References
 
@@ -76,6 +85,6 @@ The spike gates ALL implementation sub-tasks (investigation-first model). Closeo
 
 ## Completion
 
-- **Status:** Planning
+- **Status:** In Progress (spike done; 4 "now" items open)
 - **Started at:** 2026-06-22
-- **Sub-tasks:** 0/8 complete
+- **Sub-tasks:** 1/8 closed (spike), 2/8 deferred, 5/8 open
