@@ -1,0 +1,27 @@
+---
+# Staging wildcard Certificate for *.staging.fluxvale.app
+# Serves all staging subdomains with a single certificate.
+# The *.fluxvale.app wildcard does NOT cover two-level-deep subdomains
+# like <slug>.staging.fluxvale.app, so a separate cert is required.
+# Reflector annotations auto-replicate the TLS secret to all app namespaces.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-staging-fluxvale-app
+  namespace: platform
+  labels:
+    app.kubernetes.io/name: wildcard-staging-fluxvale-app
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/environment: staging
+spec:
+  secretName: wildcard-staging-fluxvale-app-tls
+  issuerRef:
+    name: letsencrypt-staging
+    kind: ClusterIssuer
+  dnsNames:
+    - "*.staging.fluxvale.app"
+    - "staging.fluxvale.app"
+  secretTemplate:
+    annotations:
+      reflector.v1.emberstack.com/reflection-allowed: "true"
+      reflector.v1.emberstack.com/reflection-auto-enabled: "true"

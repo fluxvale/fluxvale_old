@@ -1,0 +1,13 @@
+---
+# Reflector — Kubernetes secret/configmap replication across namespaces
+# https://artifacthub.io/packages/helm/emberstack/reflector
+#
+# Deployed to the platform namespace alongside cert-manager.
+# Wildcard TLS cert secrets are annotated for auto-reflection to app namespaces.
+
+# Run in the platform namespace
+namespace: platform
+
+# Minimal RBAC — Reflector needs to read/watch secrets and configmaps cluster-wide
+rbac:
+  enabled: true

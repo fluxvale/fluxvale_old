@@ -1,0 +1,68 @@
+---
+# tasks file for reflector
+# Installs the Reflector operator for cross-namespace secret replication.
+# Must run after traefik (which installs Helm CLI).
+
+- name: Add Reflector Helm repository
+  ansible.builtin.command: >
+    {{ reflector_helm_binary_path }} repo add {{ reflector_repo_name }} {{ reflector_repo_url }}
+  register: reflector_helm_repo_add
+  failed_when:
+    - reflector_helm_repo_add.rc != 0
+    - "'already exists' not in reflector_helm_repo_add.stderr"
+  changed_when: reflector_helm_repo_add.rc == 0
+  environment:
+    KUBECONFIG: "{{ reflector_helm_kubeconfig }}"
+
+- name: Update Helm repositories
+  ansible.builtin.command: "{{ reflector_helm_binary_path }} repo update"
+  changed_when: true
+  environment:
+    KUBECONFIG: "{{ reflector_helm_kubeconfig }}"
+
+- name: Copy Reflector values file to server
+  ansible.builtin.copy:
+    src: "{{ reflector_values_local_path }}"
+    dest: "{{ reflector_values_remote_path }}"
+    mode: "0600"
+
+- name: Install or upgrade Reflector via Helm
+  ansible.builtin.command: >
+    {{ reflector_helm_binary_path }} upgrade --install {{ reflector_release_name }} {{ reflector_repo_name }}/reflector
+    --namespace {{ reflector_namespace }}
+    --version {{ reflector_chart_version }}
+    --values {{ reflector_values_remote_path }}
+  environment:
+    KUBECONFIG: "{{ reflector_helm_kubeconfig }}"
+  register: reflector_helm_install
+  changed_when: >
+    'deployed' in reflector_helm_install.stdout or
+    'upgraded' in reflector_helm_install.stdout
+
+- name: Wait for Reflector deployment to be available
+  ansible.builtin.command: >
+    kubectl wait deployment
+    --all --for=condition=Available
+    --namespace={{ reflector_namespace }}
+    --timeout=120s
+  register: reflector_wait
+  retries: 6
+  delay: 10
+  until: reflector_wait.rc == 0
+  changed_when: false
+  environment:
+    KUBECONFIG: "{{ reflector_helm_kubeconfig }}"
+
+- name: Verify Reflector pods are Running
+  ansible.builtin.command: >
+    kubectl get pods -n {{ reflector_namespace }} -l app.kubernetes.io/name=reflector
+    -o jsonpath='{.items[*].status.phase}'
+  register: reflector_pods_status
+  changed_when: false
+  failed_when: >
+    'Pending' in reflector_pods_status.stdout or
+    'Failed' in reflector_pods_status.stdout or
+    'CrashLoopBackOff' in reflector_pods_status.stdout or
+    'Unknown' in reflector_pods_status.stdout
+  environment:
+    KUBECONFIG: "{{ reflector_helm_kubeconfig }}"

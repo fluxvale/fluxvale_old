@@ -1,0 +1,27 @@
+---
+# defaults file for reflector
+
+# Pinned Reflector Helm chart version (see https://github.com/emberstack/reflector/releases)
+reflector_chart_version: "7.1.288"
+
+# Helm binary path (installed by traefik role)
+reflector_helm_binary_path: "/usr/local/bin/helm"
+
+# Kubeconfig path on the server
+reflector_helm_kubeconfig: "/root/.kube/config"
+
+# Reflector Helm repository
+reflector_repo_url: "https://emberstack.github.io/helm-charts"
+reflector_repo_name: "emberstack"
+
+# Target namespace (same as cert-manager)
+reflector_namespace: "platform"
+
+# Helm release name
+reflector_release_name: "reflector"
+
+# Local path to values file (control node)
+reflector_values_local_path: "{{ playbook_dir }}/../../helm/reflector/values-baremetal.yaml"
+
+# Remote path where values file is copied before helm install
+reflector_values_remote_path: "/tmp/reflector-values.yaml"
