@@ -54,6 +54,14 @@ const storageOptions = [
   { label: "5 GB", value: 5 },
   { label: "10 GB", value: 10 },
 ];
+const storageValues = storageOptions.map((o) => o.value);
+
+/** Snap a value to the closest entry in a sorted option list. */
+function nearestOption(opts: number[], target: number): number {
+  return opts.reduce((best, cur) =>
+    Math.abs(cur - target) < Math.abs(best - target) ? cur : best
+  );
+}
 
 interface CreatePodFormProps {
   className?: string;
@@ -90,7 +98,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   const [hasEnvVarError, setHasEnvVarError] = useState(false);
 
   // Catalog app picker (optional prefill from a catalog AppVersion)
-  const { data: apps, isLoading: appsLoading, isError: appsError } = useApps();
+  const { data: apps, isLoading: appsLoading, isError: isAppsError } = useApps();
 
   const catalogApps = useMemo(
     () => (apps ?? []).filter((app) => !!app.appVersions?.length),
@@ -109,20 +117,21 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     const latest = app.appVersions?.[0];
     /* istanbul ignore if -- defensive: catalogApps filters for apps with versions */
     if (!latest) return;
-    setValue("image", latest.image);
-    setValue("port", latest.port);
-    setValue("cpu_cores", Number(latest.default_cpu_cores));
-    setValue("memory_mb", latest.default_memory_mb);
-    setValue("storage_gb", latest.default_storage_gb);
+    const opts = { shouldValidate: true, shouldDirty: true };
+    setValue("image", latest.image, opts);
+    setValue("port", latest.port, opts);
+    setValue("cpu_cores", Number(latest.default_cpu_cores), opts);
+    setValue("memory_mb", nearestOption(memoryOptions, latest.default_memory_mb), opts);
+    setValue("storage_gb", nearestOption(storageValues, latest.default_storage_gb), opts);
     /* istanbul ignore next -- defensive: backend type is Record<string,string>, guards against null serialization */
-    setValue("env_vars", latest.default_env_vars ?? {});
+    setValue("env_vars", latest.default_env_vars ?? {}, opts);
   }
 
   // On mount: preselect app from initialAppId prop (catalog deep-link)
   useEffect(() => {
     /* istanbul ignore if -- guards against double-init in React StrictMode */
     if (didInitFromUrl.current) return;
-    if (appsLoading || appsError || catalogApps.length === 0) return;
+    if (appsLoading || isAppsError || catalogApps.length === 0) return;
     didInitFromUrl.current = true;
 
     if (initialAppId) {
@@ -133,7 +142,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appsLoading, appsError, catalogApps, initialAppId]);
+  }, [appsLoading, isAppsError, catalogApps, initialAppId]);
 
   const handleAppChange = (appId: string) => {
     setSelectedAppId(appId);
@@ -196,20 +205,21 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
         <Select
           value={selectedAppId}
           onValueChange={handleAppChange}
-          disabled={appsLoading || appsError}
+          disabled={appsLoading || isAppsError}
         >
           <SelectTrigger id="catalog-app" aria-label="Catalog app">
             <SelectValue
               placeholder={
                 appsLoading
                   ? "Loading..."
-                  : appsError
+                  : isAppsError
                     ? "Error loading catalog"
                     : "Select a catalog app to prefill"
               }
             />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="">None (custom image)</SelectItem>
             {catalogApps.map((app) => (
               <SelectItem key={app.id} value={app.id}>
                 {app.name}
