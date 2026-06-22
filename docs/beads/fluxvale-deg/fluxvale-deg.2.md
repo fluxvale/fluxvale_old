@@ -114,6 +114,9 @@ On mount, read `app` from the URL search params (via `useSearchParams`). If pres
 
 ## Completion
 
-- **Status:** Implementation complete — pending PR
+- **Status:** Closed
 - **Claimed at:** 2026-06-22
-- **Validation results:** `npm run ci` passes (lint, format, typecheck, 450 tests, build). New tests: app picker renders, prefill on selection, `initialAppId` prop preselect, `app_version_id` in payload, custom-image flow omits it.
+- **Closed at:** 2026-06-22
+- **Merged via:** PR #192
+- **Outcome:** Added an optional catalog app picker to `CreatePodForm` — selecting an app prefills image/port/resources/env-vars from its latest `AppVersion` and sends `app_version_id` on pod create. `/pods/new` reads `?app=<id>` for deep-link preselection. Also split the original `deg.2` into `deg.2` (this PR) + `deg.3` (installed state + catalog CTA, next).
+- **Validation results:** `npm run ci` passes (lint, format, typecheck, 451 tests, build). Web coverage 95.18% (+5.63% vs main). Patch coverage clean. Automated code review: 4 findings addressed (nearest-option snapping, "None" clear option, isAppsError rename, shouldValidate/shouldDirty).
