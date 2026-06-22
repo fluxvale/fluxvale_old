@@ -72,6 +72,8 @@ Per sub-task, plus overall:
 
 ## Completion
 
-- **Status:** Planning
+- **Status:** Closed
 - **Started at:** 2026-06-21
-- **Sub-tasks:** 0/2 complete
+- **Closed at:** 2026-06-22
+- **Sub-tasks:** 3/3 complete (100%)
+- **Outcome:** Delivered the end-to-end App Catalog Frontend — browsable/searchable catalog grid, app picker with prefill + `app_version_id` linkage, and installed-state CTA wiring. Merged via PRs #191 (deg.1), #197 (deg.2), #198 (deg.3).
