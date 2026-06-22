@@ -1,0 +1,115 @@
+name: OpenAPI Diff
+
+on:
+  workflow_call:
+
+env:
+  ELIXIR_VERSION: '1.19.5'
+  OTP_VERSION: '27'
+
+jobs:
+  openapi-diff:
+    name: OpenAPI Diff
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      # ── Generate HEAD spec ──────────────────────────────────────
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+
+      - name: Setup Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ env.OTP_VERSION }}
+
+      - name: Restore deps cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/platform/deps
+            apps/platform/_build
+          key: ${{ runner.os }}-mix-diff-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-${{ hashFiles('apps/platform/mix.lock') }}
+
+      - name: Generate head OpenAPI spec
+        working-directory: apps/platform
+        run: |
+          mix deps.get
+          mix compile
+          mix run --no-start priv/scripts/dump_openapi.exs > /tmp/head.json
+
+      # ── Generate BASE spec ──────────────────────────────────────
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+
+      - name: Copy dump script to base
+        run: |
+          mkdir -p base/apps/platform/priv/scripts
+          cp apps/platform/priv/scripts/dump_openapi.exs base/apps/platform/priv/scripts/
+
+      - name: Generate base OpenAPI spec
+        working-directory: base/apps/platform
+        run: |
+          mix deps.get
+          mix compile
+          mix run --no-start priv/scripts/dump_openapi.exs > /tmp/base.json
+
+      # ── Diff ────────────────────────────────────────────────────
+      - name: Install oasdiff
+        run: |
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          go install github.com/oasdiff/oasdiff@latest
+
+      - name: Generate diff
+        run: |
+          # Breaking changes (exit 1 if found — capture without failing)
+          oasdiff breaking /tmp/base.json /tmp/head.json --format markdown > /tmp/breaking.md || true
+          # Full changelog (breaking + non-breaking)
+          oasdiff changelog /tmp/base.json /tmp/head.json --format markdown > /tmp/changelog.md || true
+
+          # oasdiff outputs "No changes detected" text even when there are no changes;
+          # detect that to produce a clean one-liner instead of empty sections.
+          if grep -qi "No changes detected" /tmp/changelog.md 2>/dev/null; then
+            CHANGELOG_EMPTY=true
+          else
+            CHANGELOG_EMPTY=false
+          fi
+          if grep -qi "No changes detected" /tmp/breaking.md 2>/dev/null; then
+            BREAKING_EMPTY=true
+          else
+            BREAKING_EMPTY=false
+          fi
+
+          # Build the PR comment
+          {
+            echo "## 🔍 OpenAPI Diff"
+            echo
+            if [ "$CHANGELOG_EMPTY" = true ]; then
+              echo "✅ **No API changes detected.**"
+            else
+              if [ "$BREAKING_EMPTY" = false ]; then
+                echo "### ⚠️ Breaking Changes"
+                echo
+                cat /tmp/breaking.md
+                echo
+              else
+                echo "✅ No breaking changes."
+                echo
+              fi
+              echo "### 📋 Full Changelog"
+              echo
+              cat /tmp/changelog.md
+            fi
+          } > /tmp/comment.md
+          cat /tmp/comment.md
+
+      - name: Post comment
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          path: /tmp/comment.md

@@ -17,6 +17,7 @@ jobs:
       infra-helm: ${{ steps.filter.outputs.infra-helm }}
       infra-k8s: ${{ steps.filter.outputs.infra-k8s }}
       infra-ansible: ${{ steps.filter.outputs.infra-ansible }}
+      openapi: ${{ steps.openapi-changes.outputs.changed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,6 +34,7 @@ jobs:
               - '.github/workflows/platform-ci.yml'
               - '.github/workflows/platform-build.yml'
               - '.github/workflows/platform-publish.yml'
+              - '.github/workflows/openapi-diff.yml'
             web:
               - 'apps/web/**'
               - '.github/workflows/web-ci.yml'
@@ -53,6 +55,27 @@ jobs:
               - 'infra/ansible/**'
               - '.github/workflows/infra-ci.yml'
               - 'mise.toml'
+
+      - name: Check for OpenAPI-relevant changes
+        id: openapi-changes
+        run: |
+          # OpenAPI spec changes when Ash domains (except identity), the router,
+          # or the diff workflow itself change.
+          BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BASE"...HEAD -- \
+            'apps/platform/lib/flux_vale/domains/' \
+            'apps/platform/lib/flux_vale_web/ash_json_api_router.ex' \
+            '.github/workflows/openapi-diff.yml' \
+            | grep -v '/identity/' || true)
+          if [ -n "$CHANGED" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
   platform-ci:
     name: Platform CI
@@ -75,6 +98,19 @@ jobs:
     uses: ./.github/workflows/platform-build.yml
     with:
       ref: ${{ github.sha }}
+
+  openapi-diff:
+    name: OpenAPI Diff
+    needs: check-changes
+    permissions:
+      contents: read
+      pull-requests: write
+    if: >-
+      ${{
+        github.event_name == 'pull_request' &&
+        needs.check-changes.outputs.openapi == 'true'
+      }}
+    uses: ./.github/workflows/openapi-diff.yml
 
   platform-publish:
     name: Publish Platform Image
@@ -231,6 +267,7 @@ jobs:
       - platform-ci
       - platform-build
       - platform-publish
+      - openapi-diff
       - web-ci
       - web-build
       - web-publish
@@ -255,6 +292,14 @@ jobs:
           fi
           if [ "${{ needs.platform-build.result }}" = "cancelled" ]; then
             echo "Platform build was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.openapi-diff.result }}" = "failure" ]; then
+            echo "OpenAPI diff failed"
+            exit 1
+          fi
+          if [ "${{ needs.openapi-diff.result }}" = "cancelled" ]; then
+            echo "OpenAPI diff was cancelled"
             exit 1
           fi
           if [ "${{ needs.platform-publish.result }}" = "failure" ]; then
