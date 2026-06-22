@@ -613,6 +613,66 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert String.starts_with?(result.namespace, "app-")
     end
 
+    test "deploy on production cluster passes tls_secret_name and enables TLS", %{
+      user: user
+    } do
+      prod_cluster =
+        Cluster.create!(
+          %{
+            name: "Prod Cluster",
+            slug: "prod-cluster",
+            provider: :kind,
+            environment: :production,
+            api_endpoint: "https://10.0.0.1"
+          },
+          actor: user
+        )
+
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kubeconfig, _name, _spec ->
+        {:ok, %{"metadata" => %{"name" => "app-prod"}}}
+      end)
+
+      reject(PersistentVolumeClaim, :create, 4)
+      reject(Secret, :create, 4)
+
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      expect(Service, :create, fn _kubeconfig, _namespace, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "Prod Pod",
+            cluster_id: prod_cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      generated_subdomain = pod.subdomain
+
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.subdomain == generated_subdomain
+        assert spec.tls == true
+        assert spec.tls_secret_name == "wildcard-fluxvale-app-tls"
+        assert spec.domain == "fluxvale.app"
+        {:ok, %{}}
+      end)
+
+      result = Pod.deploy!(pod, actor: user)
+
+      assert result.status == :running
+    end
+
     test "deploy with storage creates PVC", %{cluster: cluster, user: user} do
       stub(Client, :kubeconfig, fn ->
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}

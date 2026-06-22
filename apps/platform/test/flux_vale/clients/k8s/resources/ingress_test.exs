@@ -66,6 +66,31 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
       assert {:ok, _result} = Ingress.create(kubeconfig, ns, "my-app-ingress", spec)
     end
 
+    test "uses tls.secretName when tls_secret_name is provided", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        spec = manifest["spec"]
+        assert spec["entryPoints"] == ["websecure"]
+        assert spec["tls"]["secretName"] == "wildcard-fluxvale-app-tls"
+        refute spec["tls"]["certResolver"]
+
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{
+        subdomain: "my-app",
+        service_name: "my-app-svc",
+        service_port: 80,
+        tls: true,
+        tls_secret_name: "wildcard-fluxvale-app-tls",
+        domain: "fluxvale.app"
+      }
+
+      assert {:ok, _result} = Ingress.create(kubeconfig, ns, "my-app-ingress", spec)
+    end
+
     test "returns ok when ingress already exists", %{kubeconfig: kubeconfig, namespace: ns} do
       expect(Kubereq, :apply, fn _req, _manifest, _fm ->
         {:ok, %{status: 200, body: %{"metadata" => %{"name" => "existing-ingress"}}}}
