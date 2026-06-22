@@ -45,11 +45,10 @@ resources:
     memory: 512Mi
 
 # Access logging
-logs:
-  general:
-    level: WARN
-  access:
-    enabled: true
+log:
+  level: WARN
+accessLog:
+  enabled: true
 
 # Enable Prometheus metrics for monitoring
 metrics:

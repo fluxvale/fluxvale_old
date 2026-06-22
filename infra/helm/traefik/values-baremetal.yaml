@@ -77,11 +77,10 @@ resources:
     memory: 256Mi
 
 # Access logging
-logs:
-  general:
-    level: WARN
-  access:
-    enabled: true
+log:
+  level: WARN
+accessLog:
+  enabled: true
 
 # Enable Prometheus metrics for monitoring (Grafana Alloy / m71-jfr)
 metrics:

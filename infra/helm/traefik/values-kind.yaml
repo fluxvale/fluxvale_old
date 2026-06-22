@@ -50,11 +50,10 @@ ports:
     exposedPort: 9000
 
 # Enable access logging for debugging
-logs:
-  general:
-    level: INFO
-  access:
-    enabled: true
+log:
+  level: INFO
+accessLog:
+  enabled: true
 
 # Resource limits for local development (minimal)
 resources:
