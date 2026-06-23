@@ -31,5 +31,17 @@ defmodule FluxVale.ClusterSeedTest do
       cluster = Cluster.get_by_slug!("eu-default", authorize?: false)
       assert cluster.name == "EU (Default)"
     end
+
+    test "creates the cluster when it does not exist" do
+      # Destroy the pre-seeded cluster to exercise the creation path.
+      existing = Cluster.get_by_slug!("eu-default", authorize?: false)
+      Ash.destroy!(existing, authorize?: false)
+
+      assert :ok == Seeds.seed_clusters!()
+
+      cluster = Cluster.get_by_slug!("eu-default", authorize?: false)
+      assert cluster.name == "EU (Default)"
+      assert cluster.region == "eu"
+    end
   end
 end

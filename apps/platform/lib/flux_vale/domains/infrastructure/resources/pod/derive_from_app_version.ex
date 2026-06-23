@@ -16,9 +16,7 @@ defmodule FluxVale.Infrastructure.Pod.DeriveFromAppVersion do
 
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
-    app_version_id =
-      Ash.Changeset.get_argument(changeset, :app_version_id) ||
-        Ash.Changeset.get_attribute(changeset, :app_version_id)
+    app_version_id = Ash.Changeset.get_attribute(changeset, :app_version_id)
 
     if app_version_id do
       case AppVersion.get_by_id(app_version_id, authorize?: false) do

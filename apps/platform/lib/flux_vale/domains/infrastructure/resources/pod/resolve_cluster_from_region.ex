@@ -18,10 +18,7 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
 
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
-    cluster_id =
-      Ash.Changeset.get_argument(changeset, :cluster_id) ||
-        Ash.Changeset.get_attribute(changeset, :cluster_id)
-
+    cluster_id = Ash.Changeset.get_attribute(changeset, :cluster_id)
     region = Ash.Changeset.get_argument(changeset, :region)
 
     cond do
@@ -60,6 +57,7 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
     case result do
       {:ok, [cluster | _rest]} -> {:ok, cluster}
       {:ok, []} -> {:error, :not_found}
+      # coveralls-ignore-next-line - defensive: Ash.read error (e.g. DB connection), not empty results
       {:error, _reason} -> {:error, :not_found}
     end
   end
