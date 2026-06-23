@@ -66,6 +66,11 @@ interface RegionCardProps {
 }
 
 function RegionCard({ region, selected, defaultChecked, onChange }: RegionCardProps) {
+  // Avoid passing both `checked` and `defaultChecked` — React warns about
+  // mixing controlled and uncontrolled inputs.
+  /* istanbul ignore next -- uncontrolled mode (defaultValue) not used by any consumer yet */
+  const radioProps = selected !== undefined ? { checked: selected } : { defaultChecked };
+
   return (
     <label
       className={cn(
@@ -80,11 +85,10 @@ function RegionCard({ region, selected, defaultChecked, onChange }: RegionCardPr
         type="radio"
         name="region"
         value={region.id}
-        checked={selected}
-        defaultChecked={defaultChecked}
         disabled={region.disabled}
         onChange={onChange}
         className="sr-only"
+        {...radioProps}
       />
       <div className="flex items-center justify-between gap-2">
         <span className="font-mono text-xs font-semibold uppercase tracking-wide text-content">

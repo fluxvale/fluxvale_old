@@ -68,9 +68,9 @@ describe("NewPodPage", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<NewPodPage />, { wrapper });
 
-    // Form should be present with all fields
+    // Form should be present with catalog app picker and pod name
+    expect(screen.getByLabelText(/Application/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Pod Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Docker Image/i)).toBeInTheDocument();
   });
 
   it("renders Cancel button", () => {

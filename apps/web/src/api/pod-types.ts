@@ -38,14 +38,12 @@ export interface PodWithRelationships extends PodAttributes {
 
 export interface CreatePodPayload {
   name: string;
-  image: string;
-  port: number;
   cpu_cores: number;
   memory_mb: number;
   storage_gb: number;
-  cluster_id: string;
+  region: string;
   env_vars?: Record<string, string>;
-  app_version_id?: string;
+  app_version_id: string;
 }
 
 export interface UpdatePodPayload {

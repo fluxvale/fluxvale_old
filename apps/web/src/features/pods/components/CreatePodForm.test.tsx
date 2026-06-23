@@ -14,7 +14,6 @@ vi.mock("@/api/hooks", async () => {
   return {
     ...actual,
     useCreatePod: vi.fn(),
-    useClusters: vi.fn(),
     useDeployPod: vi.fn(),
     useApps: vi.fn(),
   };
@@ -42,11 +41,6 @@ vi.mock("@tanstack/react-query", async () => {
     })),
   };
 });
-
-const mockClusters = [
-  { id: "550e8400-e29b-41d4-a716-446655440001", name: "Local", region: "local" },
-  { id: "550e8400-e29b-41d4-a716-446655440002", name: "Production", region: "us-east" },
-];
 
 const mockCatalogApps: CatalogApp[] = [
   {
@@ -80,14 +74,24 @@ const mockCatalogApps: CatalogApp[] = [
 ];
 
 // Radix Select interaction: click the trigger to open, then click the option.
-async function pickCluster(user: Awaited<ReturnType<typeof userEvent.setup>>, name: RegExp) {
-  await user.click(screen.getByLabelText(/Cluster/i));
+async function pickApp(user: Awaited<ReturnType<typeof userEvent.setup>>, name: RegExp) {
+  await user.click(screen.getByLabelText(/Application/i));
   await user.click(await screen.findByRole("option", { name }));
 }
 
-async function pickCatalogApp(user: Awaited<ReturnType<typeof userEvent.setup>>, name: RegExp) {
-  await user.click(screen.getByLabelText(/Catalog app/i));
-  await user.click(await screen.findByRole("option", { name }));
+function mockUseAppsWithCatalog() {
+  vi.mocked(hooks.useApps).mockReturnValue({
+    data: mockCatalogApps,
+    isLoading: false,
+    isPending: false,
+    isError: false,
+    isSuccess: true,
+    isFetching: false,
+    isStale: false,
+    fetchStatus: "idle",
+    refetch: vi.fn(),
+    promise: Promise.resolve(mockCatalogApps),
+  } as unknown as ReturnType<typeof hooks.useApps>);
 }
 
 describe("CreatePodForm", () => {
@@ -112,20 +116,6 @@ describe("CreatePodForm", () => {
       variables: undefined,
     } as ReturnType<typeof hooks.useCreatePod>);
 
-    vi.mocked(hooks.useClusters).mockReturnValue({
-      data: mockClusters,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(mockClusters),
-    } as ReturnType<typeof hooks.useClusters>);
-
-    // Default mock for useDeployPod (no error)
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn(),
       isPending: false,
@@ -143,7 +133,7 @@ describe("CreatePodForm", () => {
       variables: undefined,
     } as unknown as ReturnType<typeof hooks.useDeployPod>);
 
-    // Default mock for useApps (empty catalog — existing tests don't use the picker)
+    // Default mock for useApps (empty catalog)
     vi.mocked(hooks.useApps).mockReturnValue({
       data: [],
       isLoading: false,
@@ -167,327 +157,22 @@ describe("CreatePodForm", () => {
     );
   }
 
-  it("renders all form fields", () => {
+  // --- Basic rendering ---
+
+  it("renders form fields without image, port, or cluster dropdown", () => {
     renderWithProviders(<CreatePodForm />);
 
     expect(screen.getByLabelText(/Pod Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Docker Image/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Container Port/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Cluster/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Create Pod/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Docker Image/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Container Port/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Cluster/i)).not.toBeInTheDocument();
   });
 
-  it("allows manual entry of all fields", async () => {
-    const user = userEvent.setup();
+  it("renders the region picker with EU selected by default", () => {
     renderWithProviders(<CreatePodForm />);
 
-    // User should be able to type in all fields
-    const nameInput = screen.getByLabelText(/Pod Name/i);
-    await user.clear(nameInput);
-    await user.type(nameInput, "Test App");
-
-    expect(nameInput).toHaveValue("Test App");
-  });
-
-  it("shows validation error for empty name", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<CreatePodForm />);
-
-    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
-    await user.click(submitButton);
-
-    await waitFor(() => {
-      expect(screen.getByText(/Name is required/i)).toBeInTheDocument();
-    });
-  });
-
-  it("shows validation error when no cluster is selected", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<CreatePodForm />);
-
-    // Fill in name and image so only cluster_id fails validation
-    await user.type(screen.getByLabelText(/Pod Name/i), "Test App");
-    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
-
-    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/Please select a cluster/i)).toBeInTheDocument();
-    });
-  });
-
-  it("has submit button that can be clicked", async () => {
-    const user = userEvent.setup();
-
-    renderWithProviders(<CreatePodForm />);
-
-    // The submit button should be present and clickable
-    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
-    expect(submitButton).toBeInTheDocument();
-    expect(submitButton).toHaveAttribute("type", "submit");
-
-    // Form can be filled out
-    await user.type(screen.getByLabelText(/Pod Name/i), "My Test App");
-    expect(screen.getByLabelText(/Pod Name/i)).toHaveValue("My Test App");
-  });
-
-  it("shows loading state while submitting", async () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: true,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: false,
-      status: "pending",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    expect(screen.getByRole("button", { name: /Creating/i })).toBeDisabled();
-  });
-
-  it("shows error message when creation fails", async () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: false,
-      isError: true,
-      error: new Error("Creation failed"),
-      isSuccess: false,
-      isIdle: false,
-      status: "error",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 1,
-      failureReason: new Error("Creation failed"),
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    expect(screen.getByText(/Creation failed/i)).toBeInTheDocument();
-  });
-
-  it("shows deploy error message when deployPod fails", async () => {
-    // Mock deployPod to return error state
-    const mockDeployPod = vi.fn();
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({ id: "pod-1" }),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: true,
-      isIdle: false,
-      status: "success",
-      data: { id: "pod-1" },
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    // We need to mock useDeployPod to return error state
-    const deployError = new Error("Kubernetes deployment failed: namespace not found");
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: mockDeployPod,
-      isPending: false,
-      isError: true,
-      error: deployError,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 1,
-      failureReason: deployError,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    // The deploy error should be displayed
-    expect(screen.getByText(/Kubernetes deployment failed/i)).toBeInTheDocument();
-  });
-
-  it("shows generic deploy error when error message is not available", async () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({ id: "pod-1" }),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: true,
-      isIdle: false,
-      status: "success",
-      data: { id: "pod-1" },
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    // Mock deploy error with no specific message
-    const deployError = new Error("");
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      isError: true,
-      error: deployError,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 1,
-      failureReason: deployError,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    // Should show generic error message
-    expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
-  });
-
-  it("shows generic create error when error is not an Error instance", async () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: false,
-      isError: true,
-      error: "string error", // Not an Error instance
-      isSuccess: false,
-      isIdle: false,
-      status: "error",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 1,
-      failureReason: "string error",
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    // Should show generic error message when error is not an Error instance
-    expect(screen.getByText(/Failed to create pod/i)).toBeInTheDocument();
-  });
-
-  it("shows generic deploy error when error is not an Error instance", async () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue({ id: "pod-1" }),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: true,
-      isIdle: false,
-      status: "success",
-      data: { id: "pod-1" },
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    // Mock deploy error as string (not Error instance)
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      isError: true,
-      error: "deploy error string", // Not an Error instance
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 1,
-      failureReason: "deploy error string",
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    // Should show generic deploy error message
-    expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
-  });
-
-  it("populates cluster select with available clusters", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<CreatePodForm />);
-
-    await user.click(screen.getByLabelText(/Cluster/i));
-    expect(await screen.findByRole("option", { name: /Local/i })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /Production/i })).toBeInTheDocument();
-  });
-
-  it("has default values for resources", () => {
-    renderWithProviders(<CreatePodForm />);
-
-    // Check default port value
-    const portInput = screen.getByLabelText(/Container Port/i) as HTMLInputElement;
-    expect(portInput.value).toBe("80");
-  });
-
-  it("shows error message when cluster fetch fails", () => {
-    vi.mocked(hooks.useClusters).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: new Error("Failed to fetch clusters"),
-      isPending: false,
-      isError: true,
-      isSuccess: false,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(undefined),
-    } as unknown as ReturnType<typeof hooks.useClusters>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    expect(screen.getByText(/Failed to load clusters/i)).toBeInTheDocument();
-    expect(screen.getByText(/Error loading clusters/i)).toBeInTheDocument();
-  });
-
-  it("disables submit button when cluster fetch fails", () => {
-    vi.mocked(hooks.useClusters).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: new Error("Failed to fetch clusters"),
-      isPending: false,
-      isError: true,
-      isSuccess: false,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(undefined),
-    } as unknown as ReturnType<typeof hooks.useClusters>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    const clusterSelect = screen.getByLabelText(/Cluster/i);
-    expect(clusterSelect).toBeDisabled();
+    const euRadio = screen.getByRole("radio", { name: /EU/i });
+    expect(euRadio).toBeChecked();
   });
 
   it("renders CPU cores slider with correct bounds", () => {
@@ -498,12 +183,100 @@ describe("CreatePodForm", () => {
     expect(cpuSlider).toHaveAttribute("aria-valuemax", "4");
   });
 
+  // --- Catalog app required ---
+
+  it("disables submit button when no app is selected", () => {
+    renderWithProviders(<CreatePodForm />);
+
+    const submitButton = screen.getByRole("button", { name: /Select an app/i });
+    expect(submitButton).toBeDisabled();
+  });
+
+  it("renders catalog app picker populated with catalog apps", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWithCatalog();
+
+    renderWithProviders(<CreatePodForm />);
+
+    await user.click(screen.getByLabelText(/Application/i));
+    expect(await screen.findByRole("option", { name: /WordPress/i })).toBeInTheDocument();
+  });
+
+  it("shows error placeholder when catalog apps fail to load", () => {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isPending: false,
+      isError: true,
+      isSuccess: false,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(undefined),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText("Error loading catalog")).toBeInTheDocument();
+  });
+
+  it("does not render a 'None (custom image)' option", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWithCatalog();
+
+    renderWithProviders(<CreatePodForm />);
+
+    await user.click(screen.getByLabelText(/Application/i));
+    expect(screen.queryByRole("option", { name: /None/i })).not.toBeInTheDocument();
+  });
+
+  // --- Prefill ---
+
+  it("prefills resource fields when a catalog app is selected", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWithCatalog();
+
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /WordPress/i);
+
+    // Memory prefilled (512 MB)
+    expect(screen.getByLabelText(/Memory/i)).toHaveTextContent("512 MB");
+    // Storage prefilled (5 GB)
+    expect(screen.getByLabelText(/Storage/i)).toHaveTextContent("5 GB");
+    // Env var prefilled
+    expect(screen.getByDisplayValue("WORDPRESS_DB_HOST")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("db")).toBeInTheDocument();
+  });
+
+  it("preselects app and prefills from ?app= query param on mount", async () => {
+    mockUseAppsWithCatalog();
+
+    renderWithProviders(<CreatePodForm initialAppId="app-1" />);
+
+    // Env var prefilled from AppVersion (Input element, easy to assert)
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("WORDPRESS_DB_HOST")).toBeInTheDocument();
+    });
+    expect(screen.getByDisplayValue("db")).toBeInTheDocument();
+  });
+
+  it("does not preselect when ?app= refers to a non-existent app", () => {
+    mockUseAppsWithCatalog();
+
+    renderWithProviders(<CreatePodForm initialAppId="does-not-exist" />);
+
+    expect(screen.getByLabelText(/Application/i)).toHaveTextContent(/Select an application/i);
+  });
+
+  // --- Resource controls ---
+
   it("updates cpu_cores when the slider is moved", () => {
     renderWithProviders(<CreatePodForm />);
 
     const slider = screen.getByRole("slider");
     slider.focus();
-    // Radix Slider: ArrowRight increments by the configured step (0.25)
     fireEvent.keyDown(slider, { key: "ArrowRight" });
 
     const cpuInput = screen.getByRole("spinbutton", { name: /CPU Cores/i }) as HTMLInputElement;
@@ -530,27 +303,27 @@ describe("CreatePodForm", () => {
     expect(screen.getByLabelText(/Storage/i)).toHaveTextContent("5 GB");
   });
 
-  it("shows Loading placeholder while clusters are loading", () => {
-    vi.mocked(hooks.useClusters).mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      isPending: true,
-      isError: false,
-      isSuccess: false,
-      isFetching: true,
-      isStale: false,
-      fetchStatus: "fetching",
-      refetch: vi.fn(),
-      promise: Promise.resolve(undefined),
-    } as unknown as ReturnType<typeof hooks.useClusters>);
+  // --- Validation ---
+
+  it("shows validation error for empty name", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWithCatalog();
 
     renderWithProviders(<CreatePodForm />);
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    await pickApp(user, /WordPress/i);
+    // Name is empty — submit should show validation error
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Name is required/i)).toBeInTheDocument();
+    });
   });
 
   it("shows 'Fix duplicate env vars' submit label when env vars collide", async () => {
     const user = userEvent.setup();
+    mockUseAppsWithCatalog();
+
     renderWithProviders(<CreatePodForm />);
 
     const keyInputs = screen.getAllByPlaceholderText("Key");
@@ -564,302 +337,139 @@ describe("CreatePodForm", () => {
     expect(screen.getByRole("button", { name: /Fix duplicate env vars/i })).toBeInTheDocument();
   });
 
+  // --- Error states ---
+
+  it("shows loading state while submitting", () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: true,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: false,
+      status: "pending",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByRole("button", { name: /Creating/i })).toBeDisabled();
+  });
+
+  it("shows error message when creation fails", () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: false,
+      isError: true,
+      error: new Error("Creation failed"),
+      isSuccess: false,
+      isIdle: false,
+      status: "error",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 1,
+      failureReason: new Error("Creation failed"),
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText(/Creation failed/i)).toBeInTheDocument();
+  });
+
+  it("shows deploy error message when deployPod fails", () => {
+    const deployError = new Error("Kubernetes deployment failed: namespace not found");
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: deployError,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 1,
+      failureReason: deployError,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText(/Kubernetes deployment failed/i)).toBeInTheDocument();
+  });
+
+  it("shows generic create error when error is not an Error instance", () => {
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreatePod,
+      isPending: false,
+      isError: true,
+      error: "string error",
+      isSuccess: false,
+      isIdle: false,
+      status: "error",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: Date.now(),
+      failureCount: 1,
+      failureReason: "string error",
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText(/Failed to create pod/i)).toBeInTheDocument();
+  });
+
+  it("shows generic deploy error when error is not an Error instance", () => {
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: "deploy error string",
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 1,
+      failureReason: "deploy error string",
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByText(/Failed to deploy pod/i)).toBeInTheDocument();
+  });
+
+  // --- Cancel ---
+
   it("navigates back to pods list when cancel is clicked", async () => {
     const user = userEvent.setup();
     renderWithProviders(<CreatePodForm />);
 
-    // Find and click the cancel button
     const cancelButton = screen.getByRole("button", { name: /Cancel/i });
-    expect(cancelButton).toBeInTheDocument();
-
     await user.click(cancelButton);
 
-    // Verify navigation was called
     expect(mockNavigate).toHaveBeenCalledWith("/pods");
   });
 
-  it("navigates to pod detail when deploy fails after successful create", async () => {
-    const user = userEvent.setup();
-    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-123" } });
-    const mockDeployMutateAsync = vi
-      .fn()
-      .mockRejectedValue(new Error("Kubernetes deployment failed"));
+  // --- Payload ---
 
-    // Reset mocks
-    mockInvalidateQueries.mockClear();
-    mockNavigate.mockClear();
-
-    // Mock successful pod creation
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    // Mock deploy failure
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: mockDeployMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    // Fill in required fields
-    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
-    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
-
-    // Select cluster (Radix Select: open trigger, click option)
-    await pickCluster(user, /Local/i);
-
-    // Submit form
-    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
-    await user.click(submitButton);
-
-    // Wait for create to be called
-    await waitFor(() => {
-      expect(mockCreateMutateAsync).toHaveBeenCalled();
-    });
-
-    // Wait for deploy to be called
-    await waitFor(() => {
-      expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-123");
-    });
-
-    // Wait for navigation to pod detail (deploy failure path)
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/pods/pod-123");
-    });
-
-    // Verify cache invalidation was called for the specific pod
-    await waitFor(() => {
-      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods", "pod-123"] });
-    });
-  });
-
-  it("navigates to pods list on successful create and deploy", async () => {
-    const user = userEvent.setup();
-    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-456" } });
-    const mockDeployMutateAsync = vi.fn().mockResolvedValue(undefined);
-
-    // Reset mocks
-    mockInvalidateQueries.mockClear();
-    mockNavigate.mockClear();
-
-    // Mock successful pod creation
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
-
-    // Mock successful deploy
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: mockDeployMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    // Fill in required fields
-    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
-    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
-
-    // Select cluster (Radix Select: open trigger, click option)
-    await pickCluster(user, /Local/i);
-
-    // Submit form
-    const submitButton = screen.getByRole("button", { name: /Create Pod/i });
-    await user.click(submitButton);
-
-    // Wait for create and deploy to be called
-    await waitFor(() => {
-      expect(mockCreateMutateAsync).toHaveBeenCalled();
-    });
-
-    await waitFor(() => {
-      expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-456");
-    });
-
-    // Wait for navigation to pods list (success path)
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/pods");
-    });
-
-    // Verify cache invalidation was called for pods list
-    await waitFor(() => {
-      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods"] });
-    });
-  });
-
-  // --- Catalog app picker (fluxvale-deg.2) ---
-
-  it("renders catalog app picker populated with catalog apps", async () => {
-    const user = userEvent.setup();
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: mockCatalogApps,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(mockCatalogApps),
-    } as unknown as ReturnType<typeof hooks.useApps>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    await user.click(screen.getByLabelText(/Catalog app/i));
-    expect(await screen.findByRole("option", { name: /WordPress/i })).toBeInTheDocument();
-  });
-
-  it("shows error placeholder when catalog apps fail to load", () => {
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isPending: false,
-      isError: true,
-      isSuccess: false,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(undefined),
-    } as unknown as ReturnType<typeof hooks.useApps>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    expect(screen.getByText("Error loading catalog")).toBeInTheDocument();
-  });
-
-  it("prefills form fields when a catalog app is selected", async () => {
-    const user = userEvent.setup();
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: mockCatalogApps,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(mockCatalogApps),
-    } as unknown as ReturnType<typeof hooks.useApps>);
-
-    renderWithProviders(<CreatePodForm />);
-
-    await pickCatalogApp(user, /WordPress/i);
-
-    // Image prefilled from AppVersion
-    expect(screen.getByLabelText(/Docker Image/i)).toHaveValue("wordpress:6.4-apache");
-    // Port prefilled
-    expect(screen.getByLabelText(/Container Port/i)).toHaveValue(80);
-    // Memory prefilled (512 MB)
-    expect(screen.getByLabelText(/Memory/i)).toHaveTextContent("512 MB");
-    // Storage prefilled (5 GB)
-    expect(screen.getByLabelText(/Storage/i)).toHaveTextContent("5 GB");
-    // Env var prefilled
-    expect(screen.getByDisplayValue("WORDPRESS_DB_HOST")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("db")).toBeInTheDocument();
-  });
-
-  it("preselects app from ?app= query param on mount", async () => {
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: mockCatalogApps,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(mockCatalogApps),
-    } as unknown as ReturnType<typeof hooks.useApps>);
-
-    renderWithProviders(<CreatePodForm initialAppId="app-1" />);
-
-    // Wait for the mount effect to prefill from the AppVersion
-    await waitFor(() => {
-      expect(screen.getByLabelText(/Docker Image/i)).toHaveValue("wordpress:6.4-apache");
-    });
-    // Port prefilled too
-    expect(screen.getByLabelText(/Container Port/i)).toHaveValue(80);
-  });
-
-  it("does not preselect when ?app= refers to a non-existent app", () => {
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: mockCatalogApps,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(mockCatalogApps),
-    } as unknown as ReturnType<typeof hooks.useApps>);
-
-    renderWithProviders(<CreatePodForm initialAppId="does-not-exist" />);
-
-    // Picker stays at the placeholder
-    expect(screen.getByLabelText(/Catalog app/i)).toHaveTextContent(
-      /Select a catalog app to prefill/i
-    );
-    // Image stays at the default (empty)
-    expect(screen.getByLabelText(/Docker Image/i)).toHaveValue("");
-  });
-
-  it("includes app_version_id in the create payload when an app is selected", async () => {
+  it("sends app_version_id and region (not image/port/cluster_id) in the payload", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-789" } });
     vi.mocked(hooks.useCreatePod).mockReturnValue({
@@ -894,40 +504,40 @@ describe("CreatePodForm", () => {
       failureReason: null,
       variables: undefined,
     } as unknown as ReturnType<typeof hooks.useDeployPod>);
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: mockCatalogApps,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(mockCatalogApps),
-    } as unknown as ReturnType<typeof hooks.useApps>);
+    mockUseAppsWithCatalog();
 
     renderWithProviders(<CreatePodForm />);
 
-    // Pick the catalog app (prefills image/port/resources)
-    await pickCatalogApp(user, /WordPress/i);
-    // Fill in the pod name (the only field not prefilled)
+    await pickApp(user, /WordPress/i);
     await user.type(screen.getByLabelText(/Pod Name/i), "My WP");
-    // Select cluster
-    await pickCluster(user, /Local/i);
 
     await user.click(screen.getByRole("button", { name: /Create Pod/i }));
 
     await waitFor(() => {
       expect(mockCreateMutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ app_version_id: "ver-1" })
+        expect.objectContaining({
+          app_version_id: "ver-1",
+          region: "eu",
+        })
       );
     });
+
+    const payload = mockCreateMutateAsync.mock.calls[0][0];
+    expect(payload).not.toHaveProperty("image");
+    expect(payload).not.toHaveProperty("port");
+    expect(payload).not.toHaveProperty("cluster_id");
   });
 
-  it("omits app_version_id from the create payload for a custom-image deploy", async () => {
+  // --- Navigation flows ---
+
+  it("navigates to pods list on successful create and deploy", async () => {
     const user = userEvent.setup();
-    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-000" } });
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-456" } });
+    const mockDeployMutateAsync = vi.fn().mockResolvedValue(undefined);
+
+    mockInvalidateQueries.mockClear();
+    mockNavigate.mockClear();
+
     vi.mocked(hooks.useCreatePod).mockReturnValue({
       mutateAsync: mockCreateMutateAsync,
       isPending: false,
@@ -945,7 +555,7 @@ describe("CreatePodForm", () => {
       variables: undefined,
     } as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      mutateAsync: mockDeployMutateAsync,
       isPending: false,
       isError: false,
       error: null,
@@ -960,20 +570,91 @@ describe("CreatePodForm", () => {
       failureReason: null,
       variables: undefined,
     } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    mockUseAppsWithCatalog();
 
     renderWithProviders(<CreatePodForm />);
 
-    // No catalog app selected — manual entry
-    await user.type(screen.getByLabelText(/Pod Name/i), "Custom App");
-    await user.type(screen.getByLabelText(/Docker Image/i), "nginx:alpine");
-    await pickCluster(user, /Local/i);
+    await pickApp(user, /WordPress/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
 
     await user.click(screen.getByRole("button", { name: /Create Pod/i }));
 
     await waitFor(() => {
       expect(mockCreateMutateAsync).toHaveBeenCalled();
     });
-    const payload = mockCreateMutateAsync.mock.calls[0][0];
-    expect(payload.app_version_id).toBeUndefined();
+    await waitFor(() => {
+      expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-456");
+    });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/pods");
+    });
+    await waitFor(() => {
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods"] });
+    });
+  });
+
+  it("navigates to pod detail when deploy fails after successful create", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-123" } });
+    const mockDeployMutateAsync = vi
+      .fn()
+      .mockRejectedValue(new Error("Kubernetes deployment failed"));
+
+    mockInvalidateQueries.mockClear();
+    mockNavigate.mockClear();
+
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: mockDeployMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    mockUseAppsWithCatalog();
+
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /WordPress/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Test Pod");
+
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalled();
+    });
+    await waitFor(() => {
+      expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-123");
+    });
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/pods/pod-123");
+    });
+    await waitFor(() => {
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods", "pod-123"] });
+    });
   });
 });
