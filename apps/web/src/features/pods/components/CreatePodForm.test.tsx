@@ -175,6 +175,14 @@ describe("CreatePodForm", () => {
     expect(euRadio).toBeChecked();
   });
 
+  it("keeps EU selected and US disabled", () => {
+    renderWithProviders(<CreatePodForm />);
+
+    expect(screen.getByDisplayValue("us")).toBeDisabled();
+    expect(screen.getByDisplayValue("eu")).toBeChecked();
+    expect(screen.getByText("Soon")).toBeInTheDocument();
+  });
+
   it("renders CPU cores slider with correct bounds", () => {
     renderWithProviders(<CreatePodForm />);
 

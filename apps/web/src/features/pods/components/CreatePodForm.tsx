@@ -148,11 +148,11 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
 
     // Step 1: Create the pod (saves to database)
     // Backend derives image/port from the AppVersion and resolves region→cluster.
-    const payload = {
+    const payload: CreatePodPayload = {
       ...data,
       app_version_id: selectedAppVersionId,
       region,
-    } as CreatePodPayload;
+    };
     const newPod = await createPod.mutateAsync(payload);
     const createdPodId = newPod?.data?.id;
 
@@ -203,7 +203,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
           onValueChange={handleAppChange}
           disabled={appsLoading || isAppsError}
         >
-          <SelectTrigger id="catalog-app" aria-label="Application">
+          <SelectTrigger id="catalog-app" aria-label="Application" aria-required="true">
             <SelectValue
               placeholder={
                 appsLoading
@@ -237,7 +237,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
 
       {/* Region */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-content">Region</label>
+        <span className="text-sm font-medium text-content">Region</span>
         <RegionPicker regions={regions} value={region} onChange={setRegion} />
       </div>
 

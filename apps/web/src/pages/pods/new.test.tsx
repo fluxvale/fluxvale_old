@@ -11,7 +11,6 @@ vi.mock("@/api/hooks", async () => {
   return {
     ...actual,
     useLogout: vi.fn(),
-    useClusters: vi.fn(),
   };
 });
 
@@ -47,11 +46,6 @@ describe("NewPodPage", () => {
       mutateAsync: vi.fn(),
       isPending: false,
     } as unknown as ReturnType<typeof hooks.useLogout>);
-
-    vi.mocked(hooks.useClusters).mockReturnValue({
-      data: [],
-      isLoading: false,
-    } as unknown as ReturnType<typeof hooks.useClusters>);
   });
 
   it("renders page title", () => {
