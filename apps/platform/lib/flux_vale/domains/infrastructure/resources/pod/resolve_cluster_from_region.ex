@@ -54,7 +54,7 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
 
   defp normalize_region(value) do
     trimmed = String.trim(value)
-    unless trimmed == "", do: trimmed
+    if trimmed != "", do: trimmed
   end
 
   defp find_cluster_by_region(region) do
