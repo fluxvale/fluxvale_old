@@ -47,4 +47,4 @@ images:
     digest: sha256:face34f622889e0d06207450aebeaea15be2024677cb2cb1f77c62d0a1b93060 # {"$imagepolicy": "flux-system:fluxvale-platform:digest"}
   - name: ghcr.io/fluxvale/fluxvale-web
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-web:tag"}
-    digest: sha256:c5fb828d7008da30d3e00b79279c6e5a981ca33f0b7af74b070594c69d774e7b # {"$imagepolicy": "flux-system:fluxvale-web:digest"}
+    digest: sha256:1f558fa4eeb75f1566ad0536aa4187622347a5f1f921ac42a1bb4e0aebc096b4 # {"$imagepolicy": "flux-system:fluxvale-web:digest"}
