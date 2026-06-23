@@ -141,5 +141,8 @@ Call `seed_clusters!()` from the existing `run/0` function, before `seed_catalog
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-22
+- **Closed at:** 2026-06-23
+- **Merged via:** PR #204
+- **Outcome:** Two new change modules on Pod create: ResolveClusterFromRegion (region→active cluster, backward compat with cluster_id) and DeriveFromAppVersion (force image/port from AppVersion). EU cluster seed with in-cluster config. 380 tests, 94.4% coverage.
