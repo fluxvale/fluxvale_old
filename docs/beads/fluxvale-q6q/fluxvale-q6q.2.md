@@ -79,5 +79,8 @@ Update `CreatePodForm.test.tsx`:
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-23
+- **Closed at:** 2026-06-23
+- **Merged via:** PR #205
+- **Outcome:** Create pod form reworked to catalog-only with RegionPicker (EU). Removed image/port/cluster_id fields, added required app selection + region radio. Payload sends app_version_id + region. 459 tests, 95.27% coverage.
