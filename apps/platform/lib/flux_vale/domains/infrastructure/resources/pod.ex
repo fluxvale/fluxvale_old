@@ -114,7 +114,11 @@ defmodule FluxVale.Infrastructure.Pod do
         :app_version_id
       ]
 
+      argument :region, :string, allow_nil?: true
+
       change FluxVale.Infrastructure.Pod.SetUserFromActor
+      change FluxVale.Infrastructure.Pod.ResolveClusterFromRegion
+      change FluxVale.Infrastructure.Pod.DeriveFromAppVersion
       change FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomain
     end
 

@@ -3,6 +3,8 @@ defmodule FluxVale.Infrastructure.PodTest do
   use Mimic
 
   alias Ash.Error.Invalid
+  alias FluxVale.Catalog.AppVersion
+  alias FluxVale.Catalog.Category
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
   alias FluxVale.Clients.K8s.Resources.Deployment
@@ -367,6 +369,223 @@ defmodule FluxVale.Infrastructure.PodTest do
     end
 
     # Note: Subdomain is now auto-generated, so "requires subdomain" test removed
+  end
+
+  # --- Region → cluster resolution -----------------------------------------
+
+  describe "create with region → cluster resolution" do
+    setup do
+      user = Ash.Seed.seed!(User, %{email: "region@example.com"})
+
+      eu_cluster =
+        Cluster.create!(
+          %{
+            name: "EU Cluster",
+            slug: "eu-test",
+            provider: :kind,
+            region: "test-eu",
+            environment: :production,
+            api_endpoint: "https://10.0.0.1"
+          },
+          actor: user
+        )
+
+      {:ok, user: user, eu_cluster: eu_cluster}
+    end
+
+    test "resolves cluster from region argument", %{user: user, eu_cluster: eu_cluster} do
+      pod =
+        Pod.create!(%{name: "EU Pod", region: "test-eu", image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      assert pod.cluster_id == eu_cluster.id
+    end
+
+    test "explicit cluster_id overrides region argument", %{user: user} do
+      direct_cluster =
+        Cluster.create!(
+          %{
+            name: "Direct Cluster",
+            slug: "direct-test",
+            provider: :kind,
+            region: "us-east",
+            environment: :local,
+            api_endpoint: "https://10.0.0.2"
+          },
+          actor: user
+        )
+
+      pod =
+        Pod.create!(
+          %{
+            name: "Direct Pod",
+            cluster_id: direct_cluster.id,
+            region: "test-eu",
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      assert pod.cluster_id == direct_cluster.id
+    end
+
+    test "errors on unknown region", %{user: user} do
+      assert_raise Invalid, ~r/no active cluster found for region/, fn ->
+        Pod.create!(%{name: "Bad Region", region: "mars", image: "nginx:alpine", port: 80},
+          actor: user
+        )
+      end
+    end
+
+    test "errors when neither cluster_id nor region provided", %{user: user} do
+      assert_raise Invalid, fn ->
+        Pod.create!(%{name: "No Cluster", image: "nginx:alpine", port: 80}, actor: user)
+      end
+    end
+
+    test "treats empty-string region as not provided", %{user: user} do
+      assert_raise Invalid, ~r/must select a cluster or region/, fn ->
+        Pod.create!(%{name: "Empty Region", region: "  ", image: "nginx:alpine", port: 80},
+          actor: user
+        )
+      end
+    end
+  end
+
+  # --- Derive image/port from AppVersion -----------------------------------
+
+  describe "create with derive image/port from AppVersion" do
+    setup do
+      user = Ash.Seed.seed!(User, %{email: "derive@example.com"})
+
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Derive Cluster",
+            slug: "derive-test",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://10.0.0.3"
+          },
+          actor: user
+        )
+
+      category =
+        Ash.Seed.seed!(Category, %{name: "Test Cat", slug: "test-cat"})
+
+      app =
+        Ash.Seed.seed!(FluxVale.Catalog.App, %{
+          name: "Test App",
+          slug: "test-app",
+          category_id: category.id
+        })
+
+      version =
+        AppVersion.create!(
+          %{
+            app_id: app.id,
+            version: "1.0",
+            image: "registry/example-app:1.0",
+            port: 3000
+          },
+          actor: user
+        )
+
+      {:ok, user: user, cluster: cluster, app: app, version: version}
+    end
+
+    test "derives image and port from AppVersion", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Catalog Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            image: "client-sent:ignored",
+            port: 9999
+          },
+          actor: user
+        )
+
+      assert pod.image == "registry/example-app:1.0"
+      assert pod.port == 3000
+      assert pod.app_version_id == version.id
+    end
+
+    test "derives image/port from AppVersion with region instead of cluster_id", %{
+      user: user,
+      version: version
+    } do
+      eu_cluster =
+        Cluster.create!(
+          %{
+            name: "EU Derive",
+            slug: "eu-derive-test",
+            provider: :kind,
+            region: "test-eu-2",
+            environment: :production,
+            api_endpoint: "https://10.0.0.4"
+          },
+          actor: user
+        )
+
+      pod =
+        Pod.create!(
+          %{
+            name: "EU Catalog Pod",
+            region: "test-eu-2",
+            app_version_id: version.id,
+            image: "ignored",
+            port: 1
+          },
+          actor: user
+        )
+
+      assert pod.cluster_id == eu_cluster.id
+      assert pod.image == "registry/example-app:1.0"
+      assert pod.port == 3000
+    end
+
+    test "client-sent image/port pass through when no app_version_id", %{
+      user: user,
+      cluster: cluster
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Custom Pod",
+            cluster_id: cluster.id,
+            image: "custom-image:latest",
+            port: 8080
+          },
+          actor: user
+        )
+
+      assert pod.image == "custom-image:latest"
+      assert pod.port == 8080
+      assert is_nil(pod.app_version_id)
+    end
+
+    test "errors when app_version_id does not exist", %{user: user, cluster: cluster} do
+      assert_raise Invalid, ~r/selected app version not found/, fn ->
+        Pod.create!(
+          %{
+            name: "Bad Version",
+            cluster_id: cluster.id,
+            app_version_id: Ecto.UUID.generate(),
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+      end
+    end
   end
 
   describe "read" do
