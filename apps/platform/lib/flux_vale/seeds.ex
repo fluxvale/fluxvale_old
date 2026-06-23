@@ -16,6 +16,7 @@ defmodule FluxVale.Seeds do
   alias FluxVale.Catalog.App
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
+  alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Seeds.CatalogData
 
   @doc """
@@ -25,8 +26,41 @@ defmodule FluxVale.Seeds do
   """
   @spec run :: :ok
   def run do
+    seed_clusters!()
     seed_catalog!()
     :ok
+  end
+
+  @doc """
+  Seeds the default EU cluster.
+
+  Uses `kubeconfig_path: nil` so the K8s client auto-discovers the connection:
+  in-cluster service account in staging/prod, `KUBECONFIG_PATH` env var in dev.
+
+  Idempotent — looks up by slug before creating.
+  """
+  @spec seed_clusters! :: :ok
+  def seed_clusters! do
+    case Cluster.get_by_slug("eu-default", authorize?: false) do
+      {:ok, _cluster} ->
+        :ok
+
+      {:error, _not_found} ->
+        Cluster.create!(
+          %{
+            name: "EU (Default)",
+            slug: "eu-default",
+            provider: :kind,
+            region: "eu",
+            environment: :production,
+            api_endpoint: "in-cluster",
+            kubeconfig_path: nil
+          },
+          authorize?: false
+        )
+
+        :ok
+    end
   end
 
   @doc """
