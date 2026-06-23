@@ -52,6 +52,39 @@ defmodule FluxVale.Infrastructure.ClusterTest do
       assert cluster.updated_at
     end
 
+    test "creates a cluster with domain", %{user: user} do
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Staging Cluster",
+            slug: "staging-cluster",
+            provider: :kind,
+            environment: :staging,
+            domain: "staging.fluxvale.app",
+            api_endpoint: "https://10.0.0.2"
+          },
+          actor: user
+        )
+
+      assert cluster.domain == "staging.fluxvale.app"
+    end
+
+    test "allows nil domain", %{user: user} do
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Local Cluster",
+            slug: "local-cluster",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://127.0.0.1"
+          },
+          actor: user
+        )
+
+      assert is_nil(cluster.domain)
+    end
+
     test "defaults status to :active", %{user: user} do
       cluster =
         Cluster.create!(
