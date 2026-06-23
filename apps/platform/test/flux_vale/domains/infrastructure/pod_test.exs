@@ -444,6 +444,14 @@ defmodule FluxVale.Infrastructure.PodTest do
         Pod.create!(%{name: "No Cluster", image: "nginx:alpine", port: 80}, actor: user)
       end
     end
+
+    test "treats empty-string region as not provided", %{user: user} do
+      assert_raise Invalid, ~r/must select a cluster or region/, fn ->
+        Pod.create!(%{name: "Empty Region", region: "  ", image: "nginx:alpine", port: 80},
+          actor: user
+        )
+      end
+    end
   end
 
   # --- Derive image/port from AppVersion -----------------------------------

@@ -36,9 +36,10 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
               message: "no active cluster found for region \"#{region}\""
             )
 
-          # coveralls-ignore-next-line - defensive: propagate DB errors without masking as not-found
+          # coveralls-ignore-start - defensive: DB errors propagate, not masked as not-found
           {:error, reason} ->
             Ash.Changeset.add_error(changeset, reason)
+            # coveralls-ignore-stop
         end
 
       true ->
@@ -52,10 +53,8 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
   defp normalize_region(nil), do: nil
 
   defp normalize_region(value) do
-    case String.trim(value) do
-      "" -> nil
-      trimmed -> trimmed
-    end
+    trimmed = String.trim(value)
+    unless trimmed == "", do: trimmed
   end
 
   defp find_cluster_by_region(region) do
