@@ -148,11 +148,11 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
 
     // Step 1: Create the pod (saves to database)
     // Backend derives image/port from the AppVersion and resolves region→cluster.
-    const payload: CreatePodPayload = {
+    const payload = {
       ...data,
       app_version_id: selectedAppVersionId,
       region,
-    };
+    } as CreatePodPayload;
     const newPod = await createPod.mutateAsync(payload);
     const createdPodId = newPod?.data?.id;
 
