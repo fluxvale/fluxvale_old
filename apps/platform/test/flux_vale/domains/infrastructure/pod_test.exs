@@ -623,6 +623,7 @@ defmodule FluxVale.Infrastructure.PodTest do
             slug: "prod-cluster",
             provider: :kind,
             environment: :production,
+            domain: "fluxvale.app",
             api_endpoint: "https://10.0.0.1"
           },
           actor: user
@@ -665,6 +666,67 @@ defmodule FluxVale.Infrastructure.PodTest do
         assert spec.tls == true
         assert spec.tls_secret_name == "wildcard-fluxvale-app-tls"
         assert spec.domain == "fluxvale.app"
+        {:ok, %{}}
+      end)
+
+      result = Pod.deploy!(pod, actor: user)
+
+      assert result.status == :running
+    end
+
+    test "deploy on staging cluster passes tls_secret_name and enables TLS", %{
+      user: user
+    } do
+      staging_cluster =
+        Cluster.create!(
+          %{
+            name: "Staging Cluster",
+            slug: "staging-cluster",
+            provider: :kind,
+            environment: :staging,
+            domain: "staging.fluxvale.app",
+            api_endpoint: "https://10.0.0.2"
+          },
+          actor: user
+        )
+
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Namespace, :create, fn _kubeconfig, _name, _spec ->
+        {:ok, %{"metadata" => %{"name" => "app-staging"}}}
+      end)
+
+      reject(PersistentVolumeClaim, :create, 4)
+      reject(Secret, :create, 4)
+
+      expect(Deployment, :create, fn _kubeconfig, _namespace, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      expect(Service, :create, fn _kubeconfig, _namespace, _name, _spec ->
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "Staging Pod",
+            cluster_id: staging_cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      generated_subdomain = pod.subdomain
+
+      expect(Ingress, :create, fn _kubeconfig, _namespace, _name, spec ->
+        assert spec.subdomain == generated_subdomain
+        assert spec.tls == true
+        assert spec.tls_secret_name == "wildcard-staging-fluxvale-app-tls"
+        assert spec.domain == "staging.fluxvale.app"
         {:ok, %{}}
       end)
 

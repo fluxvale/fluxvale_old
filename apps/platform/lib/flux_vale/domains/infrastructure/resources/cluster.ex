@@ -48,8 +48,17 @@ defmodule FluxVale.Infrastructure.Cluster do
     defaults [
       :read,
       :destroy,
-      create: [:name, :slug, :provider, :region, :api_endpoint, :kubeconfig_path, :environment],
-      update: [:name, :region, :api_endpoint, :kubeconfig_path, :environment]
+      create: [
+        :name,
+        :slug,
+        :provider,
+        :region,
+        :api_endpoint,
+        :kubeconfig_path,
+        :environment,
+        :domain
+      ],
+      update: [:name, :region, :api_endpoint, :kubeconfig_path, :environment, :domain]
     ]
 
     read :get_by_id do
@@ -208,6 +217,11 @@ defmodule FluxVale.Infrastructure.Cluster do
 
     attribute :environment, FluxVale.Infrastructure.Cluster.Environment do
       allow_nil? false
+      public? true
+    end
+
+    attribute :domain, :string do
+      allow_nil? true
       public? true
     end
 

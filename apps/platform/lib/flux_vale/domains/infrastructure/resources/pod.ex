@@ -574,16 +574,21 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp ingress_spec(pod, cluster) do
-    production? = cluster.environment == :production
+    domain = cluster.domain || "localhost"
+    tls_enabled = domain != "localhost"
 
     %{
       subdomain: pod.subdomain,
       service_name: "app",
       service_port: 80,
-      tls: production?,
-      tls_secret_name: if(production?, do: "wildcard-fluxvale-app-tls"),
-      domain: if(production?, do: "fluxvale.app", else: "localhost")
+      tls: tls_enabled,
+      tls_secret_name: if(tls_enabled, do: tls_secret_name(domain)),
+      domain: domain
     }
+  end
+
+  defp tls_secret_name(domain) do
+    "wildcard-#{String.replace(domain, ".", "-")}-tls"
   end
 
   defp storage_mount_path(%{storage_gb: gb}) when gb > 0, do: "/data"
