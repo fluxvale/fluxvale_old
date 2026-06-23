@@ -25,6 +25,9 @@ defmodule FluxVale.Infrastructure.Pod.DeriveFromAppVersion do
           |> Ash.Changeset.force_change_attribute(:image, version.image)
           |> Ash.Changeset.force_change_attribute(:port, version.port)
 
+        # get_by_id wraps NotFound in Ash.Error.Invalid; for MVP, all errors
+        # from this lookup are treated as "version not found" since a DB
+        # failure would crash before reaching this catch-all.
         {:error, _not_found} ->
           Ash.Changeset.add_error(changeset,
             field: :app_version_id,

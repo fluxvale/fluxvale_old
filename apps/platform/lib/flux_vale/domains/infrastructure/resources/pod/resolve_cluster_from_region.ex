@@ -19,7 +19,7 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
     cluster_id = Ash.Changeset.get_attribute(changeset, :cluster_id)
-    region = Ash.Changeset.get_argument(changeset, :region)
+    region = normalize_region(Ash.Changeset.get_argument(changeset, :region))
 
     cond do
       cluster_id ->
@@ -35,6 +35,10 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
               field: :region,
               message: "no active cluster found for region \"#{region}\""
             )
+
+          # coveralls-ignore-next-line - defensive: propagate DB errors without masking as not-found
+          {:error, reason} ->
+            Ash.Changeset.add_error(changeset, reason)
         end
 
       true ->
@@ -45,20 +49,32 @@ defmodule FluxVale.Infrastructure.Pod.ResolveClusterFromRegion do
     end
   end
 
+  defp normalize_region(nil), do: nil
+
+  defp normalize_region(value) do
+    case String.trim(value) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
   defp find_cluster_by_region(region) do
     import Ash.Query
 
+    # Only one active cluster per region is expected for MVP. If multiple
+    # exist (blue/green, misconfiguration), the oldest wins deterministically.
     result =
       Cluster
       |> filter(region == ^region and status == :active)
+      |> sort(inserted_at: :asc)
       |> limit(1)
       |> Ash.read(authorize?: false)
 
     case result do
       {:ok, [cluster | _rest]} -> {:ok, cluster}
       {:ok, []} -> {:error, :not_found}
-      # coveralls-ignore-next-line - defensive: Ash.read error (e.g. DB connection), not empty results
-      {:error, _reason} -> {:error, :not_found}
+      # coveralls-ignore-next-line - defensive: DB connection errors propagate, not masked as not-found
+      {:error, _reason} = error -> error
     end
   end
 end
