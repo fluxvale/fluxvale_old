@@ -11,7 +11,6 @@ vi.mock("@/api/hooks", async () => {
   return {
     ...actual,
     useLogout: vi.fn(),
-    useClusters: vi.fn(),
   };
 });
 
@@ -47,11 +46,6 @@ describe("NewPodPage", () => {
       mutateAsync: vi.fn(),
       isPending: false,
     } as unknown as ReturnType<typeof hooks.useLogout>);
-
-    vi.mocked(hooks.useClusters).mockReturnValue({
-      data: [],
-      isLoading: false,
-    } as unknown as ReturnType<typeof hooks.useClusters>);
   });
 
   it("renders page title", () => {
@@ -68,9 +62,9 @@ describe("NewPodPage", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<NewPodPage />, { wrapper });
 
-    // Form should be present with all fields
+    // Form should be present with catalog app picker and pod name
+    expect(screen.getByLabelText(/Application/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Pod Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Docker Image/i)).toBeInTheDocument();
   });
 
   it("renders Cancel button", () => {

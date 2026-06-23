@@ -4,16 +4,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ClusterAttributes, CreatePodPayload } from "@/api/pod-types";
+import type { CreatePodPayload } from "@/api/pod-types";
 import type { CatalogApp } from "@/api/catalog-types";
-import { useCreatePod, useDeployPod, useClusters, useApps } from "@/api/hooks";
+import { useCreatePod, useDeployPod, useApps } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
-import { InlineError } from "@/components/ui/InlineError";
 import { Slider } from "@/components/ui/Slider";
+import { RegionPicker, type Region } from "@/components/ui/RegionPicker";
 import {
   Select,
   SelectContent,
@@ -22,25 +22,11 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 
-// Docker image format: [registry/]name[:tag|@digest]
-// Allows: nginx, nginx:latest, myregistry.io/user/nginx:v1.2.3, nginx@sha256:abc123
-const dockerImageRegex =
-  /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?\/)*[a-zA-Z0-9](?:[a-zA-Z0-9._-]*[a-zA-Z0-9])?(?::[a-zA-Z0-9._-]+|@[a-zA-Z0-9]+:[a-fA-F0-9]+)?$/;
-
 const createPodSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  image: z
-    .string()
-    .min(1, "Docker image is required")
-    .regex(
-      dockerImageRegex,
-      "Invalid Docker image format. Examples: nginx, nginx:alpine, myregistry.io/myapp:v1.0"
-    ),
-  port: z.number().int().min(1).max(65535),
   cpu_cores: z.number().min(0.25).max(4.0).step(0.25),
   memory_mb: z.number().int(),
   storage_gb: z.number().int().min(0),
-  cluster_id: z.string().uuid("Please select a cluster"),
   env_vars: z.record(z.string()),
 });
 
@@ -55,6 +41,13 @@ const storageOptions = [
   { label: "10 GB", value: 10 },
 ];
 const storageValues = storageOptions.map((o) => o.value);
+
+const regions: Region[] = [
+  { id: "eu", label: "Europe", tag: "EU", city: "Frankfurt", recommended: true },
+  { id: "us", label: "United States", tag: "US", disabled: true },
+];
+
+const DEFAULT_REGION = "eu";
 
 /** Snap a value to the closest entry in a sorted option list. */
 function nearestOption(opts: number[], target: number): number {
@@ -72,7 +65,6 @@ interface CreatePodFormProps {
 export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   const navigate = useNavigate();
   const createPod = useCreatePod();
-  const { data: clusters, isLoading: clustersLoading, error: clustersError } = useClusters();
 
   const {
     register,
@@ -85,19 +77,17 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     resolver: zodResolver(createPodSchema),
     defaultValues: {
       name: "",
-      image: "",
-      port: 80,
       cpu_cores: 0.5,
       memory_mb: 256,
       storage_gb: 0,
-      cluster_id: "",
       env_vars: {},
     },
   });
 
   const [hasEnvVarError, setHasEnvVarError] = useState(false);
+  const [region, setRegion] = useState(DEFAULT_REGION);
 
-  // Catalog app picker (optional prefill from a catalog AppVersion)
+  // Catalog app picker (required — no custom image option)
   const { data: apps, isLoading: appsLoading, isError: isAppsError } = useApps();
 
   const catalogApps = useMemo(
@@ -118,8 +108,6 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     /* istanbul ignore if -- defensive: catalogApps filters for apps with versions */
     if (!latest) return;
     const opts = { shouldValidate: true, shouldDirty: true };
-    setValue("image", latest.image, opts);
-    setValue("port", latest.port, opts);
     setValue("cpu_cores", Number(latest.default_cpu_cores), opts);
     setValue("memory_mb", nearestOption(memoryOptions, latest.default_memory_mb), opts);
     setValue("storage_gb", nearestOption(storageValues, latest.default_storage_gb), opts);
@@ -154,11 +142,16 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   const deployPod = useDeployPod();
 
   const onSubmit = async (data: CreatePodFormData) => {
+    // Catalog app is required — the submit button is disabled when no app is selected.
+    /* istanbul ignore if -- defensive: submit button is disabled when no app is selected */
+    if (!selectedAppVersionId) return;
+
     // Step 1: Create the pod (saves to database)
-    // Backend auto-generates slug and subdomain
+    // Backend derives image/port from the AppVersion and resolves region→cluster.
     const payload = {
       ...data,
       app_version_id: selectedAppVersionId,
+      region,
     } as CreatePodPayload;
     const newPod = await createPod.mutateAsync(payload);
     const createdPodId = newPod?.data?.id;
@@ -187,39 +180,41 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     }
   };
 
-  const submitDisabled = isSubmitting || createPod.isPending || hasEnvVarError;
+  const noAppSelected = !selectedAppId;
+  const submitDisabled = isSubmitting || createPod.isPending || hasEnvVarError || noAppSelected;
   const submitLabel =
     isSubmitting || createPod.isPending
       ? "Creating..."
       : hasEnvVarError
         ? "Fix duplicate env vars"
-        : "Create Pod";
+        : noAppSelected
+          ? "Select an app"
+          : "Create Pod";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={cn("space-y-6", className)}>
-      {/* Catalog app (optional prefill) */}
+      {/* Catalog app (required) */}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="catalog-app" className="text-sm font-medium text-content">
-          Catalog app (optional)
+          Application <span className="text-danger">*</span>
         </label>
         <Select
           value={selectedAppId}
           onValueChange={handleAppChange}
           disabled={appsLoading || isAppsError}
         >
-          <SelectTrigger id="catalog-app" aria-label="Catalog app">
+          <SelectTrigger id="catalog-app" aria-label="Application" aria-required="true">
             <SelectValue
               placeholder={
                 appsLoading
                   ? "Loading..."
                   : isAppsError
                     ? "Error loading catalog"
-                    : "Select a catalog app to prefill"
+                    : "Select an application"
               }
             />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">None (custom image)</SelectItem>
             {catalogApps.map((app) => (
               <SelectItem key={app.id} value={app.id}>
                 {app.name}
@@ -228,7 +223,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
           </SelectContent>
         </Select>
         <p className="text-xs text-content-muted">
-          Choose a catalog app to prefill the defaults, or skip to enter a custom image.
+          Choose an application from the catalog to deploy.
         </p>
       </div>
 
@@ -240,71 +235,10 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
         {...register("name")}
       />
 
-      {/* Image */}
-      <Input
-        label="Docker Image"
-        placeholder="nginx:alpine"
-        error={errors.image?.message}
-        {...register("image")}
-      />
-
-      {/* Port */}
-      <Input
-        label="Container Port"
-        type="number"
-        min={1}
-        max={65535}
-        error={errors.port?.message}
-        {...register("port", { valueAsNumber: true })}
-      />
-
-      {/* Cluster */}
+      {/* Region */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="cluster_id" className="text-sm font-medium text-content">
-          Cluster
-        </label>
-        <Controller
-          name="cluster_id"
-          control={control}
-          render={({ field }) => (
-            <Select
-              value={field.value}
-              onValueChange={field.onChange}
-              disabled={clustersLoading || !!clustersError}
-            >
-              <SelectTrigger
-                id="cluster_id"
-                aria-label="Cluster"
-                className={cn(errors.cluster_id && "border-danger")}
-              >
-                <SelectValue
-                  placeholder={
-                    clustersLoading
-                      ? "Loading..."
-                      : clustersError
-                        ? "Error loading clusters"
-                        : "Select a cluster"
-                  }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {clusters?.map((cluster: ClusterAttributes) => (
-                  <SelectItem key={cluster.id} value={cluster.id}>
-                    {cluster.name} ({cluster.region})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        {clustersError && (
-          <Alert variant="danger" className="mt-2">
-            Failed to load clusters. Please check your connection and try again.
-          </Alert>
-        )}
-        {errors.cluster_id && (
-          <InlineError className="mt-1">{errors.cluster_id.message}</InlineError>
-        )}
+        <span className="text-sm font-medium text-content">Region</span>
+        <RegionPicker regions={regions} value={region} onChange={setRegion} />
       </div>
 
       {/* Resources */}

@@ -76,3 +76,11 @@ Update `CreatePodForm.test.tsx`:
 - `npm run ci` passes; coverage does not drop vs main
 - Tests cover: catalog app required, region radio renders (EU), payload sends app_version_id + region (not image/port/cluster_id), prefill still works for cpu/memory/storage/env_vars
 - Manual: form flow works end-to-end (select app → adjust resources → deploy)
+
+## Completion
+
+- **Status:** Closed
+- **Claimed at:** 2026-06-23
+- **Closed at:** 2026-06-23
+- **Merged via:** PR #205
+- **Outcome:** Create pod form reworked to catalog-only with RegionPicker (EU). Removed image/port/cluster_id fields, added required app selection + region radio. Payload sends app_version_id + region. 459 tests, 95.27% coverage.
