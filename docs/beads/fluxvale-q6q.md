@@ -46,6 +46,8 @@ fluxvale-q6q.1 (backend) → fluxvale-q6q.2 (frontend)
 
 ## Completion
 
-- **Status:** Planning
+- **Status:** Closed
 - **Started at:** 2026-06-22
-- **Sub-tasks:** 0/2 complete
+- **Closed at:** 2026-06-23
+- **Sub-tasks:** 2/2 complete (100%)
+- **Outcome:** Delivered the create pod flow rework — catalog-only deployment (no custom images), image/port derived server-side from AppVersion, cluster dropdown replaced with EU-only RegionPicker resolving to the platform's own K8s cluster via in-cluster config. Merged via PRs #204 (q6q.1 backend) and #205 (q6q.2 frontend).
