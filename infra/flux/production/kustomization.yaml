@@ -24,6 +24,16 @@ patches:
         value:
           name: AUTHENTIK_BASE_URL
           value: "https://id.fluxvale.com/application/o/fluxvale-production"
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: APP_DOMAIN
+          value: "fluxvale.app"
+      - op: add
+        path: /spec/template/spec/initContainers/1/env/-
+        value:
+          name: APP_DOMAIN
+          value: "fluxvale.app"
   - target:
       kind: Deployment
       name: fluxvale-web

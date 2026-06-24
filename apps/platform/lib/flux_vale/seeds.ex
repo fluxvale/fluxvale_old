@@ -37,12 +37,22 @@ defmodule FluxVale.Seeds do
   Uses `kubeconfig_path: nil` so the K8s client auto-discovers the connection:
   in-cluster service account in staging/prod, `KUBECONFIG_PATH` env var in dev.
 
+  The `domain` is read from the `APP_DOMAIN` env var. On existing clusters,
+  the domain is updated if it differs — this allows the seed to correct a
+  nil domain on deployments that predate the APP_DOMAIN env var.
+
   Idempotent — looks up by slug before creating.
   """
   @spec seed_clusters! :: :ok
   def seed_clusters! do
+    domain = System.get_env("APP_DOMAIN")
+
     case Cluster.get_by_slug("eu-default", authorize?: false) do
-      {:ok, _cluster} ->
+      {:ok, cluster} ->
+        if domain && cluster.domain != domain do
+          Cluster.update!(cluster, %{domain: domain}, authorize?: false)
+        end
+
         :ok
 
       {:error, _not_found} ->
@@ -53,6 +63,7 @@ defmodule FluxVale.Seeds do
             provider: :kind,
             region: "eu",
             environment: :production,
+            domain: domain,
             api_endpoint: "in-cluster",
             kubeconfig_path: nil
           },
