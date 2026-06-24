@@ -93,7 +93,6 @@ metrics:
 providers:
   kubernetesIngress:
     enabled: true
-    allowCrossNamespace: true
     publishedService:
       enabled: true
   kubernetesCRD:
