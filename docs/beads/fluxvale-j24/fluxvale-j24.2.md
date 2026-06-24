@@ -52,13 +52,8 @@ The production FluxCD overlay already sets `APP_DOMAIN=fluxvale.app`. The stagin
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-24
-
-### Implemented Changes
-
-1. **K8S_ENABLED=true** (`platform-deployment.yaml`): All 3 containers (main, migrate, seed) flipped from `"false"` to `"true"`. The K8s client GenServer now starts and uses in-cluster service account auth.
-2. **automountServiceAccountToken=true** (`platform-deployment.yaml`): SA token is now mounted so the platform can authenticate to the K8s API server.
-3. **APP_DOMAIN env var** (staging + production overlays): Added to both the main platform container and the seed initContainer. Staging: `staging.fluxvale.app`, Production: `fluxvale.app`.
-4. **Seed domain update** (`seeds.ex`): `seed_clusters!/0` now reads `APP_DOMAIN` and sets the cluster's domain on creation. For existing clusters with a nil/stale domain, it updates the domain — no migration needed.
-5. **Tests**: 2 new seed tests (domain on create, domain update on existing cluster). 386 tests pass, 94.4% coverage.
+- **Closed at:** 2026-06-24
+- **Merged via:** PR #209
+- **Outcome:** K8S_ENABLED=true + automountServiceAccountToken=true in base deployment. APP_DOMAIN added to staging (staging.fluxvale.app) + production (fluxvale.app) overlays. Seed reads APP_DOMAIN and sets/updates cluster domain. 386 tests, 94.4% coverage.
