@@ -52,5 +52,8 @@ The production FluxCD overlay already sets `APP_DOMAIN=fluxvale.app`. The stagin
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Closed
+- **Claimed at:** 2026-06-24
+- **Closed at:** 2026-06-24
+- **Merged via:** PR #209
+- **Outcome:** K8S_ENABLED=true + automountServiceAccountToken=true in base deployment. APP_DOMAIN added to staging (staging.fluxvale.app) + production (fluxvale.app) overlays. Seed reads APP_DOMAIN and sets/updates cluster domain. 386 tests, 94.4% coverage.
