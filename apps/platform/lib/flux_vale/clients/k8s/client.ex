@@ -253,7 +253,7 @@ defmodule FluxVale.Clients.K8s.Client do
   end
 
   defp load_in_cluster do
-    kubeconfig = Kubeconfig.load([Kubeconfig.InCluster])
+    kubeconfig = Kubeconfig.load([Kubeconfig.ServiceAccount])
 
     if kubeconfig.halted do
       {:error, Error.connection_error("Failed to load in-cluster kubeconfig")}

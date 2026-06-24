@@ -207,7 +207,7 @@ defmodule FluxVale.Clients.K8s.ClientTest do
       kubeconfig = build_kubeconfig("in-cluster")
 
       Mimic.stub(Kubereq.Kubeconfig, :load, fn
-        [Kubereq.Kubeconfig.InCluster] -> kubeconfig
+        [Kubereq.Kubeconfig.ServiceAccount] -> kubeconfig
         _other -> build_kubeconfig("default")
       end)
 
