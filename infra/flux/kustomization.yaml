@@ -12,3 +12,4 @@ resources:
   - image-automation
   - staging
   - production
+  - rbac

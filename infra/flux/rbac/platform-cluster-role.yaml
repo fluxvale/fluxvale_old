@@ -1,0 +1,25 @@
+---
+# ClusterRole for the FluxVale platform deployer.
+# Grants permissions to manage K8s resources across app-* namespaces
+# when deploying user pods.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: fluxvale-platform-deployer
+rules:
+  # Namespace management — platform creates app-<id> namespaces dynamically
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  # Deployments (apps/v1)
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]
+  # Core resources — services, PVCs, secrets, configmaps
+  - apiGroups: [""]
+    resources: ["services", "persistentvolumeclaims", "secrets", "configmaps"]
+    verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]
+  # Traefik IngressRoute CRD (traefik.io/v1alpha1)
+  - apiGroups: ["traefik.io"]
+    resources: ["ingressroutes"]
+    verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]

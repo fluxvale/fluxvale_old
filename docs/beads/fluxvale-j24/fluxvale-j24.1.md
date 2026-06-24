@@ -47,5 +47,8 @@ The wildcard TLS certs (`wildcard-fluxvale-app-tls`, `wildcard-staging-fluxvale-
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Closed
+- **Claimed at:** 2026-06-24
+- **Closed at:** 2026-06-24
+- **Merged via:** PR #208
+- **Outcome:** ClusterRole/ClusterRoleBinding + ServiceAccount for platform SA, Traefik allowCrossNamespace on kubernetesCRD, ingress module cert_namespace support. 384 tests, 94.4% coverage.
