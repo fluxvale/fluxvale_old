@@ -255,7 +255,10 @@ defmodule FluxVale.Clients.K8s.Client do
   defp load_in_cluster do
     kubeconfig = Kubeconfig.load([Kubeconfig.ServiceAccount])
 
-    if kubeconfig.halted do
+    # Note: kubereq returns halted: true even on successful kubeconfig load
+    # -- this is normal behavior for the pipeline architecture.
+    # We check for valid data instead of relying solely on the halted flag.
+    if is_nil(kubeconfig.current_context) || kubeconfig.clusters == [] do
       {:error, Error.connection_error("Failed to load in-cluster kubeconfig")}
     else
       {:ok, kubeconfig}
