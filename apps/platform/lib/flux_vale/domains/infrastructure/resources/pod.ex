@@ -587,6 +587,7 @@ defmodule FluxVale.Infrastructure.Pod do
       service_port: 80,
       tls: tls_enabled,
       tls_secret_name: if(tls_enabled, do: tls_secret_name(domain)),
+      cert_namespace: if(tls_enabled, do: "platform"),
       domain: domain
     }
   end

@@ -47,5 +47,25 @@ The wildcard TLS certs (`wildcard-fluxvale-app-tls`, `wildcard-staging-fluxvale-
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Implemented — ready for review
+- **Claimed at:** 2026-06-24
+
+### Implemented Changes
+
+1. **RBAC (infra/flux/):**
+   - `ServiceAccount/fluxvale-platform` in base apps (created in both staging + production namespaces via overlay)
+   - `ClusterRole/fluxvale-platform-deployer` — namespaces, deployments, services, PVCs, secrets, IngressRoutes (CRUD)
+   - `ClusterRoleBinding` for staging + production SAs
+   - Platform deployment updated with `serviceAccountName: fluxvale-platform`
+
+2. **Traefik cross-namespace (infra/helm/traefik/values-baremetal.yaml):**
+   - `allowCrossNamespace: true` for both `kubernetesIngress` and `kubernetesCRD` providers
+
+3. **Ingress module (apps/platform/):**
+   - `ingress.ex`: new `cert_namespace` spec field; appends `@<namespace>` to TLS secret name for Traefik cross-namespace references
+   - `pod.ex`: `ingress_spec/2` passes `cert_namespace: "platform"` when TLS is enabled
+
+4. **Tests:**
+   - New test: "appends @namespace when cert_namespace is provided"
+   - Updated production + staging pod deploy tests to assert `cert_namespace: "platform"`
+   - 384 tests pass, 94.4% coverage, lint clean

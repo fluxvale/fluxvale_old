@@ -28,6 +28,7 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+      serviceAccountName: fluxvale-platform
       automountServiceAccountToken: false
       initContainers:
         # Run database migrations before the app starts.
