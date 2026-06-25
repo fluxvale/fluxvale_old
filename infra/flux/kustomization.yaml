@@ -13,3 +13,4 @@ resources:
   - staging
   - production
   - rbac
+  - base/helm

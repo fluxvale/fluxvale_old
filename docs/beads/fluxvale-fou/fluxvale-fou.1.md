@@ -32,5 +32,8 @@ Fixes allowCrossNamespace TLS issue from j24.1. Supersedes fluxvale-52m.
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Closed
+- **Claimed at:** 2026-06-25
+- **Closed at:** 2026-06-25
+- **Merged via:** PR #216
+- **Outcome:** Traefik migrated to FluxCD HelmRelease with allowCrossNamespace. Values synced from live server. HelmRepository + HelmRelease manifests in infra/flux/base/helm/.
