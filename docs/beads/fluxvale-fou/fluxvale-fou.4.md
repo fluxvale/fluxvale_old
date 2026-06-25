@@ -32,5 +32,5 @@ TF manages brand/config; Helm manages the server.
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Implemented — ready for review
+- **Claimed at:** 2026-06-25
