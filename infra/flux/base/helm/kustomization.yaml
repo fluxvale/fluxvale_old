@@ -5,3 +5,5 @@ resources:
   - traefik-helmrelease.yaml
   - cert-manager-helmrepository.yaml
   - cert-manager-helmrelease.yaml
+  - cloudnative-pg-helmrepository.yaml
+  - cloudnative-pg-helmrelease.yaml
