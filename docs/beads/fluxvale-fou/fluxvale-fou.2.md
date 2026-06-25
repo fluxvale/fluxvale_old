@@ -32,5 +32,5 @@ Child 2 of the "Migrate infra Helm releases to FluxCD GitOps" epic (fluxvale-fou
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Implemented — ready for review
+- **Claimed at:** 2026-06-25
