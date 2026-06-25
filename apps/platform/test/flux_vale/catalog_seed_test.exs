@@ -106,6 +106,20 @@ defmodule FluxVale.CatalogSeedTest do
 
       assert rerun == original
     end
+
+    test "updates existing AppVersion when seed data changes" do
+      assert :ok == Seeds.seed_catalog!()
+
+      # Manually change the image to simulate stale data
+      version = kavita_version!()
+      AppVersion.update!(version, %{image: "stale/image:old"}, authorize?: false)
+
+      # Re-seed — should overwrite the stale image with the seed value
+      assert :ok == Seeds.seed_catalog!()
+
+      refreshed = kavita_version!()
+      assert refreshed.image == "jvmilazz0/kavita:0.9.0.2"
+    end
   end
 
   describe "run/0" do

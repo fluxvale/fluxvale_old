@@ -4,8 +4,8 @@ defmodule FluxVale.Seeds.CatalogData do
 
   Adding a new catalog app is purely additive: append a new entry to the YAML
   file. The seed logic in `FluxVale.Seeds.seed_catalog!/0` iterates over this
-  data and performs get-or-create for each record, so re-running seeds is
-  fully idempotent — existing records are never modified or duplicated.
+  data and performs get-or-update for each record, so re-running seeds is
+  fully idempotent — existing records are updated to match the seed data.
 
   ## Type normalization
 

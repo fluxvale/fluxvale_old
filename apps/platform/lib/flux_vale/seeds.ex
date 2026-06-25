@@ -78,9 +78,9 @@ defmodule FluxVale.Seeds do
   Seeds catalog Categories, Apps, and AppVersions from `CatalogData`.
 
   Idempotent — existing records are looked up by slug (Category, App) or
-  app_id + version (AppVersion) and reused; only missing records are created.
-  Existing records are never updated, so changes to the seed data only
-  affect fresh installs.
+  app_id + version (AppVersion) and reused. AppVersions are updated with
+  the seed attrs when they already exist, so the seed always converges
+  to match the data in catalog_data.yaml.
   """
   @spec seed_catalog! :: :ok
   def seed_catalog! do
@@ -119,7 +119,9 @@ defmodule FluxVale.Seeds do
   defp seed_app_version!(attrs) do
     # AppVersion has a unique_version_per_app identity but no slug-based
     # lookup action. Filter the read by app_id + version to detect an
-    # existing row; create only when none exists.
+    # existing row; create only when none exists. When the row exists,
+    # update it with the seed attrs so the seed stays truly idempotent
+    # (running the seed always converges to the seed data).
     import Ash.Query
 
     existing =
@@ -129,7 +131,7 @@ defmodule FluxVale.Seeds do
 
     case existing do
       [version] ->
-        version
+        AppVersion.update!(version, Map.delete(attrs, :app_id), authorize?: false)
 
       [] ->
         AppVersion.create!(attrs, authorize?: false)
