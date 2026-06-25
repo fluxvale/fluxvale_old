@@ -32,5 +32,8 @@ Child 5 of the "Migrate infra Helm releases to FluxCD GitOps" epic (fluxvale-fou
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Closed
+- **Claimed at:** 2026-06-25
+- **Closed at:** 2026-06-25
+- **Merged via:** PR #220
+- **Outcome:** reflector migrated to FluxCD HelmRelease. Upgraded from 7.1.288 to latest 10.0.50 (pre-launch, no breaking-change risk).
