@@ -32,5 +32,8 @@ Child 2 of the "Migrate infra Helm releases to FluxCD GitOps" epic (fluxvale-fou
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-25
+- **Closed at:** 2026-06-25
+- **Merged via:** PR #217
+- **Outcome:** cert-manager migrated to FluxCD HelmRelease. Values synced from live server (security contexts, seccompProfile, single replicas).
