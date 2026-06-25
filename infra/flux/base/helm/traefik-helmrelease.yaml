@@ -1,0 +1,112 @@
+---
+# HelmRelease for Traefik ingress controller.
+# FluxCD adopts the existing manual Helm release (name=traefik, ns=platform)
+# and manages upgrades from this manifest going forward.
+#
+# Values are synced from infra/helm/traefik/values-baremetal.yaml.
+# To change Traefik config, update spec.values below AND the values file.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik
+  namespace: platform
+spec:
+  interval: 5m
+  targetNamespace: platform
+  chart:
+    spec:
+      chart: traefik/traefik
+      version: "35.2.0"
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+        namespace: flux-system
+  install:
+    createNamespace: false
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    service:
+      type: NodePort
+
+    ports:
+      web:
+        port: 80
+        expose:
+          default: true
+        exposedPort: 80
+        protocol: TCP
+        nodePort: 32080
+      websecure:
+        port: 443
+        expose:
+          default: true
+        exposedPort: 443
+        protocol: TCP
+        nodePort: 32443
+      staging:
+        port: 8080
+        expose:
+          default: true
+        exposedPort: 8080
+        protocol: TCP
+        nodePort: 32081
+      stagingsecure:
+        port: 8443
+        expose:
+          default: true
+        exposedPort: 8443
+        protocol: TCP
+        nodePort: 32444
+      traefik:
+        port: 9000
+        expose:
+          default: false
+        exposedPort: 9000
+
+    deployment:
+      replicas: 1
+
+    podSecurityContext:
+      runAsNonRoot: true
+
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 65532
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+
+    logs:
+      access:
+        enabled: true
+      general:
+        level: WARN
+
+    metrics:
+      prometheus:
+        disableAPICheck: false
+        service:
+          enabled: true
+
+    providers:
+      kubernetesIngress:
+        enabled: true
+        publishedService:
+          enabled: true
+      kubernetesCRD:
+        enabled: true
+        allowCrossNamespace: true

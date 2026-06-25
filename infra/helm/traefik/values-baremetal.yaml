@@ -1,14 +1,13 @@
 ---
 # Traefik values for bare-metal single-node clusters (Netcup, etc.)
-# See: https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
+# Synced from live server values (helm get values traefik -n platform).
+# Managed by FluxCD HelmRelease — changes here deploy automatically.
 
-# Use NodePort since there is no cloud LoadBalancer
 service:
   type: NodePort
 
 ports:
   web:
-    # HTTP port
     port: 80
     expose:
       default: true
@@ -17,7 +16,6 @@ ports:
     nodePort: 32080
 
   websecure:
-    # HTTPS port - TLS termination via cert-manager (m71.12/m71.13)
     port: 443
     expose:
       default: true
@@ -26,7 +24,6 @@ ports:
     nodePort: 32443
 
   staging:
-    # Staging HTTP port (alt :8080)
     port: 8080
     expose:
       default: true
@@ -35,7 +32,6 @@ ports:
     nodePort: 32081
 
   stagingsecure:
-    # Staging HTTPS port (alt :8443)
     port: 8443
     expose:
       default: true
@@ -44,17 +40,14 @@ ports:
     nodePort: 32444
 
   traefik:
-    # Dashboard port - internal only (use port-forward)
     port: 9000
     expose:
       default: false
     exposedPort: 9000
 
-# Single-node cluster - one replica is sufficient
 deployment:
   replicas: 1
 
-# Production-safe security context (no root)
 podSecurityContext:
   runAsNonRoot: true
 
@@ -67,7 +60,6 @@ securityContext:
   runAsNonRoot: true
   runAsUser: 65532
 
-# Resource limits (lightweight for single-node)
 resources:
   requests:
     cpu: 100m
@@ -76,20 +68,18 @@ resources:
     cpu: 500m
     memory: 256Mi
 
-# Access logging
-log:
-  level: WARN
-accessLog:
-  enabled: true
+logs:
+  access:
+    enabled: true
+  general:
+    level: WARN
 
-# Enable Prometheus metrics for monitoring (Grafana Alloy / m71-jfr)
 metrics:
   prometheus:
+    disableAPICheck: false
     service:
       enabled: true
-    disableAPICheck: false
 
-# Providers: enable Kubernetes Ingress and Kubernetes CRD (IngressRoute)
 providers:
   kubernetesIngress:
     enabled: true
