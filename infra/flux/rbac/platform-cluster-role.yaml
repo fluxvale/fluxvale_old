@@ -8,9 +8,10 @@ metadata:
   name: fluxvale-platform-deployer
 rules:
   # Namespace management — platform creates app-<id> namespaces dynamically
+  # patch/update needed for Kubereq server-side apply
   - apiGroups: [""]
     resources: ["namespaces"]
-    verbs: ["create", "get", "list", "watch", "delete"]
+    verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]
   # Deployments (apps/v1)
   - apiGroups: ["apps"]
     resources: ["deployments"]
