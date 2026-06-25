@@ -1,15 +1,13 @@
-# cert-manager values for staging and production
+# cert-manager values — synced from live server config.
+# Managed by FluxCD HelmRelease — changes here deploy automatically.
 # See: https://github.com/cert-manager/cert-manager/blob/master/deploy/charts/cert-manager/values.yaml
 
-# Install CRDs during Helm install
 crds:
   enabled: true
   keep: true
 
-# Replicas for high availability
-replicaCount: 2
+replicaCount: 1
 
-# Resource limits
 resources:
   requests:
     cpu: 100m
@@ -18,15 +16,26 @@ resources:
     cpu: 500m
     memory: 256Mi
 
-# Prometheus metrics
+securityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsUser: 1000
+
 prometheus:
   enabled: true
   servicemonitor:
-    enabled: false  # Enable when we have Prometheus Operator
+    enabled: false
 
-# Webhook configuration
 webhook:
-  replicaCount: 2
+  replicaCount: 1
   resources:
     requests:
       cpu: 100m
@@ -34,11 +43,21 @@ webhook:
     limits:
       cpu: 500m
       memory: 256Mi
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    readOnlyRootFilesystem: true
+    runAsUser: 1000
 
-# CA injector
 cainjector:
   enabled: true
-  replicaCount: 2
+  replicaCount: 1
   resources:
     requests:
       cpu: 100m
@@ -46,8 +65,18 @@ cainjector:
     limits:
       cpu: 500m
       memory: 256Mi
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    readOnlyRootFilesystem: true
+    runAsUser: 1000
 
-# Startup API check
 startupapicheck:
   enabled: true
   resources:
@@ -57,3 +86,14 @@ startupapicheck:
     limits:
       cpu: 100m
       memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    readOnlyRootFilesystem: true
+    runAsUser: 1000
