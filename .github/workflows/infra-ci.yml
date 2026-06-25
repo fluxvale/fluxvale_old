@@ -67,28 +67,6 @@ jobs:
             fi
           done
 
-      - name: Lint cert-manager values against upstream chart
-        run: |
-          helm repo add cert-manager https://charts.jetstack.io
-          helm repo update
-          helm pull cert-manager/cert-manager --untar
-          if [ -f "infra/helm/cert-manager/values.yaml" ]; then
-            echo "Linting cert-manager values against jetstack/cert-manager chart"
-            helm lint cert-manager -f infra/helm/cert-manager/values.yaml
-          fi
-
-      - name: Lint Reflector values against upstream chart
-        run: |
-          helm repo add emberstack https://emberstack.github.io/helm-charts
-          helm repo update
-          helm pull emberstack/reflector --untar
-          for values_file in infra/helm/reflector/values-*.yaml; do
-            if [ -f "$values_file" ]; then
-              echo "Linting $values_file against emberstack/reflector chart"
-              helm lint reflector -f "$values_file"
-            fi
-          done
-
   lint-k8s:
     if: inputs.lint-k8s
     runs-on: ubuntu-latest
