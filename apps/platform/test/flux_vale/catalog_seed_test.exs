@@ -52,7 +52,7 @@ defmodule FluxVale.CatalogSeedTest do
 
       version = hd(loaded_app.app_versions)
       assert version.version == "0.9.0.2"
-      assert version.image == "kareadita/kavita:0.9.0.2"
+      assert version.image == "jvmilazz0/kavita:0.9.0.2"
       assert version.port == 5000
       assert version.default_env_vars == %{}
       assert Decimal.equal?(version.default_cpu_cores, Decimal.new("0.5"))
@@ -74,7 +74,7 @@ defmodule FluxVale.CatalogSeedTest do
 
       app = App.get_by_slug!("kavita", authorize?: false)
       loaded_app = Ash.load!(app, [:app_versions], authorize?: false)
-      assert hd(loaded_app.app_versions).image == "kareadita/kavita:0.9.0.2"
+      assert hd(loaded_app.app_versions).image == "jvmilazz0/kavita:0.9.0.2"
     end
   end
 
