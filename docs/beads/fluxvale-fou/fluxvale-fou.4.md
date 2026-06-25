@@ -32,5 +32,8 @@ TF manages brand/config; Helm manages the server.
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-25
+- **Closed at:** 2026-06-25
+- **Merged via:** PR #219
+- **Outcome:** authentik migrated to FluxCD HelmRelease. Sensitive values via valuesFrom from existing K8s Secrets. Non-sensitive values synced from live server.
