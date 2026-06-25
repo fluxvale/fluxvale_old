@@ -1,0 +1,10 @@
+---
+# HelmRepository for the Reflector chart.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: emberstack
+  namespace: flux-system
+spec:
+  url: https://emberstack.github.io/helm-charts
+  interval: 5m

@@ -9,3 +9,5 @@ resources:
   - cloudnative-pg-helmrelease.yaml
   - authentik-helmrepository.yaml
   - authentik-helmrelease.yaml
+  - reflector-helmrepository.yaml
+  - reflector-helmrelease.yaml
