@@ -68,11 +68,11 @@ resources:
     cpu: 500m
     memory: 256Mi
 
-logs:
-  access:
-    enabled: true
-  general:
-    level: WARN
+# Access logging
+log:
+  level: WARN
+accessLog:
+  enabled: true
 
 metrics:
   prometheus:

@@ -90,11 +90,10 @@ spec:
         cpu: 500m
         memory: 256Mi
 
-    logs:
-      access:
-        enabled: true
-      general:
-        level: WARN
+    log:
+      level: WARN
+    accessLog:
+      enabled: true
 
     metrics:
       prometheus:
