@@ -160,6 +160,43 @@ After successful validation:
   ssh root@<server-ip> "rm -f /etc/ssh/sshd_config.*~"
   ```
 
+## Code Fixes Discovered During Validation
+
+During E2E validation or live debugging, you will often discover bugs that block progress. The urgency of the debugging loop creates pressure to merge fix PRs quickly. **Resist this pressure.** The merge approval gate applies equally during debugging.
+
+### The Rule
+
+Every PR — including emergency fixes discovered during validation — requires **explicit engineer approval** before merging. Permission to test on a live server does NOT extend to merging code changes, even if those changes are blocking the validation.
+
+### The Workflow
+
+When you discover a bug during validation:
+
+1. **Fix the code** — implement the fix, run quality gates locally
+2. **Push the PR** — commit, push, wait for CI
+3. **STOP.** Present the PR:
+   > "Discovered a bug during E2E validation: [description]. Fix is ready at PR #XXX, CI green. This is blocking the validation — may I merge it?"
+4. **Wait for explicit approval** ("merge it", "go ahead", "approved")
+5. Only then merge and continue debugging
+
+### What Does NOT Count as Merge Approval
+
+- Permission to test on the live server ("yes, deploy a test pod")
+- A previous merge approval for a different PR
+- The urgency of the debugging loop
+- CI passing
+- The fix being "obviously correct" or a one-line change
+
+### Why This Matters
+
+The engineer may have constraints you are unaware of:
+- Other pending changes on `main` that could conflict
+- Review requirements for compliance/audit trails
+- Intentional freeze windows
+- Desire to review the fix before it hits production
+
+A 30-second question prevents a policy violation.
+
 ## Emergency Rollback
 
 If you lose access:
@@ -197,6 +234,7 @@ If you lose access:
 - ❌ Run without `--limit` on the first test
 - ❌ Skip validation because "it worked last time"
 - ❌ Apply changes during peak hours without a maintenance window
+- ❌ Merge a fix PR discovered during validation without explicit engineer approval (even if it's blocking progress — see "Code Fixes Discovered During Validation" above)
 
 ## One-Line Usage
 

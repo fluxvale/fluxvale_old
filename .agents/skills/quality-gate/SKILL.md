@@ -821,6 +821,8 @@ When the engineer responds with explicit approval (e.g., "I approve", "ship it",
 
 **After any merge, re-arm the approval gate.** If the user said "do all of these one by one" or "continue to the next," that authorizes _starting_ the next task — NOT merging it. Each subsequent PR needs its own explicit "merge it" / "approve" before loading `pr-approval`. Do not carry approval from one PR to the next.
 
+**This applies even during E2E debugging loops.** If you discover a bug during live-server-testing and push a fix PR, you MUST still get explicit merge approval before merging — even if the fix is blocking the validation, even if it's a one-line change, and even if CI is green. See the `live-server-testing` skill's "Code Fixes Discovered During Validation" section. Permission to test on a live server does NOT extend to merging code changes.
+
 If the engineer provides feedback instead of approval:
 
 1. Apply the fixes
