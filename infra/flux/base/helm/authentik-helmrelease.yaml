@@ -1,0 +1,130 @@
+---
+# HelmRelease for Authentik identity provider.
+# FluxCD adopts the existing manual Helm release (name=authentik, ns=identity).
+#
+# Sensitive values (secret_key, postgresql password) are pulled from existing
+# K8s Secrets via valuesFrom — no secrets in git.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: authentik
+  namespace: identity
+spec:
+  interval: 5m
+  targetNamespace: identity
+  chart:
+    spec:
+      chart: authentik/authentik
+      version: "2026.5.2"
+      sourceRef:
+        kind: HelmRepository
+        name: authentik
+        namespace: flux-system
+  install:
+    createNamespace: false
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  # Pull sensitive values from existing K8s Secrets created by the original
+  # Helm install. These secrets already exist in the identity namespace.
+  valuesFrom:
+    - kind: Secret
+      name: authentik-secret-key
+      valuesKey: AUTHENTIK_SECRET_KEY
+      targetPath: authentik.secret_key
+    - kind: Secret
+      name: authentik-postgresql
+      valuesKey: password
+      targetPath: authentik.postgresql.password
+  values:
+    global:
+      image:
+        tag: "2026.5.2"
+
+    authentik:
+      outposts:
+        container_image_base: ghcr.io/goauthentik/dev-%(type)s:gh-%(build_hash)s
+      postgresql:
+        host: authentik-db-rw.identity.svc.cluster.local
+        name: authentik
+        port: 5432
+        sslmode: prefer
+        user: app
+
+    postgresql:
+      enabled: false
+
+    redis:
+      architecture: standalone
+      auth:
+        enabled: false
+      enabled: true
+      image:
+        digest: sha256:1d391b67aeec1254d333aa2640bca526e7d7026e93b2035ccfbc62f7a7a8c248
+        registry: docker.io
+        repository: bitnami/redis
+        tag: latest
+      master:
+        resources:
+          limits:
+            cpu: 200m
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+
+    blueprints:
+      configMaps:
+        - authentik-fluxvale-blueprints
+
+    prometheus:
+      rules:
+        enabled: false
+
+    securityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+
+    server:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 200m
+          memory: 512Mi
+        limits:
+          cpu: 1000m
+          memory: 1Gi
+      startupProbe:
+        enabled: true
+        httpGet:
+          path: /-/health/live/
+          port: http
+        failureThreshold: 30
+        periodSeconds: 10
+      livenessProbe:
+        enabled: true
+        httpGet:
+          path: /-/health/live/
+          port: http
+        initialDelaySeconds: 10
+        periodSeconds: 10
+      readinessProbe:
+        enabled: true
+        httpGet:
+          path: /-/health/ready/
+          port: http
+        initialDelaySeconds: 5
+        periodSeconds: 10
+
+    worker:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          cpu: 500m
+          memory: 1Gi
