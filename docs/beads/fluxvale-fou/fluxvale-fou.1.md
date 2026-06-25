@@ -32,17 +32,8 @@ Fixes allowCrossNamespace TLS issue from j24.1. Supersedes fluxvale-52m.
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-25
-
-### Implemented Changes
-
-1. **`infra/helm/traefik/values-baremetal.yaml`** — synced with live server values (`logs.access`/`logs.general` key format), added `allowCrossNamespace: true` on `kubernetesCRD` provider
-2. **`infra/flux/base/helm/traefik-helmrepository.yaml`** — HelmRepository pointing to `https://traefik.github.io/charts` in `flux-system` namespace
-3. **`infra/flux/base/helm/traefik-helmrelease.yaml`** — HelmRelease for Traefik chart 35.2.0 in `platform` namespace, with inline values (synced from live config + `allowCrossNamespace`)
-4. **`infra/flux/base/helm/kustomization.yaml`** — kustomization for the helm manifests
-5. **`infra/flux/kustomization.yaml`** — added `base/helm` to root resources
-
-### How It Works
-
-When merged, FluxCD's kustomize-controller applies the HelmRepository and HelmRelease manifests. The helm-controller sees the HelmRelease, finds the existing `traefik` release in `platform`, and adopts it. On first reconcile, it upgrades Traefik with the new values (adding `allowCrossNamespace: true`). Future values changes deploy automatically via GitOps.
+- **Closed at:** 2026-06-25
+- **Merged via:** PR #216
+- **Outcome:** Traefik migrated to FluxCD HelmRelease with allowCrossNamespace. Values synced from live server. HelmRepository + HelmRelease manifests in infra/flux/base/helm/.
