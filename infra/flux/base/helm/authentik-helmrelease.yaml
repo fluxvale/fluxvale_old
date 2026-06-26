@@ -14,7 +14,7 @@ spec:
   targetNamespace: identity
   chart:
     spec:
-      chart: authentik/authentik
+      chart: authentik
       version: "2026.5.2"
       sourceRef:
         kind: HelmRepository

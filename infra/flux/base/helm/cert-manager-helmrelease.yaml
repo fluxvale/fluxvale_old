@@ -11,7 +11,7 @@ spec:
   targetNamespace: platform
   chart:
     spec:
-      chart: jetstack/cert-manager
+      chart: cert-manager
       version: "v1.17.2"
       sourceRef:
         kind: HelmRepository
