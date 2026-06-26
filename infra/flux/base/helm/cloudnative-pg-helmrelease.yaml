@@ -8,6 +8,7 @@ metadata:
   name: cloudnative-pg
   namespace: platform
 spec:
+  releaseName: cloudnative-pg
   interval: 5m
   targetNamespace: platform
   chart:

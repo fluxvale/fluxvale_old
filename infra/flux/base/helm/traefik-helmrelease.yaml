@@ -11,6 +11,7 @@ metadata:
   name: traefik
   namespace: platform
 spec:
+  releaseName: traefik
   interval: 5m
   targetNamespace: platform
   chart:

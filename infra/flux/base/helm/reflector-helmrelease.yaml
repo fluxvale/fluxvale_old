@@ -8,6 +8,7 @@ metadata:
   name: reflector
   namespace: platform
 spec:
+  releaseName: reflector
   interval: 5m
   targetNamespace: platform
   chart:
