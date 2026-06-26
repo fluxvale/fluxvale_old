@@ -12,7 +12,7 @@ spec:
   targetNamespace: platform
   chart:
     spec:
-      chart: cnpg/cloudnative-pg
+      chart: cloudnative-pg
       version: "0.28.2"
       sourceRef:
         kind: HelmRepository
