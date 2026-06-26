@@ -884,7 +884,6 @@ defmodule FluxVale.Infrastructure.PodTest do
         assert spec.subdomain == generated_subdomain
         assert spec.tls == true
         assert spec.tls_secret_name == "wildcard-fluxvale-app-tls"
-        assert spec.cert_namespace == "platform"
         assert spec.domain == "fluxvale.app"
         {:ok, %{}}
       end)
@@ -946,7 +945,6 @@ defmodule FluxVale.Infrastructure.PodTest do
         assert spec.subdomain == generated_subdomain
         assert spec.tls == true
         assert spec.tls_secret_name == "wildcard-staging-fluxvale-app-tls"
-        assert spec.cert_namespace == "platform"
         assert spec.domain == "staging.fluxvale.app"
         {:ok, %{}}
       end)

@@ -32,7 +32,6 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
           optional(:tls) => boolean(),
           optional(:domain) => String.t(),
           optional(:tls_secret_name) => String.t(),
-          optional(:cert_namespace) => String.t(),
           optional(:cert_resolver) => String.t()
         }
 
@@ -142,7 +141,6 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     tls_enabled = Map.get(spec, :tls, false)
     cert_resolver = Map.get(spec, :cert_resolver, @default_cert_resolver)
     tls_secret_name = Map.get(spec, :tls_secret_name)
-    cert_namespace = Map.get(spec, :cert_namespace)
     # Default to "localhost" for local dev, but allow custom domain for production
     domain = Map.get(spec, :domain, "localhost")
 
@@ -172,22 +170,15 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     # Add TLS config if enabled.
     # Prefer tls_secret_name (references a pre-existing wildcard cert) over
     # cert_resolver (which requests a new cert per subdomain — rate-limit risk).
-    # When cert_namespace is set, append "@<namespace>" for Traefik cross-namespace
-    # secret references (requires allowCrossNamespace enabled in Traefik).
-    full_secret_name =
-      case {tls_secret_name, cert_namespace} do
-        {nil, _cert_ns} -> nil
-        {name, nil} -> name
-        {name, ns} -> "#{name}@#{ns}"
-      end
-
+    # The cert secret must exist in the same namespace as the IngressRoute.
+    # Reflector auto-mirrors the wildcard cert from the platform namespace.
     spec_with_tls =
       cond do
         not tls_enabled ->
           base_spec
 
-        full_secret_name ->
-          Map.put(base_spec, "tls", %{"secretName" => full_secret_name})
+        tls_secret_name ->
+          Map.put(base_spec, "tls", %{"secretName" => tls_secret_name})
 
         true ->
           Map.put(base_spec, "tls", %{"certResolver" => cert_resolver})
