@@ -114,7 +114,7 @@ defmodule FluxVale.Infrastructure.Pod do
         :app_version_id
       ]
 
-      argument :region, :string, allow_nil?: true
+      argument :region, :string, allow_nil?: true, public?: true
 
       change FluxVale.Infrastructure.Pod.SetUserFromActor
       change FluxVale.Infrastructure.Pod.ResolveClusterFromRegion

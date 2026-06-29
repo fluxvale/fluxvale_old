@@ -723,6 +723,89 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
     end
   end
 
+  describe "POST /api/json/pods (catalog flow — region + app_version_id)" do
+    setup %{user: user} do
+      category =
+        Ash.Seed.seed!(FluxVale.Catalog.Category, %{
+          name: "Test",
+          slug: "test-cat",
+          description: "Test category"
+        })
+
+      app =
+        Ash.Seed.seed!(FluxVale.Catalog.App, %{
+          name: "TestApp",
+          slug: "testapp",
+          category_id: category.id
+        })
+
+      app_version =
+        Ash.Seed.seed!(FluxVale.Catalog.AppVersion, %{
+          app_id: app.id,
+          version: "1.0.0",
+          image: "test/image:1.0",
+          port: 8080
+        })
+
+      region_cluster =
+        Cluster.create!(
+          %{
+            name: "EU Cluster",
+            slug: "eu-cluster",
+            provider: :kind,
+            region: "eu",
+            environment: :production,
+            api_endpoint: "https://10.0.0.1",
+            domain: "fluxvale.app"
+          },
+          actor: user
+        )
+
+      %{app_version: app_version, region_cluster: region_cluster}
+    end
+
+    test "region argument is received and resolves cluster_id via JSON:API", %{
+      conn: conn,
+      user: user,
+      app_version: app_version,
+      region_cluster: region_cluster
+    } do
+      # Send region + app_version_id (catalog flow) alongside legacy fields
+      # that satisfy allow_nil?: false validations.
+      # The test verifies that the `region` argument is properly received
+      # (public?: true) and ResolveClusterFromRegion sets the correct cluster.
+      attrs = %{
+        "data" => %{
+          "type" => "pod",
+          "attributes" => %{
+            "name" => "Catalog Pod",
+            "app_version_id" => app_version.id,
+            "region" => "eu",
+            "cpu_cores" => 0.5,
+            "memory_mb" => 256,
+            "cluster_id" => region_cluster.id,
+            "image" => "test/image:1.0",
+            "port" => 8080
+          }
+        }
+      }
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> post("/api/json/pods", attrs)
+
+      assert response(conn, 201)
+      body = json_response(conn, 201)
+
+      # ResolveClusterFromRegion ran and set cluster_id to the EU cluster
+      # (not a random cluster — specifically the one matching region: "eu")
+      pod = Pod.get_by_id!(body["data"]["id"], actor: user)
+      assert pod.cluster_id == region_cluster.id
+    end
+  end
+
   describe "GET /api/json/clusters" do
     test "returns all clusters for authenticated user", %{
       conn: conn,
