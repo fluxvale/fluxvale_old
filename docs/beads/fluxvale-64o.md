@@ -30,6 +30,7 @@ The engineer flagged that early-days volatility makes some options impractical *
 - **2 deferred (post-launch):** `64o.1` (Playwright video — flow specs break on every UX change pre-launch), `64o.2` (review apps — prerequisite gaps: no PR image push, no wildcard cert, Postgres-per-PR; staging already auto-deploys from main).
 - **Codebase findings that drove the split:** PR builds don't push images (`push: false`); staging auto-deploys continuously from `main` via FluxCD image-automation; platform needs Postgres per env; OpenAPI spec is dynamic (`/api/json/open_api`); full-page screenshots don't need selectors (low maintenance despite UX churn).
 - **Closeout (`64o.3`) deps updated** to gate on the 4 "now" items only.
+- **Addendum (2026-06-29):** `64o.9` (CI compose stack) added as a Phase-1 enabler. A feasibility re-check found that building images in the CI runner sidesteps all three reasons `64o.2` was deferred (no registry push needed, localhost needs no DNS/cert, Postgres dies with the job). `.5` (Bruno) and `.8` (Playwright) now depend on `.9` and repoint their targets from staging/MSW to the compose stack so they exercise the PR's actual changes. `64o.2` remains deferred for the subdomain + persistence case. See the spike findings addendum.
 
 ### Preserved / out of scope
 - No production monitoring/observability (covered by `fluxvale-5yx`).
@@ -44,10 +45,11 @@ Child IDs (`.1`-`.8`) were assigned non-deterministically by `bd create` under c
 | Issue | Task | Phase | Status |
 |-------|------|-------|--------|
 | `fluxvale-64o.4` | Investigation spike: rank all options vs current state; produce now/defer recommendation doc | 0 — Enabler | **closed** ✓ |
+| `fluxvale-64o.9` | CI compose stack for per-PR full-stack verification (enabler consumed by `.5`/`.8`) | 1 — Enabler | open |
 | `fluxvale-64o.6` | OpenAPI diff PR comment (`oasdiff`) | 1 — Quick wins | open |
 | `fluxvale-64o.8` | Playwright E2E smoke + per-PR screenshot artifacts | 1 — Quick wins | open |
 | `fluxvale-64o.7` | Per-PR Storybook preview deploy | 1 — Quick wins | open |
-| `fluxvale-64o.5` | Bruno API smoke suite (OpenAPI import + `bru run` in CI vs staging) | 1 — Quick wins | open |
+| `fluxvale-64o.5` | Bruno API smoke suite (OpenAPI import + `bru run` in CI vs compose stack) | 1 — Quick wins | open |
 | `fluxvale-64o.1` | Playwright video recordings of key UX flows as PR artifacts | 2 — Higher investment | **deferred** ❄ (post-launch) |
 | `fluxvale-64o.2` | Ephemeral review apps per PR (full stack + subdomain + teardown) | 2 — Higher investment | **deferred** ❄ (post-launch) |
 | `fluxvale-64o.3` | Closeout: runbook + AGENTS.md verification section + deferred-why record | 3 — Closeout | open |
@@ -55,17 +57,16 @@ Child IDs (`.1`-`.8`) were assigned non-deterministically by `bd create` under c
 ### Dependency graph
 
 ```
-64o.4 (spike) ✓ ──┬──> 64o.6 (oas diff)     ──┐
-                  ├──> 64o.8 (screenshots)     ├──> 64o.3 (closeout)
-                  ├──> 64o.7 (storybook)       │
-                  └──> 64o.5 (bruno)           ┘
+64o.4 (spike) ✓ ──┬──> 64o.9 (compose stack) ──┬──> 64o.5 (bruno)        ──┐
+                  ├──> 64o.6 (oas diff)        └──> 64o.8 (screenshots)    ├──> 64o.3 (closeout)
+                  └──> 64o.7 (storybook)                                    ┘
 
 Deferred (not gating closeout):
   ❄ 64o.1 (video)       — revisit post-launch / when UX flows stabilize
   ❄ 64o.2 (review apps) — revisit post-launch / when fluxvale-i2q delivers wildcard subdomains
 ```
 
-The spike (`64o.4`, now closed) gated all implementation sub-tasks. Per its findings (engineer-approved 2026-06-22), 4 items are "now", 2 are deferred. Closeout gates on the 4 "now" items only.
+The spike (`64o.4`, now closed) gated all implementation sub-tasks. Per its findings (engineer-approved 2026-06-22), 4 items are "now", 2 are deferred. `64o.9` (added 2026-06-29) is a Phase-1 enabler that emerged from a feasibility re-check: it gives Bruno (`.5`) and Playwright (`.8`) a real per-PR full-stack target by building images in the CI runner — sidestepping the defer reasons for `64o.2` (no registry push, no DNS/cert, ephemeral Postgres). See the spike findings addendum (`fluxvale-64o.4-spike-findings.md`). Closeout gates on the "now" items (`.6`, `.7`, `.9`, and `.5`/`.8` which depend on `.9`).
 
 ## References
 
@@ -85,6 +86,6 @@ The spike (`64o.4`, now closed) gated all implementation sub-tasks. Per its find
 
 ## Completion
 
-- **Status:** In Progress (spike done; 4 "now" items open)
+- **Status:** In Progress (spike done; compose-stack enabler `.9` + 4 "now" items open)
 - **Started at:** 2026-06-22
-- **Sub-tasks:** 1/8 closed (spike), 2/8 deferred, 5/8 open
+- **Sub-tasks:** 1/9 closed (spike), 2/9 deferred, 6/9 open
