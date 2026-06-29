@@ -1,4 +1,4 @@
-name: E2E Compose Stack
+name: Smoke Tests
 
 on:
   workflow_call:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   validate-stack:
-    name: Validate Compose Stack
+    name: Smoke Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

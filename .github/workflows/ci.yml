@@ -13,7 +13,7 @@ jobs:
     outputs:
       platform: ${{ steps.filter.outputs.platform }}
       web: ${{ steps.filter.outputs.web }}
-      e2e-compose: ${{ steps.filter.outputs.e2e-compose }}
+      smoke-tests: ${{ steps.filter.outputs.smoke-tests }}
       infra-opentofu: ${{ steps.filter.outputs.infra-opentofu }}
       infra-helm: ${{ steps.filter.outputs.infra-helm }}
       infra-k8s: ${{ steps.filter.outputs.infra-k8s }}
@@ -41,11 +41,11 @@ jobs:
               - '.github/workflows/web-ci.yml'
               - '.github/workflows/web-build.yml'
               - '.github/workflows/web-publish.yml'
-            e2e-compose:
+            smoke-tests:
               - 'apps/platform/**'
               - 'apps/web/**'
               - 'docker-compose.ci.yml'
-              - '.github/workflows/e2e-compose.yml'
+              - '.github/workflows/smoke-tests.yml'
               - '.github/workflows/ci.yml'
             infra-opentofu:
               - '**/*.tf'
@@ -191,12 +191,12 @@ jobs:
       lint-k8s: ${{ needs.check-changes.outputs.infra-k8s == 'true' }}
       lint-ansible: ${{ needs.check-changes.outputs.infra-ansible == 'true' }}
 
-  e2e-compose:
-    name: E2E Compose Stack
+  smoke-tests:
+    name: Smoke Tests
     needs: check-changes
     if: >-
-      ${{ github.event_name == 'pull_request' && needs.check-changes.outputs.e2e-compose == 'true' }}
-    uses: ./.github/workflows/e2e-compose.yml
+      ${{ github.event_name == 'pull_request' && needs.check-changes.outputs.smoke-tests == 'true' }}
+    uses: ./.github/workflows/smoke-tests.yml
     with:
       ref: ${{ github.sha }}
 
@@ -288,7 +288,7 @@ jobs:
       - web-build
       - web-publish
       - infra-ci
-      - e2e-compose
+      - smoke-tests
       - wait-for-codecov
     if: always()
     runs-on: ubuntu-latest
@@ -359,12 +359,12 @@ jobs:
             echo "Infra CI was cancelled"
             exit 1
           fi
-          if [ "${{ needs.e2e-compose.result }}" = "failure" ]; then
-            echo "E2E compose stack failed"
+          if [ "${{ needs.smoke-tests.result }}" = "failure" ]; then
+            echo "Smoke tests failed"
             exit 1
           fi
-          if [ "${{ needs.e2e-compose.result }}" = "cancelled" ]; then
-            echo "E2E compose stack was cancelled"
+          if [ "${{ needs.smoke-tests.result }}" = "cancelled" ]; then
+            echo "Smoke tests were cancelled"
             exit 1
           fi
           if [ "${{ needs.wait-for-codecov.result }}" = "failure" ]; then
