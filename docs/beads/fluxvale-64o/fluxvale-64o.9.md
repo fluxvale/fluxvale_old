@@ -83,5 +83,6 @@ The production `nginx.conf` is untouched. Bruno does not need this (it talks to 
 
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Planning (plan merged via PR #233; implementation pending)
+- **Plan merged at:** 2026-06-29
+- **Plan merged via:** PR #233
