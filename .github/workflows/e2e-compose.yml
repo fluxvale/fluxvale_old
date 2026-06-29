@@ -28,7 +28,7 @@ jobs:
         run: |
           echo "Waiting for platform to accept connections..."
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:4000/health >/dev/null 2>&1; then
+            if curl -sf http://127.0.0.1:4000/health >/dev/null 2>&1; then
               echo "Platform is ready (attempt $i)"
               exit 0
             fi
@@ -41,7 +41,7 @@ jobs:
 
       - name: Validate web serves SPA
         run: |
-          if curl -sf http://localhost:3000/ | grep -q "FluxVale"; then
+          if curl -sf http://127.0.0.1:3000/ | grep -q "FluxVale"; then
             echo "Web SPA is serving"
           else
             echo "ERROR: Web SPA did not serve expected content"
@@ -50,14 +50,14 @@ jobs:
 
       - name: Validate dev-login through nginx proxy
         run: |
-          RESPONSE=$(curl -sf -X POST http://localhost:3000/api/auth/dev-login -c /tmp/cookies)
+          RESPONSE=$(curl -sf -X POST http://127.0.0.1:3000/api/auth/dev-login -c /tmp/cookies)
           echo "dev-login response: $RESPONSE"
           echo "$RESPONSE" | jq -e '.data.email == "dev@fluxvale.com"' >/dev/null
           echo "dev-login succeeded — session cookie set"
 
       - name: Validate authenticated API call through proxy
         run: |
-          RESPONSE=$(curl -sf http://localhost:3000/api/me -b /tmp/cookies)
+          RESPONSE=$(curl -sf http://127.0.0.1:3000/api/me -b /tmp/cookies)
           echo "GET /api/me response: $RESPONSE"
           echo "$RESPONSE" | jq -e '.data.email == "dev@fluxvale.com"' >/dev/null
           echo "Authenticated API call succeeded"
