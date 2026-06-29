@@ -445,6 +445,45 @@ Where the server handled it via:
 4. **Check for deleted migration files.** If `ash.codegen` deletes an existing migration, understand why. Guardrail migrations (manually edited to preserve constraints) should be restored.
 5. **Commit snapshots alongside migrations.** The `priv/resource_snapshots/` directory tracks Ash's understanding of the database schema. Missing snapshots cause future `ash.codegen` runs to produce incorrect diffs.
 
+### Intentional Snapshot Omission
+
+Sometimes you intentionally set `allow_nil?: true` on an Ash attribute while keeping the DB column `NOT NULL`. This is the pattern for **derived fields** — attributes populated by change modules (e.g., `ResolveClusterFromRegion`, `DeriveFromAppVersion`) that must run before validations. See `user_id`, `cluster_id`, `image`, and `port` on the Pod resource for examples.
+
+In this case:
+1. Set `allow_nil?: true` on the Ash attribute (removes auto-validations that fire before changes)
+2. Add explicit `validate present(:field)` in the `validations` block (runs after changes)
+3. Keep the DB column `NOT NULL` from the original migration
+4. **Delete the generated migration** if `ash.codegen` produces one that would make the column nullable
+5. **Delete the generated snapshot** so future `ash.codegen` runs don't detect a diff and regenerate the migration
+
+The DB `NOT NULL` constraint provides the final safety net. The explicit validations catch missing values before the DB insert. This is the same pattern used by `user_id` since the project's inception.
+
+## Ash JSON:API Pitfalls
+
+### Action arguments must have `public?: true`
+
+Ash JSON:API **silently drops** action arguments from the request body if they don't have `public?: true`. The argument works via RPC (`Pod.create!`) but is invisible to the JSON:API layer.
+
+**Wrong** (argument silently ignored by JSON:API):
+```elixir
+argument :region, :string, allow_nil?: true
+```
+
+**Correct**:
+```elixir
+argument :region, :string, allow_nil?: true, public?: true
+```
+
+The filtering happens in `deps/ash_json_api/lib/ash_json_api/request.ex` — the `parse_attributes/1` function checks `argument.public?` when mapping fields from the `attributes` hash to action arguments. Without `public?: true`, the field is silently ignored.
+
+**Always add `public?: true`** to action arguments that should be receivable via JSON:API.
+
+### Auto-validations from `allow_nil?: false` fire before changes
+
+Ash auto-generates presence validations from `allow_nil?: false`. These fire **before** change modules run, causing derived fields to fail validation even when change modules would set them. This affects the JSON:API path specifically.
+
+If a field is derived by a change module (e.g., `ResolveClusterFromRegion` sets `cluster_id`), use the `allow_nil?: true` + explicit validation pattern described in the "Intentional Snapshot Omission" section above.
+
 ## Security Checklist
 
 ### Session Security
@@ -454,7 +493,10 @@ Where the server handled it via:
       conn =
         conn
         |> configure_session(renew: true)  # Prevents session fixation
-        |> put_session(:user_id, user.id)
+        |> put_session(conn, :user_id, user.id)
+
+- **Session cookie must have `secure: true` in production.** The `@session_options` module attribute in `endpoint.ex` uses `Application.compile_env(:flux_vale, :env) == :prod` for the `secure` flag. Never hardcode `secure: false` — it causes browsers to drop the session cookie on HTTPS connections, especially after cross-origin OIDC redirects.
+- **Session cookie domain must be set in production.** The `FluxValeWeb.Plugs.Session` wrapper plug reads `:session_domain` from app env (set in `runtime.exs` from `PHX_HOST`). Without a domain, the cookie is host-only and is dropped when Cloudflare canonicalizes between `www.fluxvale.com` and bare `fluxvale.com`.
 
 ### Production Secrets
 
