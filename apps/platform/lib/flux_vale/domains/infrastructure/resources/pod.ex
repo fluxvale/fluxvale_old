@@ -349,6 +349,21 @@ defmodule FluxVale.Infrastructure.Pod do
       on: :create,
       message: "is required"
 
+    # cluster_id, image, and port are derived by change modules (ResolveClusterFromRegion,
+    # DeriveFromAppVersion) but have allow_nil? true to avoid auto-validations firing
+    # before changes complete. These explicit validations run AFTER changes.
+    validate present(:cluster_id),
+      on: :create,
+      message: "is required"
+
+    validate present(:image),
+      on: :create,
+      message: "is required"
+
+    validate present(:port),
+      on: :create,
+      message: "is required"
+
     validate match(:slug, ~r/^[a-z0-9][a-z0-9-]*[a-z0-9]$/),
       on: :create,
       message: "must contain only lowercase alphanumeric characters and hyphens"
@@ -385,12 +400,12 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     attribute :image, :string do
-      allow_nil? false
+      allow_nil? true
       public? true
     end
 
     attribute :port, :integer do
-      allow_nil? false
+      allow_nil? true
       public? true
     end
 
@@ -445,7 +460,7 @@ defmodule FluxVale.Infrastructure.Pod do
 
   relationships do
     belongs_to :cluster, Cluster do
-      allow_nil? false
+      allow_nil? true
       public? true
     end
 

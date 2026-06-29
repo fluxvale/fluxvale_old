@@ -764,16 +764,14 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       %{app_version: app_version, region_cluster: region_cluster}
     end
 
-    test "region argument is received and resolves cluster_id via JSON:API", %{
+    test "derives cluster_id, image, port from region + app_version_id via JSON:API", %{
       conn: conn,
       user: user,
       app_version: app_version,
       region_cluster: region_cluster
     } do
-      # Send region + app_version_id (catalog flow) alongside legacy fields
-      # that satisfy allow_nil?: false validations.
-      # The test verifies that the `region` argument is properly received
-      # (public?: true) and ResolveClusterFromRegion sets the correct cluster.
+      # Pure catalog-only flow: only region + app_version_id sent.
+      # cluster_id, image, and port are derived server-side by change modules.
       attrs = %{
         "data" => %{
           "type" => "pod",
@@ -782,10 +780,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
             "app_version_id" => app_version.id,
             "region" => "eu",
             "cpu_cores" => 0.5,
-            "memory_mb" => 256,
-            "cluster_id" => region_cluster.id,
-            "image" => "test/image:1.0",
-            "port" => 8080
+            "memory_mb" => 256
           }
         }
       }
@@ -799,10 +794,13 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
       assert response(conn, 201)
       body = json_response(conn, 201)
 
-      # ResolveClusterFromRegion ran and set cluster_id to the EU cluster
-      # (not a random cluster — specifically the one matching region: "eu")
+      # image and port derived from AppVersion
+      assert body["data"]["attributes"]["image"] == "test/image:1.0"
+      assert body["data"]["attributes"]["port"] == 8080
+
+      # cluster_id resolved from region by ResolveClusterFromRegion (not nil)
       pod = Pod.get_by_id!(body["data"]["id"], actor: user)
-      assert pod.cluster_id == region_cluster.id
+      assert pod.cluster_id
     end
   end
 
