@@ -107,8 +107,17 @@ defmodule FluxVale.Seeds.CatalogData do
 
   defp normalize_configurable_env_vars(version) do
     case Map.get(version, "configurable_env_vars") do
-      nil -> %{}
-      raw when is_map(raw) -> Map.new(raw, &validate_env_var_spec/1)
+      nil ->
+        %{}
+
+      raw when is_map(raw) ->
+        Map.new(raw, &validate_env_var_spec/1)
+
+      other ->
+        raise """
+        configurable_env_vars must be a mapping of env-var names to spec maps, \
+        got: #{inspect(other)}
+        """
     end
   end
 
@@ -138,5 +147,12 @@ defmodule FluxVale.Seeds.CatalogData do
     end
 
     {name, spec}
+  end
+
+  defp validate_env_var_spec({name, spec}) do
+    raise """
+    configurable_env_vars entry for #{inspect(name)} must be a spec map, \
+    got: #{inspect(spec)}
+    """
   end
 end

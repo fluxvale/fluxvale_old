@@ -75,6 +75,22 @@ defmodule FluxVale.Seeds.CatalogDataTest do
         |> CatalogData.entries()
       end
     end
+
+    test "raises descriptively when configurable_env_vars is not a mapping" do
+      assert_raise RuntimeError, ~r/must be a mapping of env-var names to spec maps/, fn ->
+        non_mapping_yaml()
+        |> tmp_path()
+        |> CatalogData.entries()
+      end
+    end
+
+    test "raises descriptively when an entry value is not a spec map" do
+      assert_raise RuntimeError, ~r/must be a spec map/, fn ->
+        non_spec_entry_yaml()
+        |> tmp_path()
+        |> CatalogData.entries()
+      end
+    end
   end
 
   # Helpers ------------------------------------------------------------------
@@ -151,6 +167,65 @@ defmodule FluxVale.Seeds.CatalogDataTest do
                 BAD_TYPE:
                   label: Bad type
                   type: text
+    """
+  end
+
+  defp non_mapping_yaml do
+    """
+    - category:
+        name: Test
+        slug: test
+        description: Test
+      apps:
+        - name: TestApp
+          slug: testapp
+          tagline: Test
+          description: Test
+          icon_url: https://example.com/icon.svg
+          source_url: https://example.com
+          docs_url: https://example.com
+          versions:
+            - version: "1.0.0"
+              image: test/image:1.0
+              port: 8080
+              default_cpu_cores: "0.5"
+              default_memory_mb: 256
+              default_storage_gb: 1
+              release_notes: Test
+              published_at: "2026-06-01T00:00:00Z"
+              # Not a mapping — should be rejected.
+              configurable_env_vars:
+                - SMTP_HOST
+                - SMTP_PORT
+    """
+  end
+
+  defp non_spec_entry_yaml do
+    """
+    - category:
+        name: Test
+        slug: test
+        description: Test
+      apps:
+        - name: TestApp
+          slug: testapp
+          tagline: Test
+          description: Test
+          icon_url: https://example.com/icon.svg
+          source_url: https://example.com
+          docs_url: https://example.com
+          versions:
+            - version: "1.0.0"
+              image: test/image:1.0
+              port: 8080
+              default_cpu_cores: "0.5"
+              default_memory_mb: 256
+              default_storage_gb: 1
+              release_notes: Test
+              published_at: "2026-06-01T00:00:00Z"
+              # Entry value is a scalar, not a spec map — should be rejected.
+              configurable_env_vars:
+                SMTP_HOST: just-a-string
     """
   end
 end
