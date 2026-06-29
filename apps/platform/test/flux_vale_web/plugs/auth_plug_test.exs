@@ -88,7 +88,7 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert user.confirmed_at
     end
 
-    test "upserts existing user by oidc_sub", _context do
+    test "upserts existing user by email", _context do
       existing =
         Ash.Seed.seed!(Identity.User, %{
           email: "oidc-existing@example.com",
@@ -117,6 +117,37 @@ defmodule FluxValeWeb.AuthPlugTest do
       assert {:ok, user} = result
       assert user.id == existing.id
       assert to_string(user.email) == "oidc-existing@example.com"
+    end
+
+    test "reconciles existing user by email when oidc_sub changed", _context do
+      existing =
+        Ash.Seed.seed!(Identity.User, %{
+          email: "terence@fluxvale.com",
+          oidc_sub: "621f07bc-b3c5-4598-acf8-ea68131fffb5"
+        })
+
+      user_info = %{
+        "sub" => "806df6f3fb4dcdfb8c0429526a74973e347e2303e2a6100f2f3d16ff7834737f",
+        "email" => "terence@fluxvale.com",
+        "email_verified" => true
+      }
+
+      oauth_tokens = %{
+        "access_token" => "test-access-token",
+        "token_type" => "Bearer"
+      }
+
+      result =
+        Identity.User
+        |> Ash.Changeset.for_create(
+          :register_with_authentik,
+          %{user_info: user_info, oauth_tokens: oauth_tokens}
+        )
+        |> Ash.create()
+
+      assert {:ok, user} = result
+      assert user.id == existing.id
+      assert user.oidc_sub == "806df6f3fb4dcdfb8c0429526a74973e347e2303e2a6100f2f3d16ff7834737f"
     end
 
     test "does not set confirmed_at when email is not verified", _context do
@@ -280,38 +311,6 @@ defmodule FluxValeWeb.AuthPlugTest do
 
       assert {:error, %Invalid{errors: errors}} = result
       assert Enum.any?(errors, fn e -> e.field == :oidc_sub end)
-    end
-
-    test "finds user by oidc_sub even when email changed in Authentik", _context do
-      existing =
-        Ash.Seed.seed!(Identity.User, %{
-          email: "original@example.com",
-          oidc_sub: "authentik-sub-email-change"
-        })
-
-      user_info = %{
-        "sub" => "authentik-sub-email-change",
-        "email" => "updated@example.com",
-        "email_verified" => true
-      }
-
-      oauth_tokens = %{
-        "access_token" => "test-access-token",
-        "token_type" => "Bearer"
-      }
-
-      result =
-        Identity.User
-        |> Ash.Changeset.for_create(
-          :register_with_authentik,
-          %{user_info: user_info, oauth_tokens: oauth_tokens}
-        )
-        |> Ash.create()
-
-      assert {:ok, user} = result
-      assert user.id == existing.id
-      assert user.oidc_sub == "authentik-sub-email-change"
-      assert to_string(user.email) == "updated@example.com"
     end
   end
 
