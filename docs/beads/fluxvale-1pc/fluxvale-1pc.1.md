@@ -85,8 +85,8 @@ Supported `type` values: `:string`, `:integer`, `:boolean`. `secret: true` field
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-06-29
-- **Closed at:** —
-- **Merged via:** —
-- **Outcome:** —
+- **Closed at:** 2026-06-29
+- **Merged via:** PR #231
+- **Outcome:** Delivered the configurable-env-vars *mechanism* — a `configurable_env_vars` map attribute on `AppVersion` (`allow_nil?: false`, default `%{}`, public), exposed via JSON:API, with a `CatalogData` loader that validates the schema (string keys/types matching the jsonb round-trip; descriptive raises for unknown fields/types/malformed shapes). No catalog data seeded (Kavita reads SMTP in-app), per the option-B decision. Coverage 94.5% (+0.86%); unblocks `.2` (pod validation) and `.3` (frontend form).
