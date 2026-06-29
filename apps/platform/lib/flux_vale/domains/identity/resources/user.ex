@@ -61,8 +61,8 @@ defmodule FluxVale.Identity.User do
       argument :oauth_tokens, :map, allow_nil?: false
 
       upsert? true
-      upsert_identity :unique_oidc_sub
-      upsert_fields [:email, :confirmed_at, :updated_at]
+      upsert_identity :unique_email
+      upsert_fields [:oidc_sub, :email, :confirmed_at, :last_sign_in_at, :updated_at]
 
       change AshAuthentication.GenerateTokenChange
       change SetUserFromOidc
@@ -101,10 +101,12 @@ defmodule FluxVale.Identity.User do
     update_timestamp :updated_at
   end
 
-  # NOTE: If Authentik changes a user's email to one already used by another
-  # FluxVale user, the upsert on unique_oidc_sub will violate unique_email.
-  # Acceptable pre-launch (zero users). Post-launch, handle with a dedicated
-  # email-change flow or remove unique_email in favor of unique_oidc_sub.
+  # The upsert on unique_email handles the case where an OIDC provider changes
+  # the sub claim format (e.g., Authentik's 2026.x upgrade hashed sub values).
+  # The user is matched by email, and oidc_sub is updated to the new value.
+  # Risk: if an Authentik admin changes a user's email to match another user's,
+  # the second login would overwrite the first user's oidc_sub. Acceptable in a
+  # single-tenant system where we control Authentik.
   identities do
     identity :unique_email, [:email]
     identity :unique_oidc_sub, [:oidc_sub], nils_distinct?: true
