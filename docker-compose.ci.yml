@@ -22,10 +22,11 @@ services:
       POSTGRES_PASSWORD: fluxvale_dev
       POSTGRES_DB: fluxvale_dev
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fluxvale"]
+      test: ["CMD-SHELL", "pg_isready -U fluxvale -d fluxvale_dev"]
       interval: 3s
       timeout: 3s
       retries: 10
+      start_period: 5s
 
   platform:
     build:
@@ -66,7 +67,8 @@ services:
     ports:
       - "3000:80"
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
-      interval: 3s
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 10s
