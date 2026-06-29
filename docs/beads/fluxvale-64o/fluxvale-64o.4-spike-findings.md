@@ -103,3 +103,19 @@ If approved, the 4 "now" sub-tasks can proceed (their blocker `64o.4` closes on 
 
 - Engineer signs off on the now/defer split above (explicit go-signal).
 - On sign-off: close `64o.4`; the 4 "now" sub-tasks unblock; create 2 follow-up issues for the deferred items; update epic doc status table.
+
+---
+
+## Addendum (2026-06-29): `64o.9` — lightweight per-PR full-stack env
+
+The spike framed the per-PR environment choice as binary (MSW/`vite preview` **vs.** full K8s review apps). A feasibility check against the current codebase found a third option the spike did not rank: **Docker Compose inside the CI runner.** This sidesteps all three reasons `64o.2` was deferred:
+
+| Spike's defer reason | Why it doesn't apply to compose-in-CI |
+|---|---|
+| No PR image push (`push: false`) | Images are **built in the runner** from the PR's working tree — no registry push, no SHA-tagged images |
+| No wildcard cert/DNS for `*.pr.fluxvale.dev` | Runs on **localhost** — no DNS, no TLS |
+| Postgres-per-PR + teardown maintenance | Postgres is **ephemeral per CI job** — dies with the job, no teardown logic |
+
+Verified enablers: `FluxVale.Secrets.get/1` (`secrets.ex:108-131`) rescues the missing-fnox case and falls back to `System.get_env/1`, so all prod-required secrets resolve from compose env vars. `bin/migrate` (`rel/overlays/bin/migrate`) handles schema setup. The web image's `docker-entrypoint.sh` already injects runtime config via `/config.js`, so dev-auth can ride the same path (no build-arg needed).
+
+**Outcome:** new sub-task `fluxvale-64o.9` ("CI compose stack for per-PR full-stack verification") created as a Phase-1 enabler. `64o.5` (Bruno) and `64o.8` (Playwright) now depend on it and repoint their targets from staging/MSW to the compose stack — so they exercise the PR's actual changes rather than `main`. `64o.2` (real review apps with subdomains + persistence) **remains deferred** post-launch; `64o.9` is the pre-launch substitute, not a replacement.

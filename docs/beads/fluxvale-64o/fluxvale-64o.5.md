@@ -2,7 +2,7 @@
 
 ## Goal
 
-Stand up a Bruno API collection that bootstraps from the platform's OpenAPI spec, covers smoke paths (health, auth, pods list/create), and runs via `bru run` in CI against the staging environment — giving an external black-box API check alongside the in-process ExUnit controller tests.
+Stand up a Bruno API collection that bootstraps from the platform's OpenAPI spec, covers smoke paths (health, auth, pods list/create), and runs via `bru run` in CI against the per-PR compose stack (`64o.9`) — giving an external black-box API check, over real HTTP, that exercises the PR's actual platform changes rather than `main` (staging).
 
 ## Context
 
@@ -14,8 +14,9 @@ Bruno's value over the existing ExUnit API tests (`pod_api_test.exs`, `auth_cont
 
 - **Bootstrap from OpenAPI:** Use Bruno's OpenAPI import against the platform spec (already generated). Regeneration workflow documented so API churn doesn't rot the collection.
 - **Smoke scope only (v1):** health, auth callback/dev-login, list pods, create pod. Not full coverage — that's what ExUnit is for.
-- **Target environment:** staging (FluxCD `infra/flux/staging/`). Use environment files (`.bru`) for secrets; never commit credentials.
-- **CI integration:** `@usebruno/cli` (`bru run`) as a CI job, gated on platform/OpenAPI changes, runs against staging URL. Non-blocking initially, then promoted to required once green.
+- **Target environment: the per-PR compose stack (`64o.9`)**, not staging. Bruno talks directly to `http://localhost:4000` (the compose platform's mapped port) — no nginx/web involvement needed. This means the run tests the PR's actual platform code, not the continuously-deployed `main` on staging. Staging can be added later as a second Bruno environment for a post-merge smoke.
+- **Auth:** dev-login path (`POST /api/auth/dev-login`) — the compose stack runs with `K8S_ENABLED=false` and dummy Authentik creds, so OIDC is bypassed.
+- **CI integration:** `@usebruno/cli` (`bru run`) as a CI job, gated on platform/OpenAPI changes, runs after `64o.9`'s `compose up --wait` brings the stack healthy. Non-blocking initially, then promoted to required once green.
 
 ## Scope Boundaries
 
@@ -25,16 +26,15 @@ Bruno's value over the existing ExUnit API tests (`pod_api_test.exs`, `auth_cont
 ## References
 
 - Parent epic: `fluxvale-64o`
-- Depends on: `64o.4` (spike recommendation)
+- Depends on: `64o.4` (spike recommendation), `64o.9` (compose stack — provides the live platform target)
 - OpenAPI: platform auto-generated spec (consumed by `apps/web` `npm run generate-types`)
 - Existing API tests: `apps/platform/test/flux_vale_web/controllers/{pod_api,auth_controller}_test.exs`
-- Staging: `infra/flux/staging/`
 - Bruno CLI: https://github.com/usebruno/bruno (npm `@usebruno/cli`)
 
 ## Validation
 
 - `bru run` succeeds locally against a running platform.
-- CI job runs `bru run` against staging and reports pass/fail on the PR.
+- CI job runs `bru run` against the compose platform (`http://localhost:4000`) and reports pass/fail on the PR.
 - Collection regenerates cleanly from an updated OpenAPI spec (documented command).
 
 ## Completion
