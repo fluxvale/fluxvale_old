@@ -1,0 +1,71 @@
+name: E2E Compose Stack
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Git ref to checkout'
+        required: true
+        type: string
+
+jobs:
+  validate-stack:
+    name: Validate Compose Stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Build and start stack
+        run: docker compose -f docker-compose.ci.yml up -d --build --wait
+
+      - name: Wait for platform readiness
+        run: |
+          echo "Waiting for platform to accept connections..."
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:4000/health >/dev/null 2>&1; then
+              echo "Platform is ready (attempt $i)"
+              exit 0
+            fi
+            echo "  attempt $i/60 — not ready yet..."
+            sleep 2
+          done
+          echo "ERROR: Platform did not become ready in 120s"
+          docker compose -f docker-compose.ci.yml logs platform
+          exit 1
+
+      - name: Validate web serves SPA
+        run: |
+          if curl -sf http://localhost:3000/ | grep -q "FluxVale"; then
+            echo "Web SPA is serving"
+          else
+            echo "ERROR: Web SPA did not serve expected content"
+            exit 1
+          fi
+
+      - name: Validate dev-login through nginx proxy
+        run: |
+          RESPONSE=$(curl -sf -X POST http://localhost:3000/api/auth/dev-login -c /tmp/cookies)
+          echo "dev-login response: $RESPONSE"
+          echo "$RESPONSE" | jq -e '.data.email == "dev@fluxvale.com"' >/dev/null
+          echo "dev-login succeeded — session cookie set"
+
+      - name: Validate authenticated API call through proxy
+        run: |
+          RESPONSE=$(curl -sf http://localhost:3000/api/me -b /tmp/cookies)
+          echo "GET /api/me response: $RESPONSE"
+          echo "$RESPONSE" | jq -e '.data.email == "dev@fluxvale.com"' >/dev/null
+          echo "Authenticated API call succeeded"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.ci.yml logs
+
+      - name: Tear down
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down -v

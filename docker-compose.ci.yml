@@ -1,0 +1,72 @@
+# Docker Compose stack for per-PR full-stack verification (fluxvale-64o.9).
+#
+# Brings up Postgres + platform + web inside the CI runner so Bruno and
+# Playwright can test against the PR's actual changes. Images are built
+# in-runner (no registry push). Postgres is ephemeral (dies with the job).
+#
+# Usage:
+#   docker compose -f docker-compose.ci.yml up -d --build --wait
+#   # ... run tests against localhost:4000 (platform) or localhost:3000 (web) ...
+#   docker compose -f docker-compose.ci.yml down -v
+#
+# The platform image uses FluxVale.Secrets, which falls back to env vars when
+# the fnox CLI is absent (the runtime image doesn't install fnox). Dummy values
+# for Authentik/Postmark are fine — the dev-login path bypasses OIDC and sends
+# no email.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fluxvale
+      POSTGRES_PASSWORD: fluxvale_dev
+      POSTGRES_DB: fluxvale_dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fluxvale"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  platform:
+    build:
+      context: ./apps/platform
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "ecto://fluxvale:fluxvale_dev@postgres:5432/fluxvale_dev"
+      SECRET_KEY_BASE: "ci-not-for-production-d4a9c7f2e8b13d605ae1c3f7b9e2d4a8c6f0e2b4d6a8c0f2e4b6d8a0c2e4f6b8"
+      POSTMARK_API_KEY: "dummy-postmark-key"
+      AUTHENTIK_CLIENT_ID: "dummy-client-id"
+      AUTHENTIK_CLIENT_SECRET: "dummy-client-secret"
+      PHX_HOST: "localhost"
+      K8S_ENABLED: "false"
+      PORT: "4000"
+    # Run migrations before starting the server. The release scripts
+    # (bin/migrate, bin/server) resolve relative to WORKDIR /app.
+    entrypoint: ["sh", "-c"]
+    command: ["bin/migrate && exec bin/server"]
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: ./apps/web
+    depends_on:
+      platform:
+        condition: service_started
+    environment:
+      AUTH_MODE: "dev"
+      AUTHENTIK_BASE_URL: "http://localhost:9000/application/o/fluxvale"
+      APP_DOMAIN: "localhost"
+    # Mount the CI nginx config that proxies /api/ and /auth/ to the platform.
+    # The production nginx.conf relies on Traefik for this routing.
+    volumes:
+      - ./apps/web/nginx.ci.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "3000:80"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
