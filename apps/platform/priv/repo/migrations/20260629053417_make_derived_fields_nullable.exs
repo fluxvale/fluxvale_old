@@ -1,24 +1,29 @@
 defmodule FluxVale.Repo.Migrations.MakeDerivedFieldsNullable do
   @moduledoc """
-  No-op migration: Ash resource attributes changed to allow_nil? true, but
-  the DB NOT NULL constraints are intentionally kept as a guardrail.
+  Makes cluster_id, image, and port nullable in the pods table.
 
-  The Ash-level allow_nil? change removes auto-generated changeset validations
-  that fired before change modules could derive the values. Explicit
-  present(:field) validations were added to the create action instead,
-  running AFTER the changes.
-
-  The DB NOT NULL constraints provide the final safety net — if a change
-  module fails to set a value, the INSERT is rejected at the DB level.
+  These fields are derived by change modules (ResolveClusterFromRegion,
+  DeriveFromAppVersion) during the create action. Setting allow_nil? true
+  at the Ash level removes auto-generated validations that fired before
+  the changes could run. Explicit present(:field) validations in the
+  action ensure the values are always set before DB insert.
   """
 
   use Ecto.Migration
 
   def up do
-    # Intentional no-op — keep DB NOT NULL constraints
+    alter table(:pods) do
+      modify :cluster_id, :uuid, null: true
+      modify :port, :bigint, null: true
+      modify :image, :text, null: true
+    end
   end
 
   def down do
-    # Intentional no-op
+    alter table(:pods) do
+      modify :image, :text, null: false
+      modify :port, :bigint, null: false
+      modify :cluster_id, :uuid, null: false
+    end
   end
 end
