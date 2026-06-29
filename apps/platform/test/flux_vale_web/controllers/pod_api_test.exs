@@ -800,7 +800,7 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
 
       # cluster_id resolved from region by ResolveClusterFromRegion (not nil)
       pod = Pod.get_by_id!(body["data"]["id"], actor: user)
-      assert pod.cluster_id != nil
+      assert pod.cluster_id
     end
   end
 
