@@ -3,6 +3,7 @@ declare global {
     __FLUXVALE_CONFIG__?: {
       AUTHENTIK_BASE_URL?: string;
       APP_DOMAIN?: string;
+      AUTH_MODE?: string;
     };
   }
 }
@@ -16,7 +17,8 @@ const AUTHENTIK_BASE_URL =
 
 new URL(AUTHENTIK_BASE_URL);
 
-export const isDevAuth = import.meta.env.VITE_AUTH_MODE === "dev";
+export const isDevAuth =
+  runtimeConfig?.AUTH_MODE === "dev" || import.meta.env.VITE_AUTH_MODE === "dev";
 
 export const authentikUrls = {
   endSession: (postLogoutRedirectUri?: string) => {

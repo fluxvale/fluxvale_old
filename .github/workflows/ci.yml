@@ -13,6 +13,7 @@ jobs:
     outputs:
       platform: ${{ steps.filter.outputs.platform }}
       web: ${{ steps.filter.outputs.web }}
+      smoke-tests: ${{ steps.filter.outputs.smoke-tests }}
       infra-opentofu: ${{ steps.filter.outputs.infra-opentofu }}
       infra-helm: ${{ steps.filter.outputs.infra-helm }}
       infra-k8s: ${{ steps.filter.outputs.infra-k8s }}
@@ -40,6 +41,12 @@ jobs:
               - '.github/workflows/web-ci.yml'
               - '.github/workflows/web-build.yml'
               - '.github/workflows/web-publish.yml'
+            smoke-tests:
+              - 'apps/platform/**'
+              - 'apps/web/**'
+              - 'docker-compose.ci.yml'
+              - '.github/workflows/smoke-tests.yml'
+              - '.github/workflows/ci.yml'
             infra-opentofu:
               - '**/*.tf'
               - '**/*.tfvars'
@@ -184,6 +191,15 @@ jobs:
       lint-k8s: ${{ needs.check-changes.outputs.infra-k8s == 'true' }}
       lint-ansible: ${{ needs.check-changes.outputs.infra-ansible == 'true' }}
 
+  smoke-tests:
+    name: Smoke Tests
+    needs: check-changes
+    if: >-
+      ${{ github.event_name == 'pull_request' && needs.check-changes.outputs.smoke-tests == 'true' }}
+    uses: ./.github/workflows/smoke-tests.yml
+    with:
+      ref: ${{ github.sha }}
+
   wait-for-codecov:
     name: Wait for Codecov
     needs:
@@ -272,6 +288,7 @@ jobs:
       - web-build
       - web-publish
       - infra-ci
+      - smoke-tests
       - wait-for-codecov
     if: always()
     runs-on: ubuntu-latest
@@ -340,6 +357,14 @@ jobs:
           fi
           if [ "${{ needs.infra-ci.result }}" = "cancelled" ]; then
             echo "Infra CI was cancelled"
+            exit 1
+          fi
+          if [ "${{ needs.smoke-tests.result }}" = "failure" ]; then
+            echo "Smoke tests failed"
+            exit 1
+          fi
+          if [ "${{ needs.smoke-tests.result }}" = "cancelled" ]; then
+            echo "Smoke tests were cancelled"
             exit 1
           fi
           if [ "${{ needs.wait-for-codecov.result }}" = "failure" ]; then

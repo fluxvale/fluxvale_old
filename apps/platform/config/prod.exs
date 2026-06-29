@@ -27,5 +27,13 @@ config :swoosh, api_client: Swoosh.ApiClient.Req
 # Disable Swoosh Local Memory Storage
 config :swoosh, local: false
 
+# CI-only: enable dev routes (dev-login, LiveDashboard) in the prod release.
+# Set via Docker build arg ENABLE_DEV_ROUTES=true. Read at compile time because
+# Application.compile_env(:flux_vale, :dev_routes) is evaluated during mix compile.
+# Defaults to false — production builds are unaffected.
+if System.get_env("ENABLE_DEV_ROUTES") == "true" do
+  config :flux_vale, dev_routes: true
+end
+
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.

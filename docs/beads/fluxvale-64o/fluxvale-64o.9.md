@@ -83,6 +83,19 @@ The production `nginx.conf` is untouched. Bruno does not need this (it talks to 
 
 ## Completion
 
-- **Status:** Planning (plan merged via PR #233; implementation pending)
+- **Status:** Closed
+- **Closed at:** 2026-06-29
+- **Merged via:** PR #234
+- **Outcome:** Docker Compose stack (Postgres + platform + web) that builds in the CI runner per PR, with nginx proxy, runtime dev-auth, ENABLE_DEV_ROUTES build arg, and a reusable Smoke Tests workflow. All CI checks green.
 - **Plan merged at:** 2026-06-29
 - **Plan merged via:** PR #233
+- **Implemented at:** 2026-06-29
+- **Implementation PR:** PR #234
+
+### Implementation decisions discovered during build
+
+- **Health endpoint path:** the platform's health check is at `/api/health` (under `scope "/api"` in the router), not `/health`. CI curl commands and the nginx proxy use the correct path.
+- **IPv4 for CI curl commands:** Docker publishes ports on IPv4 `0.0.0.0` only. Bandit listens on IPv6 `::`. `curl http://localhost:port` resolves to `::1` (IPv6 loopback) on the runner and fails. All CI curl commands use `127.0.0.1` to force IPv4.
+- **Postgres healthcheck:** `pg_isready -U fluxvale` defaults to database name = username. Must use `-d fluxvale_dev` to hit the correct database.
+- **ENABLE_DEV_ROUTES build arg:** the dev-login route (`POST /api/auth/dev-login`) is guarded by `Application.compile_env(:flux_vale, :dev_routes)`, which is a compile-time check. The prod release doesn't include the route. Added a Docker build arg `ENABLE_DEV_ROUTES` (default `false`) that conditionally sets `dev_routes: true` in `config/prod.exs`. CI passes `ENABLE_DEV_ROUTES=true`; production builds are unaffected.
+- **Web healthcheck:** BusyBox `wget --spider` on `localhost` was unreliable in the nginx container. Switched to `CMD-SHELL` with `wget -q -O /dev/null http://127.0.0.1/ || exit 1` and added `start_period: 10s`.

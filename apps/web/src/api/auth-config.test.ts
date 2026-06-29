@@ -42,3 +42,24 @@ describe("authentikUrls", () => {
     expect(url).toBe("https://auth.example.com/application/o/my-app/end-session/");
   });
 });
+
+describe("isDevAuth", () => {
+  afterEach(() => {
+    delete window.__FLUXVALE_CONFIG__;
+    vi.resetModules();
+  });
+
+  it("is true when runtime AUTH_MODE is 'dev'", async () => {
+    window.__FLUXVALE_CONFIG__ = {
+      AUTH_MODE: "dev",
+    };
+
+    const { isDevAuth } = await import("./auth-config");
+    expect(isDevAuth).toBe(true);
+  });
+
+  it("is false when runtime AUTH_MODE is not set", async () => {
+    const { isDevAuth } = await import("./auth-config");
+    expect(isDevAuth).toBe(false);
+  });
+});
