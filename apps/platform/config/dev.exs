@@ -69,12 +69,6 @@ config :flux_vale, FluxValeWeb.Endpoint,
     ]
   ]
 
-# Configure session cookie for cross-port development (frontend :3000 -> backend :4000)
-config :flux_vale, FluxValeWeb.Endpoint,
-  session_options: [
-    domain: "localhost"
-  ]
-
 config :flux_vale, :authentik,
   client_id: "fluxvale-dev",
   client_secret: "dev-secret",
@@ -83,6 +77,9 @@ config :flux_vale, :authentik,
 
 # Kubernetes configuration for local development with kind cluster
 config :flux_vale, :k8s, enabled: false
+
+# Configure session cookie for local development (localhost)
+config :flux_vale, :session_domain, "localhost"
 config :flux_vale, :web_url, "http://localhost:3000"
 
 # Enable dev routes for dashboard and mailbox
