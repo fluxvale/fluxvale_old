@@ -83,7 +83,10 @@ The production `nginx.conf` is untouched. Bruno does not need this (it talks to 
 
 ## Completion
 
-- **Status:** Implemented (PR #234, all CI checks pass)
+- **Status:** Closed
+- **Closed at:** 2026-06-29
+- **Merged via:** PR #234
+- **Outcome:** Docker Compose stack (Postgres + platform + web) that builds in the CI runner per PR, with nginx proxy, runtime dev-auth, ENABLE_DEV_ROUTES build arg, and a reusable Smoke Tests workflow. All CI checks green.
 - **Plan merged at:** 2026-06-29
 - **Plan merged via:** PR #233
 - **Implemented at:** 2026-06-29
