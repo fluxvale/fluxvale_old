@@ -4,6 +4,10 @@ defmodule FluxValeWeb.Endpoint do
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.
   # Set :encryption_salt if you would also like to encrypt it.
+  #
+  # secure is compile-time (prod env is known at compile).
+  # domain is runtime — added by FluxValeWeb.Plugs.Session plug
+  # which reads :session_domain from app env at startup.
   @session_options [
     store: :cookie,
     key: "_flux_vale_key",
@@ -11,7 +15,7 @@ defmodule FluxValeWeb.Endpoint do
     encryption_salt: "vPq9kL2x",
     same_site: "Lax",
     http_only: true,
-    secure: false,
+    secure: Application.compile_env(:flux_vale, :env) == :prod,
     max_age: 60 * 60 * 24 * 30
   ]
 
@@ -61,6 +65,11 @@ defmodule FluxValeWeb.Endpoint do
 
   plug(Plug.MethodOverride)
   plug(Plug.Head)
-  plug(Plug.Session, @session_options)
+
+  # Session plug with runtime domain support.
+  # Reads :session_domain from app env (set in runtime.exs) to share
+  # the cookie across www and bare domain in production.
+  plug(FluxValeWeb.Plugs.Session)
+
   plug(FluxValeWeb.Router)
 end

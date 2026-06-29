@@ -45,6 +45,11 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
+  # Session cookie domain — derived from PHX_HOST so the cookie is shared
+  # across www and bare domain (e.g., www.fluxvale.com → fluxvale.com).
+  # This prevents Cloudflare canonical redirects from dropping the session.
+  session_domain = String.replace_prefix(host, "www.", "")
+
   # ## Configuring the mailer
   #
   # In production we use Postmark via Swoosh. The API key and sender address
@@ -107,6 +112,7 @@ if config_env() == :prod do
     kubeconfig_base64: System.get_env("KUBECONFIG_BASE64")
 
   config :flux_vale, :postmark_sender_email, postmark_sender_email
+  config :flux_vale, :session_domain, session_domain
 
   # Base URL for frontend redirects (OIDC callbacks, etc.).
   # Derived from PHX_HOST so links always point to the correct domain.
