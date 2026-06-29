@@ -41,9 +41,46 @@ defmodule FluxVale.Catalog.AppVersionTest do
         )
 
       assert version.default_env_vars == %{}
+      assert version.configurable_env_vars == %{}
       assert Decimal.equal?(version.default_cpu_cores, Decimal.new("0.5"))
       assert version.default_memory_mb == 256
       assert version.default_storage_gb == 0
+    end
+
+    test "stores a configurable_env_vars schema", %{user: user, app: app} do
+      schema = %{
+        "SMTP_HOST" => %{
+          "label" => "SMTP Host",
+          "description" => "SMTP server hostname",
+          "type" => "string",
+          "required" => false,
+          "default" => "",
+          "secret" => false
+        },
+        "SMTP_PORT" => %{
+          "label" => "Port",
+          "description" => "",
+          "type" => "integer",
+          "required" => false,
+          "default" => 587,
+          "secret" => false
+        }
+      }
+
+      version =
+        AppVersion.create!(
+          %{
+            app_id: app.id,
+            version: "3.0",
+            image: "example/app:3.0",
+            port: 3000,
+            configurable_env_vars: schema
+          },
+          actor: user
+        )
+
+      # jsonb round-trip: keys and type values come back as strings.
+      assert version.configurable_env_vars == schema
     end
 
     test "enforces unique version per app", %{user: user, app: app} do
