@@ -26,6 +26,7 @@ defmodule FluxValeWeb.Plugs.Session do
   end
 
   @doc false
+  @spec session_options :: keyword()
   def session_options do
     case Application.get_env(:flux_vale, :session_domain) do
       nil -> @base_options
