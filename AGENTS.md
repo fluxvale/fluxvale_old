@@ -199,6 +199,19 @@ Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. W
 - CI: Changes to `**/*.tf` or `**/*.tfvars` trigger the `infra-ci` workflow
 - **⚠️ Provider-skew rule:** when upgrading a service's Helm chart, bump its TF provider pin (`versions.tf`) to match the new server version in the same change. A stale provider vs. a newer server breaks `tofu plan` with JSON unmarshal errors (concrete case: authentik provider `2025.2.0` vs server `2026.5.2` — `token_expiry` schema change). If `tofu plan` fails with an HTTP unmarshal error on a `GET /api/v3/...`, suspect this first.
 
+#### FluxCD HelmRelease Conventions
+
+When writing HelmRelease manifests in `infra/flux/base/helm/`:
+
+- **Chart name is bare**, not `<repo>/<chart>`. The `sourceRef` HelmRepository provides the repo; the `chart` field is just the chart name.
+  - Correct: `chart: traefik`
+  - Wrong: `chart: traefik/traefik`
+- **Always set `spec.releaseName`** when adopting an existing manual Helm release. FluxCD defaults to `<namespace>-<metadata.name>`, which creates a duplicate release instead of adopting the original.
+  - Correct: `releaseName: traefik` (matches the existing `helm install traefik ...`)
+  - Wrong: omit `releaseName` (FluxCD creates `platform-traefik`)
+- **HelmRepositories live in `flux-system`** namespace so all HelmReleases across namespaces can reference them.
+- **Sensitive values use `valuesFrom`** with `kind: Secret` — never inline secrets in the HelmRelease `spec.values`.
+
 #### Server Provisioning with Ansible
 
 To provision a server (e.g., Netcup RS 2000 G12 running Debian):
