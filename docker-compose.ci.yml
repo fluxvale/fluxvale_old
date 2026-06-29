@@ -31,6 +31,8 @@ services:
   platform:
     build:
       context: ./apps/platform
+      args:
+        ENABLE_DEV_ROUTES: "true"
     depends_on:
       postgres:
         condition: service_healthy

@@ -34,6 +34,10 @@ COPY . .
 # 2. Build and digest static assets (Tailwind + esbuild + phx.digest)
 # 3. Assemble Mix release
 ENV MIX_ENV=prod
+# ENABLE_DEV_ROUTES compiles dev-only routes (dev-login, LiveDashboard) into the
+# prod release. Used by CI compose stacks (fluxvale-64o.9) to enable dev-login
+# without Authentik. Defaults to false — production builds are unaffected.
+ARG ENABLE_DEV_ROUTES=false
 RUN mix compile
 RUN mix assets.deploy
 RUN mix release
