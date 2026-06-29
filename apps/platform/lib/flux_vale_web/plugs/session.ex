@@ -22,13 +22,15 @@ defmodule FluxValeWeb.Plugs.Session do
 
   @impl Plug
   def init(_opts) do
-    opts =
-      case Application.get_env(:flux_vale, :session_domain) do
-        nil -> @base_options
-        domain -> Keyword.put(@base_options, :domain, domain)
-      end
+    Plug.Session.init(session_options())
+  end
 
-    Plug.Session.init(opts)
+  @doc false
+  def session_options do
+    case Application.get_env(:flux_vale, :session_domain) do
+      nil -> @base_options
+      domain -> Keyword.put(@base_options, :domain, domain)
+    end
   end
 
   @impl Plug
