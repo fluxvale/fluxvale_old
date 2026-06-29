@@ -50,6 +50,7 @@ defmodule FluxVale.Catalog.AppVersion do
         :image,
         :port,
         :default_env_vars,
+        :configurable_env_vars,
         :default_cpu_cores,
         :default_memory_mb,
         :default_storage_gb,
@@ -62,6 +63,7 @@ defmodule FluxVale.Catalog.AppVersion do
         :image,
         :port,
         :default_env_vars,
+        :configurable_env_vars,
         :default_cpu_cores,
         :default_memory_mb,
         :default_storage_gb,
@@ -110,6 +112,12 @@ defmodule FluxVale.Catalog.AppVersion do
     end
 
     attribute :default_env_vars, :map do
+      allow_nil? false
+      default %{}
+      public? true
+    end
+
+    attribute :configurable_env_vars, :map do
       allow_nil? false
       default %{}
       public? true
