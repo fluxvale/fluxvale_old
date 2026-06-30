@@ -1,0 +1,14 @@
+meta {
+  name: Get Me
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/me
+}
+
+assert {
+  res.status: 200
+  res.body.data.email: dev@fluxvale.com
+}

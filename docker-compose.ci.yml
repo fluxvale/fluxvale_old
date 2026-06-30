@@ -45,10 +45,12 @@ services:
       PHX_HOST: "localhost"
       K8S_ENABLED: "false"
       PORT: "4000"
-    # Run migrations before starting the server. The release scripts
-    # (bin/migrate, bin/server) resolve relative to WORKDIR /app.
+    # Run migrations and seeds before starting the server. Seeds are idempotent
+    # (get-or-create) and provide the eu-default cluster + catalog that the
+    # Bruno smoke suite (and Playwright) rely on. The release scripts
+    # (bin/migrate, bin/seed, bin/server) resolve relative to WORKDIR /app.
     entrypoint: ["sh", "-c"]
-    command: ["bin/migrate && exec bin/server"]
+    command: ["bin/migrate && bin/seed && exec bin/server"]
     ports:
       - "4000:4000"
 

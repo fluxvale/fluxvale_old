@@ -1,0 +1,17 @@
+meta {
+  name: List Pods
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/json/pods
+}
+
+headers {
+  Accept: application/vnd.api+json
+}
+
+assert {
+  res.status: 200
+}

@@ -1,0 +1,21 @@
+meta {
+  name: List Clusters
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/json/clusters
+}
+
+headers {
+  Accept: application/vnd.api+json
+}
+
+assert {
+  res.status: 200
+}
+
+vars:post-response {
+  clusterId: res.body.data[0].id
+}

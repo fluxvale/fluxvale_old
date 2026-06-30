@@ -45,6 +45,7 @@ jobs:
               - 'apps/platform/**'
               - 'apps/web/**'
               - 'docker-compose.ci.yml'
+              - 'bruno/**'
               - '.github/workflows/smoke-tests.yml'
               - '.github/workflows/ci.yml'
             infra-opentofu:

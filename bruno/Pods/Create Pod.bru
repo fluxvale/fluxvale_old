@@ -1,0 +1,35 @@
+meta {
+  name: Create Pod
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/json/pods
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/vnd.api+json
+  Accept: application/vnd.api+json
+}
+
+body:json {
+  {
+    "data": {
+      "type": "pod",
+      "attributes": {
+        "name": "Bruno Smoke Pod",
+        "image": "nginx:alpine",
+        "port": 80,
+        "cluster_id": "{{clusterId}}"
+      }
+    }
+  }
+}
+
+assert {
+  res.status: 201
+  res.body.data.attributes.name: Bruno Smoke Pod
+}

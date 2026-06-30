@@ -1,0 +1,8 @@
+{
+  "version": "1",
+  "name": "FluxVale API Smoke",
+  "type": "collection",
+  "ignore": [
+    "node_modules"
+  ]
+}
