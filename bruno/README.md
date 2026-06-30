@@ -6,20 +6,40 @@ platform changes rather than continuously-deployed `main` on staging.
 
 ## Layout
 
+Folders are organized by API resource (kebab-case), and requests are kebab-case
+`.bru` files with the human-readable name in each file's `meta.name`.
+
 ```
 bruno/
 ├── bruno.json               # collection config
 ├── environments/
 │   ├── ci.bru               # CI compose stack (http://localhost:4000)
 │   └── local.bru            # local dev (http://localhost:4000)
-├── Health/                  # GET /api/health
-├── Auth/                    # POST /api/auth/dev-login, GET /api/me
-└── Pods/                    # list/create (JSON:API)
+├── auth/                    # dev-login, get-me
+├── clusters/                # list-clusters
+├── health/                  # get-health
+└── pods/                    # list-pods, create-pod
 ```
 
 All requests hit the **platform directly** on `:4000`, not the nginx proxy on
 `:3000` (the nginx routing is covered by the existing compose smoke checks and,
 later, by Playwright).
+
+### Run order
+
+Bruno runs folders alphabetically, then requests within a folder by `seq`. The
+folder names are deliberately lowercase so the resolved order satisfies the
+suite's two dependencies without any scripting:
+
+1. `auth` → `dev-login` sets the session cookie (cookie jar persists across all
+   later folders).
+2. `clusters` → `list-clusters` extracts `clusterId` into a runtime var
+   (`vars:post-response`), which also persists across folders.
+3. `health`, then `pods` → `create-pod` consumes both the cookie and
+   `{{clusterId}}`.
+
+If you rename a folder, keep `auth` first and `clusters` before `pods`, or the
+cookie / `clusterId` chains break.
 
 ## Auth model
 
