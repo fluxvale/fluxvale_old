@@ -36,7 +36,7 @@ arg. Bruno's cookie jar is enabled by default, so the session cookie set by
 docker compose -f docker-compose.ci.yml up -d --build --wait
 
 # 2. Install the Bruno CLI (one-time)
-npm install -g @usebruno/cli@^3.5.0
+npm install -g @usebruno/cli@3.5.0
 
 # 3. Run the suite against the platform
 bru run -r --env-file environments/local.bru
@@ -61,7 +61,7 @@ bru run Auth
 The `smoke-tests` GitHub Actions job runs, after the compose stack is healthy:
 
 ```bash
-npm install -g @usebruno/cli@^3.5.0
+npm install -g @usebruno/cli@3.5.0
 cd bruno && bru run -r --env-file environments/ci.bru
 ```
 

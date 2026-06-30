@@ -49,17 +49,21 @@ jobs:
           fi
 
       - name: Install Bruno CLI
-        run: npm install -g @usebruno/cli@^3.5.0
+        run: npm install -g @usebruno/cli@3.5.0
 
       - name: Run Bruno API smoke suite
         # Non-fatal until the suite is reliably green across PRs, then the
         # continue-on-error guard is dropped so failures gate CI.
+        id: bruno-smoke
         continue-on-error: true
         working-directory: bruno
         run: bru run -r --env-file environments/ci.bru
 
       - name: Show logs on failure
-        if: failure()
+        # `failure()` covers the fatal steps; the Bruno step uses
+        # continue-on-error, so check its `outcome` explicitly to dump logs
+        # when the non-fatal suite is red.
+        if: ${{ failure() || steps.bruno-smoke.outcome == 'failure' }}
         run: docker compose -f docker-compose.ci.yml logs
 
       - name: Tear down
