@@ -25,14 +25,12 @@ All requests hit the **platform directly** on `:4000`, not the nginx proxy on
 `:3000` (the nginx routing is covered by the existing compose smoke checks and,
 later, by Playwright).
 
-### Run order
-
-Bruno runs folders alphabetically, then requests within a folder by `seq`. The
 ### Run order and inputs
 
 Each request is a standalone smoke check. There is no inter-request variable
 chaining — dynamic values are supplied by the runner, not extracted by sibling
-requests:
+requests. Bruno runs folders alphabetically, then requests within a folder by
+`seq`, which naturally runs `auth` (login) before the authenticated folders.
 
 - **Session cookie:** `auth/dev-login` runs first (alphabetically) and the cookie
   jar carries the session to every later authenticated request. This is just
@@ -107,7 +105,7 @@ promoted to a required gate once it is reliably green.
 The platform spec is served dynamically at
 `http://localhost:4000/api/json/open_api` (via `open_api_spex` + AshJsonApi).
 This collection was scaffolded once from that spec and is then **hand-maintained**
-— the smoke surface is small (5 requests), so a full regen-on-every-change loop
+— the smoke surface is small (6 requests), so a full regen-on-every-change loop
 is not worth the tooling friction.
 
 To re-scaffold from the spec (e.g. after a large API shift), use the Bruno

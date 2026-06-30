@@ -23,17 +23,18 @@ Bruno's value over the existing ExUnit API tests (`pod_api_test.exs`, `auth_cont
 - **Refinement of the original decision.** The spec is dynamic, served at `/api/json/open_api` (`ash_json_api_router.ex:10`, `open_api: "/open_api"`). Bruno's OpenAPI import is primarily a GUI feature; for a 4–5 request smoke subset, a full regen-on-every-change pipeline is overkill and fights the tooling.
 - **Approach:** one-time import (via the Bruno app: Collection → Import → OpenAPI against `http://localhost:4000/api/json/open_api`) to scaffold the request files; then **hand-maintain** the smoke subset. Document the import command so the collection can be re-scaffolded when the API shifts meaningfully. This satisfies "collection regenerates cleanly" (validation gate) without a brittle CI regen loop.
 
-### Smoke scope (5 requests)
+### Smoke scope (6 requests)
 
 | # | Request | Auth | Notes |
 |---|---|---|---|
 | 1 | `GET /api/health` | none | public (`router.ex:38-40`); doubles as the readiness check |
 | 2 | `POST /api/auth/dev-login` | none | dev-only route (`router.ex:57-62`); sets session cookie; enabled in compose via `ENABLE_DEV_ROUTES=true` build arg |
 | 3 | `GET /api/me` | session | asserts `dev@fluxvale.com` (`router.ex:45`) |
-| 4 | `GET /api/json/pods` | session | returns empty list for the fresh dev user (`AshJsonApiRouter`) |
-| 5 | `POST /api/json/pods` | session | create — chains off a `GET /api/json/clusters` to resolve `cluster_id` (see seed decision below) |
+| 4 | `GET /api/json/clusters` | session | read-only check; asserts the seeded `eu-default` cluster |
+| 5 | `GET /api/json/pods` | session | returns empty list for the fresh dev user (`AshJsonApiRouter`) |
+| 6 | `POST /api/json/pods` | session | create — `cluster_id` supplied by the runner via `--env-var` (see below) |
 
-- **Auth flow:** Bruno cookie jar. Request #2 sets the session cookie; requests #3–#5 reuse it. No token juggling.
+- **Auth flow:** Bruno cookie jar. `dev-login` sets the session cookie; the later authenticated requests reuse it. No token juggling.
 - **Out of scope:** full CRUD, lifecycle actions (deploy/stop/start), OIDC flow. ExUnit covers depth; Bruno covers breadth.
 
 ### ⚠️ Seed requirement — compose stack must seed
@@ -41,7 +42,7 @@ Bruno's value over the existing ExUnit API tests (`pod_api_test.exs`, `auth_cont
 - **Finding:** `docker-compose.ci.yml:51` runs `bin/migrate && exec bin/server`. There is **no seed step**. `bin/seed` exists (`rel/overlays/bin/seed` → `FluxVale.Release.seed` → `FluxVale.Seeds.run()`) but is not invoked.
 - **Consequence:** the seeded `eu-default` cluster (`seeds.ex:58-71`) and catalog do not exist in the compose stack. Request #5 (create pod) needs a valid `cluster_id`; without seeding it returns 400.
 - **Decision:** change the compose platform entrypoint to `bin/migrate && bin/seed && exec bin/server`. Idempotent (`Seeds.run` is get-or-create). This is a small, justified enhancement to the `64o.9` deliverable and also benefits `64o.8` (Playwright needs realistic catalog data to render Dashboard/Pods). Flagged in the PR description.
-- **Pod-create payload:** use explicit `cluster_id` resolved from a preceding `GET /api/json/clusters` (pick `eu-default`). Simpler and more robust than the region + `app_version_id` catalog-derivation flow for a smoke test.
+- **Pod-create `cluster_id`:** supplied by the runner. The smoke job resolves the seeded `eu-default` cluster's id (curl + jq) and passes it to `bru run` via `--env-var clusterId=<id>`, so `create-pod` stays a standalone request with no inter-request coupling. (An earlier `vars:post-response` chain and a `bru.sendRequest` pre-request were both tried and rejected — see Bruno CLI specifics.)
 
 ### CI integration
 
@@ -49,7 +50,7 @@ Bruno's value over the existing ExUnit API tests (`pod_api_test.exs`, `auth_cont
 - **Subsume the curl smoke steps:** the existing curl `dev-login` / `/api/me` / nginx-proxy checks become redundant once Bruno covers them. Remove them; Bruno becomes THE smoke suite. (The nginx-proxy routing is still implicitly exercised by the web healthcheck in compose.)
 - **Non-blocking initially:** the `bru run` step uses `continue-on-error: true` until green across several PRs, then promoted to required (drop the guard). Note the smoke job is already wired into `ci-complete` (`ci.yml:362-369`), so once the guard drops, failures gate CI automatically.
 - **Gating filter:** add `bruno/**` to the `smoke-tests` paths-filter in `ci.yml:44-49` so collection changes trigger the run. (Filter already covers `apps/platform/**`, `docker-compose.ci.yml`, `.github/workflows/smoke-tests.yml`.)
-- **Install:** `npm install -g @usebruno/cli` in the job; run `bru run --env ci --reporter-cli` in `bruno/`.
+- **Install:** `npm install -g @usebruno/cli@3.5.0` (exact pin) in the job; the job resolves the cluster id and runs `bru run -r --env-file environments/ci.bru --env-var clusterId=<id>` from `bruno/`.
 
 ### Environments
 
@@ -58,15 +59,15 @@ Bruno's value over the existing ExUnit API tests (`pod_api_test.exs`, `auth_cont
 
 ### Bruno CLI specifics (discovered during implementation, validated against `@usebruno/cli` v3.5.0)
 
-- **Recursion flag required:** requests live in subfolders (`Health/`, `Auth/`, `Pods/`), so the run command needs `-r`. The collection auto-detects from CWD, so the suite runs from inside `bruno/`: `bru run -r --env-file environments/ci.bru`.
+- **Recursion flag required:** requests live in subfolders (`auth/`, `clusters/`, `health/`, `pods/`), so the run command needs `-r`. The collection auto-detects from CWD, so the suite runs from inside `bruno/`: `bru run -r --env-file environments/ci.bru --env-var clusterId=<id>`.
 - **Run order / inputs:** within a directory, Bruno runs folders alphabetically then requests by `seq`. Folders are organized by API resource (lowercase) — `auth`, `clusters`, `health`, `pods`. Each request is a **standalone** smoke check with no inter-request variable coupling: the session cookie from `auth/dev-login` flows via the cookie jar (normal auth), and `pods/create-pod`'s `{{clusterId}}` is supplied by the runner via `--env-var` (resolved from the seeded cluster), not extracted by a sibling request. A `vars:post-response` chain (list-clusters → create-pod) and a self-contained pre-request (`bru.sendRequest`) were both tried and rejected: the former couples two otherwise-independent requests; the latter fails because `sendRequest` does not share the run's cookie jar, so the auth-filtered clusters endpoint returns empty. `--env-var` keeps the collection declarative and engineer-readable with no context.
-- **Assertion/var syntax is `res.`, not `$res.`:** the CLI runtime evaluates assertion LHS and `vars:post-response` values as JS expressions with `res` (from `createResponseParser`, where `res.body` is the **parsed** JSON) in scope. The `$res` token is GUI-only. So assertions are `res.status: 200` / `res.body.data.email: dev@fluxvale.com`, and the cluster-id extraction is `vars:post-response { clusterId: res.body.data[0].id }` (array indexing works).
+- **Assertion/var syntax is `res.`, not `$res.`:** the CLI runtime evaluates assertion LHS and `vars:*` values as JS expressions with `res` (from `createResponseParser`, where `res.body` is the **parsed** JSON) in scope. The `$res` token is GUI-only. So assertions are `res.status: 200` / `res.body.data.email: dev@fluxvale.com`, and array indexing works (`res.body.data[0].id`).
 - **JSON body lives in its own `body:json { }` block**, separate from the `post { body: json }` type marker in the method block.
-- **Version pinned in CI via `npm install -g @usebruno/cli`** (latest 3.x).
+- **Version pinned in CI via `npm install -g @usebruno/cli@3.5.0`** (exact pin, not a floating range, for determinism during the rollout).
 
 ## Scope Boundaries
 
-- **In:** `bruno/` collection (5 requests + env + `bruno.json`), `bru run` step in `smoke-tests.yml`, `bruno/**` in ci.yml filter, seed step in `docker-compose.ci.yml`, regen/import docs.
+- **In:** `bruno/` collection (6 requests + 2 envs + `bruno.json` + README), `bru run` step in `smoke-tests.yml`, `bruno/**` in ci.yml filter, seed step in `docker-compose.ci.yml`, regen/import docs.
 - **Out:** Full API coverage. Replacing ExUnit controller tests. OIDC flow testing. A staging Bruno environment (post-merge follow-up). Auto-regen of the collection in CI.
 
 ## Live Server Execution
@@ -90,10 +91,10 @@ None. All execution is local (developer machine) or in CI (ephemeral compose sta
 Validated end-to-end against the real compose stack (Docker daemon available locally):
 
 - `docker compose -f docker-compose.ci.yml up -d --build --wait` brings the stack healthy; `bin/seed` runs in the entrypoint and exposes the `eu-default` cluster.
-- `bru run -r --env-file environments/ci.bru` → **6/6 requests pass, 10/10 assertions pass** (health, dev-login, /api/me cookie flow, list pods, list clusters, create pod returning 201).
-- The dynamic `clusterId` chain works: `List Clusters` extracts `res.body.data[0].id` via `vars:post-response`; `Create Pod` interpolates `{{clusterId}}` into its JSON body.
+- `bru run -r --env-file environments/ci.bru --env-var clusterId=<id>` → **6/6 requests pass, 11/11 assertions pass** (health, dev-login, /api/me cookie flow, list clusters, list pods, create pod returning 201).
+- `clusterId` is resolved by the runner (curl + jq against the seeded cluster) and passed via `--env-var`; `create-pod` interpolates `{{clusterId}}` into its JSON body. No inter-request var coupling.
 - Workflow + compose YAML validated as syntactically valid.
-- CI gating will be exercised on the PR itself (`smoke-tests` job runs `bru run`).
+- CI gating exercised on the PR itself — `smoke-tests` job passed (4m) across all revision commits.
 
 ## Completion
 
