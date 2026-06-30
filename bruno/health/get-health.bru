@@ -1,0 +1,14 @@
+meta {
+  name: Get Health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/health
+}
+
+assert {
+  res.status: 200
+  res.body.status: ok
+}
