@@ -28,18 +28,22 @@ later, by Playwright).
 ### Run order
 
 Bruno runs folders alphabetically, then requests within a folder by `seq`. The
-folder names are deliberately lowercase so the resolved order satisfies the
-suite's two dependencies without any scripting:
+### Run order and inputs
 
-1. `auth` → `dev-login` sets the session cookie (cookie jar persists across all
-   later folders).
-2. `clusters` → `list-clusters` extracts `clusterId` into a runtime var
-   (`vars:post-response`), which also persists across folders.
-3. `health`, then `pods` → `create-pod` consumes both the cookie and
-   `{{clusterId}}`.
+Each request is a standalone smoke check. There is no inter-request variable
+chaining — dynamic values are supplied by the runner, not extracted by sibling
+requests:
 
-If you rename a folder, keep `auth` first and `clusters` before `pods`, or the
-cookie / `clusterId` chains break.
+- **Session cookie:** `auth/dev-login` runs first (alphabetically) and the cookie
+  jar carries the session to every later authenticated request. This is just
+  normal session auth, not a hidden coupling.
+- **`clusterId`:** `pods/create-pod` references `{{clusterId}}`, which the runner
+  resolves from the seeded `eu-default` cluster and passes via
+  `--env-var clusterId=<id>` (see below). `clusters/list-clusters` is a pure
+  read-only check — it no longer feeds `create-pod`.
+
+Because nothing depends on extraction side-effects, requests can be run
+individually or in any folder grouping.
 
 ## Auth model
 
@@ -58,8 +62,11 @@ docker compose -f docker-compose.ci.yml up -d --build --wait
 # 2. Install the Bruno CLI (one-time)
 npm install -g @usebruno/cli@3.5.0
 
-# 3. Run the suite against the platform
-bru run -r --env-file environments/local.bru
+# 3. Resolve the seeded cluster id and run the suite
+cd bruno
+CLUSTER_ID=$(curl -sf -X POST http://localhost:4000/api/auth/dev-login -c /tmp/ck >/dev/null \
+  && curl -sf http://localhost:4000/api/json/clusters -b /tmp/ck | jq -r '.data[0].id')
+bru run -r --env-file environments/local.bru --env-var clusterId=$CLUSTER_ID
 cd ..
 
 # 4. Tear down
@@ -68,12 +75,12 @@ docker compose -f docker-compose.ci.yml down -v
 
 > Bruno auto-detects the collection from the current working directory, so the
 > suite must be run from inside `bruno/`. The `-r` flag is required because the
-> requests live in subfolders (`Health/`, `Auth/`, `Pods/`).
+> requests live in subfolders (`auth/`, `clusters/`, `health/`, `pods/`).
 
 To run a single folder or request, pass its path (still from inside `bruno/`):
 
 ```bash
-bru run Auth
+bru run pods
 ```
 
 ## Running in CI
@@ -81,8 +88,12 @@ bru run Auth
 The `smoke-tests` GitHub Actions job runs, after the compose stack is healthy:
 
 ```bash
+# resolve the seeded cluster id for create-pod
+curl -sf -X POST http://127.0.0.1:4000/api/auth/dev-login -c /tmp/cookies >/dev/null
+CLUSTER_ID=$(curl -sf http://127.0.0.1:4000/api/json/clusters -b /tmp/cookies | jq -r '.data[0].id')
+
 npm install -g @usebruno/cli@3.5.0
-cd bruno && bru run -r --env-file environments/ci.bru
+cd bruno && bru run -r --env-file environments/ci.bru --env-var clusterId=$CLUSTER_ID
 ```
 
 The `bruno/**` path is included in the `smoke-tests` change filter in

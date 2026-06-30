@@ -48,6 +48,20 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve seeded cluster id
+        # create-pod needs a cluster_id. Resolve the seeded eu-default cluster
+        # and pass it to Bruno via --env-var so each request stays standalone
+        # (no inter-request var coupling inside the collection).
+        run: |
+          curl -sf -X POST http://127.0.0.1:4000/api/auth/dev-login -c /tmp/cookies >/dev/null
+          CLUSTER_ID=$(curl -sf http://127.0.0.1:4000/api/json/clusters -b /tmp/cookies | jq -r '.data[0].id')
+          if [ -z "$CLUSTER_ID" ] || [ "$CLUSTER_ID" = "null" ]; then
+            echo "ERROR: no seeded cluster found — did bin/seed run?"
+            exit 1
+          fi
+          echo "Resolved cluster_id=$CLUSTER_ID"
+          echo "CLUSTER_ID=$CLUSTER_ID" >> "$GITHUB_ENV"
+
       - name: Install Bruno CLI
         run: npm install -g @usebruno/cli@3.5.0
 
@@ -57,7 +71,7 @@ jobs:
         id: bruno-smoke
         continue-on-error: true
         working-directory: bruno
-        run: bru run -r --env-file environments/ci.bru
+        run: bru run -r --env-file environments/ci.bru --env-var clusterId=${CLUSTER_ID}
 
       - name: Show logs on failure
         # `failure()` covers the fatal steps; the Bruno step uses
