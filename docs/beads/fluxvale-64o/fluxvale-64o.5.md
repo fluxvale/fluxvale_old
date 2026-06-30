@@ -98,6 +98,8 @@ Validated end-to-end against the real compose stack (Docker daemon available loc
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-30
-- **Merged via:** PR (pending)
+- **Closed at:** 2026-06-30
+- **Merged via:** PR #235
+- **Outcome:** Bruno API smoke suite (`bruno/`) running in the `smoke-tests` CI job against the per-PR compose stack. 6 standalone requests (health, dev-login, get-me, list-clusters, list-pods, create-pod) organized by API resource; `create-pod`'s `cluster_id` supplied by the runner via `--env-var`. Compose entrypoint now runs `bin/seed`. Bruno step non-fatal for rollout. Staging/prod target deferred pending a service-token auth path.
