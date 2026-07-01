@@ -46,6 +46,10 @@ defmodule FluxVale.IdentityTest do
       assert :ok = Identity.revoke_pat(token)
     end
 
+    test "returns {:error, _} for a malformed token" do
+      assert {:error, _reason} = Identity.revoke_pat("not-a-real-token")
+    end
+
     # The end-to-end "a revoked PAT no longer authenticates" is covered by the
     # Authenticate plug test — `retrieve_from_bearer` rejects it after revocation.
   end

@@ -40,6 +40,7 @@ defmodule FluxVale.Identity do
             Logger.info("PAT minted for user #{email}")
             {:ok, token}
 
+          # coveralls-ignore-next-line - defensive: Jwt signing failure requires a broken signing secret / Joken misconfig
           :error ->
             {:error, :token_generation_failed}
         end
