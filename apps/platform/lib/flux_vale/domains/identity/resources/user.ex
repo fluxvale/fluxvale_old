@@ -21,6 +21,7 @@ defmodule FluxVale.Identity.User do
   authentication do
     tokens do
       enabled?(true)
+      store_all_tokens?(true)
       token_resource(FluxVale.Identity.Token)
       signing_secret(Secrets)
       require_token_presence_for_authentication?(true)

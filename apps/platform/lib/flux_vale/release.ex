@@ -44,6 +44,74 @@ defmodule FluxVale.Release do
     :ok
   end
 
+  @doc """
+  Mints a long-lived personal-access-token (PAT) for the user with the given
+  email and prints it once. Used by headless clients (Bruno smoke, the future
+  CLI) as `Authorization: Bearer <token>`; revocation is via `revoke_pat/1`.
+
+      bin/fluxvale rpc 'FluxVale.Release.create_pat("smoke@fluxvale.com")'
+  """
+  @spec create_pat(String.t()) :: :ok
+  def create_pat(email) do
+    load_app()
+
+    for repo <- repos() do
+      {:ok, _repo, _result} =
+        Ecto.Migrator.with_repo(repo, fn _repo ->
+          email
+          |> find_user()
+          |> print_pat_for_user()
+        end)
+    end
+
+    :ok
+  end
+
+  @doc """
+  Revokes a PAT so it no longer authenticates.
+
+      bin/fluxvale rpc 'FluxVale.Release.revoke_pat("<token>")'
+  """
+  @spec revoke_pat(String.t()) :: :ok
+  def revoke_pat(token) do
+    load_app()
+
+    for repo <- repos() do
+      {:ok, _repo, _result} =
+        Ecto.Migrator.with_repo(repo, fn _repo ->
+          case AshAuthentication.TokenResource.Actions.revoke(FluxVale.Identity.Token, token) do
+            :ok -> IO.write("Token revoked\n")
+            {:error, reason} -> IO.write(:stderr, "Failed to revoke token: #{inspect(reason)}\n")
+          end
+        end)
+    end
+
+    :ok
+  end
+
+  defp find_user(email) do
+    import Ash.Query
+
+    FluxVale.Identity.User
+    |> filter(email == ^email)
+    |> Ash.read_one(authorize?: false)
+  end
+
+  defp print_pat_for_user({:ok, nil}), do: IO.write(:stderr, "No user found with that email\n")
+
+  defp print_pat_for_user({:ok, user}) do
+    # 365-day expiry; the default 7-day token lifetime is too short for a CLI/API key.
+    # Revocation (revoke_pat/1) is the invalidation path.
+    exp = DateTime.to_unix(DateTime.utc_now()) + 365 * 24 * 60 * 60
+
+    case AshAuthentication.Jwt.token_for_user(user, %{"exp" => exp}) do
+      {:ok, token, _claims} -> IO.write(token <> "\n")
+      :error -> IO.write(:stderr, "Failed to generate token\n")
+    end
+  end
+
+  defp print_pat_for_user({:error, reason}), do: IO.write(:stderr, "Failed to look up user: #{inspect(reason)}\n")
+
   defp repos do
     Application.fetch_env!(@app, :ecto_repos)
   end
