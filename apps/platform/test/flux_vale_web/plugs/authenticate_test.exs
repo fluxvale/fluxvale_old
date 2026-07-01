@@ -94,6 +94,42 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
       assert conn2.assigns.current_user == nil
     end
 
+    # A present-but-invalid bearer must fall through to the session — revoking a
+    # PAT must not also kill the owner's web (OIDC) session. Pins the fallback
+    # so a future refactor can't silently break it.
+    test "falls back to the session when the bearer token is invalid", %{conn: conn} do
+      {:ok, other} =
+        Identity.User
+        |> Ash.Changeset.for_create(:create, %{email: "session-user@example.com"})
+        |> Ash.create()
+
+      conn2 =
+        conn
+        |> Plug.Conn.fetch_session()
+        |> Plug.Conn.put_session(:user_id, other.id)
+        |> Plug.Conn.put_req_header("authorization", "Bearer not-a-real-token")
+        |> Authenticate.call([])
+
+      assert conn2.assigns.current_user.id == other.id
+    end
+
+    test "assigns nil for an expired PAT", %{conn: conn} do
+      {:ok, user} =
+        Identity.User
+        |> Ash.Changeset.for_create(:create, %{email: "expired@example.com"})
+        |> Ash.create()
+
+      past = DateTime.to_unix(DateTime.utc_now()) - 10
+      {:ok, token, _claims} = Jwt.token_for_user(user, %{"exp" => past})
+
+      conn2 =
+        conn
+        |> Plug.Conn.put_req_header("authorization", "Bearer #{token}")
+        |> Authenticate.call([])
+
+      assert conn2.assigns.current_user == nil
+    end
+
     # A bearer token takes precedence over the session — confirming the
     # bearer-first, session-fallback ordering. Session has a *different* user;
     # the bearer token's owner must win.

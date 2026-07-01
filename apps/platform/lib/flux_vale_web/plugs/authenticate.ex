@@ -7,6 +7,9 @@ defmodule FluxValeWeb.Plugs.Authenticate do
   session cookie. The bearer header is checked first; if absent or invalid, the
   plug falls back to the session. The resolved user (or `nil`) is assigned to
   `conn.assigns.current_user` for `SetAshActor`.
+
+  Note: revoking a PAT only invalidates the bearer token — the owner's web
+  (OIDC) session, if any, is unaffected and continues to authenticate.
   """
 
   import Plug.Conn
@@ -33,10 +36,7 @@ defmodule FluxValeWeb.Plugs.Authenticate do
   # assigns current_user on the returned conn.
   defp user_from_bearer(conn) do
     if bearer_token?(conn) do
-      conn
-      |> Helpers.retrieve_from_bearer(:flux_vale)
-      |> Map.get(:assigns)
-      |> Map.get(:current_user)
+      Helpers.retrieve_from_bearer(conn, :flux_vale).assigns[:current_user]
     end
   end
 
