@@ -47,17 +47,6 @@ defmodule FluxVale.Infrastructure.Pod.ValidateEnvVarsAgainstSchema do
     end
   end
 
-  @impl Validation
-  def atomic?, do: false
-
-  @impl Validation
-  def describe(_opts) do
-    [
-      message: "env vars do not match the app version's configurable env var schema",
-      vars: []
-    ]
-  end
-
   defp do_validate(env_vars, schema) do
     errors =
       Enum.flat_map(schema, fn {field, spec} ->
