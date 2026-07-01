@@ -6,6 +6,9 @@ defmodule FluxVale.Release do
   Used for executing DB release tasks when run in production without Mix
   installed.
   """
+  alias AshAuthentication.Jwt
+  alias AshAuthentication.TokenResource.Actions
+
   @app :flux_vale
 
   @spec migrate() :: :ok
@@ -79,7 +82,7 @@ defmodule FluxVale.Release do
     for repo <- repos() do
       {:ok, _repo, _result} =
         Ecto.Migrator.with_repo(repo, fn _repo ->
-          case AshAuthentication.TokenResource.Actions.revoke(FluxVale.Identity.Token, token) do
+          case Actions.revoke(FluxVale.Identity.Token, token) do
             :ok -> IO.write("Token revoked\n")
             {:error, reason} -> IO.write(:stderr, "Failed to revoke token: #{inspect(reason)}\n")
           end
@@ -104,7 +107,7 @@ defmodule FluxVale.Release do
     # Revocation (revoke_pat/1) is the invalidation path.
     exp = DateTime.to_unix(DateTime.utc_now()) + 365 * 24 * 60 * 60
 
-    case AshAuthentication.Jwt.token_for_user(user, %{"exp" => exp}) do
+    case Jwt.token_for_user(user, %{"exp" => exp}) do
       {:ok, token, _claims} -> IO.write(token <> "\n")
       :error -> IO.write(:stderr, "Failed to generate token\n")
     end
