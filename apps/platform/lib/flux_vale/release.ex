@@ -4,12 +4,10 @@
 defmodule FluxVale.Release do
   @moduledoc """
   Used for executing DB release tasks when run in production without Mix
-  installed.
+  installed. PAT mint/revoke are thin I/O shells over `FluxVale.Identity` —
+  the business logic lives there and is unit-tested; this module only handles
+  stdout/stderr and exit codes for operator scripting.
   """
-  alias AshAuthentication.Jwt
-  alias AshAuthentication.TokenResource.Actions
-
-  require Logger
 
   @app :flux_vale
 
@@ -50,92 +48,54 @@ defmodule FluxVale.Release do
   end
 
   @doc """
-  Mints a long-lived personal-access-token (PAT) for the user with the given
-  email and prints it once to stdout. Used by headless clients (Bruno smoke,
-  the future CLI) as `Authorization: Bearer <token>`; revocation is via
-  `revoke_pat/1`. Exits non-zero on failure (user not found / minting error).
+  Mints a long-lived PAT for the user with the given email and prints it once
+  to stdout. Exits non-zero on failure (user not found / minting error).
 
       bin/fluxvale rpc 'FluxVale.Release.create_pat("smoke@fluxvale.com")'
   """
   @spec create_pat(String.t()) :: :ok
   def create_pat(email) do
-    load_app()
-
-    for repo <- repos() do
-      {:ok, _repo, _result} =
-        Ecto.Migrator.with_repo(repo, fn _repo ->
-          email
-          |> find_user()
-          |> print_pat_for_user()
-        end)
-    end
-
-    :ok
+    with_repo(fn ->
+      case FluxVale.Identity.create_pat(email) do
+        {:ok, token} -> IO.write(token <> "\n")
+        {:error, reason} -> fail(format_pat_error(reason))
+      end
+    end)
   end
 
   @doc """
   Revokes a PAT so it no longer authenticates. Exits non-zero if revocation
-  fails, so operator scripts detect a still-live token. Note: revocation only
-  invalidates the bearer token — the owner's web (OIDC) session, if any, is
-  unaffected.
+  fails. Note: revocation only invalidates the bearer token — the owner's web
+  (OIDC) session, if any, is unaffected.
 
       bin/fluxvale rpc 'FluxVale.Release.revoke_pat("<token>")'
   """
   @spec revoke_pat(String.t()) :: :ok
   def revoke_pat(token) do
+    with_repo(fn ->
+      case FluxVale.Identity.revoke_pat(token) do
+        :ok -> IO.write("Token revoked\n")
+        {:error, reason} -> fail("Failed to revoke token: #{inspect(reason)}")
+      end
+    end)
+  end
+
+  defp with_repo(fun) do
     load_app()
 
     for repo <- repos() do
-      {:ok, _repo, _result} =
-        Ecto.Migrator.with_repo(repo, fn _repo ->
-          case Actions.revoke(FluxVale.Identity.Token, token) do
-            :ok ->
-              Logger.info("PAT revoked")
-              IO.write("Token revoked\n")
-
-            {:error, reason} ->
-              Logger.warning("PAT revocation failed: #{inspect(reason)}")
-              IO.write(:stderr, "Failed to revoke token: #{inspect(reason)}\n")
-              System.halt(1)
-          end
-        end)
+      {:ok, _repo, _result} = Ecto.Migrator.with_repo(repo, fun)
     end
 
     :ok
   end
 
-  defp find_user(email) do
-    import Ash.Query
+  defp format_pat_error(:not_found), do: "No user found with that email"
+  defp format_pat_error(:token_generation_failed), do: "Failed to generate token"
 
-    FluxVale.Identity.User
-    |> filter(email == ^email)
-    |> Ash.read_one(authorize?: false)
-  end
-
-  defp print_pat_for_user({:ok, nil}) do
-    IO.write(:stderr, "No user found with that email\n")
-    System.halt(1)
-  end
-
-  defp print_pat_for_user({:ok, user}) do
-    # 365-day expiry; the default 7-day token lifetime is too short for a CLI/API key.
-    # Revocation (revoke_pat/1) is the invalidation path.
-    exp = DateTime.to_unix(DateTime.utc_now()) + 365 * 24 * 60 * 60
-
-    case Jwt.token_for_user(user, %{"exp" => exp}) do
-      {:ok, token, _claims} ->
-        # Log the mint without the token value itself (never log credentials).
-        Logger.info("PAT minted for user #{user.email}")
-        IO.write(token <> "\n")
-
-      :error ->
-        IO.write(:stderr, "Failed to generate token\n")
-        System.halt(1)
-    end
-  end
-
-  defp print_pat_for_user({:error, reason}) do
-    IO.write(:stderr, "Failed to look up user: #{inspect(reason)}\n")
+  @spec fail(binary()) :: no_return
+  defp fail(message) do
+    IO.write(:stderr, message <> "\n")
     System.halt(1)
   end
 

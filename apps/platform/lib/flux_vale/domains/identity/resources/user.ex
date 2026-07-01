@@ -44,6 +44,7 @@ defmodule FluxVale.Identity.User do
   code_interface do
     domain FluxVale.Identity
     define :get_by_id, args: [:id]
+    define :get_by_email, args: [:email]
   end
 
   actions do
@@ -53,6 +54,12 @@ defmodule FluxVale.Identity.User do
       argument :id, :uuid, allow_nil?: false
       get? true
       filter expr(id == ^arg(:id))
+    end
+
+    read :get_by_email do
+      argument :email, :ci_string, allow_nil?: false
+      get? true
+      filter expr(email == ^arg(:email))
     end
 
     create :register_with_authentik do
