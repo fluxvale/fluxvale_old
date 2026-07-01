@@ -72,6 +72,12 @@ defmodule FluxVale.Infrastructure.Pod.ValidateEnvVarsAgainstSchema do
         # Optional and absent → nothing to type-check.
         []
 
+      not is_binary(value) ->
+        # Non-string values are rejected by EnvVarValues ("must be strings").
+        # Skip type-checking here to avoid a crash in Integer.parse/1 and to
+        # not double-report the same problem.
+        []
+
       true ->
         case check_type(type, value) do
           :ok -> []

@@ -819,6 +819,55 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert pod.env_vars["ENABLE_METRICS"] == "true"
     end
 
+    test "accumulates multiple schema errors in one failure", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      error =
+        assert_raise Invalid, fn ->
+          Pod.create!(
+            %{
+              name: "Multi Error Pod",
+              cluster_id: cluster.id,
+              app_version_id: version.id,
+              env_vars: %{
+                "SMTP_HOST" => "smtp.example.com",
+                "SMTP_PORT" => "abc",
+                "ENABLE_METRICS" => "yes"
+              }
+            },
+            actor: user
+          )
+        end
+
+      messages = Exception.message(error)
+      assert messages =~ "SMTP_PORT must be a whole number"
+      assert messages =~ ~s/ENABLE_METRICS must be "true" or "false"/
+    end
+
+    test "does not crash on non-string values (deferred to EnvVarValues)", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      # An unquoted integer in JSON reaches env_vars as a non-string. Without
+      # the is_binary guard, Integer.parse/1 would crash with a
+      # FunctionClauseError. EnvVarValues reports the type error;
+      # ValidateEnvVarsAgainstSchema must not crash.
+      assert_raise Invalid, ~r/all env var keys and values must be strings/, fn ->
+        Pod.create!(
+          %{
+            name: "Non String Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => "smtp.example.com", "SMTP_PORT" => 587}
+          },
+          actor: user
+        )
+      end
+    end
+
     test "does not validate against schema when app_version has no schema", %{
       user: user,
       cluster: cluster,
