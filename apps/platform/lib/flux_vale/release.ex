@@ -4,8 +4,15 @@
 defmodule FluxVale.Release do
   @moduledoc """
   Used for executing DB release tasks when run in production without Mix
-  installed.
+  installed. PAT mint/revoke are thin I/O shells over the Identity resource
+  actions (`User.mint_pat/1`, `Token.revoke/1`); the business logic lives there
+  and is unit-tested. This module only handles stdout/stderr and exit codes for
+  operator scripting.
   """
+
+  alias FluxVale.Identity.Token
+  alias FluxVale.Identity.User
+
   @app :flux_vale
 
   @spec migrate() :: :ok
@@ -42,6 +49,56 @@ defmodule FluxVale.Release do
     end
 
     :ok
+  end
+
+  @doc """
+  Mints a long-lived PAT for the user with the given email and prints it once
+  to stdout. Exits non-zero on failure (user not found / minting error).
+
+      bin/fluxvale rpc 'FluxVale.Release.create_pat("smoke@fluxvale.com")'
+  """
+  @spec create_pat(String.t()) :: :ok
+  def create_pat(email) do
+    with_repo(fn ->
+      case User.mint_pat(email, authorize?: false) do
+        {:ok, token} -> IO.write(token <> "\n")
+        {:error, %Ash.Error.Query.NotFound{}} -> fail("No user found with that email")
+        {:error, reason} -> fail("Failed to generate token: #{inspect(reason)}")
+      end
+    end)
+  end
+
+  @doc """
+  Revokes a PAT so it no longer authenticates. Exits non-zero if revocation
+  fails. Note: revocation only invalidates the bearer token — the owner's web
+  (OIDC) session, if any, is unaffected.
+
+      bin/fluxvale rpc 'FluxVale.Release.revoke_pat("<token>")'
+  """
+  @spec revoke_pat(String.t()) :: :ok
+  def revoke_pat(token) do
+    with_repo(fn ->
+      case Token.revoke(token, authorize?: false) do
+        {:ok, _token_record} -> IO.write("Token revoked\n")
+        {:error, reason} -> fail("Failed to revoke token: #{inspect(reason)}")
+      end
+    end)
+  end
+
+  defp with_repo(fun) do
+    load_app()
+
+    for repo <- repos() do
+      {:ok, _repo, _result} = Ecto.Migrator.with_repo(repo, fun)
+    end
+
+    :ok
+  end
+
+  @spec fail(binary()) :: no_return
+  defp fail(message) do
+    IO.write(:stderr, message <> "\n")
+    System.halt(1)
   end
 
   defp repos do

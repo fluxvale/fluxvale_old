@@ -13,6 +13,12 @@ defmodule FluxVale.Identity.User do
   alias FluxVale.Identity.Changes.SetUserFromOidc
   alias FluxVale.Identity.Secrets
 
+  require Logger
+
+  # PATs are long-lived so headless clients (Bruno smoke, the future CLI) don't
+  # re-mint constantly. AshAuthentication's default token lifetime is 7 days.
+  @pat_lifetime_seconds 365 * 24 * 60 * 60
+
   postgres do
     table "users"
     repo FluxVale.Repo
@@ -21,6 +27,7 @@ defmodule FluxVale.Identity.User do
   authentication do
     tokens do
       enabled?(true)
+      store_all_tokens?(true)
       token_resource(FluxVale.Identity.Token)
       signing_secret(Secrets)
       require_token_presence_for_authentication?(true)
@@ -43,6 +50,8 @@ defmodule FluxVale.Identity.User do
   code_interface do
     domain FluxVale.Identity
     define :get_by_id, args: [:id]
+    define :get_by_email, args: [:email]
+    define :mint_pat, args: [:email], action: :mint_pat
   end
 
   actions do
@@ -52,6 +61,41 @@ defmodule FluxVale.Identity.User do
       argument :id, :uuid, allow_nil?: false
       get? true
       filter expr(id == ^arg(:id))
+    end
+
+    read :get_by_email do
+      argument :email, :ci_string, allow_nil?: false
+      get? true
+      filter expr(email == ^arg(:email))
+    end
+
+    # Mints a long-lived personal-access-token (PAT) for the user with the given
+    # email, for use as `Authorization: Bearer <token>` by headless clients
+    # (Bruno smoke, the future CLI). Invalidation is via `Token.revoke/1`.
+    action :mint_pat, :string do
+      description "Mints a long-lived PAT for the user with the given email."
+      argument :email, :ci_string, allow_nil?: false
+
+      run fn input, _context ->
+        case get_by_email(input.arguments.email, authorize?: false) do
+          {:ok, user} ->
+            exp = System.system_time(:second) + @pat_lifetime_seconds
+
+            case AshAuthentication.Jwt.token_for_user(user, %{"exp" => exp}) do
+              {:ok, token, _claims} ->
+                # Audit the mint without logging the token value itself.
+                Logger.info("PAT minted for user #{input.arguments.email}")
+                {:ok, token}
+
+              # coveralls-ignore-next-line - defensive: needs a broken JWT signing secret to trigger
+              :error ->
+                {:error, Ash.Error.to_error_class("failed to generate token")}
+            end
+
+          {:error, _reason} = error ->
+            error
+        end
+      end
     end
 
     create :register_with_authentik do

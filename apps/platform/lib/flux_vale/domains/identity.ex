@@ -2,6 +2,7 @@ defmodule FluxVale.Identity do
   @moduledoc """
   Identity domain for user management and authentication.
   """
+
   use Ash.Domain,
     otp_app: :flux_vale
 
