@@ -68,6 +68,8 @@ Validated locally (Postgres via `postgres18` container):
 
 ## Completion
 
-- **Status:** Implemented — ready for review
+- **Status:** Closed
 - **Claimed at:** 2026-06-30
-- **Merged via:** PR (pending)
+- **Closed at:** 2026-07-02
+- **Merged via:** PR #237
+- **Outcome:** PAT/API-key bearer-token auth added — `Authenticate` plug is bearer-first/session-fallback, `store_all_tokens?(true)` enabled (fixes a pre-existing misconfig), and PAT logic lives on the resources as Ash actions (`User.mint_pat/1`, `Token.revoke/1`) with `release.ex` as a thin I/O shell. Unblocks `fluxvale-08p.1` (Bruno staging collection). Follow-up `fluxvale-syz` (token pruning) filed.
