@@ -14,4 +14,9 @@ defmodule FluxVale.Identity.Token do
     table "tokens"
     repo FluxVale.Repo
   end
+
+  code_interface do
+    domain FluxVale.Identity
+    define :revoke, action: :revoke_token, args: [:token]
+  end
 end

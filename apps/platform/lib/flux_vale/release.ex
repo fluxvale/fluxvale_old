@@ -4,9 +4,10 @@
 defmodule FluxVale.Release do
   @moduledoc """
   Used for executing DB release tasks when run in production without Mix
-  installed. PAT mint/revoke are thin I/O shells over `FluxVale.Identity` —
-  the business logic lives there and is unit-tested; this module only handles
-  stdout/stderr and exit codes for operator scripting.
+  installed. PAT mint/revoke are thin I/O shells over the Identity resource
+  actions (`User.mint_pat/1`, `Token.revoke/1`); the business logic lives there
+  and is unit-tested. This module only handles stdout/stderr and exit codes for
+  operator scripting.
   """
 
   @app :flux_vale
@@ -56,9 +57,10 @@ defmodule FluxVale.Release do
   @spec create_pat(String.t()) :: :ok
   def create_pat(email) do
     with_repo(fn ->
-      case FluxVale.Identity.create_pat(email) do
+      case FluxVale.Identity.User.mint_pat(email, authorize?: false) do
         {:ok, token} -> IO.write(token <> "\n")
-        {:error, reason} -> fail(format_pat_error(reason))
+        {:error, %Ash.Error.Query.NotFound{}} -> fail("No user found with that email")
+        {:error, reason} -> fail("Failed to generate token: #{inspect(reason)}")
       end
     end)
   end
@@ -73,8 +75,8 @@ defmodule FluxVale.Release do
   @spec revoke_pat(String.t()) :: :ok
   def revoke_pat(token) do
     with_repo(fn ->
-      case FluxVale.Identity.revoke_pat(token) do
-        :ok -> IO.write("Token revoked\n")
+      case FluxVale.Identity.Token.revoke(token, authorize?: false) do
+        {:ok, _token_record} -> IO.write("Token revoked\n")
         {:error, reason} -> fail("Failed to revoke token: #{inspect(reason)}")
       end
     end)
@@ -89,9 +91,6 @@ defmodule FluxVale.Release do
 
     :ok
   end
-
-  defp format_pat_error(:not_found), do: "No user found with that email"
-  defp format_pat_error(:token_generation_failed), do: "Failed to generate token"
 
   @spec fail(binary()) :: no_return
   defp fail(message) do
