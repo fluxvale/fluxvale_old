@@ -59,13 +59,15 @@ Child 2 of the "Configurable app environment variables via schema" epic (fluxval
 
 ## Completion
 
-- **Status:** Implemented
+- **Status:** Closed
 - **Claimed at:** 2026-07-01
+- **Closed at:** 2026-07-02
+- **Merged via:** PR #238
 
 ### Outcome
 
 - `DeriveFromAppVersion` now merges `default_env_vars` under user-provided `env_vars` (user values win), in addition to deriving `image`/`port`.
-- New validation `ValidateEnvVarsAgainstSchema` (`on: :create`, `where: [present(:app_version_id)]`) validates the merged env_vars against the AppVersion's `configurable_env_vars` schema: required-present (non-empty) + type parseability (`:string` / `:integer` / `:boolean`), with no coercion (values stay strings per `EnvVarValues`). Errors are `Ash.Error.Changes.InvalidAttribute` on `:env_vars`, naming the offending field.
-- 9 new tests cover: default merge, user override, missing required, empty required, integer non-numeric, integer leftover chars, boolean non-true/false, valid typed vars, and no-schema pass-through.
-- Gates: compile clean, credo clean, dialyzer 0 errors, 410 tests / 0 failures, coverage 94.57% (main 93.64%, +0.93%).
+- New validation `ValidateEnvVarsAgainstSchema` (`on: :create`, `where: [present(:app_version_id)]`) validates the merged env_vars against the AppVersion's `configurable_env_vars` schema: required-present (non-empty) + type parseability (`:string` / `:integer` / `:boolean`), with no coercion (values stay strings per `EnvVarValues`). Non-string values are deferred to `EnvVarValues` (no `Integer.parse` crash). Errors are `Ash.Error.Changes.InvalidAttribute` on `:env_vars`, naming the offending field.
+- 11 new tests cover: default merge, user override, missing required, empty required, integer non-numeric, integer leftover chars, boolean non-true/false, valid typed vars, multiple accumulated errors, non-string crash-prevention, and no-schema pass-through.
+- Gates: compile clean, credo clean, dialyzer 0 errors, 412 tests / 0 failures, coverage 94.81% (main 93.64%, +1.17%).
 - No changelog entry (feature not user-visible until child .3 ships the frontend form).
