@@ -39,7 +39,7 @@ Research confirmed **zero billing code** exists today. Three Ash domains (Identi
 Full billing loop on staging: signup → welcome credits → deploy pod → meter usage → balance decremented → buy credits (Dodo sandbox) → balance restored → invoice/receipt. Meets the launch definition's "billing with welcome credits".
 
 ## References
-- Blocked on `fluxvale-i2q` (Networking/DNS). **Note:** billing has no real networking dependency itself — this dependency may be loosenable during planning.
+- **Unblocked.** Billing has no real networking dependency, so the prior `fluxvale-i2q` link was dropped — `bzf.1` (the P0 foundation) is ready to start now.
 - Domain patterns: `apps/platform/lib/flux_vale/domains/{catalog,infrastructure}.ex`
 - Secrets: `apps/platform/lib/flux_vale/secrets.ex`; `infra/secrets/fnox.toml`
 - Owner model: `apps/platform/lib/flux_vale/domains/identity/resources/user.ex`
