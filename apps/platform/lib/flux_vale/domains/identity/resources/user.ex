@@ -10,14 +10,14 @@ defmodule FluxVale.Identity.User do
     data_layer: AshPostgres.DataLayer,
     extensions: [AshAuthentication]
 
+  alias FluxVale.Identity.Changes.SetUserFromOidc
+  alias FluxVale.Identity.Secrets
+
   require Logger
 
   # PATs are long-lived so headless clients (Bruno smoke, the future CLI) don't
   # re-mint constantly. AshAuthentication's default token lifetime is 7 days.
   @pat_lifetime_seconds 365 * 24 * 60 * 60
-
-  alias FluxVale.Identity.Changes.SetUserFromOidc
-  alias FluxVale.Identity.Secrets
 
   postgres do
     table "users"

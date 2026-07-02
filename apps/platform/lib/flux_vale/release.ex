@@ -10,6 +10,9 @@ defmodule FluxVale.Release do
   operator scripting.
   """
 
+  alias FluxVale.Identity.Token
+  alias FluxVale.Identity.User
+
   @app :flux_vale
 
   @spec migrate() :: :ok
@@ -57,7 +60,7 @@ defmodule FluxVale.Release do
   @spec create_pat(String.t()) :: :ok
   def create_pat(email) do
     with_repo(fn ->
-      case FluxVale.Identity.User.mint_pat(email, authorize?: false) do
+      case User.mint_pat(email, authorize?: false) do
         {:ok, token} -> IO.write(token <> "\n")
         {:error, %Ash.Error.Query.NotFound{}} -> fail("No user found with that email")
         {:error, reason} -> fail("Failed to generate token: #{inspect(reason)}")
@@ -75,7 +78,7 @@ defmodule FluxVale.Release do
   @spec revoke_pat(String.t()) :: :ok
   def revoke_pat(token) do
     with_repo(fn ->
-      case FluxVale.Identity.Token.revoke(token, authorize?: false) do
+      case Token.revoke(token, authorize?: false) do
         {:ok, _token_record} -> IO.write("Token revoked\n")
         {:error, reason} -> fail("Failed to revoke token: #{inspect(reason)}")
       end

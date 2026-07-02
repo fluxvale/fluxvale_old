@@ -8,7 +8,8 @@ defmodule FluxVale.Identity.PatActionTest do
   describe "User.mint_pat/1" do
     test "mints a token that authenticates as the owner" do
       {:ok, user} =
-        Ash.Changeset.for_create(User, :create, %{email: "pat-owner@example.com"})
+        User
+        |> Ash.Changeset.for_create(:create, %{email: "pat-owner@example.com"})
         |> Ash.create()
 
       assert {:ok, token} = User.mint_pat("pat-owner@example.com", authorize?: false)
@@ -19,7 +20,8 @@ defmodule FluxVale.Identity.PatActionTest do
     end
 
     test "mints a long-lived token (365 days, not the 7-day default)" do
-      Ash.Changeset.for_create(User, :create, %{email: "longlived@example.com"})
+      User
+      |> Ash.Changeset.for_create(:create, %{email: "longlived@example.com"})
       |> Ash.create()
 
       assert {:ok, token} = User.mint_pat("longlived@example.com", authorize?: false)
@@ -36,7 +38,8 @@ defmodule FluxVale.Identity.PatActionTest do
 
   describe "Token.revoke/1" do
     test "returns {:ok, _} for a valid token" do
-      Ash.Changeset.for_create(User, :create, %{email: "revoke@example.com"})
+      User
+      |> Ash.Changeset.for_create(:create, %{email: "revoke@example.com"})
       |> Ash.create()
 
       assert {:ok, token} = User.mint_pat("revoke@example.com", authorize?: false)
