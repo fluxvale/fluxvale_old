@@ -3,6 +3,7 @@ defmodule FluxVale.Infrastructure.PodTest do
   use Mimic
 
   alias Ash.Error.Invalid
+  alias FluxVale.Catalog.App
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
   alias FluxVale.Clients.K8s.Client
@@ -476,7 +477,7 @@ defmodule FluxVale.Infrastructure.PodTest do
         Ash.Seed.seed!(Category, %{name: "Test Cat", slug: "test-cat"})
 
       app =
-        Ash.Seed.seed!(FluxVale.Catalog.App, %{
+        Ash.Seed.seed!(App, %{
           name: "Test App",
           slug: "test-app",
           category_id: category.id
@@ -585,6 +586,321 @@ defmodule FluxVale.Infrastructure.PodTest do
           actor: user
         )
       end
+    end
+  end
+
+  describe "create with configurable env vars schema" do
+    setup do
+      user = Ash.Seed.seed!(User, %{email: "schema@example.com"})
+
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Schema Cluster",
+            slug: "schema-test",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://10.0.0.9"
+          },
+          actor: user
+        )
+
+      category =
+        Ash.Seed.seed!(Category, %{name: "Schema Cat", slug: "schema-cat"})
+
+      app =
+        Ash.Seed.seed!(App, %{
+          name: "Schema App",
+          slug: "schema-app",
+          category_id: category.id
+        })
+
+      # Schema uses string keys + string type values to match the jsonb
+      # round-trip (see fluxvale-1pc.1).
+      configurable_env_vars = %{
+        "SMTP_HOST" => %{
+          "label" => "SMTP Server Host",
+          "description" => "Hostname of your SMTP server",
+          "type" => "string",
+          "required" => true,
+          "secret" => false
+        },
+        "SMTP_PORT" => %{
+          "label" => "SMTP Port",
+          "description" => "Port of your SMTP server",
+          "type" => "integer",
+          "required" => false,
+          "secret" => false
+        },
+        "ENABLE_METRICS" => %{
+          "label" => "Enable Metrics",
+          "description" => "Expose a metrics endpoint",
+          "type" => "boolean",
+          "required" => false,
+          "secret" => false
+        },
+        "SMTP_PASSWORD" => %{
+          "label" => "SMTP Password",
+          "description" => "Password for SMTP authentication",
+          "type" => "string",
+          "required" => false,
+          "secret" => true
+        }
+      }
+
+      version =
+        AppVersion.create!(
+          %{
+            app_id: app.id,
+            version: "1.0",
+            image: "registry/schema-app:1.0",
+            port: 3000,
+            default_env_vars: %{"TZ" => "UTC"},
+            configurable_env_vars: configurable_env_vars
+          },
+          actor: user
+        )
+
+      {:ok, user: user, cluster: cluster, app: app, version: version}
+    end
+
+    test "merges default_env_vars alongside user-provided env vars", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Defaults Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => "smtp.example.com"}
+          },
+          actor: user
+        )
+
+      # User value present; non-overridden default_env_vars preserved.
+      assert pod.env_vars["SMTP_HOST"] == "smtp.example.com"
+      assert pod.env_vars["TZ"] == "UTC"
+    end
+
+    test "user env vars override default_env_vars", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Override Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{
+              "SMTP_HOST" => "smtp.override.com",
+              "TZ" => "America/New_York"
+            }
+          },
+          actor: user
+        )
+
+      assert pod.env_vars["SMTP_HOST"] == "smtp.override.com"
+      assert pod.env_vars["TZ"] == "America/New_York"
+    end
+
+    test "errors when a required env var is missing", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      assert_raise Invalid, ~r/SMTP_HOST is required/, fn ->
+        Pod.create!(
+          %{
+            name: "Missing Required Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"TZ" => "UTC"}
+          },
+          actor: user
+        )
+      end
+    end
+
+    test "errors when a required env var is present but empty", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      assert_raise Invalid, ~r/SMTP_HOST is required/, fn ->
+        Pod.create!(
+          %{
+            name: "Empty Required Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => ""}
+          },
+          actor: user
+        )
+      end
+    end
+
+    test "errors when an integer env var is not a whole number", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      assert_raise Invalid, ~r/SMTP_PORT must be a whole number/, fn ->
+        Pod.create!(
+          %{
+            name: "Bad Integer Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => "smtp.example.com", "SMTP_PORT" => "not-a-port"}
+          },
+          actor: user
+        )
+      end
+    end
+
+    test "errors when an integer env var has leftover characters", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      assert_raise Invalid, ~r/SMTP_PORT must be a whole number/, fn ->
+        Pod.create!(
+          %{
+            name: "Leftover Integer Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => "smtp.example.com", "SMTP_PORT" => "587xyz"}
+          },
+          actor: user
+        )
+      end
+    end
+
+    test "errors when a boolean env var is not true/false", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      assert_raise Invalid, ~r/ENABLE_METRICS must be "true" or "false"/, fn ->
+        Pod.create!(
+          %{
+            name: "Bad Boolean Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => "smtp.example.com", "ENABLE_METRICS" => "yes"}
+          },
+          actor: user
+        )
+      end
+    end
+
+    test "accepts valid typed env vars", %{user: user, cluster: cluster, version: version} do
+      pod =
+        Pod.create!(
+          %{
+            name: "Valid Typed Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{
+              "SMTP_HOST" => "smtp.example.com",
+              "SMTP_PORT" => "587",
+              "ENABLE_METRICS" => "true"
+            }
+          },
+          actor: user
+        )
+
+      assert pod.env_vars["SMTP_HOST"] == "smtp.example.com"
+      assert pod.env_vars["SMTP_PORT"] == "587"
+      assert pod.env_vars["ENABLE_METRICS"] == "true"
+    end
+
+    test "accumulates multiple schema errors in one failure", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      error =
+        assert_raise Invalid, fn ->
+          Pod.create!(
+            %{
+              name: "Multi Error Pod",
+              cluster_id: cluster.id,
+              app_version_id: version.id,
+              env_vars: %{
+                "SMTP_HOST" => "smtp.example.com",
+                "SMTP_PORT" => "abc",
+                "ENABLE_METRICS" => "yes"
+              }
+            },
+            actor: user
+          )
+        end
+
+      messages = Exception.message(error)
+      assert messages =~ "SMTP_PORT must be a whole number"
+      assert messages =~ ~s/ENABLE_METRICS must be "true" or "false"/
+    end
+
+    test "does not crash on non-string values (deferred to EnvVarValues)", %{
+      user: user,
+      cluster: cluster,
+      version: version
+    } do
+      # An unquoted integer in JSON reaches env_vars as a non-string. Without
+      # the is_binary guard, Integer.parse/1 would crash with a
+      # FunctionClauseError. EnvVarValues reports the type error;
+      # ValidateEnvVarsAgainstSchema must not crash.
+      assert_raise Invalid, ~r/all env var keys and values must be strings/, fn ->
+        Pod.create!(
+          %{
+            name: "Non String Pod",
+            cluster_id: cluster.id,
+            app_version_id: version.id,
+            env_vars: %{"SMTP_HOST" => "smtp.example.com", "SMTP_PORT" => 587}
+          },
+          actor: user
+        )
+      end
+    end
+
+    test "does not validate against schema when app_version has no schema", %{
+      user: user,
+      cluster: cluster,
+      app: app
+    } do
+      empty_schema_version =
+        AppVersion.create!(
+          %{
+            app_id: app.id,
+            version: "2.0",
+            image: "registry/schema-app:2.0",
+            port: 3000,
+            default_env_vars: %{"TZ" => "UTC"}
+          },
+          actor: user
+        )
+
+      # No schema → arbitrary env vars pass through (EnvVarValues still applies).
+      pod =
+        Pod.create!(
+          %{
+            name: "No Schema Pod",
+            cluster_id: cluster.id,
+            app_version_id: empty_schema_version.id,
+            env_vars: %{"ANYTHING" => "goes", "NUMBER" => "12345"}
+          },
+          actor: user
+        )
+
+      assert pod.env_vars["ANYTHING"] == "goes"
+      assert pod.env_vars["NUMBER"] == "12345"
+      # default_env_vars still merged even without a schema.
+      assert pod.env_vars["TZ"] == "UTC"
     end
   end
 
