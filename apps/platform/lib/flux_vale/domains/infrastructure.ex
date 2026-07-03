@@ -13,5 +13,6 @@ defmodule FluxVale.Infrastructure do
   resources do
     resource FluxVale.Infrastructure.Cluster
     resource FluxVale.Infrastructure.Pod
+    resource FluxVale.Infrastructure.Domain
   end
 end
