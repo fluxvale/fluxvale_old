@@ -3,10 +3,1948 @@
  * Do not make direct changes to the file.
  */
 
-export type paths = Record<string, never>;
+export interface paths {
+    "/app-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /app-versions operation on app_version resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filters the query to results with attributes matching the given filter object */
+                    filter?: components["schemas"]["app_version-filter"];
+                    /** @description Sort order to apply to the results */
+                    sort?: string;
+                    /** @description Paginates the response with the limit and offset or keyset pagination. */
+                    page?: {
+                        after?: string;
+                        before?: string;
+                        /** @default false */
+                        count?: boolean;
+                        limit?: number;
+                        offset?: number;
+                    };
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for app_version
+                         * @example id,version,image,port,default_env_vars,configurable_env_vars,default_cpu_cores,default_memory_mb,default_storage_gb,release_notes,published_at,inserted_at,updated_at,app_id
+                         */
+                        app_version?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            /** @description An array of resource objects representing a app_version */
+                            data?: components["schemas"]["app_version"][];
+                            included?: components["schemas"]["app"][];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /app-versions/:id operation on app_version resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for app_version
+                         * @example id,version,image,port,default_env_vars,configurable_env_vars,default_cpu_cores,default_memory_mb,default_storage_gb,release_notes,published_at,inserted_at,updated_at,app_id
+                         */
+                        app_version?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["app_version"];
+                            included?: components["schemas"]["app"][];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /apps operation on app resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filters the query to results with attributes matching the given filter object */
+                    filter?: components["schemas"]["app-filter"];
+                    /** @description Sort order to apply to the results */
+                    sort?: string;
+                    /** @description Paginates the response with the limit and offset or keyset pagination. */
+                    page?: {
+                        after?: string;
+                        before?: string;
+                        /** @default false */
+                        count?: boolean;
+                        limit?: number;
+                        offset?: number;
+                    };
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for app
+                         * @example id,name,slug,tagline,description,icon_url,source_url,docs_url,inserted_at,updated_at,category_id
+                         */
+                        app?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            /** @description An array of resource objects representing a app */
+                            data?: components["schemas"]["app"][];
+                            included?: (components["schemas"]["category"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /apps/:id operation on app resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for app
+                         * @example id,name,slug,tagline,description,icon_url,source_url,docs_url,inserted_at,updated_at,category_id
+                         */
+                        app?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["app"];
+                            included?: (components["schemas"]["category"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /categories operation on category resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filters the query to results with attributes matching the given filter object */
+                    filter?: components["schemas"]["category-filter"];
+                    /** @description Sort order to apply to the results */
+                    sort?: string;
+                    /** @description Paginates the response with the limit and offset or keyset pagination. */
+                    page?: {
+                        after?: string;
+                        before?: string;
+                        /** @default false */
+                        count?: boolean;
+                        limit?: number;
+                        offset?: number;
+                    };
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for category
+                         * @example id,name,slug,description,icon,inserted_at,updated_at
+                         */
+                        category?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            /** @description An array of resource objects representing a category */
+                            data?: components["schemas"]["category"][];
+                            included?: components["schemas"]["app"][];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /categories/:id operation on category resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for category
+                         * @example id,name,slug,description,icon,inserted_at,updated_at
+                         */
+                        category?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["category"];
+                            included?: components["schemas"]["app"][];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /clusters operation on cluster resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filters the query to results with attributes matching the given filter object */
+                    filter?: components["schemas"]["cluster-filter"];
+                    /** @description Sort order to apply to the results */
+                    sort?: string;
+                    /** @description Paginates the response with the limit and offset or keyset pagination. */
+                    page?: {
+                        after?: string;
+                        before?: string;
+                        /** @default false */
+                        count?: boolean;
+                        limit?: number;
+                        offset?: number;
+                    };
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for cluster
+                         * @example id,name,slug,provider,region,api_endpoint,kubeconfig_path,status,status_message,last_checked_at,capacity_cpu,capacity_memory,environment,domain,inserted_at,updated_at
+                         */
+                        cluster?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            /** @description An array of resource objects representing a cluster */
+                            data?: components["schemas"]["cluster"][];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clusters/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /clusters/:id operation on cluster resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for cluster
+                         * @example id,name,slug,provider,region,api_endpoint,kubeconfig_path,status,status_message,last_checked_at,capacity_cpu,capacity_memory,environment,domain,inserted_at,updated_at
+                         */
+                        cluster?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["cluster"];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /pods operation on pod resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filters the query to results with attributes matching the given filter object */
+                    filter?: components["schemas"]["pod-filter"];
+                    /** @description Sort order to apply to the results */
+                    sort?: string;
+                    /** @description Paginates the response with the limit and offset or keyset pagination. */
+                    page?: {
+                        after?: string;
+                        before?: string;
+                        /** @default false */
+                        count?: boolean;
+                        limit?: number;
+                        offset?: number;
+                    };
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            /** @description An array of resource objects representing a pod */
+                            data?: components["schemas"]["pod"][];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        /** @description /pods operation on pod resource */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Request body for the /pods operation on pod resource */
+            requestBody: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: {
+                                app_version_id?: string | null;
+                                cluster_id?: string | null;
+                                cpu_cores?: string | null;
+                                env_vars?: Record<string, never> | null;
+                                image?: string | null;
+                                memory_mb?: number | null;
+                                name: string;
+                                port?: number | null;
+                                region?: string | null;
+                                storage_gb?: number | null;
+                            };
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pods/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /pods/:id operation on pod resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** @description /pods/:id operation on pod resource */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** @description /pods/:id operation on pod resource */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: {
+                                env_vars?: Record<string, never> | null;
+                                name?: string | null;
+                            };
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{id}/deploy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Deploys the pod to Kubernetes. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/deploy operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{id}/destroy-k8s": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Tears down all K8s resources in reverse order. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/destroy-k8s operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Starts a stopped pod by scaling the Deployment back to 1. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/start operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Stops the pod by scaling the Deployment to 0 replicas. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/stop operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+}
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        "app-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "cluster-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "app-filter-category_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "app_version-filter-app_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "pod-filter-status": {
+            /** @enum {string} */
+            eq?: "pending" | "deploying" | "running" | "stopped" | "error";
+            /** @enum {string} */
+            greater_than?: "pending" | "deploying" | "running" | "stopped" | "error";
+            /** @enum {string} */
+            greater_than_or_equal?: "pending" | "deploying" | "running" | "stopped" | "error";
+            in?: ("pending" | "deploying" | "running" | "stopped" | "error")[];
+            /** @enum {string} */
+            is_distinct_from?: "pending" | "deploying" | "running" | "stopped" | "error";
+            is_nil?: boolean;
+            /** @enum {string} */
+            is_not_distinct_from?: "pending" | "deploying" | "running" | "stopped" | "error";
+            /** @enum {string} */
+            less_than?: "pending" | "deploying" | "running" | "stopped" | "error";
+            /** @enum {string} */
+            less_than_or_equal?: "pending" | "deploying" | "running" | "stopped" | "error";
+            /** @enum {string} */
+            not_eq?: "pending" | "deploying" | "running" | "stopped" | "error";
+        };
+        /** @description A "Resource object" representing a pod */
+        pod: {
+            /** @description An attributes object for a pod */
+            attributes?: {
+                /** @description Field included by default. */
+                app_version_id?: (string | null) | null;
+                /** @description Field included by default. */
+                cluster_id?: (string | null) | null;
+                /** @description Field included by default. */
+                cpu_cores: string;
+                /** @description Field included by default. */
+                env_vars: Record<string, never>;
+                /** @description Field included by default. */
+                image?: (string | null) | null;
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /** @description Field included by default. */
+                memory_mb: number;
+                /** @description Field included by default. */
+                name: string;
+                /** @description Field included by default. */
+                namespace?: (string | null) | null;
+                /** @description Field included by default. */
+                port?: (number | null) | null;
+                /** @description Field included by default. */
+                slug: string;
+                /**
+                 * @description Field included by default.
+                 * @enum {string}
+                 */
+                status: "pending" | "deploying" | "running" | "stopped" | "error";
+                /** @description Field included by default. */
+                status_message?: (string | null) | null;
+                /** @description Field included by default. */
+                storage_gb: number;
+                /** @description Field included by default. */
+                subdomain: string;
+                /** @description Field included by default. */
+                updated_at: unknown;
+                /** @description Field included by default. */
+                user_id?: (string | null) | null;
+            };
+            id: string;
+            /** @description A relationships object for a pod */
+            relationships?: {
+                app_version?: {
+                    /** @description An identifier for app_version */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+                cluster?: {
+                    /** @description An identifier for cluster */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+            };
+            type: string;
+        };
+        "app-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "app-filter-slug": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-default_env_vars": {
+            eq?: Record<string, never>;
+            greater_than?: Record<string, never>;
+            greater_than_or_equal?: Record<string, never>;
+            in?: Record<string, never>[];
+            is_distinct_from?: Record<string, never>;
+            is_nil?: boolean;
+            is_not_distinct_from?: Record<string, never>;
+            less_than?: Record<string, never>;
+            less_than_or_equal?: Record<string, never>;
+            not_eq?: Record<string, never>;
+        };
+        /** @description A "Resource object" representing a category */
+        category: {
+            /** @description An attributes object for a category */
+            attributes?: {
+                /** @description Field included by default. */
+                description?: (string | null) | null;
+                /** @description Field included by default. */
+                icon?: (string | null) | null;
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /** @description Field included by default. */
+                name: string;
+                /** @description Field included by default. */
+                slug: string;
+                /** @description Field included by default. */
+                updated_at: unknown;
+            };
+            id: string;
+            /** @description A relationships object for a category */
+            relationships?: {
+                apps?: {
+                    /** @description Relationship data for apps */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    }[];
+                };
+            };
+            type: string;
+        };
+        "pod-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "app_version-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "pod-filter-app_version_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "app-filter": {
+            and?: components["schemas"]["app-filter"][];
+            app_versions?: components["schemas"]["app_version-filter"];
+            category?: components["schemas"]["category-filter"];
+            category_id?: components["schemas"]["app-filter-category_id"];
+            description?: components["schemas"]["app-filter-description"];
+            docs_url?: components["schemas"]["app-filter-docs_url"];
+            icon_url?: components["schemas"]["app-filter-icon_url"];
+            id?: components["schemas"]["app-filter-id"];
+            inserted_at?: components["schemas"]["app-filter-inserted_at"];
+            name?: components["schemas"]["app-filter-name"];
+            not?: components["schemas"]["app-filter"];
+            or?: components["schemas"]["app-filter"][];
+            slug?: components["schemas"]["app-filter-slug"];
+            source_url?: components["schemas"]["app-filter-source_url"];
+            tagline?: components["schemas"]["app-filter-tagline"];
+            updated_at?: components["schemas"]["app-filter-updated_at"];
+        };
+        "app_version-filter-published_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "app_version-filter": {
+            and?: components["schemas"]["app_version-filter"][];
+            app?: components["schemas"]["app-filter"];
+            app_id?: components["schemas"]["app_version-filter-app_id"];
+            configurable_env_vars?: components["schemas"]["app_version-filter-configurable_env_vars"];
+            default_cpu_cores?: components["schemas"]["app_version-filter-default_cpu_cores"];
+            default_env_vars?: components["schemas"]["app_version-filter-default_env_vars"];
+            default_memory_mb?: components["schemas"]["app_version-filter-default_memory_mb"];
+            default_storage_gb?: components["schemas"]["app_version-filter-default_storage_gb"];
+            id?: components["schemas"]["app_version-filter-id"];
+            image?: components["schemas"]["app_version-filter-image"];
+            inserted_at?: components["schemas"]["app_version-filter-inserted_at"];
+            not?: components["schemas"]["app_version-filter"];
+            or?: components["schemas"]["app_version-filter"][];
+            port?: components["schemas"]["app_version-filter-port"];
+            published_at?: components["schemas"]["app_version-filter-published_at"];
+            release_notes?: components["schemas"]["app_version-filter-release_notes"];
+            updated_at?: components["schemas"]["app_version-filter-updated_at"];
+            version?: components["schemas"]["app_version-filter-version"];
+        };
+        "cluster-filter-last_checked_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "cluster-filter-api_endpoint": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app-filter-name": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-provider": {
+            /** @enum {string} */
+            eq?: "kind" | "digitalocean" | "hetzner";
+            /** @enum {string} */
+            greater_than?: "kind" | "digitalocean" | "hetzner";
+            /** @enum {string} */
+            greater_than_or_equal?: "kind" | "digitalocean" | "hetzner";
+            in?: ("kind" | "digitalocean" | "hetzner")[];
+            /** @enum {string} */
+            is_distinct_from?: "kind" | "digitalocean" | "hetzner";
+            is_nil?: boolean;
+            /** @enum {string} */
+            is_not_distinct_from?: "kind" | "digitalocean" | "hetzner";
+            /** @enum {string} */
+            less_than?: "kind" | "digitalocean" | "hetzner";
+            /** @enum {string} */
+            less_than_or_equal?: "kind" | "digitalocean" | "hetzner";
+            /** @enum {string} */
+            not_eq?: "kind" | "digitalocean" | "hetzner";
+        };
+        links: {
+            [key: string]: components["schemas"]["link"];
+        };
+        "cluster-filter-slug": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "pod-filter-id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "category-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "category-filter-id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "app-filter-id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "category-filter-description": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "pod-filter-image": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "pod-filter-memory_mb": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        "cluster-filter-domain": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-name": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-kubeconfig_path": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-port": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        "app-filter-description": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        /** @description A link MUST be represented as either: a string containing the link's URL or a link object. */
+        link: string;
+        /** @description A "Resource object" representing a app */
+        app: {
+            /** @description An attributes object for a app */
+            attributes?: {
+                /**
+                 * Format: uuid
+                 * @description Field included by default.
+                 */
+                category_id: string;
+                /** @description Field included by default. */
+                description?: (string | null) | null;
+                /** @description Field included by default. */
+                docs_url?: (string | null) | null;
+                /** @description Field included by default. */
+                icon_url?: (string | null) | null;
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /** @description Field included by default. */
+                name: string;
+                /** @description Field included by default. */
+                slug: string;
+                /** @description Field included by default. */
+                source_url?: (string | null) | null;
+                /** @description Field included by default. */
+                tagline?: (string | null) | null;
+                /** @description Field included by default. */
+                updated_at: unknown;
+            };
+            id: string;
+            /** @description A relationships object for a app */
+            relationships?: {
+                app_versions?: {
+                    /** @description Relationship data for app_versions */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    }[];
+                };
+                category?: {
+                    /** @description An identifier for category */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+            };
+            type: string;
+        };
+        "cluster-filter-capacity_cpu": {
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-default_storage_gb": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        "pod-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        /** @description A "Resource object" representing a app_version */
+        app_version: {
+            /** @description An attributes object for a app_version */
+            attributes?: {
+                /**
+                 * Format: uuid
+                 * @description Field included by default.
+                 */
+                app_id: string;
+                /** @description Field included by default. */
+                configurable_env_vars: Record<string, never>;
+                /** @description Field included by default. */
+                default_cpu_cores: string;
+                /** @description Field included by default. */
+                default_env_vars: Record<string, never>;
+                /** @description Field included by default. */
+                default_memory_mb: number;
+                /** @description Field included by default. */
+                default_storage_gb: number;
+                /** @description Field included by default. */
+                image: string;
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /** @description Field included by default. */
+                port: number;
+                /** @description Field included by default. */
+                published_at?: unknown | null;
+                /** @description Field included by default. */
+                release_notes?: (string | null) | null;
+                /** @description Field included by default. */
+                updated_at: unknown;
+                /** @description Field included by default. */
+                version: string;
+            };
+            id: string;
+            /** @description A relationships object for a app_version */
+            relationships?: {
+                app?: {
+                    /** @description An identifier for app */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+            };
+            type: string;
+        };
+        "pod-filter-cpu_cores": {
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-region": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-release_notes": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-status_message": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "category-filter-icon": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-status": {
+            /** @enum {string} */
+            eq?: "active" | "draining" | "offline";
+            /** @enum {string} */
+            greater_than?: "active" | "draining" | "offline";
+            /** @enum {string} */
+            greater_than_or_equal?: "active" | "draining" | "offline";
+            in?: ("active" | "draining" | "offline")[];
+            /** @enum {string} */
+            is_distinct_from?: "active" | "draining" | "offline";
+            is_nil?: boolean;
+            /** @enum {string} */
+            is_not_distinct_from?: "active" | "draining" | "offline";
+            /** @enum {string} */
+            less_than?: "active" | "draining" | "offline";
+            /** @enum {string} */
+            less_than_or_equal?: "active" | "draining" | "offline";
+            /** @enum {string} */
+            not_eq?: "active" | "draining" | "offline";
+        };
+        "pod-filter-env_vars": {
+            eq?: Record<string, never>;
+            greater_than?: Record<string, never>;
+            greater_than_or_equal?: Record<string, never>;
+            in?: Record<string, never>[];
+            is_distinct_from?: Record<string, never>;
+            is_nil?: boolean;
+            is_not_distinct_from?: Record<string, never>;
+            less_than?: Record<string, never>;
+            less_than_or_equal?: Record<string, never>;
+            not_eq?: Record<string, never>;
+        };
+        "pod-filter-user_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
         error: {
             /** @description An application-specific error code, expressed as a string value. */
             code?: string;
@@ -26,11 +1964,529 @@ export interface components {
             /** @description A short, human-readable summary of the problem. It SHOULD NOT change from occurrence to occurrence of the problem, except for purposes of localization. */
             title?: string;
         };
+        "pod-filter-port": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        "app-filter-tagline": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
         errors: components["schemas"]["error"][];
-        /** @description A link MUST be represented as either: a string containing the link's URL or a link object. */
-        link: string;
-        links: {
-            [key: string]: components["schemas"]["link"];
+        "pod-filter-status_message": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-image": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "cluster-filter": {
+            and?: components["schemas"]["cluster-filter"][];
+            api_endpoint?: components["schemas"]["cluster-filter-api_endpoint"];
+            capacity_cpu?: components["schemas"]["cluster-filter-capacity_cpu"];
+            capacity_memory?: components["schemas"]["cluster-filter-capacity_memory"];
+            domain?: components["schemas"]["cluster-filter-domain"];
+            environment?: components["schemas"]["cluster-filter-environment"];
+            id?: components["schemas"]["cluster-filter-id"];
+            inserted_at?: components["schemas"]["cluster-filter-inserted_at"];
+            kubeconfig_path?: components["schemas"]["cluster-filter-kubeconfig_path"];
+            last_checked_at?: components["schemas"]["cluster-filter-last_checked_at"];
+            name?: components["schemas"]["cluster-filter-name"];
+            not?: components["schemas"]["cluster-filter"];
+            or?: components["schemas"]["cluster-filter"][];
+            provider?: components["schemas"]["cluster-filter-provider"];
+            region?: components["schemas"]["cluster-filter-region"];
+            slug?: components["schemas"]["cluster-filter-slug"];
+            status?: components["schemas"]["cluster-filter-status"];
+            status_message?: components["schemas"]["cluster-filter-status_message"];
+            updated_at?: components["schemas"]["cluster-filter-updated_at"];
+        };
+        "category-filter-name": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-default_memory_mb": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "pod-filter": {
+            and?: components["schemas"]["pod-filter"][];
+            app_version?: components["schemas"]["app_version-filter"];
+            app_version_id?: components["schemas"]["pod-filter-app_version_id"];
+            cluster?: components["schemas"]["cluster-filter"];
+            cluster_id?: components["schemas"]["pod-filter-cluster_id"];
+            cpu_cores?: components["schemas"]["pod-filter-cpu_cores"];
+            env_vars?: components["schemas"]["pod-filter-env_vars"];
+            id?: components["schemas"]["pod-filter-id"];
+            image?: components["schemas"]["pod-filter-image"];
+            inserted_at?: components["schemas"]["pod-filter-inserted_at"];
+            memory_mb?: components["schemas"]["pod-filter-memory_mb"];
+            name?: components["schemas"]["pod-filter-name"];
+            namespace?: components["schemas"]["pod-filter-namespace"];
+            not?: components["schemas"]["pod-filter"];
+            or?: components["schemas"]["pod-filter"][];
+            port?: components["schemas"]["pod-filter-port"];
+            slug?: components["schemas"]["pod-filter-slug"];
+            status?: components["schemas"]["pod-filter-status"];
+            status_message?: components["schemas"]["pod-filter-status_message"];
+            storage_gb?: components["schemas"]["pod-filter-storage_gb"];
+            subdomain?: components["schemas"]["pod-filter-subdomain"];
+            updated_at?: components["schemas"]["pod-filter-updated_at"];
+            user_id?: components["schemas"]["pod-filter-user_id"];
+        };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "category-filter": {
+            and?: components["schemas"]["category-filter"][];
+            apps?: components["schemas"]["app-filter"];
+            description?: components["schemas"]["category-filter-description"];
+            icon?: components["schemas"]["category-filter-icon"];
+            id?: components["schemas"]["category-filter-id"];
+            inserted_at?: components["schemas"]["category-filter-inserted_at"];
+            name?: components["schemas"]["category-filter-name"];
+            not?: components["schemas"]["category-filter"];
+            or?: components["schemas"]["category-filter"][];
+            slug?: components["schemas"]["category-filter-slug"];
+            updated_at?: components["schemas"]["category-filter-updated_at"];
+        };
+        "cluster-filter-capacity_memory": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        "app_version-filter-default_cpu_cores": {
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-configurable_env_vars": {
+            eq?: Record<string, never>;
+            greater_than?: Record<string, never>;
+            greater_than_or_equal?: Record<string, never>;
+            in?: Record<string, never>[];
+            is_distinct_from?: Record<string, never>;
+            is_nil?: boolean;
+            is_not_distinct_from?: Record<string, never>;
+            less_than?: Record<string, never>;
+            less_than_or_equal?: Record<string, never>;
+            not_eq?: Record<string, never>;
+        };
+        "cluster-filter-environment": {
+            /** @enum {string} */
+            eq?: "local" | "staging" | "production";
+            /** @enum {string} */
+            greater_than?: "local" | "staging" | "production";
+            /** @enum {string} */
+            greater_than_or_equal?: "local" | "staging" | "production";
+            in?: ("local" | "staging" | "production")[];
+            /** @enum {string} */
+            is_distinct_from?: "local" | "staging" | "production";
+            is_nil?: boolean;
+            /** @enum {string} */
+            is_not_distinct_from?: "local" | "staging" | "production";
+            /** @enum {string} */
+            less_than?: "local" | "staging" | "production";
+            /** @enum {string} */
+            less_than_or_equal?: "local" | "staging" | "production";
+            /** @enum {string} */
+            not_eq?: "local" | "staging" | "production";
+        };
+        "app_version-filter-version": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "pod-filter-namespace": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "pod-filter-storage_gb": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
+        "app-filter-icon_url": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "pod-filter-name": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "pod-filter-cluster_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        /** @description A "Resource object" representing a */
+        "": {
+            /** @description An attributes object for a */
+            attributes?: {
+                /** @description Field included by default. */
+                confirmed_at?: unknown | null;
+                /** @description Field included by default. */
+                email: string;
+                /** @description Field included by default. */
+                last_sign_in_at?: unknown | null;
+                /** @description Field included by default. */
+                oidc_sub?: (string | null) | null;
+                /** @description Field included by default. */
+                sudo_mode_until?: unknown | null;
+            };
+            id: string;
+            /** @description A relationships object for a */
+            relationships?: Record<string, never>;
+            type: string;
+        };
+        "category-filter-slug": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app-filter-docs_url": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "app_version-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "pod-filter-subdomain": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "pod-filter-slug": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "cluster-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        "app-filter-source_url": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "category-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
+        /** @description A "Resource object" representing a cluster */
+        cluster: {
+            /** @description An attributes object for a cluster */
+            attributes?: {
+                /** @description Field included by default. */
+                api_endpoint: string;
+                /** @description Field included by default. */
+                capacity_cpu?: (string | null) | null;
+                /** @description Field included by default. */
+                capacity_memory?: (number | null) | null;
+                /** @description Field included by default. */
+                domain?: (string | null) | null;
+                /**
+                 * @description Field included by default.
+                 * @enum {string}
+                 */
+                environment: "local" | "staging" | "production";
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /** @description Field included by default. */
+                kubeconfig_path?: (string | null) | null;
+                /** @description Field included by default. */
+                last_checked_at?: unknown | null;
+                /** @description Field included by default. */
+                name: string;
+                /**
+                 * @description Field included by default.
+                 * @enum {string}
+                 */
+                provider: "kind" | "digitalocean" | "hetzner";
+                /** @description Field included by default. */
+                region: string;
+                /** @description Field included by default. */
+                slug: string;
+                /**
+                 * @description Field included by default.
+                 * @enum {string}
+                 */
+                status: "active" | "draining" | "offline";
+                /** @description Field included by default. */
+                status_message?: (string | null) | null;
+                /** @description Field included by default. */
+                updated_at: unknown;
+            };
+            id: string;
+            /** @description A relationships object for a cluster */
+            relationships?: Record<string, never>;
+            type: string;
         };
     };
     responses: {

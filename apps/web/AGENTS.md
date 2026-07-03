@@ -239,7 +239,7 @@ Currently no environment variables are required for basic setup (API is proxied 
 
 ### Common Pitfalls
 
-1. **Type Generation**: The backend must be running to generate types from OpenAPI
+1. **Type Generation**: Types are generated **offline** (no server required) — run `npm run generate-types` from `apps/web`
 2. **Proxy Configuration**: API calls use `/api` prefix — don't include full URLs
 3. **Credentials**: `credentials: "include"` is required for session cookies
 4. **Tailwind v4**: Uses different PostCSS plugin (`@tailwindcss/postcss`) than v3
@@ -298,15 +298,14 @@ try {
 
 ### Type Safety with OpenAPI
 
-Types are auto-generated from the backend's OpenAPI spec:
+Types are auto-generated from the backend's OpenAPI spec. Generation is **offline** — no running server or database is needed (the spec is rendered from compiled Ash resources):
 
 ```bash
-# Generate from running API
+# Generate types offline (no server required)
 cd apps/web && npm run generate-types
-
-# Or from static file
-npm run generate-types:static
 ```
+
+A CI staleness check (`.github/workflows/openapi-diff.yml` → `types-staleness` job) fails if the committed `types.ts` is out of date, so regenerate whenever a backend PR changes a public Ash attribute.
 
 After generation, import types from `@/api/types`:
 

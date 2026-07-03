@@ -113,3 +113,53 @@ jobs:
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           path: /tmp/comment.md
+
+  types-staleness:
+    name: Web types.ts up to date
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ env.OTP_VERSION }}
+
+      - name: Restore deps cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            apps/platform/deps
+            apps/platform/_build
+          key: ${{ runner.os }}-mix-types-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-${{ hashFiles('apps/platform/mix.lock') }}
+
+      - name: Generate OpenAPI spec offline
+        working-directory: apps/platform
+        run: |
+          mix deps.get
+          mix compile
+          mix run --no-start priv/scripts/dump_openapi.exs > /tmp/spec.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web deps
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Regenerate types.ts
+        working-directory: apps/web
+        run: npx openapi-typescript /tmp/spec.json -o src/api/types.ts
+
+      - name: Verify types.ts is up to date
+        run: |
+          if ! git diff --exit-code apps/web/src/api/types.ts; then
+            echo "::error::apps/web/src/api/types.ts is stale. Run 'npm run generate-types' (from apps/web) and commit the result."
+            exit 1
+          fi
