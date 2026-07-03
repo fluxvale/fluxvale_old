@@ -54,8 +54,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
         Domain.create!(
           %{
             name: "myapp.example.com",
-            pod_id: pod.id,
-            user_id: user.id
+            pod_id: pod.id
           },
           actor: user
         )
@@ -71,33 +70,51 @@ defmodule FluxVale.Infrastructure.DomainTest do
 
     test "defaults status to :pending", %{pod: pod, user: user} do
       domain =
-        Domain.create!(%{name: "a.example.com", pod_id: pod.id, user_id: user.id}, actor: user)
+        Domain.create!(%{name: "a.example.com", pod_id: pod.id}, actor: user)
 
       assert domain.status == :pending
     end
 
     test "validates name format", %{pod: pod, user: user} do
       assert_raise Invalid, ~r/must be a valid domain/, fn ->
-        Domain.create!(%{name: "Has Spaces!", pod_id: pod.id, user_id: user.id}, actor: user)
+        Domain.create!(%{name: "Has Spaces!", pod_id: pod.id}, actor: user)
       end
     end
 
     test "validates status enum values", %{pod: pod, user: user} do
       domain =
-        Domain.create!(%{name: "enum.example.com", pod_id: pod.id, user_id: user.id}, actor: user)
+        Domain.create!(%{name: "enum.example.com", pod_id: pod.id}, actor: user)
 
       assert_raise Invalid, ~r/is invalid/, fn ->
         Domain.update!(domain, %{status: :bogus}, actor: user)
       end
     end
+
+    test "requires pod_id" do
+      assert_raise Invalid, ~r/is required/, fn ->
+        Domain.create!(%{name: "no-pod.example.com"},
+          actor: Ash.Seed.seed!(User, %{email: "x@x.io"})
+        )
+      end
+    end
+
+    test "requires user_id when no actor is present (SetUserFromActor is a no-op)", %{
+      pod: pod
+    } do
+      # With no actor, SetUserFromActor leaves user_id unset and the presence
+      # validation rejects the record. authorize?: false bypasses the create
+      # policy (actor_present) so this change/validations path is exercised.
+      assert {:error, %Invalid{}} =
+               Domain.create(%{name: "no-actor.example.com", pod_id: pod.id}, authorize?: false)
+    end
   end
 
   describe "identities" do
     test "enforces one domain per pod (MVP limit)", %{pod: pod, user: user} do
-      Domain.create!(%{name: "first.example.com", pod_id: pod.id, user_id: user.id}, actor: user)
+      Domain.create!(%{name: "first.example.com", pod_id: pod.id}, actor: user)
 
       assert_raise Invalid, ~r/has already been taken/, fn ->
-        Domain.create!(%{name: "second.example.com", pod_id: pod.id, user_id: user.id},
+        Domain.create!(%{name: "second.example.com", pod_id: pod.id},
           actor: user
         )
       end
@@ -109,7 +126,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
       user: user
     } do
       Domain.create!(
-        %{name: "shared.example.com", pod_id: first_pod.id, user_id: user.id},
+        %{name: "shared.example.com", pod_id: first_pod.id},
         actor: user
       )
 
@@ -127,7 +144,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
       # The same domain name can be attached to a different pod.
       assert {:ok, _domain} =
                Domain.create(
-                 %{name: "shared.example.com", pod_id: other_pod.id, user_id: user.id},
+                 %{name: "shared.example.com", pod_id: other_pod.id},
                  actor: user
                )
     end
@@ -136,14 +153,14 @@ defmodule FluxVale.Infrastructure.DomainTest do
   describe "read" do
     test "get_by_id returns the domain", %{pod: pod, user: user} do
       domain =
-        Domain.create!(%{name: "read.example.com", pod_id: pod.id, user_id: user.id}, actor: user)
+        Domain.create!(%{name: "read.example.com", pod_id: pod.id}, actor: user)
 
       found = Domain.get_by_id!(domain.id, actor: user)
       assert found.id == domain.id
     end
 
     test "get_by_pod returns domains for that pod", %{pod: pod, user: user} do
-      Domain.create!(%{name: "by-pod.example.com", pod_id: pod.id, user_id: user.id}, actor: user)
+      Domain.create!(%{name: "by-pod.example.com", pod_id: pod.id}, actor: user)
 
       results = Domain.get_by_pod!(pod.id, actor: user)
       assert Enum.any?(results, &(&1.pod_id == pod.id))
@@ -156,7 +173,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
       user: user
     } do
       domain =
-        Domain.create!(%{name: "update.example.com", pod_id: pod.id, user_id: user.id},
+        Domain.create!(%{name: "update.example.com", pod_id: pod.id},
           actor: user
         )
 
@@ -180,7 +197,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
   describe "ownership policies" do
     test "only the owner can read a domain", %{pod: pod, user: user} do
       domain =
-        Domain.create!(%{name: "owned.example.com", pod_id: pod.id, user_id: user.id},
+        Domain.create!(%{name: "owned.example.com", pod_id: pod.id},
           actor: user
         )
 
@@ -198,7 +215,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
 
     test "non-owner cannot update a domain", %{pod: pod, user: user} do
       domain =
-        Domain.create!(%{name: "no-touch.example.com", pod_id: pod.id, user_id: user.id},
+        Domain.create!(%{name: "no-touch.example.com", pod_id: pod.id},
           actor: user
         )
 
@@ -213,7 +230,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
   describe "destroy" do
     test "deletes a domain", %{pod: pod, user: user} do
       domain =
-        Domain.create!(%{name: "destroy.example.com", pod_id: pod.id, user_id: user.id},
+        Domain.create!(%{name: "destroy.example.com", pod_id: pod.id},
           actor: user
         )
 

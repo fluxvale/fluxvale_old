@@ -9,6 +9,10 @@ defmodule FluxVale.Clients.K8s.Dns do
   Resolution uses Erlang's `:inet_res`. The public `resolve/1` is the single
   seam through which `resolves_to?/2` consults DNS, so it is the only function
   that needs stubbing in unit tests.
+
+  Unlike the K8s resource modules, failures here are returned as
+  `{:error, :no_records}` atoms rather than `%Error{}` structs, since DNS
+  resolution is not a Kubernetes API call.
   """
 
   @type target :: String.t()
@@ -63,6 +67,7 @@ defmodule FluxVale.Clients.K8s.Dns do
     |> String.downcase()
   end
 
+  # coveralls-ignore-next-line - defensive: targets are always binary strings from resolve/1
   defp normalize(_value), do: nil
 
   # A-record resolution. :hostent tuple shape: {:hostent, name, aliases, type, len, addr_list}

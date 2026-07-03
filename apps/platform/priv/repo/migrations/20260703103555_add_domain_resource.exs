@@ -43,9 +43,13 @@ defmodule FluxVale.Repo.Migrations.AddDomainResource do
     create unique_index(:domains, [:pod_id], name: "domains_unique_domain_per_pod_index")
 
     create unique_index(:domains, [:name, :pod_id], name: "domains_unique_name_per_pod_index")
+
+    create index(:domains, [:user_id])
   end
 
   def down do
+    drop_if_exists index(:domains, [:user_id])
+
     drop_if_exists unique_index(:domains, [:name, :pod_id],
                      name: "domains_unique_name_per_pod_index"
                    )

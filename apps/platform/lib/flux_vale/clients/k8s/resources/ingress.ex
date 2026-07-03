@@ -234,7 +234,9 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
         "Host(`#{escape_traefik_value(host)}`)"
 
       _nil ->
-        subdomain = Map.get(spec, :subdomain)
+        # Dot access raises a clear KeyError if :subdomain is missing, rather
+        # than an opaque FunctionClauseError from escape_traefik_value(nil).
+        subdomain = spec.subdomain
         "Host(`#{escape_traefik_value(subdomain)}.#{escape_traefik_value(domain)}`)"
     end
   end

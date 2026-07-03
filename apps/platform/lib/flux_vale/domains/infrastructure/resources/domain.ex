@@ -26,6 +26,12 @@ defmodule FluxVale.Infrastructure.Domain do
   postgres do
     table "domains"
     repo FluxVale.Repo
+
+    # Ownership queries (relates_to_actor_via(:user)) and FK cleanup filter on
+    # user_id; index it explicitly since there is no identity on this column.
+    custom_indexes do
+      index [:user_id]
+    end
   end
 
   code_interface do
@@ -42,9 +48,13 @@ defmodule FluxVale.Infrastructure.Domain do
     defaults [
       :read,
       :destroy,
-      create: [:name, :pod_id, :user_id],
       update: [:status, :certificate_secret_name, :status_message]
     ]
+
+    create :create do
+      accept [:name, :pod_id]
+      change FluxVale.Infrastructure.Domain.SetUserFromActor
+    end
 
     read :get_by_id do
       argument :id, :uuid, allow_nil?: false
@@ -77,6 +87,14 @@ defmodule FluxVale.Infrastructure.Domain do
   end
 
   validations do
+    validate present(:pod_id),
+      on: :create,
+      message: "is required"
+
+    validate present(:user_id),
+      on: :create,
+      message: "is required"
+
     validate match(:name, ~r/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/),
       on: :create,
       message: "must be a valid domain (lowercase letters, digits, dots, and hyphens)"
