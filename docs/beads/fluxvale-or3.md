@@ -45,7 +45,43 @@ Root-cause why the AshJsonApi OpenAPI spec at `/api/json/open_api` emits **no pe
 - Bridge types: `apps/web/src/api/catalog-types.ts`, `apps/web/src/api/pod-types.ts`, `apps/web/src/api/types.ts`
 - Triggered by: `fluxvale-1pc.3` (Dynamic env var form)
 
+## Findings
+
+### Root cause
+
+**The generated `types.ts` is a stale scaffolding artifact — it has never been regenerated since AshJsonApi was configured with real domains.** It is not a spec-generation or parser problem.
+
+Evidence chain (all verified):
+1. **The runtime spec is complete.** `FluxValeWeb.AshJsonApiRouter.spec/0` returns a full OpenAPI 3 document: **14 paths** (`/app-versions`, `/pods`, `/pods/{id}/deploy`, …) plus schemas for `pod`, `cluster`, `app_version`, etc. `AshJsonApi.OpenApi` walks `domains → resources → routes` correctly (`json_schema/open_api.ex:1505-1536`).
+2. **`openapi-typescript` parses it correctly.** Dumping the live spec to JSON and running `openapi-typescript 7.13.0` on the file produces a **2509-line** `types.ts` with full `paths`, `operations`, and `configurable_env_vars` referenced throughout (175 matches). No parser incompatibility.
+3. **A failed live fetch fails loudly.** With the server down, `openapi-typescript http://localhost:4000/...` throws `ResolveError: fetch failed` (ECONNREFUSED), exits 1, and writes **no file**. So the empty `types.ts` was *not* caused by a fetch failure against a down server.
+4. **The committed empty file matches an empty-domains spec** — only the base JSON:API `error`/`errors`/`link`/`links` schemas (emitted regardless of domains) survive, with `paths = Record<string, never>`.
+5. **`git log` confirms staleness:** `apps/web/src/api/types.ts` was added in "Create Web App (#10)" and touched once in "#11" — never since AshJsonApi was wired up. The team built hand-maintained bridge types (`catalog-types.ts`, `pod-types.ts`) instead of regenerating.
+6. The auth pipeline is **not** the cause: `Plugs.Authenticate` does not halt on missing auth — it assigns `current_user: nil`, so the spec endpoint is served fully to unauthenticated callers (which is how `generate-types` fetches it).
+
+### Repro
+
+```bash
+# 1. Start the API
+cd apps/platform && mix phx.server
+# 2. Regenerate (currently produces a complete 2509-line file when the server is up)
+cd ../web && npm run generate-types
+```
+
+### Recommended fix
+
+**This is a small fix, NOT an epic.** The generator works; the artifact is just stale.
+
+1. **Immediate (unblocks `fluxvale-1pc.3`):** run `npm run generate-types` against the running server → produces a complete `types.ts` with `configurable_env_vars`. Verify `npm run typecheck` + `npm run build`. The generated type can then be referenced (directly or via the existing bridge `catalog-types.ts`) for the env var form.
+2. **Preventive (small follow-up, defer or skip):** add a guard so `types.ts` can't silently go stale again — either a CI check that regenerates and diffs, or a prominent note in the web workflow doc. Note: there is **no** `generate-types:static` script (AGENTS.md references one that doesn't exist) and no committed spec file.
+3. **Optional larger effort (separate issue):** migrate frontend consumers off the hand-maintained bridge types onto generated types. This touches many files and is independent of the immediate fix — file as its own issue if desired.
+
+### Go/no-go on epic
+
+**No epic.** The fix is "regenerate + verify" — a single small task. The epic proposal is withdrawn; `fluxvale-1pc.3` can proceed using the regenerated type (or, if preferred, the original hand-maintained workaround for `.3` while regeneration is a fast-follow).
+
 ## Completion
 
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** Closed (investigation complete)
+- **Claimed at:** 2026-07-03
+- **Outcome:** Root-caused to a stale `types.ts` scaffolding artifact; spec generation and parser are both healthy. Fix is a simple regeneration — no epic needed. Recommendation: regenerate now to unblock `fluxvale-1pc.3`; defer a CI staleness guard and bridge-type migration as separate optional issues.
