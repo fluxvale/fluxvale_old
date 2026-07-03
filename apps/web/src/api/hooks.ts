@@ -16,6 +16,7 @@ import type {
   PodStatus,
 } from "./pod-types";
 import type { CatalogApp, CategoryAttributes, AppVersionAttributes } from "./catalog-types";
+import { parseConfigurableEnvVars } from "./configurable-env-vars";
 
 export const queryKeys = {
   auth: {
@@ -231,14 +232,22 @@ function resolveAppVersions(
 ): AppVersionAttributes[] {
   const data = Array.isArray(rel?.data) ? rel.data : undefined;
   if (!data) return [];
-  return data
-    .map((d) => getIncluded<AppVersionAttributes>(index, d.type, d.id))
-    .filter((v): v is { id: string } & AppVersionAttributes => v !== undefined)
-    .sort((a, b) => {
-      const ta = a.published_at ?? a.inserted_at;
-      const tb = b.published_at ?? b.inserted_at;
-      return tb.localeCompare(ta);
-    });
+  return (
+    data
+      .map((d) => getIncluded<AppVersionAttributes>(index, d.type, d.id))
+      .filter((v): v is { id: string } & AppVersionAttributes => v !== undefined)
+      // Boundary guard: validate the dynamic configurable_env_vars map against
+      // our contract (OpenAPI can't express it). Falls back to {} on drift.
+      .map((v) => ({
+        ...v,
+        configurable_env_vars: parseConfigurableEnvVars(v.configurable_env_vars),
+      }))
+      .sort((a, b) => {
+        const ta = a.published_at ?? a.inserted_at;
+        const tb = b.published_at ?? b.inserted_at;
+        return tb.localeCompare(ta);
+      })
+  );
 }
 
 /**

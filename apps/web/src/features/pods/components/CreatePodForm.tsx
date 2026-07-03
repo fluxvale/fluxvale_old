@@ -8,6 +8,7 @@ import type { CreatePodPayload } from "@/api/pod-types";
 import type { CatalogApp } from "@/api/catalog-types";
 import { useCreatePod, useDeployPod, useApps } from "@/api/hooks";
 import { PodEnvVarEditor } from "./PodEnvVarEditor";
+import { ConfigurableEnvVars } from "./ConfigurableEnvVars";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -85,6 +86,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   });
 
   const [hasEnvVarError, setHasEnvVarError] = useState(false);
+  const [hasSchemaError, setHasSchemaError] = useState(false);
   const [region, setRegion] = useState(DEFAULT_REGION);
 
   // Catalog app picker (required — no custom image option)
@@ -103,6 +105,14 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     return app?.appVersions?.[0]?.id;
   }, [catalogApps, selectedAppId]);
 
+  // Schema for the selected AppVersion (empty when the version exposes no
+  // configurable vars — the form then shows only the free-form editor).
+  const configurableEnvVarSchema = useMemo(() => {
+    const app = catalogApps.find((a) => a.id === selectedAppId);
+    return app?.appVersions?.[0]?.configurable_env_vars ?? {};
+  }, [catalogApps, selectedAppId]);
+  const hasConfigurableSchema = Object.keys(configurableEnvVarSchema).length > 0;
+
   function prefillFromApp(app: CatalogApp) {
     const latest = app.appVersions?.[0];
     /* istanbul ignore if -- defensive: catalogApps filters for apps with versions */
@@ -111,8 +121,15 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     setValue("cpu_cores", Number(latest.default_cpu_cores), opts);
     setValue("memory_mb", nearestOption(memoryOptions, latest.default_memory_mb), opts);
     setValue("storage_gb", nearestOption(storageValues, latest.default_storage_gb), opts);
-    /* istanbul ignore next -- defensive: backend type is Record<string,string>, guards against null serialization */
-    setValue("env_vars", latest.default_env_vars ?? {}, opts);
+    // Schema field defaults are a frontend pre-fill hint (per fluxvale-1pc.2);
+    // the backend separately applies default_env_vars. Schema defaults overlay.
+    const schemaDefaults = Object.fromEntries(
+      Object.entries(latest.configurable_env_vars ?? {})
+        .filter(([, spec]) => spec.default !== undefined && spec.default !== "")
+        .map(([field, spec]) => [field, spec.default as string])
+    );
+    /* istanbul ignore next -- defensive: default_env_vars is NOT NULL (default %{}); the ?? guards against null serialization */
+    setValue("env_vars", { ...(latest.default_env_vars ?? {}), ...schemaDefaults }, opts);
   }
 
   // On mount: preselect app from initialAppId prop (catalog deep-link)
@@ -181,15 +198,18 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   };
 
   const noAppSelected = !selectedAppId;
-  const submitDisabled = isSubmitting || createPod.isPending || hasEnvVarError || noAppSelected;
+  const submitDisabled =
+    isSubmitting || createPod.isPending || hasEnvVarError || hasSchemaError || noAppSelected;
   const submitLabel =
     isSubmitting || createPod.isPending
       ? "Creating..."
       : hasEnvVarError
         ? "Fix duplicate env vars"
-        : noAppSelected
-          ? "Select an app"
-          : "Create Pod";
+        : hasSchemaError
+          ? "Fill required fields"
+          : noAppSelected
+            ? "Select an app"
+            : "Create Pod";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={cn("space-y-6", className)}>
@@ -320,21 +340,66 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
       </div>
 
       {/* Environment Variables */}
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-content">Environment Variables</label>
+      {hasConfigurableSchema ? (
         <Controller
           name="env_vars"
           control={control}
-          render={({ field }) => (
-            <PodEnvVarEditor
-              value={field.value}
-              onChange={field.onChange}
-              onErrorChange={setHasEnvVarError}
-              error={errors.env_vars?.message?.toString()}
-            />
-          )}
+          render={({ field }) => {
+            // Split env_vars into schema-driven values and free-form extras so
+            // schema fields are never editable twice.
+            const schemaValues: Record<string, string> = {};
+            const extraValues: Record<string, string> = {};
+            for (const [k, v] of Object.entries(field.value)) {
+              if (configurableEnvVarSchema[k]) schemaValues[k] = v;
+              else extraValues[k] = v;
+            }
+            const merge = (sv: Record<string, string>, ev: Record<string, string>) => ({
+              ...ev,
+              ...sv,
+            });
+            return (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-content">Configuration</span>
+                  <ConfigurableEnvVars
+                    schema={configurableEnvVarSchema}
+                    values={schemaValues}
+                    onChange={(sv) => field.onChange(merge(sv, extraValues))}
+                    onErrorChange={setHasSchemaError}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-content">
+                    Advanced environment variables
+                  </span>
+                  <PodEnvVarEditor
+                    value={extraValues}
+                    onChange={(ev) => field.onChange(merge(schemaValues, ev))}
+                    onErrorChange={setHasEnvVarError}
+                    error={errors.env_vars?.message?.toString()}
+                  />
+                </div>
+              </div>
+            );
+          }}
         />
-      </div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <label className="text-sm font-medium text-content">Environment Variables</label>
+          <Controller
+            name="env_vars"
+            control={control}
+            render={({ field }) => (
+              <PodEnvVarEditor
+                value={field.value}
+                onChange={field.onChange}
+                onErrorChange={setHasEnvVarError}
+                error={errors.env_vars?.message?.toString()}
+              />
+            )}
+          />
+        </div>
+      )}
 
       {/* Error message */}
       {(createPod.isError || deployPod.isError) && (

@@ -1,3 +1,5 @@
+import type { ConfigurableEnvVarSpec } from "./configurable-env-vars";
+
 /**
  * Manual type interfaces for Catalog resources (Category, App, AppVersion).
  *
@@ -43,6 +45,12 @@ export interface AppVersionAttributes {
   default_memory_mb: number;
   default_storage_gb: number;
   default_env_vars: Record<string, string>;
+  /**
+   * Schema of user-configurable env vars for this version. OpenAPI types this
+   * as a generic map, so the value shape is hand-defined and parsed at the API
+   * boundary — see `configurable-env-vars.ts`.
+   */
+  configurable_env_vars: Record<string, ConfigurableEnvVarSpec>;
   release_notes: string | null;
   published_at: string | null;
   inserted_at: string;
