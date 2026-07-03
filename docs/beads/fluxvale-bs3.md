@@ -46,3 +46,11 @@ So this is small wiring, not new infrastructure.
 
 - **Status:** Implemented
 - **Claimed at:** 2026-07-03
+
+### Outcome
+- `generate-types` switched to offline spec dump (no server/DB).
+- `types.ts` regenerated 53 → 2509 lines (now includes `configurable_env_vars`).
+- `types-staleness` job added to `openapi-diff.yml` (runs under the `openapi` condition; fails CI via `ci-complete` if stale). Reviewed and polished: named checkout step, reuses the sibling `-mix-diff-` cache (job now ~32s vs ~3m21s cold), explicit `contents: read` permission.
+- Docs corrected in root + web `AGENTS.md`.
+- Gates: web ci green, Web 95.28% (+5.73%), staleness job verified end-to-end in CI.
+- Unblocks `fluxvale-1pc.3`.
