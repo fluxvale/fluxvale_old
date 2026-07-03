@@ -117,9 +117,12 @@ jobs:
   types-staleness:
     name: Web types.ts up to date
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Setup Elixir
         uses: erlef/setup-beam@v1
@@ -133,7 +136,7 @@ jobs:
           path: |
             apps/platform/deps
             apps/platform/_build
-          key: ${{ runner.os }}-mix-types-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-${{ hashFiles('apps/platform/mix.lock') }}
+          key: ${{ runner.os }}-mix-diff-${{ env.ELIXIR_VERSION }}-${{ env.OTP_VERSION }}-${{ hashFiles('apps/platform/mix.lock') }}
 
       - name: Generate OpenAPI spec offline
         working-directory: apps/platform
