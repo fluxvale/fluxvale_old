@@ -1,6 +1,6 @@
 # fluxvale-0t1.6 — Catalog UX polish: icons, screenshots, search/filter edge cases
 
-**Type:** task · **Priority:** P2 · **Parent:** `fluxvale-0t1` · **Depends on:** `0t1.2`, `0t1.3`, `0t1.4`, `0t1.5`
+**Type:** task · **Priority:** P2 · **Parent:** `fluxvale-0t1` · **Depends on:** `0t1.3`, `0t1.4`
 
 ## Goal
 Polish the catalog browse experience once all five apps are present.

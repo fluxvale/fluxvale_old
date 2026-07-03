@@ -3,18 +3,20 @@
 **Type:** task · **Priority:** P1 · **Parent:** `fluxvale-0t1`
 
 ## Goal
-Decide the 4-5 dogfood apps and document why each is compatible with the current deployer. This is the **enabler/gate** for the per-app seed tickets (`0t1.2`–`0t1.5`).
+Finalize and document the launch catalog lineup and each app's deployer compatibility.
 
-## Context
-Catalog plumbing is built; only Kavita is seeded. The deployer has hard constraints (single HTTP port, `/data`-only PVC mount, single Deployment). App choice must respect these or flag a minimal code change.
+## Decision (lineup confirmed)
+Launch catalog = **Kavita** (already seeded) + **SilverBullet** + **PocketID** (3 apps — meets the "3-5" minimum). Media apps (Jellyfin/Komga/Audiobookshelf) dropped — no video-hosting interest / redundant with Kavita.
 
-## Decisions / Scope
-- Evaluate candidates against the constraints; prefer **zero-config** apps (avoids the `1pc.3` env-form dependency).
-- Produce a selection doc (here, under `docs/beads/fluxvale-0t1/`) listing each chosen app: image, port, resource defaults, mount-path needs, required env config (if any).
-- Ensure lineup diversity (first four = media; #5 = non-media).
+## Scope
+- Document each app's deployer fit against the constraints (single HTTP port, `/data` PVC mount, single Deployment):
+  - **Kavita**: ✅ uses `/data`.
+  - **PocketID**: ✅ port 1411, data in `/data` — perfect fit.
+  - **SilverBullet**: ⚠️ port 3000 but writes to `/space` — needs the per-app mount-path/command override (spun out as `fluxvale-0t1.2`).
+- Record resource defaults, mount-path needs, and any required env config per app.
 
 ## Validation
-- Selection doc committed; each chosen app verified single-port + `/data`-compatible.
+Selection doc committed under `docs/beads/fluxvale-0t1/`; each app's compatibility + the SilverBullet enabler requirement recorded.
 
 ## References
 - `pod.ex`, `clients/k8s/resources/*`; seed pipeline `priv/repo/seeds/`; env-form epic `fluxvale-1pc.3`.

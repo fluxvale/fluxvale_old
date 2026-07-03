@@ -1,6 +1,6 @@
 # fluxvale-q1b — First-run credential bootstrapping (RepoCloud-style)
 
-**Type:** epic · **Priority:** P2 (post-launch, default) · **Status:** OPEN
+**Type:** epic · **Priority:** P1 (launch, v1 scope) · **Status:** OPEN
 **Depends on:** `fluxvale-1pc` (configurable env vars via schema)
 
 ## Goal
@@ -31,7 +31,7 @@ Only works for apps that **read admin creds from env vars on first boot**. Each 
 5. Frontend: credential fields in `CreatePodForm` (masked input + "auto-generate" toggle) + post-deploy reveal.
 
 ## Decisions (to make when prioritized)
-- Launch vs post-launch? **Defaulted P2** — bump to P1 if wanted at launch (first-run UX + security win: no default-creds). Not in the current launch definition.
+- Launch vs post-launch? **Decision: include at launch as P1 (v1 scope).** v1 = single auto-generated secret env var + one-time reveal, showcased on SilverBullet's `SB_USER`. **DEFER to post-launch:** username+password pairing, multi-credential groups, wizard-app investigation (Kavita/PocketID). Critical-path risk: depends on `fluxvale-1pc.3` (schema env form, still Planning).
 - One-time reveal vs re-displayable.
 - Where to store generated creds.
 

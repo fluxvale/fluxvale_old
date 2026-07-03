@@ -1,23 +1,24 @@
-# fluxvale-0t1.2 — Seed + verify: Audiobookshelf
+# fluxvale-0t1.2 — Deployer enabler: per-app mount-path + command/args override
 
 **Type:** task · **Priority:** P1 · **Parent:** `fluxvale-0t1` · **Depends on:** `fluxvale-0t1.1`
 
 ## Goal
-Add Audiobookshelf to the catalog and verify it deploys + runs on staging with a reachable subdomain.
+Add a deployer capability so an AppVersion can specify a custom data **mount path** and optional **command/args override**, instead of the hardcoded `/data` PVC + image default command.
 
 ## Context
-After selection (`0t1.1`). Additive idempotent seed modeled on the Kavita entry. Audiobookshelf is a single-HTTP-port media server; verify its config/data mount against the deployer's hardcoded `/data` mount.
+The deployer (`pod.ex` + `clients/k8s/resources/{persistent_volume_claim,deployment}.ex`) hardcodes the PVC at `/data` and uses the image's default command. SilverBullet (`0t1.3`) writes to `/space`, so it needs either a `/space` mount or a `silverbullet /data` command override. This enabler unblocks SilverBullet and makes every future non-`/data` app trivial.
 
 ## Scope
-- Add entry to `priv/repo/seeds/catalog_data.yaml`: name/slug/tagline/description/icon/source/docs URLs + AppVersion (image/port/default cpu/memory/storage).
-- `configurable_env_vars` schema only if the app requires user config.
-- Deploy on staging: create pod → confirm `running` → subdomain serves app → lifecycle (stop/start/destroy) works.
+- AppVersion fields: e.g. `data_mount_path` (default `/data`) and optional `command`/`args`.
+- Deployer reads them when building the PVC mount + container spec.
+- Backward compatible: absent → current `/data` + default command behavior.
 
 ## Validation
-- Catalog UI shows Audiobookshelf; pod `running`; subdomain serves over HTTPS; lifecycle actions succeed.
+- An app declaring `data_mount_path: /space` (or a command override) deploys with data persisted at the right path.
+- Existing Kavita behavior unchanged.
 
 ## References
-- Template: Kavita entry in `catalog_data.yaml`; `catalog_data.ex` loader.
+- Selection `fluxvale-0t1.1`; unblocks `fluxvale-0t1.3` (SilverBullet).
 
 ## Completion
 - [ ] _to be filled on completion_
