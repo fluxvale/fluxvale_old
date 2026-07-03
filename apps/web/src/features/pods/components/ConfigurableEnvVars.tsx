@@ -88,6 +88,7 @@ function ConfigurableField({ field, spec, value, invalid, onChange }: Configurab
           <Switch
             id={id}
             aria-labelledby={labelId}
+            aria-required={isRequired}
             checked={value === "true"}
             onCheckedChange={(c) => onChange(String(c))}
           />
@@ -100,6 +101,7 @@ function ConfigurableField({ field, spec, value, invalid, onChange }: Configurab
           id={id}
           type={spec.secret === true ? "password" : spec.type === "integer" ? "number" : "text"}
           inputSize="sm"
+          aria-required={isRequired}
           placeholder={spec.default ?? ""}
           value={value}
           onChange={(e) => onChange(e.target.value)}

@@ -121,4 +121,18 @@ describe("ConfigurableEnvVars", () => {
     );
     expect(onErrorChange).toHaveBeenLastCalledWith(false);
   });
+
+  it("reports a required error for an untouched boolean field", () => {
+    const onErrorChange = vi.fn();
+    render(
+      <ConfigurableEnvVars
+        schema={{ REQUIRED_FLAG: { label: "Required Flag", type: "boolean", required: true } }}
+        values={{}}
+        onChange={() => {}}
+        onErrorChange={onErrorChange}
+      />
+    );
+    expect(onErrorChange).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText("Required Flag is required")).toBeInTheDocument();
+  });
 });

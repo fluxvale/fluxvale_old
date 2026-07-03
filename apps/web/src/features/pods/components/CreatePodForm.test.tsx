@@ -746,6 +746,22 @@ describe("CreatePodForm", () => {
     expect(screen.getByText("Environment Variables")).toBeInTheDocument();
   });
 
+  it("re-enables submit after switching from a schema app to a no-schema app", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWith([schemaApp, mockCatalogApps[0]]);
+    renderWithProviders(<CreatePodForm />);
+
+    // Schema app with a required field left empty -> submit disabled.
+    await pickApp(user, /Mailer/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Switch Test");
+    expect(screen.getByRole("button", { name: /Fill required fields/i })).toBeDisabled();
+
+    // Switch to a no-schema app -> the leaked schema error must clear.
+    await pickApp(user, /WordPress/i);
+    expect(screen.queryByRole("button", { name: /Fill required fields/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create Pod/i })).toBeEnabled();
+  });
+
   it("blocks submit when a required schema field is empty", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-x" } });

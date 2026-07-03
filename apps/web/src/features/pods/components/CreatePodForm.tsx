@@ -113,6 +113,14 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
   }, [catalogApps, selectedAppId]);
   const hasConfigurableSchema = Object.keys(configurableEnvVarSchema).length > 0;
 
+  // Reset the schema-error flag when the schema section is absent — otherwise a
+  // required-field error from a previously-selected schema app would leak across
+  // app switches and keep submit disabled (the section unmounts without firing
+  // onErrorChange(false)).
+  useEffect(() => {
+    if (!hasConfigurableSchema) setHasSchemaError(false);
+  }, [hasConfigurableSchema]);
+
   function prefillFromApp(app: CatalogApp) {
     const latest = app.appVersions?.[0];
     /* istanbul ignore if -- defensive: catalogApps filters for apps with versions */
