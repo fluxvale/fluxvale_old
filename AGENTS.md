@@ -80,16 +80,15 @@ Browser → apps/web (React, :3000) → Vite proxy → apps/platform (Phoenix, :
 
 ### Type Generation Workflow
 
-The frontend uses auto-generated types from the backend's OpenAPI spec:
+The frontend uses auto-generated types from the backend's OpenAPI spec. Generation is **offline** — it renders the spec from compiled Ash resources via `apps/platform/priv/scripts/dump_openapi.exs` (no running server or database required):
 
 ```bash
-# Start Phoenix API first
-cd apps/platform && mix phx.server
-
-# Generate TypeScript types from OpenAPI
+# Generate TypeScript types from the OpenAPI spec (offline)
 cd apps/web && npm run generate-types
 # Creates: src/api/types.ts
 ```
+
+A CI job (`types-staleness` in `.github/workflows/openapi-diff.yml`) regenerates `types.ts` and fails if the committed file is stale — so any backend change to a public Ash attribute must regenerate `types.ts` in the same PR.
 
 ## Development Commands
 
@@ -267,7 +266,7 @@ Other docs:
 
 - **Always** run commands from the appropriate app directory (`apps/platform/` or `apps/web/`)
 - **Never** install dependencies at the monorepo root level
-- The backend must be running to generate types for the frontend
+- The backend does **not** need to be running to generate frontend types — `npm run generate-types` renders the spec offline from compiled Ash resources
 - Both apps have their own `.gitignore`, linting configs, and CI workflows
 
 ## Live Server Execution Rule (Hard / Mandatory)
