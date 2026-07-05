@@ -68,5 +68,6 @@ Child 3 (final) of the "Configurable app environment variables via schema" epic 
 - `hooks.ts`: `resolveAppVersions` now runs each app_version's `configurable_env_vars` through the zod guard (validated contract at the system edge — compensates for OpenAPI typing the field as `Record<string, never>`).
 - New `ConfigurableEnvVars.tsx`: schema-driven section (`:string`→text/`secret`→password, `:integer`→number, `:boolean`→Switch storing `"true"`/`"false"`); required-empty reports via `onErrorChange`.
 - `CreatePodForm.tsx`: schema-aware env-vars Controller — renders `ConfigurableEnvVars` for schema keys + keeps `PodEnvVarEditor` for extras (schema keys excluded); prefill seeds schema fields from each spec's `default`; `hasSchemaError` gates submit.
-- Tests: 22 new (zod contract ×10, component ×8, form integration ×4 incl. required-blocks-submit, schema-in-payload, extras-coexist). Gates: web ci green, 484 tests, Web 95.45% (+5.91%), patch clean.
+- Tests: 24 new (zod contract ×11 incl. native-default coercion, component ×9, form integration ×4 incl. required-blocks-submit, schema-in-payload, extras-coexist, schema→no-schema reset). Gates: web ci green, 487 tests, Web 95.49% (+5.94%), patch clean.
 - Closes epic `fluxvale-1pc`.
+- **Follow-up filed:** `fluxvale-5tg` (P2) — surface silent value loss when a free-form extra key collides with a schema field key.
