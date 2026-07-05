@@ -55,6 +55,19 @@ describe("parseConfigurableEnvVars", () => {
     expect(parseConfigurableEnvVars(raw)).toEqual(raw);
   });
 
+  it("coerces native-typed defaults (int/bool) to strings (matches backend wire format)", () => {
+    // The backend serializes `default` as a native value matching the field
+    // type (587 for :integer, true for :boolean) — see app_version_api_test.exs.
+    const parsed = parseConfigurableEnvVars({
+      PORT: { label: "Port", type: "integer", default: 587 },
+      TLS: { label: "TLS", type: "boolean", default: true },
+      HOST: { label: "Host", type: "string", default: "smtp" },
+    });
+    expect(parsed.PORT.default).toBe("587");
+    expect(parsed.TLS.default).toBe("true");
+    expect(parsed.HOST.default).toBe("smtp");
+  });
+
   it("returns {} and warns when the raw value is undefined (drift recovery)", () => {
     expect(parseConfigurableEnvVars(undefined)).toEqual({});
     expect(console.warn).toHaveBeenCalled();

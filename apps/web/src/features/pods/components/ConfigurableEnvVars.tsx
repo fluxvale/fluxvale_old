@@ -75,12 +75,18 @@ function ConfigurableField({ field, spec, value, invalid, onChange }: Configurab
   const id = `cev-${field}`;
   const isRequired = spec.required === true;
   const labelId = `${id}-label`;
+  const errorId = `${id}-error`;
 
   return (
     <div className="flex flex-col gap-1.5">
       <label id={labelId} htmlFor={id} className="text-sm font-medium text-content">
         {spec.label}
-        {isRequired && <span className="text-danger"> *</span>}
+        {isRequired && (
+          <span aria-hidden="true" className="text-danger">
+            {" "}
+            *
+          </span>
+        )}
       </label>
 
       {spec.type === "boolean" ? (
@@ -89,6 +95,8 @@ function ConfigurableField({ field, spec, value, invalid, onChange }: Configurab
             id={id}
             aria-labelledby={labelId}
             aria-required={isRequired}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? errorId : undefined}
             checked={value === "true"}
             onCheckedChange={(c) => onChange(String(c))}
           />
@@ -111,7 +119,7 @@ function ConfigurableField({ field, spec, value, invalid, onChange }: Configurab
 
       {spec.description && <p className="text-xs text-content-muted">{spec.description}</p>}
       {invalid && spec.type === "boolean" && (
-        <InlineError>{`${spec.label} is required`}</InlineError>
+        <InlineError id={errorId}>{`${spec.label} is required`}</InlineError>
       )}
     </div>
   );

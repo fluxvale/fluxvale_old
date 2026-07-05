@@ -690,6 +690,9 @@ describe("CreatePodForm", () => {
         default_storage_gb: 0,
         default_env_vars: { TZ: "UTC" },
         configurable_env_vars: {
+          // Post-boundary-parsed shape (string defaults) — the form consumes
+          // already-parsed data; native-default coercion is covered in
+          // configurable-env-vars.test.ts (parseConfigurableEnvVars).
           SMTP_HOST: { label: "SMTP Host", type: "string", required: true, default: "" },
           SMTP_PORT: { label: "SMTP Port", type: "integer", required: false, default: "587" },
           ENABLE_METRICS: { label: "Enable Metrics", type: "boolean", required: false },

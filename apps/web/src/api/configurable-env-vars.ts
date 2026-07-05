@@ -22,7 +22,11 @@ export const configurableEnvVarSpecSchema = z.object({
   description: z.string().optional(),
   type: z.enum(CONFIGURABLE_ENV_VAR_TYPES),
   required: z.boolean().optional(),
-  default: z.string().optional(),
+  // The backend serializes `default` as a native value matching the field's
+  // type (e.g. 587 for :integer, true for :boolean) — see
+  // app_version_api_test.exs. Coerce to string here since env_vars values are
+  // always strings.
+  default: z.union([z.string(), z.number(), z.boolean()]).transform(String).optional(),
   secret: z.boolean().optional(),
 });
 
