@@ -156,10 +156,10 @@ stays `pending` with a clear `status_message`.
 
 ## Completion
 
-- **Status:** In Progress (PR 1 complete)
+- **Status:** In Progress (PR 1 merged; PR 2 pending — task stays open)
 - **Claimed at:** 2026-07-03
-- **PR 1 (resource + primitives):** `i2q.4-domain-resource` — Domain resource + migration/snapshot, Certificate k8s module, Ingress custom-host support, Dns validator. 466 tests, 95.0% coverage.
+- **PR 1 (resource + primitives):** merged via PR #242 — Domain resource + migration/snapshot, Certificate k8s module, Ingress custom-host support, Dns validator. 469 tests, 94.9% coverage.
 - **PR 2 (integration + infra):** pending
 - **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Merged via:** PR #242 (PR 1)
+- **Outcome:** (PR 1) Landed the Domain data model + cert-manager Certificate / Dns / Ingress custom-host primitives with no change to existing pod behavior.
