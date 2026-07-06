@@ -99,6 +99,12 @@ defmodule FluxVale.Infrastructure.Domain do
       on: :create,
       message: "must be a valid domain (lowercase letters, digits, dots, and hyphens)"
 
+    # RFC 1035 caps DNS names at 253 characters; also keeps PR 2's K8s label
+    # derivation within sane bounds.
+    validate string_length(:name, max: 253),
+      on: :create,
+      message: "must be 253 characters or fewer"
+
     validate string_length(:status_message, max: 500),
       where: [present(:status_message)]
   end

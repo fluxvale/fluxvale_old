@@ -81,6 +81,14 @@ defmodule FluxVale.Infrastructure.DomainTest do
       end
     end
 
+    test "rejects names longer than 253 characters (RFC 1035)", %{pod: pod, user: user} do
+      too_long = String.duplicate("a", 254)
+
+      assert_raise Invalid, ~r/must be 253 characters or fewer/, fn ->
+        Domain.create!(%{name: too_long, pod_id: pod.id}, actor: user)
+      end
+    end
+
     test "validates status enum values", %{pod: pod, user: user} do
       domain =
         Domain.create!(%{name: "enum.example.com", pod_id: pod.id}, actor: user)

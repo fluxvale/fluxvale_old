@@ -108,6 +108,18 @@ Before creating the Certificate, validate the user's domain resolves to the clus
 ingress IP/host via `FluxVale.Clients.K8s.Dns.resolves_to?/2`. On mismatch the Domain
 stays `pending` with a clear `status_message`.
 
+### PR 2 follow-ups (from PR-1 code review)
+- **Enforce the status state machine.** PR 1 documents `pending → verified → active`
+  but does not gate transitions (the generic `:update` accepts any status). PR 2 must
+  add a `Domain.StatusTransition` validation (mirroring `Pod.StatusTransition`) and
+  remove `:status` from the generic `:update` accept list; status should move only via
+  the `:verify` action and the reconciliation worker.
+- **Global uniqueness on `name` for live domains.** PR 1 only enforces
+  `unique_domain_per_pod` + `unique_name_per_pod`. Two pods can both hold a `:pending`
+  `myapp.example.com`. Since a domain resolves to one target, PR 2's `:verify` must
+  reject verifying a name already `verified`/`active` on another pod (e.g., a partial
+  unique index `WHERE status IN ('verified','active')`, or an explicit check in verify).
+
 ## References
 
 - Parent epic: `fluxvale-i2q`
