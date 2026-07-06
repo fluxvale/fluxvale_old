@@ -29,7 +29,8 @@ defmodule FluxVale.Repo.Migrations.AddDomainResource do
             name: "domains_pod_id_fkey",
             type: :uuid,
             prefix: "public"
-          )
+          ),
+          null: false
 
       add :user_id,
           references(:users,
@@ -37,7 +38,8 @@ defmodule FluxVale.Repo.Migrations.AddDomainResource do
             name: "domains_user_id_fkey",
             type: :uuid,
             prefix: "public"
-          )
+          ),
+          null: false
     end
 
     create unique_index(:domains, [:pod_id], name: "domains_unique_domain_per_pod_index")
