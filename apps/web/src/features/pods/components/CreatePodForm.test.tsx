@@ -328,7 +328,7 @@ describe("CreatePodForm", () => {
     });
   });
 
-  it("shows 'Fix duplicate env vars' submit label when env vars collide", async () => {
+  it("shows 'Fix env var errors' submit label when env vars collide", async () => {
     const user = userEvent.setup();
     mockUseAppsWithCatalog();
 
@@ -342,7 +342,7 @@ describe("CreatePodForm", () => {
     const keyInputsAfter = screen.getAllByPlaceholderText("Key");
     await user.type(keyInputsAfter[1], "DUPLICATE");
 
-    expect(screen.getByRole("button", { name: /Fix duplicate env vars/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Fix env var errors/i })).toBeInTheDocument();
   });
 
   // --- Error states ---
@@ -936,5 +936,60 @@ describe("CreatePodForm", () => {
         })
       );
     });
+  });
+
+  it("blocks submit when an extras key collides with a schema field", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-z" } });
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    mockUseAppsWith([schemaApp]);
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /Mailer/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Collision Test");
+    await user.type(screen.getByLabelText(/SMTP Host/), "smtp.example.com");
+
+    // Type a schema field name (SMTP_HOST) into the Advanced extras editor.
+    await user.click(screen.getByRole("button", { name: /Add environment variable/i }));
+    const keyInputs = screen.getAllByPlaceholderText("Key");
+    await user.type(keyInputs[keyInputs.length - 1], "SMTP_HOST");
+
+    // The reserved-key error should surface and block submit.
+    expect(await screen.findByText("Reserved key")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Fix env var errors/i })).toBeDisabled();
+
+    // Submit must not have been called.
+    expect(mockCreateMutateAsync).not.toHaveBeenCalled();
   });
 });

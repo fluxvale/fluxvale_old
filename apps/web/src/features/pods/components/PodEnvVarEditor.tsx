@@ -16,6 +16,8 @@ interface PodEnvVarEditorProps {
   onChange: (value: Record<string, string>) => void;
   onErrorChange?: (hasError: boolean) => void;
   error?: string;
+  /** Keys claimed by another section (e.g. schema fields). Typing one here is an error. */
+  reservedKeys?: string[];
 }
 
 interface EnvVarRow {
@@ -52,7 +54,13 @@ function valueToRows(value: Record<string, string>, existingRows?: EnvVarRow[]):
   });
 }
 
-export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEnvVarEditorProps) {
+export function PodEnvVarEditor({
+  value,
+  onChange,
+  onErrorChange,
+  error,
+  reservedKeys = [],
+}: PodEnvVarEditorProps) {
   const [rows, setRows] = useState<EnvVarRow[]>(() => valueToRows(value));
   const isInternalChangeRef = useRef(false);
   const prevValueRef = useRef(value);
@@ -126,11 +134,18 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
     [rows]
   );
 
+  const reservedSet = useMemo(() => new Set(reservedKeys), [reservedKeys]);
+
+  const hasReservedCollision = useMemo(
+    () => rows.some((row) => row.key.trim() !== "" && reservedSet.has(row.key.trim())),
+    [rows, reservedSet]
+  );
+
   // Notify parent of validation errors
   useEffect(() => {
-    onErrorChange?.(duplicateKeys.length > 0);
+    onErrorChange?.(duplicateKeys.length > 0 || hasReservedCollision);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onErrorChange is a callback that shouldn't trigger re-runs
-  }, [duplicateKeys]);
+  }, [duplicateKeys, hasReservedCollision]);
 
   return (
     <div className="space-y-3">
@@ -142,7 +157,13 @@ export function PodEnvVarEditor({ value, onChange, onErrorChange, error }: PodEn
             placeholder="Key"
             value={row.key}
             onChange={(e) => updateRow(row.id, "key", e.target.value)}
-            error={duplicateKeys.includes(row.key.trim()) ? "Duplicate key" : undefined}
+            error={
+              reservedSet.has(row.key.trim()) && row.key.trim() !== ""
+                ? "Reserved key"
+                : duplicateKeys.includes(row.key.trim())
+                  ? "Duplicate key"
+                  : undefined
+            }
           />
           <Input
             className="flex-1"

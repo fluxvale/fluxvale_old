@@ -212,7 +212,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
     isSubmitting || createPod.isPending
       ? "Creating..."
       : hasEnvVarError
-        ? "Fix duplicate env vars"
+        ? "Fix env var errors"
         : hasSchemaError
           ? "Fill required fields"
           : noAppSelected
@@ -385,6 +385,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
                     onChange={(ev) => field.onChange(merge(schemaValues, ev))}
                     onErrorChange={setHasEnvVarError}
                     error={errors.env_vars?.message?.toString()}
+                    reservedKeys={Object.keys(configurableEnvVarSchema)}
                   />
                 </div>
               </div>
