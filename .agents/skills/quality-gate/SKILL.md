@@ -163,6 +163,18 @@ If the branch is behind `origin/main`, rebase first:
 git pull --rebase origin main
 ```
 
+### 0e: Verify PR/Branch State From Tooling, Never Memory
+
+**Never assert the existence or absence of a PR or branch from memory.** Long sessions lose earlier turns. Before claiming "we haven't opened a PR" / "let's start the PR" / "is there already a branch?", verify first and trust the tooling:
+
+```bash
+gh pr list --state all --head $(git branch --show-current)   # or: --author @me
+git worktree list                                            # active worktrees
+git branch -a                                                # all branches
+```
+
+If a PR already exists for this branch, **use it** (push follow-up commits to it) — do not open a duplicate. Record the PR # into the beads task doc's `Completion` block the moment a PR is created, so the state is durable across context truncation.
+
 ## Step 1: Detect Changed Apps
 
 First, determine what changed relative to `main`:
@@ -455,6 +467,8 @@ bd close <issue-id>
 bd update <issue-id> --status <status>
 ```
 
+**Multi-PR tasks:** if this PR is a partial delivery (e.g. PR 1 of 2), do **not** `bd close`. Keep the issue `in_progress`, update the task doc's `Completion` block with the merged PR #, and list the remaining PR(s). Only close when the final PR lands.
+
 ### 5c: Ensure Linked Epics/Tasks
 
 If your changes relate to an open epic or task, verify the parent issue reflects progress. Add a comment if needed:
@@ -661,6 +675,10 @@ gh pr create --title "Setup Beads issue tracking" --body "..."
 ```
 
 **Any follow-up changes** can be added as new commits on the same branch and will be reflected in the same PR automatically.
+
+### 8c: Record the PR and drive to merge
+
+Immediately after creating the PR, write its number/URL into the beads task doc's `Completion` block (durable state across context truncation). The goal of this whole skill is a **merged** PR — not merely green local gates. After every later fix-and-push, restate the PR's state (pending CI / failing / green) and the next action; never end a turn on a raw CI-log dump without commentary and a plan.
 
 ## Step 9: Wait for CI Checks to Pass
 

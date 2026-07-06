@@ -29,6 +29,16 @@ The ONLY exception: a truly trivial edit (one line) that you're already making o
 
 ## Step 1: Create the Worktree
 
+**Before creating, check for an existing worktree/branch for this task** — don't duplicate work from memory:
+
+```bash
+git worktree list                                       # is there already a fluxvale-<id> worktree?
+git branch -a | grep -F "<id>"                          # does the branch already exist?
+gh pr list --state all --head "<id>-<short-description>" # is there already an open/merged PR?
+```
+
+If any exist, resume that worktree/PR instead of creating a new one.
+
 When starting a task with beads ID `<id>` and a short description:
 
 ```bash

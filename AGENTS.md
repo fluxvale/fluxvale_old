@@ -257,7 +257,7 @@ Other docs:
 | Dev server        | `mix phx.server`     | `npm run dev`           | `make dev-cluster`              |
 | Destroy dev stack | —                    | —                       | `make destroy-cluster`          |
 | Tests             | `mix test`           | `npm run test`          | `tofu validate`                 |
-| Coverage          | `mix coveralls.json` | `npm run test:coverage` | —                               |
+| Coverage          | `MIX_ENV=test mix coveralls.json` | `npm run test:coverage` | —                               |
 | Linting           | `mix lint.ci`        | `npm run lint`          | `tofu fmt -check` / `helm lint` |
 | Type check        | Built into compiler  | `npm run typecheck`     | —                               |
 | Build             | N/A (compiled)       | `npm run build`         | —                               |
@@ -268,6 +268,34 @@ Other docs:
 - **Never** install dependencies at the monorepo root level
 - The backend does **not** need to be running to generate frontend types — `npm run generate-types` renders the spec offline from compiled Ash resources
 - Both apps have their own `.gitignore`, linting configs, and CI workflows
+
+### Platform coverage invocation
+
+Platform coverage **must** be run as `MIX_ENV=test mix coveralls.json` from `apps/platform/`. A bare `mix coveralls.json` intermittently fails with "task coveralls.json could not be found" because the task is only registered in the test environment. Coverage totals also have ~0.1% run-to-run variance, so when comparing a branch against `main`, run both with the identical invocation.
+
+### Local test database
+
+The platform test suite (`apps/platform`) needs PostgreSQL on `localhost:5432` with user/password `postgres`/`postgres` and database `flux_vale_test`. No dev `docker-compose.yml` ships it; start one with:
+
+```bash
+docker run -d --name fluxvale-test-pg \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=flux_vale_test -p 5432:5432 postgres:16-alpine
+```
+
+## Agent State Discipline
+
+**Never assert the existence or absence of a PR, branch, or beads issue from memory.** In a long session, earlier turns fall out of context. Before answering "did we open a PR?" / "is there a branch for X?" / "let's start a PR", verify first and trust the tooling over memory:
+
+```bash
+gh pr list --state all --head <branch>     # or: gh pr list --author @me
+git worktree list                          # active worktrees/branches
+git branch -a                              # all branches
+bd show <id>                               # beads issue + see its task doc
+```
+
+- **Record PR state durably.** The moment a PR is created, write its number/URL into the beads task doc's `Completion` block (e.g. `docs/beads/fluxvale-<id>.md`) so it survives context truncation.
+- **Drive to a merged PR, not green local gates.** After every fix-and-push, re-state the PR's state (pending CI / failing / green / merged) and the next step. Never end a turn on a raw CI-log dump without commentary and a plan. The work is not done until the PR is merged (or explicitly handed off for the engineer's merge).
 
 ## Live Server Execution Rule (Hard / Mandatory)
 

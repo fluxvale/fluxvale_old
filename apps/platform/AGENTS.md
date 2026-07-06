@@ -458,6 +458,18 @@ In this case:
 
 The DB `NOT NULL` constraint provides the final safety net. The explicit validations catch missing values before the DB insert. This is the same pattern used by `user_id` since the project's inception.
 
+#### The `pods` nullable drift recurs on EVERY `ash.codegen` run
+
+Because the stored `pods` snapshot records `cluster_id`/`port`/`image` as `allow_nil?: false` while the Pod resource declares `allow_nil?: true`, **every** `mix ash.codegen` re-detects this diff and emits a migration making them nullable, plus a regenerated `pods` snapshot. This is expected and unavoidable with this pattern. When you run codegen for an unrelated resource:
+
+1. **Discard the generated pods alter** — delete the `alter table(:pods) do modify ... null: true ... end` block from the generated migration (or, if codegen produced a standalone pods-drift migration file, delete that file entirely).
+2. **Delete the regenerated `pods` snapshot** — remove the newly created `priv/resource_snapshots/repo/pods/<new-timestamp>.json`, keeping the prior snapshot as canonical.
+3. **Keep your intended resource's migration + snapshot** (e.g. the new table you actually added).
+
+If you skip step 1, the pods columns become nullable and undo the guardrail. If you skip step 2, the next codegen re-detects the diff anyway — but leaving the stale snapshot around also makes future diffs noisier, so delete it.
+
+This drift is the known cost of the derived-field pattern above; it is not a bug in your change.
+
 ## Ash JSON:API Pitfalls
 
 ### Action arguments must have `public?: true`
