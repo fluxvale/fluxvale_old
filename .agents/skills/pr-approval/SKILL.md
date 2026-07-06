@@ -120,10 +120,11 @@ bd show <issue-id> --format json | jq -r '.[0].status'
 ```
 
 - **If the status is `closed`** → proceed.
-- **If the status is `in_progress` or `open`** → close it now:
+- **If the status is `in_progress` or `open` and this PR fully delivers the task** → close it now:
   ```bash
   bd close <issue-id> --reason "Merged via PR #N"
   ```
+- **If this PR is a PARTIAL delivery of a multi-PR task** (e.g. PR 1 of 2) → **do NOT close the beads issue.** Keep it `in_progress`, update the task doc's `Completion` block to record this PR's merge (`Merged via PR #N`), and list the remaining PR(s). Closing it would misrepresent the task as complete. Proceed to merge.
 - **If there is no beads issue** (PM-only branch) → skip this check.
 
 ### 2b: Verify Task Document is Marked Done
