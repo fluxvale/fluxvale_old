@@ -84,8 +84,9 @@ did manually for i2q.4 PR 1 of 2.)
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** In Progress — PR #247 open
 - **Claimed at:** 2026-07-06
+- **PR:** https://github.com/fluxvale/fluxvale/pull/247
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**
