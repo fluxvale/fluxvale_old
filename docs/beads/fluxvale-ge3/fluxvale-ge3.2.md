@@ -7,8 +7,7 @@ Automatically provision a personal Organization for every user at signup (both O
 This is child `.2` of the **Accounts & Organizations** epic (`fluxvale-ge3`). It depends on `.1` (the Organization resource + access model). Without provisioning, a user would have no org, so the Billing Wallet (`fluxvale-bzf.1`) would have nothing to attach to — which is why `bzf.1` depends on this task.
 
 ## Decisions
-- **Provisioning hook:** auto-create a personal org as part of user registration. Implementation point TBD during planning — either an `after_action` hook on the User `register_with_authentik` action, a shared change module, or the dev-login path. Must cover both OIDC register and dev-login.
-- **Personal org shape:** `kind: :personal`, `name` derived from the user (e.g. "<email>'s workspace" or a sensible default), `slug` derived uniquely. The registering user becomes the owner/member.
+- **Provisioning hook:** auto-create a default organization as part of user registration — **named after the user** (GitHub-style), with `name`/`slug` derived from the user's identity (e.g. email local-part). Implementation point TBD during planning — either an `after_action` hook on the User `register_with_authentik` action, a shared change module, or the dev-login path. Must cover both OIDC register and dev-login. The registering user becomes the owner/member.
 - **Idempotency:** provisioning must not duplicate if registration is an upsert (OIDC `register_with_authentik` is `upsert? true`).
 - **Transactional:** org creation should be atomic with user creation where feasible.
 

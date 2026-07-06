@@ -16,7 +16,7 @@ This epic is the prerequisite. The Billing epic `fluxvale-bzf` (and specifically
 
 ## Scope
 **In scope (B2C launch):**
-- `FluxVale.Accounts` domain with an `Organization` resource (`kind: personal | team`, `name`, `slug`).
+- `FluxVale.Accounts` domain with an `Organization` resource (`name`, `slug`) — **no `kind` column** (GitHub-style; an org is an org, the user's default is named after them).
 - A user→org access model so policies can resolve "which orgs can this actor act on".
 - Auto-provisioning of a personal organization on user signup (OIDC register + dev-login).
 - Policies: an actor may access organizations they belong to.
