@@ -76,8 +76,9 @@ Concretely:
 - CI all green on PR #246. ✅
 
 ## Completion
-- **Status:** Implemented — awaiting engineer review (PR #246)
+- **Status:** Closed
 - **Claimed at:** 2026-07-03
-- **PR:** https://github.com/fluxvale/fluxvale/pull/246
-- **Outcome:** `FluxVale.Accounts` domain with `Organization` + `Membership` resources, member-scoped policies, `user_id` index, and the signup-provisioning-ready access model. Automated code review found and we fixed a privilege-escalation gap (Membership create now `forbid_if always()`).
-- **Automated review:** one MAJOR (membership create privilege escalation → fixed), one MINOR (missing `user_id` index → added), role-aware policy gating deferred with a NOTE.
+- **Closed at:** 2026-07-06
+- **Merged via:** PR #246
+- **Outcome:** `FluxVale.Accounts` domain with `Organization` + `Membership` resources, member-scoped policies, `user_id` index, and the signup-provisioning-ready access model. Automated reviews (general + Ash-conventions) found and we fixed a privilege-escalation gap on `Membership.create` and its symmetric `:destroy` gap — both now `forbid_if always()` (system-only; provisioning uses `authorize?: false`).
+- **Automated review:** create/destroy actor-driven membership now forbidden; `user_id` index added; role-aware update/destroy gating deferred with a NOTE (safe today — only `:owner` memberships exist).
