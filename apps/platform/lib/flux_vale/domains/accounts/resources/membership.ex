@@ -60,8 +60,13 @@ defmodule FluxVale.Accounts.Membership do
       forbid_if always()
     end
 
+    # Like create, membership destruction is a system operation (e.g. org/user
+    # teardown runs with `authorize?: false`). Forbidding actor-driven destroy
+    # closes the symmetric gap to the create policy: otherwise any member could
+    # remove any other member (or owner) from the org. "Leave org" / role-based
+    # removal arrive with team invitations in a later epic.
     policy action_type(:destroy) do
-      authorize_if relates_to_actor_via([:organization, :members])
+      forbid_if always()
     end
   end
 

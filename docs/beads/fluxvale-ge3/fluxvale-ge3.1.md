@@ -37,7 +37,7 @@ Concretely:
 
 ### Policies
 - `Organization`: `action_type(:read)` → `authorize_if relates_to_actor_via(:members)`; `action_type(:create)` → `authorize_if actor_present()`; update/destroy restricted to members (NOTE: role-aware gating deferred — every membership is `:owner` today, so this is safe until team invitations land).
-- `Membership`: read/destroy via `relates_to_actor_via([:organization, :members])`; **`action_type(:create)` → `forbid_if always()`** — membership creation is a system operation (signup provisioning in ge3.2 runs with `authorize?: false`). Forbidding actor-driven creation closes a privilege-escalation path (otherwise any authenticated user could self-grant owner access to any org). Locked in by a test.
+- `Membership`: read via `relates_to_actor_via([:organization, :members])`; **`action_type(:create)` AND `action_type(:destroy)` → `forbid_if always()`** — membership create/destroy are system operations (signup provisioning in ge3.2 runs with `authorize?: false`; org/user teardown likewise). Forbidding actor-driven create closes a privilege-escalation path; forbidding actor-driven destroy closes the symmetric gap (otherwise any member could remove any other member/owner). "Leave org" / role-based removal arrive with team invitations. Both locked in by tests.
 - `memberships.user_id` has a standalone index (the composite identity leads on `organization_id`; the Organization read policy resolves via `user_id`).
 
 ## File Plan (estimated ~7 files)
@@ -70,9 +70,14 @@ Concretely:
 - Slug format validation rejects bad slugs. ✅
 - Domain compiles; `config.exs` `ash_domains` includes `FluxVale.Accounts`. ✅
 - `mix ash.codegen` migration reviewed — codegen tried to make `pods.cluster_id/port/image` nullable (derived-field guardrail drift); those alters were stripped from the migration and the generated pods snapshot deleted per AGENTS.md "Intentional Snapshot Omission". ✅
-- `mix compile --warnings-as-errors`, `mix lint.ci`, `mix dialyzer` (0 errors), `mix coveralls.json` (432 tests, 0 failures). ✅
-- Coverage: 94.87% (main baseline 93.64%, +1.22%). ✅
+- `mix compile --warnings-as-errors`, `mix lint.ci`, `mix dialyzer` (0 errors), `mix coveralls.json` (477 tests, 0 failures). ✅
+- Coverage: 95.14% (main baseline 93.64%, +1.50%). ✅
+- `types.ts` unchanged (Organization stays out of the OpenAPI spec sweep while unreachable from the router's domains). ✅
+- CI all green on PR #246. ✅
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Implemented — awaiting engineer review (PR #246)
 - **Claimed at:** 2026-07-03
+- **PR:** https://github.com/fluxvale/fluxvale/pull/246
+- **Outcome:** `FluxVale.Accounts` domain with `Organization` + `Membership` resources, member-scoped policies, `user_id` index, and the signup-provisioning-ready access model. Automated code review found and we fixed a privilege-escalation gap (Membership create now `forbid_if always()`).
+- **Automated review:** one MAJOR (membership create privilege escalation → fixed), one MINOR (missing `user_id` index → added), role-aware policy gating deferred with a NOTE.

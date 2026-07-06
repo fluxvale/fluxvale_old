@@ -1,6 +1,7 @@
 defmodule FluxVale.Accounts.OrganizationTest do
   use FluxVale.DataCase, async: true
 
+  alias Ash.Error.Forbidden
   alias Ash.Error.Invalid
   alias FluxVale.Accounts.Membership
   alias FluxVale.Accounts.Organization
@@ -91,11 +92,26 @@ defmodule FluxVale.Accounts.OrganizationTest do
 
       # Membership creation is forbidden for actors (provisioning uses
       # authorize?: false), so an attacker cannot self-grant org access.
-      assert_raise Ash.Error.Forbidden, fn ->
+      assert_raise Forbidden, fn ->
         Membership.create!(
           %{organization_id: org.id, user_id: outsider.id, role: :owner},
           actor: outsider
         )
+      end
+    end
+
+    test "an actor cannot destroy a membership (system-only)" do
+      member = Ash.Seed.seed!(User, %{email: "destroy-target@example.com"})
+      org = create_org_for_user(member, %{name: "Del", slug: "del"})
+
+      [membership] = Membership.read!(authorize?: false)
+
+      assert membership.organization_id == org.id
+
+      # Symmetric to create: destruction is system-only, so a member cannot
+      # remove their own or anyone else's membership via the actor path.
+      assert_raise Forbidden, fn ->
+        Membership.destroy!(membership, actor: member)
       end
     end
 
