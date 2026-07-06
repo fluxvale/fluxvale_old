@@ -665,4 +665,276 @@ describe("CreatePodForm", () => {
       expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods", "pod-123"] });
     });
   });
+
+  // --- Configurable env vars schema (fluxvale-1pc.3) ---
+
+  const schemaApp: CatalogApp = {
+    id: "app-schema",
+    name: "Mailer",
+    slug: "mailer",
+    tagline: null,
+    description: null,
+    icon_url: null,
+    source_url: null,
+    docs_url: null,
+    inserted_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    appVersions: [
+      {
+        id: "ver-schema",
+        version: "1.0",
+        image: "mailer:1.0",
+        port: 25,
+        default_cpu_cores: "0.5",
+        default_memory_mb: 256,
+        default_storage_gb: 0,
+        default_env_vars: { TZ: "UTC" },
+        configurable_env_vars: {
+          // Post-boundary-parsed shape (string defaults) — the form consumes
+          // already-parsed data; native-default coercion is covered in
+          // configurable-env-vars.test.ts (parseConfigurableEnvVars).
+          SMTP_HOST: { label: "SMTP Host", type: "string", required: true, default: "" },
+          SMTP_PORT: { label: "SMTP Port", type: "integer", required: false, default: "587" },
+          ENABLE_METRICS: { label: "Enable Metrics", type: "boolean", required: false },
+        },
+        release_notes: null,
+        published_at: "2026-01-01T00:00:00Z",
+        inserted_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+    ],
+  };
+
+  function mockUseAppsWith(apps: CatalogApp[]) {
+    vi.mocked(hooks.useApps).mockReturnValue({
+      data: apps,
+      isLoading: false,
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+      isStale: false,
+      fetchStatus: "idle",
+      refetch: vi.fn(),
+      promise: Promise.resolve(apps),
+    } as unknown as ReturnType<typeof hooks.useApps>);
+  }
+
+  it("renders the Configuration section when the selected app exposes a schema", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWith([schemaApp]);
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /Mailer/i);
+
+    expect(screen.getByText("Configuration")).toBeInTheDocument();
+    expect(screen.getByLabelText(/SMTP Host/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/SMTP Port/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: /Enable Metrics/i })).toBeInTheDocument();
+    // The free-form editor is still present for advanced/extras.
+    expect(screen.getByText(/Advanced environment variables/i)).toBeInTheDocument();
+    // Integer default is used as placeholder, not as a stored value.
+    expect((screen.getByLabelText(/SMTP Port/) as HTMLInputElement).placeholder).toBe("587");
+  });
+
+  it("hides the Configuration section when the selected app has no schema", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWith([schemaApp, mockCatalogApps[0]]);
+    renderWithProviders(<CreatePodForm />);
+
+    // Select the no-schema app (WordPress).
+    await pickApp(user, /WordPress/i);
+
+    expect(screen.queryByText("Configuration")).not.toBeInTheDocument();
+    expect(screen.getByText("Environment Variables")).toBeInTheDocument();
+  });
+
+  it("re-enables submit after switching from a schema app to a no-schema app", async () => {
+    const user = userEvent.setup();
+    mockUseAppsWith([schemaApp, mockCatalogApps[0]]);
+    renderWithProviders(<CreatePodForm />);
+
+    // Schema app with a required field left empty -> submit disabled.
+    await pickApp(user, /Mailer/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Switch Test");
+    expect(screen.getByRole("button", { name: /Fill required fields/i })).toBeDisabled();
+
+    // Switch to a no-schema app -> the leaked schema error must clear.
+    await pickApp(user, /WordPress/i);
+    expect(screen.queryByRole("button", { name: /Fill required fields/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Create Pod/i })).toBeEnabled();
+  });
+
+  it("blocks submit when a required schema field is empty", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-x" } });
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    mockUseAppsWith([schemaApp]);
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /Mailer/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Required Test");
+
+    // SMTP_HOST (required) is still empty -> submit disabled.
+    expect(screen.getByRole("button", { name: /Fill required fields/i })).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/SMTP Host/), "smtp.example.com");
+    // Now the required field is satisfied -> submit enabled.
+    expect(screen.getByRole("button", { name: /Create Pod/i })).toBeEnabled();
+  });
+
+  it("includes schema field values (and default_env_vars) in the create payload", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-y" } });
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    mockUseAppsWith([schemaApp]);
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /Mailer/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Payload Test");
+    await user.type(screen.getByLabelText(/SMTP Host/), "smtp.example.com");
+    await user.click(screen.getByRole("switch", { name: /Enable Metrics/i }));
+
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          app_version_id: "ver-schema",
+          env_vars: expect.objectContaining({
+            SMTP_HOST: "smtp.example.com",
+            ENABLE_METRICS: "true",
+            // default_env_vars are merged in alongside schema values.
+            TZ: "UTC",
+          }),
+        })
+      );
+    });
+  });
+
+  it("keeps free-form extras alongside schema values in the payload", async () => {
+    const user = userEvent.setup();
+    const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-z" } });
+    vi.mocked(hooks.useCreatePod).mockReturnValue({
+      mutateAsync: mockCreateMutateAsync,
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue({
+      mutateAsync: vi.fn().mockResolvedValue(undefined),
+      isPending: false,
+      isError: false,
+      error: null,
+      isSuccess: false,
+      isIdle: true,
+      status: "idle",
+      data: undefined,
+      mutate: vi.fn(),
+      reset: vi.fn(),
+      submittedAt: 0,
+      failureCount: 0,
+      failureReason: null,
+      variables: undefined,
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    mockUseAppsWith([schemaApp]);
+    renderWithProviders(<CreatePodForm />);
+
+    await pickApp(user, /Mailer/i);
+    await user.type(screen.getByLabelText(/Pod Name/i), "Extras Test");
+    await user.type(screen.getByLabelText(/SMTP Host/), "smtp.example.com");
+    // Add a free-form extra in the advanced env-vars section. The extras editor
+    // already holds the non-schema default (TZ), so add a fresh row and fill it.
+    await user.click(screen.getByRole("button", { name: /Add environment variable/i }));
+    const keyInputs = screen.getAllByPlaceholderText("Key");
+    const valueInputs = screen.getAllByPlaceholderText("Value");
+    await user.type(keyInputs[keyInputs.length - 1], "EXTRA_VAR");
+    await user.type(valueInputs[valueInputs.length - 1], "extra-value");
+
+    await user.click(screen.getByRole("button", { name: /Create Pod/i }));
+
+    await waitFor(() => {
+      expect(mockCreateMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          env_vars: expect.objectContaining({
+            SMTP_HOST: "smtp.example.com",
+            EXTRA_VAR: "extra-value",
+            TZ: "UTC",
+          }),
+        })
+      );
+    });
+  });
 });
