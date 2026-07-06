@@ -249,4 +249,71 @@ defmodule FluxVale.Clients.K8s.Resources.IngressTest do
       assert {:ok, _result} = Ingress.create(kubeconfig, ns, "api-test", spec)
     end
   end
+
+  describe "custom-host routing (standalone IngressRoute per domain)" do
+    test "matches the explicit host and references the per-domain cert secret", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        spec = manifest["spec"]
+        assert spec["entryPoints"] == ["websecure"]
+        assert spec["tls"]["secretName"] == "myapp-example-com-tls"
+
+        [route] = spec["routes"]
+        assert route["match"] == "Host(`myapp.example.com`)"
+
+        [service] = route["services"]
+        assert service["name"] == "app"
+        assert service["port"] == 80
+
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{
+        host: "myapp.example.com",
+        service_name: "app",
+        service_port: 80,
+        tls: true,
+        tls_secret_name: "myapp-example-com-tls"
+      }
+
+      assert {:ok, _result} =
+               Ingress.create(kubeconfig, ns, "app-ingress-myapp-example-com", spec)
+    end
+
+    test ":host takes precedence over :subdomain/:domain", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        route = hd(manifest["spec"]["routes"])
+        assert route["match"] == "Host(`custom.example.com`)"
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{
+        host: "custom.example.com",
+        subdomain: "ignored",
+        domain: "ignored.com",
+        service_name: "app",
+        service_port: 80,
+        tls: false
+      }
+
+      assert {:ok, _result} = Ingress.create(kubeconfig, ns, "custom-ingress", spec)
+    end
+
+    test "escapes backticks in a custom host", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        route = hd(manifest["spec"]["routes"])
+        # A backtick is escaped to prevent Traefik rule injection
+        assert route["match"] == "Host(`evil\\`.example.com`)"
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{host: "evil`.example.com", service_name: "app", service_port: 80, tls: false}
+      assert {:ok, _result} = Ingress.create(kubeconfig, ns, "evil-ingress", spec)
+    end
+  end
 end

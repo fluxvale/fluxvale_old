@@ -7,6 +7,8 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
 
   ## Simplified Spec Format
 
+  Subdomain routing (pod's primary route):
+
       %{
         subdomain: "my-app",          # Required: subdomain for routing
         service_name: "my-app",       # Required: target service name
@@ -16,8 +18,19 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
         cert_resolver: "letsencrypt"  # Optional: cert-manager resolver (used when no tls_secret_name)
       }
 
-  In local dev, entryPoint is `web` (HTTP). In production, entryPoint is
-  `websecure` with TLS via cert-manager.
+  Standalone custom-host routing (one IngressRoute per custom domain):
+
+      %{
+        host: "myapp.example.com",    # Required: full host for routing (mutually exclusive with subdomain)
+        service_name: "app",          # Required: target service name
+        service_port: 80,             # Required: target service port
+        tls: true,                    # Optional: enable TLS (default: false)
+        tls_secret_name: "myapp-example-com-tls"  # Optional: reference the per-domain cert secret
+      }
+
+  When `:host` is present, the route matches `Host(\`<host>\`)` directly and the
+  `:subdomain`/`:domain` fields are ignored. In local dev, entryPoint is `web`
+  (HTTP). In production, entryPoint is `websecure` with TLS via cert-manager.
   """
 
   alias FluxVale.Clients.K8s.Error
@@ -26,9 +39,10 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
 
   @typedoc "Simplified ingress specification"
   @type spec :: %{
-          required(:subdomain) => String.t(),
           required(:service_name) => String.t(),
           required(:service_port) => integer(),
+          optional(:subdomain) => String.t(),
+          optional(:host) => String.t(),
           optional(:tls) => boolean(),
           optional(:domain) => String.t(),
           optional(:tls_secret_name) => String.t(),
@@ -135,7 +149,6 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
   end
 
   defp build_manifest(namespace, name, spec) do
-    subdomain = spec.subdomain
     service_name = spec.service_name
     service_port = spec.service_port
     tls_enabled = Map.get(spec, :tls, false)
@@ -147,13 +160,13 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     # Determine entryPoint based on TLS setting
     entry_point = if tls_enabled, do: "websecure", else: "web"
 
-    # Escape backticks and backslashes in domain to prevent Traefik rule injection
-    safe_domain = escape_traefik_value(domain)
-    safe_subdomain = escape_traefik_value(subdomain)
+    # Host rule: prefer an explicit :host (standalone custom-domain IngressRoute);
+    # otherwise compose <subdomain>.<domain> for the pod's primary route.
+    match_rule = build_host_match(spec, domain)
 
     route = %{
       "kind" => "Rule",
-      "match" => "Host(`#{safe_subdomain}.#{safe_domain}`)",
+      "match" => match_rule,
       "services" => [
         %{
           "name" => service_name,
@@ -208,5 +221,23 @@ defmodule FluxVale.Clients.K8s.Resources.Ingress do
     |> String.replace("\\", "\\\\")
     # Escape backticks
     |> String.replace("`", "\\`")
+  end
+
+  # Builds the Host() match rule for an IngressRoute.
+  #
+  # When :host is present (standalone custom-domain route), match the full host
+  # directly — e.g. Host(`myapp.example.com`). Otherwise compose the pod's
+  # primary subdomain route: Host(`<subdomain>.<domain>`).
+  defp build_host_match(spec, domain) do
+    case Map.get(spec, :host) do
+      host when is_binary(host) and host != "" ->
+        "Host(`#{escape_traefik_value(host)}`)"
+
+      _nil ->
+        # Dot access raises a clear KeyError if :subdomain is missing, rather
+        # than an opaque FunctionClauseError from escape_traefik_value(nil).
+        subdomain = spec.subdomain
+        "Host(`#{escape_traefik_value(subdomain)}.#{escape_traefik_value(domain)}`)"
+    end
   end
 end
