@@ -90,7 +90,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "upserts existing user by email", _context do
       existing =
-        Ash.Seed.seed!(Identity.User, %{
+        build_user(%{
           email: "oidc-existing@example.com",
           oidc_sub: "authentik-sub-existing"
         })
@@ -121,7 +121,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "reconciles existing user by email when oidc_sub changed", _context do
       existing =
-        Ash.Seed.seed!(Identity.User, %{
+        build_user(%{
           email: "terence@fluxvale.com",
           oidc_sub: "621f07bc-b3c5-4598-acf8-ea68131fffb5"
         })
@@ -201,7 +201,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
     test "updates existing user on upsert without duplicating", _context do
       existing =
-        Ash.Seed.seed!(Identity.User, %{
+        build_user(%{
           email: "oidc-upsert@example.com",
           oidc_sub: "authentik-sub-upsert"
         })
@@ -430,7 +430,7 @@ defmodule FluxValeWeb.AuthPlugTest do
 
   describe "AuthPlug callbacks" do
     test "handle_success sets session and redirects to frontend root", %{conn: base_conn} do
-      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-success@example.com"})
+      user = build_user(%{email: "authplug-success@example.com"})
       conn = Plug.Conn.fetch_session(base_conn)
 
       result_conn =
@@ -448,7 +448,7 @@ defmodule FluxValeWeb.AuthPlugTest do
     test "handle_success stores ID token from OidcTokenStore in session", %{
       conn: base_conn
     } do
-      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-id-token@example.com"})
+      user = build_user(%{email: "authplug-id-token@example.com"})
       conn = Plug.Conn.fetch_session(base_conn)
 
       OidcTokenStore.put("oidc-id-token-value")
@@ -463,7 +463,7 @@ defmodule FluxValeWeb.AuthPlugTest do
     test "handle_success works when no ID token is present (dev mode)", %{
       conn: base_conn
     } do
-      user = Ash.Seed.seed!(Identity.User, %{email: "authplug-no-token@example.com"})
+      user = build_user(%{email: "authplug-no-token@example.com"})
       conn = Plug.Conn.fetch_session(base_conn)
 
       result_conn =

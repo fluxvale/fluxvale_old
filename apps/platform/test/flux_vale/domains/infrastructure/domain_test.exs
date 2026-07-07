@@ -20,7 +20,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
       {:error, Error.connection_error("K8s client not running")}
     end)
 
-    user = Ash.Seed.seed!(User, %{email: "domain-test@example.com"})
+    user = build_user(%{email: "domain-test@example.com"})
 
     cluster =
       Cluster.create!(
@@ -101,7 +101,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
     test "requires pod_id" do
       assert_raise Invalid, ~r/is required/, fn ->
         Domain.create!(%{name: "no-pod.example.com"},
-          actor: Ash.Seed.seed!(User, %{email: "x@x.io"})
+          actor: build_user(%{email: "x@x.io"})
         )
       end
     end
@@ -209,7 +209,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
           actor: user
         )
 
-      other = Ash.Seed.seed!(User, %{email: "other-user@example.com"})
+      other = build_user(%{email: "other-user@example.com"})
 
       # Owner can read
       assert %Domain{} = Domain.get_by_id!(domain.id, actor: user)
@@ -227,7 +227,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
           actor: user
         )
 
-      other = Ash.Seed.seed!(User, %{email: "toucher@example.com"})
+      other = build_user(%{email: "toucher@example.com"})
 
       assert_raise Ash.Error.Forbidden, fn ->
         Domain.update!(domain, %{status: :active}, actor: other)

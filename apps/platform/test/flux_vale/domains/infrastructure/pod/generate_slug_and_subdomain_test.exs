@@ -30,7 +30,7 @@ defmodule FluxVale.Infrastructure.Pod.GenerateSlugAndSubdomainTest do
 
   describe "generate_unique_slug/2" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "test@example.com"})
+      user = build_user(%{email: "test@example.com"})
 
       cluster =
         Cluster.create!(
