@@ -248,10 +248,10 @@ Live Server Execution Rule. This plan does not include a live apply.
 
 ## Completion
 
-- **Status:** In Progress (PR 1 merged; PR 2 split into 2a + 2b — 2a in review, 2b pending)
+- **Status:** In Progress (PR 1 merged; PR 2a merged; PR 2b pending)
 - **Claimed at:** 2026-07-03
 - **PR 1 (resource + primitives):** merged via PR #242 — Domain resource + migration/snapshot, Certificate k8s module, Ingress custom-host support, Dns validator. 469 tests, 94.9% coverage.
-- **PR 2a (resource + infra layer):** PR #250 — `i2q.4-domain-integration` branch
+- **PR 2a (resource + infra layer):** merged via PR #250 — `i2q.4-domain-integration` branch
   - Split rationale: Steps 1-2 are pure additions (no existing behavior change), fully unit-tested in isolation, mirroring PR 1's "building blocks" philosophy. Steps 3-5 modify the critical pod deploy/destroy path and deserve their own review surface.
   - ✅ Step 1: HTTP-01 ClusterIssuer manifest + Ansible apply/readiness task + defaults (infra-only, dry-run validated offline)
   - ✅ Step 2: Cluster.ingress_host attribute + seeds (INGRESS_HOST) + migration; Domain.StatusTransition validation; :status removed from Domain :update accept; partial unique index domains_name_active_unique; 12 new tests (9 state-machine + 3 uniqueness), 3 existing tests updated. 489 tests, 0 failures. Dialyzer clean. Coverage 94.2% (up from 93.64% baseline). Lint clean.
