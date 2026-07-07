@@ -418,7 +418,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for cluster
-                         * @example id,name,slug,provider,region,api_endpoint,kubeconfig_path,status,status_message,last_checked_at,capacity_cpu,capacity_memory,environment,domain,inserted_at,updated_at
+                         * @example id,name,slug,provider,region,api_endpoint,kubeconfig_path,status,status_message,last_checked_at,capacity_cpu,capacity_memory,environment,domain,ingress_host,inserted_at,updated_at
                          */
                         cluster?: string;
                     } & {
@@ -475,7 +475,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for cluster
-                         * @example id,name,slug,provider,region,api_endpoint,kubeconfig_path,status,status_message,last_checked_at,capacity_cpu,capacity_memory,environment,domain,inserted_at,updated_at
+                         * @example id,name,slug,provider,region,api_endpoint,kubeconfig_path,status,status_message,last_checked_at,capacity_cpu,capacity_memory,environment,domain,ingress_host,inserted_at,updated_at
                          */
                         cluster?: string;
                     } & {
@@ -1278,6 +1278,21 @@ export interface components {
             less_than_or_equal?: Record<string, never>;
             not_eq?: Record<string, never>;
         };
+        "cluster-filter-ingress_host": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
         /** @description A "Resource object" representing a category */
         category: {
             /** @description An attributes object for a category */
@@ -2034,6 +2049,7 @@ export interface components {
             domain?: components["schemas"]["cluster-filter-domain"];
             environment?: components["schemas"]["cluster-filter-environment"];
             id?: components["schemas"]["cluster-filter-id"];
+            ingress_host?: components["schemas"]["cluster-filter-ingress_host"];
             inserted_at?: components["schemas"]["cluster-filter-inserted_at"];
             kubeconfig_path?: components["schemas"]["cluster-filter-kubeconfig_path"];
             last_checked_at?: components["schemas"]["cluster-filter-last_checked_at"];
@@ -2456,6 +2472,8 @@ export interface components {
                  * @enum {string}
                  */
                 environment: "local" | "staging" | "production";
+                /** @description Field included by default. */
+                ingress_host?: (string | null) | null;
                 /** @description Field included by default. */
                 inserted_at: unknown;
                 /** @description Field included by default. */
