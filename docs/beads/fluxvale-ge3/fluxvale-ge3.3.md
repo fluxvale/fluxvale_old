@@ -67,7 +67,9 @@ Adding a public `username` attribute to User (which is reachable from the JSON:A
 Adding a required `username` broke 65 existing seed/create user fixtures (NOT NULL violation). Added `FluxVale.DataCase.build_user/1` (derives a unique username) and migrated all callers (56 `Ash.Seed.seed!` + 9 `for_create(:create)`); `ConnCase` now imports `DataCase` so the helper is available in controller/plug tests too.
 
 ## Completion
-- **Status:** Implemented — CI green, awaiting engineer review
+- **Status:** Closed
 - **Claimed at:** 2026-07-06
-- **PR:** https://github.com/fluxvale/fluxvale/pull/251
+- **Closed at:** 2026-07-07
+- **Merged via:** PR #251
+- **Outcome:** Added a unique, required `username` to `FluxVale.Identity.User`, populated at signup from the OIDC `preferred_username` claim (sanitized, with fallbacks) or a dev-login default. Refactored 65 test fixtures to a `build_user` helper. Foundation for ge3.2 (org provisioning names the org from `user.username`).
 - **Automated review:** APPROVED with minor/nit findings; addressed migration backfill trim/length-cap, `on: :create` validation symmetry, `length`-variable shadow; regex/`--` nits left consistent with the existing org slug.
