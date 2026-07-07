@@ -491,6 +491,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 7. **Clean up** - Clear stashes, prune remote branches
 8. **Verify** - All changes committed AND pushed AND CI passed
 9. **Hand off** - Inform the engineer that all checks passed and the work is ready for their review
+10. **Offer a session retrospective** - If this was the session's final piece of work, offer to run the `session-retrospective` skill to capture friction while it's fresh ("Want a quick retro on this session's friction?"). This is an offer, not a gate — skip if the engineer declines or if work continues into the next task.
 
 **CRITICAL RULES:**
 

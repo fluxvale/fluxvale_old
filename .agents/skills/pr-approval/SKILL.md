@@ -276,6 +276,8 @@ Provide a concise completion summary. Adjust based on whether there was a beads 
 >
 > You're ready for the next task.
 
+**Offer a retro (if this was the session's final merge):** If this merge concluded the session (not a partial delivery of a multi-PR task), offer to run the `session-retrospective` skill to capture any friction while it's fresh — e.g. "Want a quick retro on this session before we move on?" This is an offer, not a gate; skip it if the engineer declines or the session continues into another task.
+
 ## Edge Cases
 
 ### PR Already Merged
