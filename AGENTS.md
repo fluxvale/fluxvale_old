@@ -348,6 +348,7 @@ The `live-server-testing` skill covers _how_ to execute safely (check mode, back
 | Committing / pushing / opening a PR           | `quality-gate`        | End of work session                                               |
 | Engineer approves a PR for merge              | `pr-approval`         | "merge it", "ship it", "I approve" (explicit only)                |
 | Keeping branches clean / merge authorization  | `branch-hygiene`      | Branch creation, merge decisions                                  |
+| Reviewing a session for process/tooling gaps  | `session-retrospective` | After a PR merges or session wraps; "review the session for gaps", "what friction did we hit" |
 
 If a task involves live server execution, `task-planning` should note it in the Decisions, and `live-server-testing` must be loaded before execution.
 
@@ -410,6 +411,7 @@ This repo includes agent skills in `.agents/skills/` that extend AI assistant ca
 | **authentik-branding**   | `.agents/skills/authentik-branding/`   | Theming/branding the Authentik instance via Terraform: brand resource, the tofu credentials workflow, and the PatternFly CSS-variable accent technique                 |
 | **tofu-workflow**        | `.agents/skills/tofu-workflow/`        | Running OpenTofu in the repo: the opentofu dirs, the fnox/Bitwarden credentials workflow for remote backends, the R2 state backend, and the live-apply permission gate |
 | **worktree-workflow**    | `.agents/skills/worktree-workflow/`    | Always use git worktrees for task isolation — each task gets its own directory + branch, keeping main clean and enabling parallel work                                 |
+| **session-retrospective** | `.agents/skills/session-retrospective/` | Post-session friction review — scans a just-finished session for process/tooling gaps, buckets each by fix-layer (skill/AGENTS.md/CI/code), and files beads issues for durable fixes |
 
 ### Installing Skills
 
@@ -489,6 +491,7 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 7. **Clean up** - Clear stashes, prune remote branches
 8. **Verify** - All changes committed AND pushed AND CI passed
 9. **Hand off** - Inform the engineer that all checks passed and the work is ready for their review
+10. **Offer a session retrospective** - If this was the session's final piece of work, offer to run the `session-retrospective` skill to capture friction while it's fresh ("Want a quick retro on this session's friction?"). This is an offer, not a gate — skip if the engineer declines or if work continues into the next task.
 
 **CRITICAL RULES:**
 
