@@ -281,6 +281,10 @@ defmodule FluxVale.Infrastructure.DomainTest do
       assert :ok == transition_result(:error, :pending)
     end
 
+    test "is a no-op when status is not changing (nil new status)" do
+      assert :ok == transition_result(:pending, nil)
+    end
+
     test "forbids skipping verify (pending -> active)" do
       assert {:error, _error} = transition_result(:pending, :active)
     end
