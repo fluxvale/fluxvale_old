@@ -162,9 +162,7 @@ defmodule FluxVale.Seeds do
   # from the existing cluster row. Returns an empty map when nothing changed,
   # so the seed skips a no-op Cluster.update! call. nil and unchanged values
   # are folded into one guard to avoid a hard-to-test no-op branch.
-  defp maybe_put(updates, _field, new_value, current)
-       when is_nil(new_value) or current == new_value,
-       do: updates
+  defp maybe_put(updates, _field, new_value, current) when is_nil(new_value) or current == new_value, do: updates
 
   defp maybe_put(updates, field, new_value, _current), do: Map.put(updates, field, new_value)
 end
