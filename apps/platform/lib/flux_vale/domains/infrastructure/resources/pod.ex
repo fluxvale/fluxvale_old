@@ -42,6 +42,7 @@ defmodule FluxVale.Infrastructure.Pod do
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Certificate
   alias FluxVale.Clients.K8s.Resources.Deployment
   alias FluxVale.Clients.K8s.Resources.Ingress
   alias FluxVale.Clients.K8s.Resources.Namespace
@@ -50,6 +51,7 @@ defmodule FluxVale.Infrastructure.Pod do
   alias FluxVale.Clients.K8s.Resources.Service
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
+  alias FluxVale.Infrastructure.Domain
   alias Kubereq.Kubeconfig
 
   json_api do
@@ -150,7 +152,7 @@ defmodule FluxVale.Infrastructure.Pod do
               {:ok, cluster} ->
                 case resolve_kubeconfig_from_cluster(cluster) do
                   {:ok, kubeconfig} ->
-                    case teardown_k8s_resources(kubeconfig, pod.namespace) do
+                    case teardown_k8s_resources(kubeconfig, pod) do
                       :ok -> cs
                       {:error, error} -> Ash.Changeset.add_error(cs, error)
                     end
@@ -215,6 +217,7 @@ defmodule FluxVale.Infrastructure.Pod do
                        "app-ingress",
                        ingress_spec(deploying_pod, cluster)
                      ) do
+                deploy_custom_domains(kubeconfig, ns, deploying_pod)
                 update_pod_status(deploying_pod, :running, ns, nil)
               else
                 {:error, error} ->
@@ -303,7 +306,7 @@ defmodule FluxVale.Infrastructure.Pod do
           Ash.Changeset.after_action(changeset, fn _changeset, pod ->
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
-                 :ok <- teardown_k8s_resources(kubeconfig, pod.namespace) do
+                 :ok <- teardown_k8s_resources(kubeconfig, pod) do
               # Reset pod to pending state and clear namespace
               update_pod_status(pod, :pending, nil, "K8s resources destroyed")
             else
@@ -517,7 +520,14 @@ defmodule FluxVale.Infrastructure.Pod do
     end
   end
 
-  defp teardown_k8s_resources(kubeconfig, namespace) do
+  defp teardown_k8s_resources(kubeconfig, pod) do
+    namespace = pod.namespace
+
+    # Tear down per-domain K8s resources + delete domain records first.
+    # The domains FK has ON DELETE RESTRICT, so the pod can't be deleted
+    # while domains reference it.
+    teardown_custom_domains(kubeconfig, namespace, pod)
+
     with {:ok, _ingress} <- safe_delete(Ingress, kubeconfig, namespace, "app-ingress"),
          {:ok, _service} <- safe_delete(Service, kubeconfig, namespace, "app"),
          {:ok, _deployment} <- safe_delete(Deployment, kubeconfig, namespace, "app"),
@@ -525,6 +535,24 @@ defmodule FluxVale.Infrastructure.Pod do
          {:ok, _pvc} <- safe_delete(PersistentVolumeClaim, kubeconfig, namespace, "app-data"),
          {:ok, _namespace} <- safe_delete_namespace(kubeconfig, namespace) do
       :ok
+    end
+  end
+
+  defp teardown_custom_domains(kubeconfig, namespace, pod) do
+    case Domain.get_by_pod(pod.id, authorize?: false) do
+      {:ok, domains} ->
+        for domain <- domains do
+          sanitized = String.replace(domain.name, ".", "-")
+          safe_delete(Ingress, kubeconfig, namespace, "app-ingress-#{sanitized}")
+          safe_delete(Certificate, kubeconfig, namespace, sanitized)
+        end
+
+        # Delete domain records so the pod FK constraint doesn't block deletion.
+        Enum.each(domains, &Domain.destroy!(&1, authorize?: false))
+
+      # coveralls-ignore-next-line - defensive: Domain.get_by_pod DB failure during teardown
+      {:error, _error} ->
+        :ok
     end
   end
 
@@ -575,6 +603,61 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp maybe_create_secret(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  # Creates per-domain IngressRoute + Certificate for verified/active domains.
+  # Non-fatal: a failing domain is marked :error but the pod still reaches :running.
+  defp deploy_custom_domains(kubeconfig, namespace, pod) do
+    case Domain.get_by_pod(pod.id, authorize?: false) do
+      {:ok, domains} ->
+        for domain <- domains, domain.status in [:verified, :active] do
+          create_domain_k8s_resources(kubeconfig, namespace, domain)
+        end
+
+      # coveralls-ignore-next-line - defensive: Domain.get_by_pod DB failure
+      {:error, _error} ->
+        :ok
+    end
+  end
+
+  defp create_domain_k8s_resources(kubeconfig, namespace, domain) do
+    sanitized = String.replace(domain.name, ".", "-")
+    secret_name = "#{sanitized}-tls"
+    resource_name = "app-ingress-#{sanitized}"
+
+    with {:ok, _cert} <-
+           Certificate.create(kubeconfig, namespace, sanitized, %{
+             domain: domain.name,
+             secret_name: secret_name,
+             issuer: "letsencrypt-production-http01"
+           }),
+         {:ok, _ingress} <-
+           Ingress.create(kubeconfig, namespace, resource_name, %{
+             host: domain.name,
+             service_name: "app",
+             service_port: 80,
+             tls: true,
+             tls_secret_name: secret_name
+           }) do
+      :ok
+    else
+      # coveralls-ignore-next-line - defensive: failure path marks domain :error
+      {:error, _error} ->
+        mark_domain_error(domain)
+    end
+  end
+
+  defp mark_domain_error(domain) do
+    domain
+    |> Ash.Changeset.for_update(
+      :update_status,
+      %{
+        status: :error,
+        status_message: "Failed during pod deploy"
+      },
+      authorize?: false
+    )
+    |> Ash.update()
+  end
 
   defp deploy_spec(pod) do
     %{

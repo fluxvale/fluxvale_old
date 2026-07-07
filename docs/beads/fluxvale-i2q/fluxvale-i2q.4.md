@@ -255,10 +255,11 @@ Live Server Execution Rule. This plan does not include a live apply.
   - Split rationale: Steps 1-2 are pure additions (no existing behavior change), fully unit-tested in isolation, mirroring PR 1's "building blocks" philosophy. Steps 3-5 modify the critical pod deploy/destroy path and deserve their own review surface.
   - ✅ Step 1: HTTP-01 ClusterIssuer manifest + Ansible apply/readiness task + defaults (infra-only, dry-run validated offline)
   - ✅ Step 2: Cluster.ingress_host attribute + seeds (INGRESS_HOST) + migration; Domain.StatusTransition validation; :status removed from Domain :update accept; partial unique index domains_name_active_unique; 12 new tests (9 state-machine + 3 uniqueness), 3 existing tests updated. 489 tests, 0 failures. Dialyzer clean. Coverage 94.2% (up from 93.64% baseline). Lint clean.
-- **PR 2b (integration layer):** pending — new worktree off updated main after 2a merges
-  - ⏳ Step 3: Domain :verify action (DNS check + cert/ingress side effects)
-  - ⏳ Step 4: Pod deploy cascade for verified domains
-  - ⏳ Step 5: Pod destroy cascade
+- **PR 2b (integration layer):** `i2q.4-domain-integration-2` worktree off `origin/main`
+  - ✅ Step 3: Domain :verify action — DNS check via Dns.resolves_to?/2 against cluster.ingress_host; on match creates Certificate CRD + standalone IngressRoute (idempotent via SSA), sets :verified; on mismatch stays :pending with CNAME instructions. Global uniqueness check rejects verifying a name already live on another pod. Self-transitions allowed in StatusTransition for metadata updates.
+  - ✅ Step 4: Pod deploy cascade — after primary ingress, creates per-domain IngressRoute + Certificate for verified/active domains. Non-fatal: failed domains marked :error, pod stays :running.
+  - ✅ Step 5: Pod destroy cascade — tears down per-domain IngressRoute + Certificate, deletes domain records (FK constraint requires this before pod deletion).
+  - 515 tests, 0 failures. Dialyzer clean. Coverage 95.4% (up from 93.64% baseline). Lint clean.
 - **Closed at:**
 - **Merged via:** PR #242 (PR 1)
 - **Outcome:** (PR 1) Landed the Domain data model + cert-manager Certificate / Dns / Ingress custom-host primitives with no change to existing pod behavior. (PR 2a) HTTP-01 issuer + ingress_host attribute + status state machine + global active-name uniqueness — building blocks for the integration layer.
