@@ -262,6 +262,13 @@ mix coveralls.json
 - `dialyzer` exits non-zero
 - `coveralls.json` exits non-zero
 
+**Post-gate check — OpenAPI types:** If you added or changed any Ash resource attribute with `public? true`, you **must** regenerate `apps/web/src/api/types.ts` before committing, or CI's `types-staleness` check will fail. Run from a clean build (see root AGENTS.md "Regenerate from a clean build"):
+
+```bash
+cd apps/platform && mix clean && mix compile
+cd ../web && npm run generate-types
+```
+
 ### Web Quality Gates
 
 ```bash
