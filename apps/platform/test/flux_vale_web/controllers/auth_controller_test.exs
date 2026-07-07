@@ -16,7 +16,7 @@ defmodule FluxValeWeb.AuthControllerTest do
     end
 
     test "returns current user when authenticated", %{conn: conn} do
-      user = Ash.Seed.seed!(Identity.User, %{email: "authenticated@example.com"})
+      user = build_user(%{email: "authenticated@example.com"})
 
       conn2 = Plug.Conn.put_session(conn, :user_id, user.id)
 
@@ -30,7 +30,7 @@ defmodule FluxValeWeb.AuthControllerTest do
 
   describe "POST /api/auth/logout" do
     test "returns end_session_url when ID token is in session", %{conn: conn} do
-      user = Ash.Seed.seed!(Identity.User, %{email: "logout@example.com"})
+      user = build_user(%{email: "logout@example.com"})
 
       conn2 =
         conn
@@ -52,7 +52,7 @@ defmodule FluxValeWeb.AuthControllerTest do
     end
 
     test "returns empty body when no ID token (dev mode)", %{conn: conn} do
-      user = Ash.Seed.seed!(Identity.User, %{email: "dev-logout@example.com"})
+      user = build_user(%{email: "dev-logout@example.com"})
 
       conn2 = Plug.Conn.put_session(conn, :user_id, user.id)
 

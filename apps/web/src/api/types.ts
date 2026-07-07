@@ -2338,6 +2338,8 @@ export interface components {
                 oidc_sub?: (string | null) | null;
                 /** @description Field included by default. */
                 sudo_mode_until?: unknown | null;
+                /** @description Field included by default. */
+                username: string;
             };
             id: string;
             /** @description A relationships object for a */

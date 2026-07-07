@@ -8,8 +8,8 @@ defmodule FluxValeWeb.Controllers.PodApiTest do
   alias FluxVale.Infrastructure.Pod
 
   setup %{conn: conn} do
-    user = Ash.Seed.seed!(User, %{email: "podowner@example.com"})
-    other_user = Ash.Seed.seed!(User, %{email: "other@example.com"})
+    user = build_user(%{email: "podowner@example.com"})
+    other_user = build_user(%{email: "other@example.com"})
 
     cluster =
       Cluster.create!(

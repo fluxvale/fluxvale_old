@@ -13,7 +13,7 @@ defmodule FluxVale.Catalog.AppTest do
 
   describe "create" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "app-test@example.com"})
+      user = build_user(%{email: "app-test@example.com"})
       category = create_category!(user, "app-test-cat")
       {:ok, user: user, category: category}
     end
@@ -63,7 +63,7 @@ defmodule FluxVale.Catalog.AppTest do
 
   describe "relationships" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "app-rel@example.com"})
+      user = build_user(%{email: "app-rel@example.com"})
       category = create_category!(user, "app-rel-cat")
       {:ok, user: user, category: category}
     end
@@ -91,7 +91,7 @@ defmodule FluxVale.Catalog.AppTest do
 
   describe "read" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "app-read@example.com"})
+      user = build_user(%{email: "app-read@example.com"})
       category = create_category!(user, "app-read-cat")
       app = App.create!(%{name: "Read", slug: "read-app", category_id: category.id}, actor: user)
       {:ok, app: app, user: user}

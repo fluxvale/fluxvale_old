@@ -35,6 +35,39 @@ defmodule FluxVale.DataCase do
   end
 
   @doc """
+  Seeds a User with a valid, unique `username` (derived from the email when not
+  supplied). Use this instead of `Ash.Seed.seed!(User, %{email: ...})`, which
+  would violate the NOT NULL `username` column.
+  """
+  def build_user(attrs \\ %{}) do
+    attrs = Map.new(attrs)
+
+    email =
+      Map.get(attrs, :email) ||
+        "user#{System.unique_integer([:positive])}@example.com"
+
+    username = Map.get(attrs, :username) || derive_username(email)
+
+    Ash.Seed.seed!(FluxVale.Identity.User, Map.merge(attrs, %{email: email, username: username}))
+  end
+
+  defp derive_username(email) do
+    base =
+      email
+      |> to_string()
+      |> String.split("@", parts: 2)
+      |> hd()
+      |> String.downcase()
+      |> String.replace(~r/[^a-z0-9-]+/, "-")
+      |> String.trim("-")
+
+    # Guarantee a valid (>= 3 chars, unique) username regardless of the email.
+    base = if String.length(base) < 3, do: "user", else: base
+    suffix = [:positive] |> System.unique_integer() |> Integer.to_string()
+    "#{String.slice(base, 0, 39 - String.length(suffix) - 1)}-#{suffix}"
+  end
+
+  @doc """
   Sets up the sandbox based on the test tags.
   """
   def setup_sandbox(tags) do

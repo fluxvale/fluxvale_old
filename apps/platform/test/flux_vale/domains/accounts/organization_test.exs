@@ -30,7 +30,7 @@ defmodule FluxVale.Accounts.OrganizationTest do
 
   describe "create" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "org-owner@example.com"})
+      user = build_user(%{email: "org-owner@example.com"})
       {:ok, user: user}
     end
 
@@ -69,8 +69,8 @@ defmodule FluxVale.Accounts.OrganizationTest do
 
   describe "access via membership" do
     test "a member can read their organization, a non-member cannot" do
-      member = Ash.Seed.seed!(User, %{email: "member@example.com"})
-      outsider = Ash.Seed.seed!(User, %{email: "outsider@example.com"})
+      member = build_user(%{email: "member@example.com"})
+      outsider = build_user(%{email: "outsider@example.com"})
 
       org = create_org_for_user(member, %{name: "Member Org", slug: "member-org"})
 
@@ -86,9 +86,9 @@ defmodule FluxVale.Accounts.OrganizationTest do
     end
 
     test "an actor cannot grant themselves a membership (system-only creation)" do
-      member = Ash.Seed.seed!(User, %{email: "self-grant@example.com"})
+      member = build_user(%{email: "self-grant@example.com"})
       org = create_org_for_user(member, %{name: "Target", slug: "target"})
-      outsider = Ash.Seed.seed!(User, %{email: "attacker@example.com"})
+      outsider = build_user(%{email: "attacker@example.com"})
 
       # Membership creation is forbidden for actors (provisioning uses
       # authorize?: false), so an attacker cannot self-grant org access.
@@ -101,7 +101,7 @@ defmodule FluxVale.Accounts.OrganizationTest do
     end
 
     test "an actor cannot destroy a membership (system-only)" do
-      member = Ash.Seed.seed!(User, %{email: "destroy-target@example.com"})
+      member = build_user(%{email: "destroy-target@example.com"})
       org = create_org_for_user(member, %{name: "Del", slug: "del"})
 
       [membership] = Membership.read!(authorize?: false)
@@ -116,7 +116,7 @@ defmodule FluxVale.Accounts.OrganizationTest do
     end
 
     test "a user appears at most once per organization" do
-      member = Ash.Seed.seed!(User, %{email: "once@example.com"})
+      member = build_user(%{email: "once@example.com"})
       org = create_org_for_user(member, %{name: "Solo", slug: "solo"})
 
       assert_raise Invalid, fn ->
@@ -132,7 +132,7 @@ defmodule FluxVale.Accounts.OrganizationTest do
 
   describe "get_by_slug / get_by_id" do
     test "a member can look up their organization by slug or id" do
-      member = Ash.Seed.seed!(User, %{email: "lookup@example.com"})
+      member = build_user(%{email: "lookup@example.com"})
       org = create_org_for_user(member, %{name: "Lookup", slug: "lookup"})
 
       assert {:ok, found} = Organization.get_by_slug("lookup", actor: member)

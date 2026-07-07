@@ -25,7 +25,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
 
   describe "create" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "cluster-test@example.com"})
+      user = build_user(%{email: "cluster-test@example.com"})
       {:ok, user: user}
     end
 
@@ -231,7 +231,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
 
   describe "read" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "cluster-read@example.com"})
+      user = build_user(%{email: "cluster-read@example.com"})
 
       cluster =
         Cluster.create!(
@@ -279,7 +279,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
 
   describe "update" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "cluster-update@example.com"})
+      user = build_user(%{email: "cluster-update@example.com"})
 
       cluster =
         Cluster.create!(
@@ -331,7 +331,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
 
   describe "destroy" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "cluster-destroy@example.com"})
+      user = build_user(%{email: "cluster-destroy@example.com"})
       {:ok, user: user}
     end
 
@@ -358,7 +358,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
 
   describe "enums" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "cluster-enums@example.com"})
+      user = build_user(%{email: "cluster-enums@example.com"})
       {:ok, user: user}
     end
 
@@ -413,7 +413,7 @@ defmodule FluxVale.Infrastructure.ClusterTest do
 
   describe "perform_health_check/1" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "cluster-health@example.com"})
+      user = build_user(%{email: "cluster-health@example.com"})
 
       cluster =
         Cluster.create!(

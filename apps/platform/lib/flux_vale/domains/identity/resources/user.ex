@@ -55,7 +55,7 @@ defmodule FluxVale.Identity.User do
   end
 
   actions do
-    defaults [:read, :destroy, create: [:email], update: []]
+    defaults [:read, :destroy, create: [:email, :username], update: []]
 
     read :get_by_id do
       argument :id, :uuid, allow_nil?: false
@@ -113,10 +113,28 @@ defmodule FluxVale.Identity.User do
     end
   end
 
+  validations do
+    validate match(:username, ~r/^[a-z0-9][a-z0-9-]*[a-z0-9]$/),
+      on: :create,
+      message: "must contain only lowercase alphanumeric characters and hyphens"
+
+    validate string_length(:username, min: 3, max: 39),
+      on: :create
+  end
+
   attributes do
     uuid_primary_key :id
 
     attribute :email, :ci_string do
+      allow_nil? false
+      public? true
+    end
+
+    # Identity handle for the personal-account model. Populated at signup from
+    # the OIDC `preferred_username` claim (sanitized) or a dev-login default.
+    # Set once on first create; not in register_with_authentik's upsert_fields,
+    # so it is never silently overwritten on re-login.
+    attribute :username, :string do
       allow_nil? false
       public? true
     end
@@ -153,6 +171,7 @@ defmodule FluxVale.Identity.User do
   # single-tenant system where we control Authentik.
   identities do
     identity :unique_email, [:email]
+    identity :unique_username, [:username]
     identity :unique_oidc_sub, [:oidc_sub], nils_distinct?: true
   end
 end

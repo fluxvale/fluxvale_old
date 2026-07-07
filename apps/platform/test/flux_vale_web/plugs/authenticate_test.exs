@@ -20,10 +20,7 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
     end
 
     test "assigns user when valid session exists", %{conn: conn} do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "test@example.com"})
-        |> Ash.create()
+      user = build_user(email: "test@example.com")
 
       conn2 =
         conn
@@ -52,10 +49,7 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
 
   describe "call/2 with a bearer token (PAT)" do
     setup do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "pat-owner@example.com"})
-        |> Ash.create()
+      user = build_user(email: "pat-owner@example.com")
 
       {:ok, token, _claims} = Jwt.token_for_user(user)
       {:ok, user: user, token: token}
@@ -98,10 +92,7 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
     # PAT must not also kill the owner's web (OIDC) session. Pins the fallback
     # so a future refactor can't silently break it.
     test "falls back to the session when the bearer token is invalid", %{conn: conn} do
-      {:ok, other} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "session-user@example.com"})
-        |> Ash.create()
+      other = build_user(email: "session-user@example.com")
 
       conn2 =
         conn
@@ -114,10 +105,7 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
     end
 
     test "assigns nil for an expired PAT", %{conn: conn} do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "expired@example.com"})
-        |> Ash.create()
+      user = build_user(email: "expired@example.com")
 
       past = DateTime.to_unix(DateTime.utc_now()) - 10
       {:ok, token, _claims} = Jwt.token_for_user(user, %{"exp" => past})
@@ -134,10 +122,7 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
     # bearer-first, session-fallback ordering. Session has a *different* user;
     # the bearer token's owner must win.
     test "prefers a bearer token over the session", %{conn: conn, token: token, user: user} do
-      {:ok, other} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "other@example.com"})
-        |> Ash.create()
+      other = build_user(email: "other@example.com")
 
       conn2 =
         conn
@@ -155,10 +140,7 @@ defmodule FluxValeWeb.Plugs.AuthenticateTest do
     # key. create_pat passes a far-future exp via extra_claims; this confirms the
     # override takes precedence over Joken's generated exp.
     test "a custom exp claim overrides the default lifetime" do
-      {:ok, user} =
-        Identity.User
-        |> Ash.Changeset.for_create(:create, %{email: "exp-check@example.com"})
-        |> Ash.create()
+      user = build_user(email: "exp-check@example.com")
 
       now = DateTime.to_unix(DateTime.utc_now())
       far = now + 365 * 24 * 60 * 60

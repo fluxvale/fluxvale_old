@@ -14,7 +14,7 @@ defmodule FluxValeWeb.Controllers.AppVersionApiTest do
   alias FluxVale.Identity.User
 
   setup %{conn: conn} do
-    user = Ash.Seed.seed!(User, %{email: "catalog-api@example.com"})
+    user = build_user(%{email: "catalog-api@example.com"})
 
     category = Ash.Seed.seed!(Category, %{name: "Cat", slug: "cat", description: "d"})
     app = Ash.Seed.seed!(App, %{name: "App", slug: "app", category_id: category.id})

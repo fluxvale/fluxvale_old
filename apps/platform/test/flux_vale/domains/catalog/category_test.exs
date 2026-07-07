@@ -7,7 +7,7 @@ defmodule FluxVale.Catalog.CategoryTest do
 
   describe "create" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "category-test@example.com"})
+      user = build_user(%{email: "category-test@example.com"})
       {:ok, user: user}
     end
 
@@ -56,7 +56,7 @@ defmodule FluxVale.Catalog.CategoryTest do
 
   describe "read" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "category-read@example.com"})
+      user = build_user(%{email: "category-read@example.com"})
       category = Category.create!(%{name: "Read", slug: "read-test"}, actor: user)
       {:ok, category: category, user: user}
     end
@@ -80,7 +80,7 @@ defmodule FluxVale.Catalog.CategoryTest do
 
   describe "destroy" do
     test "deletes a category" do
-      user = Ash.Seed.seed!(User, %{email: "category-destroy@example.com"})
+      user = build_user(%{email: "category-destroy@example.com"})
       category = Category.create!(%{name: "Destroy", slug: "destroy-test"}, actor: user)
       Category.destroy!(category, actor: user)
 

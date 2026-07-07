@@ -39,7 +39,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "create" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "test@example.com"})
+      user = build_user(%{email: "test@example.com"})
 
       cluster =
         Cluster.create!(
@@ -376,7 +376,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "create with region → cluster resolution" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "region@example.com"})
+      user = build_user(%{email: "region@example.com"})
 
       eu_cluster =
         Cluster.create!(
@@ -459,7 +459,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "create with derive image/port from AppVersion" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "derive@example.com"})
+      user = build_user(%{email: "derive@example.com"})
 
       cluster =
         Cluster.create!(
@@ -591,7 +591,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "create with configurable env vars schema" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "schema@example.com"})
+      user = build_user(%{email: "schema@example.com"})
 
       cluster =
         Cluster.create!(
@@ -906,7 +906,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "read" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "read@example.com"})
+      user = build_user(%{email: "read@example.com"})
 
       cluster =
         Cluster.create!(
@@ -955,7 +955,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "update" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "update@example.com"})
+      user = build_user(%{email: "update@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1031,7 +1031,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "destroy" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "destroy@example.com"})
+      user = build_user(%{email: "destroy@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1072,7 +1072,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "deploy/1" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "deploy@example.com"})
+      user = build_user(%{email: "deploy@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1418,7 +1418,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "stop/1 and start/1" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "stopstart@example.com"})
+      user = build_user(%{email: "stopstart@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1543,7 +1543,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "destroy_k8s/1" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "destroyk8s@example.com"})
+      user = build_user(%{email: "destroyk8s@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1668,7 +1668,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "destroy with K8s cleanup" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "destroy-running@example.com"})
+      user = build_user(%{email: "destroy-running@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1824,7 +1824,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "deploy error handling" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "deploy-error@example.com"})
+      user = build_user(%{email: "deploy-error@example.com"})
 
       cluster =
         Cluster.create!(
@@ -1842,7 +1842,7 @@ defmodule FluxVale.Infrastructure.PodTest do
     end
 
     test "returns error for non-existent pod ID" do
-      user = Ash.Seed.seed!(User, %{email: "no-pod@example.com"})
+      user = build_user(%{email: "no-pod@example.com"})
       non_existent_id = Ecto.UUID.generate()
       assert {:error, _error} = Pod.get_by_id(non_existent_id, actor: user)
     end
@@ -1913,7 +1913,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "relationships" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "relationship@example.com"})
+      user = build_user(%{email: "relationship@example.com"})
 
       cluster =
         Cluster.create!(
@@ -2044,7 +2044,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "slug collision retry" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "collision-test@example.com"})
+      user = build_user(%{email: "collision-test@example.com"})
 
       cluster =
         Cluster.create!(
@@ -2193,7 +2193,7 @@ defmodule FluxVale.Infrastructure.PodTest do
 
   describe "state transition validations" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "state-test@example.com"})
+      user = build_user(%{email: "state-test@example.com"})
 
       cluster =
         Cluster.create!(

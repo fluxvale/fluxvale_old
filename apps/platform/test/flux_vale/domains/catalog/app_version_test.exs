@@ -15,7 +15,7 @@ defmodule FluxVale.Catalog.AppVersionTest do
 
   describe "create" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "version-test@example.com"})
+      user = build_user(%{email: "version-test@example.com"})
       app = create_app!(user, "versioned-app")
       {:ok, user: user, app: app}
     end
@@ -124,7 +124,7 @@ defmodule FluxVale.Catalog.AppVersionTest do
 
   describe "read" do
     setup do
-      user = Ash.Seed.seed!(User, %{email: "version-read@example.com"})
+      user = build_user(%{email: "version-read@example.com"})
       app = create_app!(user, "read-versioned-app")
 
       version =

@@ -21,6 +21,7 @@ defmodule FluxValeWeb.ConnCase do
     quote do
       use FluxValeWeb, :verified_routes
 
+      import FluxVale.DataCase
       import FluxValeWeb.ConnCase
       import Phoenix.ConnTest
       import Plug.Conn
