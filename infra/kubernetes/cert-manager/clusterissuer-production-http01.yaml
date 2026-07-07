@@ -1,0 +1,33 @@
+---
+# ClusterIssuer for Let's Encrypt (Production) using HTTP-01 challenge.
+#
+# Used by per-domain Certificate CRDs for custom domains (fluxvale-i2q.4).
+# Unlike letsencrypt-production (DNS-01/Cloudflare), HTTP-01 does not require
+# control over the user's DNS — cert-manager serves the ACME challenge via a
+# transient Ingress routed by Traefik. This lets us issue certs for domains
+# we do not own (the user's own apex/subdomain CNAME'd at us).
+#
+# A separate ACME account key is used (vs letsencrypt-production) to avoid
+# read/write races between the two issuers on a shared secret.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-production-http01
+  labels:
+    app.kubernetes.io/name: letsencrypt-production-http01
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/issuer-type: production
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: terence@fluxvale.app
+    privateKeySecretRef:
+      name: letsencrypt-production-http01-account-key
+    solvers:
+      - http01:
+          ingress:
+            # Traefik is the platform ingress controller; the Helm chart
+            # registers the `traefik` IngressClass. cert-manager creates a
+            # standard Ingress (not IngressRoute) annotated with this class to
+            # serve /.well-known/acme-challenge/.
+            ingressClassName: traefik

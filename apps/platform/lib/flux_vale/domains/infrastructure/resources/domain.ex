@@ -48,7 +48,12 @@ defmodule FluxVale.Infrastructure.Domain do
     defaults [
       :read,
       :destroy,
-      update: [:status, :certificate_secret_name, :status_message]
+      # :status is intentionally NOT accepted here — it moves only via the
+      # :verify action (fluxvale-i2q.4 PR 2 Step 3) and the deferred
+      # verified->active reconciliation worker. certificate_secret_name and
+      # status_message are internal-bookkeeping fields updated alongside
+      # status transitions.
+      update: [:certificate_secret_name, :status_message]
     ]
 
     create :create do

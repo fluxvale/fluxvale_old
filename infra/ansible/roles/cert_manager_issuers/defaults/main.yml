@@ -34,3 +34,10 @@ cert_manager_issuers_test_domain: "test.fluxvale.app"
 
 # Production wildcard certificate domain
 cert_manager_issuers_wildcard_domain: "*.fluxvale.app"
+
+# HTTP-01 ClusterIssuer for custom domains (letsencrypt-production-http01).
+# Used by per-domain Certificate CRDs where we cannot perform DNS-01 because
+# the user controls the DNS. Solver creates a transient Ingress routed by the
+# Traefik IngressClass.
+cert_manager_issuers_http01_issuer_name: "letsencrypt-production-http01"
+cert_manager_issuers_http01_ingress_class: "traefik"

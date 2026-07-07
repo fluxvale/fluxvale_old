@@ -3,6 +3,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
   use Mimic
 
   alias Ash.Error.Invalid
+  alias Ash.Error.Unknown
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
   alias FluxVale.Identity.User
@@ -89,15 +90,6 @@ defmodule FluxVale.Infrastructure.DomainTest do
       end
     end
 
-    test "validates status enum values", %{pod: pod, user: user} do
-      domain =
-        Domain.create!(%{name: "enum.example.com", pod_id: pod.id}, actor: user)
-
-      assert_raise Invalid, ~r/is invalid/, fn ->
-        Domain.update!(domain, %{status: :bogus}, actor: user)
-      end
-    end
-
     test "requires pod_id" do
       assert_raise Invalid, ~r/is required/, fn ->
         Domain.create!(%{name: "no-pod.example.com"},
@@ -176,7 +168,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
   end
 
   describe "update" do
-    test "updates status, certificate_secret_name, and status_message", %{
+    test "updates certificate_secret_name and status_message (status is not accepted)", %{
       pod: pod,
       user: user
     } do
@@ -189,14 +181,15 @@ defmodule FluxVale.Infrastructure.DomainTest do
         Domain.update!(
           domain,
           %{
-            status: :verified,
             certificate_secret_name: "update-example-com-tls",
             status_message: "CNAME verified, cert requested"
           },
           actor: user
         )
 
-      assert updated.status == :verified
+      # status is intentionally not on the :update accept list — it moves only
+      # via :verify (fluxvale-i2q.4 PR 2 Step 3). The default :pending sticks.
+      assert updated.status == :pending
       assert updated.certificate_secret_name == "update-example-com-tls"
       assert updated.status_message == "CNAME verified, cert requested"
     end
@@ -230,7 +223,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
       other = Ash.Seed.seed!(User, %{email: "toucher@example.com"})
 
       assert_raise Ash.Error.Forbidden, fn ->
-        Domain.update!(domain, %{status: :active}, actor: other)
+        Domain.update!(domain, %{status_message: "hax"}, actor: other)
       end
     end
   end
@@ -246,6 +239,160 @@ defmodule FluxVale.Infrastructure.DomainTest do
 
       assert_raise Invalid, ~r/record not found/, fn ->
         Domain.get_by_id!(domain.id, actor: user)
+      end
+    end
+  end
+
+  describe "status state machine (Domain.StatusTransition)" do
+    # The validation is wired into the :verify action in Step 3; these tests
+    # drive it directly to lock the state-machine contract before the action
+    # exists. An in-memory %Domain{} struct is enough — the validation only
+    # reads changeset.data.status and get_attribute(:status), no persistence.
+    alias FluxVale.Infrastructure.Domain.StatusTransition
+
+    defp transition_result(old_status, new_status) do
+      %Domain{status: old_status, name: "sm.test"}
+      |> Ash.Changeset.for_update(:update, %{}, authorize?: false)
+      |> Ash.Changeset.force_change_attribute(:status, new_status)
+      |> StatusTransition.validate([], %{})
+    end
+
+    test "allows pending -> verified" do
+      assert :ok == transition_result(:pending, :verified)
+    end
+
+    test "allows pending -> error" do
+      assert :ok == transition_result(:pending, :error)
+    end
+
+    test "allows verified -> active" do
+      assert :ok == transition_result(:verified, :active)
+    end
+
+    test "allows verified -> error" do
+      assert :ok == transition_result(:verified, :error)
+    end
+
+    test "allows active -> error" do
+      assert :ok == transition_result(:active, :error)
+    end
+
+    test "allows error -> pending (retry)" do
+      assert :ok == transition_result(:error, :pending)
+    end
+
+    test "forbids skipping verify (pending -> active)" do
+      assert {:error, _error} = transition_result(:pending, :active)
+    end
+
+    test "forbids pending -> running-equivalent (no such transition)" do
+      assert {:error, _error} = transition_result(:active, :pending)
+    end
+
+    test "forbids verified -> pending (must go through error)" do
+      assert {:error, _error} = transition_result(:verified, :pending)
+    end
+  end
+
+  describe "global uniqueness of active domain names" do
+    # A domain name resolves to one target, so it can only be live on one pod.
+    # The :verify action (Step 3) checks this at the app layer; the partial
+    # unique index (domains_name_active_unique) is the DB-level backstop. Two
+    # pending rows with the same name must coexist; two verified/active rows
+    # must not. The index is a raw DB constraint (not an Ash identity), so a
+    # violation surfaces as Ecto.ConstraintError, not Ash.Error.Invalid.
+    test "two pending domains with the same name coexist", %{pod: pod, user: user} do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Other Pod For Uniqueness",
+            cluster_id: pod.cluster_id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      Ash.Seed.seed!(Domain, %{
+        name: "dupe.example.com",
+        status: :pending,
+        pod_id: pod.id,
+        user_id: user.id
+      })
+
+      # Same name, different pod, both pending — allowed.
+      Ash.Seed.seed!(Domain, %{
+        name: "dupe.example.com",
+        status: :pending,
+        pod_id: other_pod.id,
+        user_id: user.id
+      })
+    end
+
+    test "two active domains with the same name are rejected by the DB index", %{
+      pod: pod,
+      user: user
+    } do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Other Pod For Active Dupe",
+            cluster_id: pod.cluster_id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      Ash.Seed.seed!(Domain, %{
+        name: "live.example.com",
+        status: :active,
+        pod_id: pod.id,
+        user_id: user.id
+      })
+
+      # Same name, different pod, both active — DB partial unique index rejects.
+      # AshPostgres wraps the unknown constraint (not an Ash identity) as
+      # Ash.Error.Unknown; the raw constraint name appears in the message.
+      assert_raise Unknown, ~r/domains_name_active_unique/, fn ->
+        Ash.Seed.seed!(Domain, %{
+          name: "live.example.com",
+          status: :active,
+          pod_id: other_pod.id,
+          user_id: user.id
+        })
+      end
+    end
+
+    test "verified and active with the same name are rejected (both live states)", %{
+      pod: pod,
+      user: user
+    } do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Other Pod For Mixed Dupe",
+            cluster_id: pod.cluster_id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      Ash.Seed.seed!(Domain, %{
+        name: "mixed.example.com",
+        status: :verified,
+        pod_id: pod.id,
+        user_id: user.id
+      })
+
+      assert_raise Unknown, ~r/domains_name_active_unique/, fn ->
+        Ash.Seed.seed!(Domain, %{
+          name: "mixed.example.com",
+          status: :active,
+          pod_id: other_pod.id,
+          user_id: user.id
+        })
       end
     end
   end

@@ -34,6 +34,15 @@
   changed_when: "'unchanged' not in cert_manager_issuers_production_apply.stdout"
   tags: [cert-manager, issuers, install]
 
+- name: Apply ClusterIssuer production HTTP-01 manifest
+  ansible.builtin.command: >
+    kubectl apply -f {{ cert_manager_issuers_manifests_remote_dir }}/clusterissuer-production-http01.yaml
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_production_http01_apply
+  changed_when: "'unchanged' not in cert_manager_issuers_production_http01_apply.stdout"
+  tags: [cert-manager, issuers, install]
+
 - name: Verify ClusterIssuer staging is ready
   ansible.builtin.command: >
     kubectl get clusterissuer letsencrypt-staging
@@ -58,6 +67,19 @@
   retries: 6
   delay: 10
   until: "'True' in cert_manager_issuers_production_ready.stdout"
+  tags: [cert-manager, issuers, verify]
+
+- name: Verify ClusterIssuer production HTTP-01 is ready
+  ansible.builtin.command: >
+    kubectl get clusterissuer letsencrypt-production-http01
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  environment:
+    KUBECONFIG: "{{ cert_manager_issuers_kubeconfig }}"
+  register: cert_manager_issuers_production_http01_ready
+  changed_when: false
+  retries: 6
+  delay: 10
+  until: "'True' in cert_manager_issuers_production_http01_ready.stdout"
   tags: [cert-manager, issuers, verify]
 
 - name: Apply test Certificate manifest
