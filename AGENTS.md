@@ -90,6 +90,14 @@ cd apps/web && npm run generate-types
 
 A CI job (`types-staleness` in `.github/workflows/openapi-diff.yml`) regenerates `types.ts` and fails if the committed file is stale — so any backend change to a public Ash attribute must regenerate `types.ts` in the same PR.
 
+#### Regenerate from a clean build
+
+**Always run `mix clean && mix compile` in `apps/platform` before `npm run generate-types`.** A stale `_build` can produce a `types.ts` that disagrees with CI (which builds from clean). The OpenAPI spec sweeps every resource reachable from the JSON:API router's domains (`Infrastructure`, `Catalog`); non-JSON:API resources (User, Token, Organization) appear as anonymous `""` schemas whose contents depend on enumeration order — which differs between a stale and a clean build. If you see a non-empty `types.ts` diff after adding a non-JSON:API resource, verify with a clean rebuild before committing.
+
+#### Reachability pulls resources into the spec
+
+To keep a new resource **out** of the OpenAPI spec, do **not** make it reachable from `Infrastructure`/`Catalog`. For example, adding a relationship from `User` (reachable via `Pod → user`) to a new non-JSON:API resource pulls that resource into the spec and triggers `types.ts` churn.
+
 ## Development Commands
 
 ### Platform (Phoenix)
@@ -281,6 +289,19 @@ The platform test suite (`apps/platform`) needs PostgreSQL on `localhost:5432` w
 docker run -d --name fluxvale-test-pg \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=flux_vale_test -p 5432:5432 postgres:16-alpine
+```
+
+#### Never debug with `mix run -e` against `MIX_ENV=test`
+
+`mix run -e` writes directly to the database, bypassing the ExUnit sandbox. Any data it inserts persists and collides with future test runs, producing spurious failures that look like real regressions. To probe database behavior, write a one-off test (which runs in a sandboxed transaction) or use `iex -S mix` with explicit transaction wrapping.
+
+#### The test DB is shared across worktrees
+
+All worktrees share the same `fluxvale-test-pg` container and the same `flux_vale_test` database. If one worktree's migrations diverge from another's (e.g., a branch adds a column that `main` doesn't have yet), tests in the other worktree will fail with schema errors (constraint violations, missing columns). If tests fail with unexpected schema errors after switching worktrees, reset the database:
+
+```bash
+cd apps/platform
+MIX_ENV=test mix ecto.drop && MIX_ENV=test mix ecto.create && MIX_ENV=test mix ash.migrate
 ```
 
 ## Agent State Discipline

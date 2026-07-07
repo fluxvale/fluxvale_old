@@ -5,7 +5,6 @@ use std::path::Path;
 
 #[derive(Debug, Deserialize)]
 struct ExcoverallsFile {
-    #[allow(dead_code)]
     name: String,
     #[allow(dead_code)]
     source: String,
@@ -181,6 +180,34 @@ fn web_uncovered_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
     Ok(out)
 }
 
+/// Lines (per excoveralls file name) that are uncovered in the platform
+/// coverage report — coverage hit count == 0 (Some(0)). File names are
+/// relative to apps/platform/ (e.g. "lib/flux_vale/seeds.ex"), so callers
+/// must match them as suffixes of the repo-relative added-line paths.
+fn platform_uncovered_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
+    let path = "apps/platform/cover/excoveralls.json";
+    if !Path::new(path).exists() {
+        return Err(format!("Platform coverage file not found: {}", path));
+    }
+    let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let report: ExcoverallsReport = serde_json::from_str(&content).map_err(|e| e.to_string())?;
+
+    let mut out: HashMap<String, HashSet<usize>> = HashMap::new();
+    for file in &report.source_files {
+        let mut lines: HashSet<usize> = HashSet::new();
+        for (i, hit) in file.coverage.iter().enumerate() {
+            // coverage[i] corresponds to 1-indexed line i+1; Some(0) = uncovered.
+            if let Some(0) = hit {
+                lines.insert(i + 1);
+            }
+        }
+        if !lines.is_empty() {
+            out.insert(file.name.clone(), lines);
+        }
+    }
+    Ok(out)
+}
+
 /// Lines added on the current branch vs origin/main, as repo-relative paths.
 /// Returns Ok(empty) if origin/main is unavailable (so the caller can skip).
 fn diff_added_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
@@ -246,7 +273,7 @@ enum PatchCoverage {
     Uncovered(Vec<(String, usize)>),
 }
 
-/// Intersect uncovered web lines with added lines on the branch.
+/// Intersect uncovered lines (web + platform) with added lines on the branch.
 fn check_patch_coverage() -> PatchCoverage {
     let added = match diff_added_lines() {
         Ok(m) => m,
@@ -255,22 +282,55 @@ fn check_patch_coverage() -> PatchCoverage {
     if added.is_empty() {
         return PatchCoverage::Skipped("no diff vs origin/main".to_string());
     }
-    let uncovered = match web_uncovered_lines() {
-        Ok(m) => m,
-        Err(e) => return PatchCoverage::Skipped(format!("no web coverage ({})", e)),
-    };
+
     let mut misses: Vec<(String, usize)> = Vec::new();
-    for (rel, lines) in &added {
-        for (abs, uncov) in &uncovered {
-            if abs.ends_with(rel.as_str()) {
-                for ln in lines {
-                    if uncov.contains(ln) {
-                        misses.push((rel.clone(), *ln));
+    let mut checked_at_least_one = false;
+
+    // Web patch coverage: vitest paths are absolute, added-line paths are
+    // repo-relative, so match abs.ends_with(rel).
+    match web_uncovered_lines() {
+        Ok(uncovered) => {
+            checked_at_least_one = true;
+            for (rel, lines) in &added {
+                for (abs, uncov) in &uncovered {
+                    if abs.ends_with(rel.as_str()) {
+                        for ln in lines {
+                            if uncov.contains(ln) {
+                                misses.push((rel.clone(), *ln));
+                            }
+                        }
                     }
                 }
             }
         }
+        Err(_) => {} // skip web if no coverage report
     }
+
+    // Platform patch coverage: excoveralls names are relative to apps/platform/
+    // (e.g. "lib/flux_vale/seeds.ex"), added-line paths are repo-relative
+    // (e.g. "apps/platform/lib/flux_vale/seeds.ex"), so match rel.ends_with(name).
+    match platform_uncovered_lines() {
+        Ok(uncovered) => {
+            checked_at_least_one = true;
+            for (rel, lines) in &added {
+                for (cov_name, uncov) in &uncovered {
+                    if rel.ends_with(cov_name.as_str()) {
+                        for ln in lines {
+                            if uncov.contains(ln) {
+                                misses.push((rel.clone(), *ln));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Err(_) => {} // skip platform if no coverage report
+    }
+
+    if !checked_at_least_one {
+        return PatchCoverage::Skipped("no coverage reports found".to_string());
+    }
+
     misses.sort();
     misses.dedup();
     if misses.is_empty() {
