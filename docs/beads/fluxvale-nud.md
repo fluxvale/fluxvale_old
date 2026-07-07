@@ -35,8 +35,9 @@ This skill is the "process quality" companion to `quality-gate` (which validates
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** In Progress — PR #249 open
 - **Claimed at:** 2026-07-07
+- **PR:** https://github.com/fluxvale/fluxvale/pull/249
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**
