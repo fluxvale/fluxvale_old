@@ -56,9 +56,18 @@ defmodule FluxVale.Infrastructure.Cluster do
         :api_endpoint,
         :kubeconfig_path,
         :environment,
-        :domain
+        :domain,
+        :ingress_host
       ],
-      update: [:name, :region, :api_endpoint, :kubeconfig_path, :environment, :domain]
+      update: [
+        :name,
+        :region,
+        :api_endpoint,
+        :kubeconfig_path,
+        :environment,
+        :domain,
+        :ingress_host
+      ]
     ]
 
     read :get_by_id do
@@ -221,6 +230,16 @@ defmodule FluxVale.Infrastructure.Cluster do
     end
 
     attribute :domain, :string do
+      allow_nil? true
+      public? true
+    end
+
+    # The cluster's ingress IP or canonical hostname (e.g. "203.0.113.10" or
+    # "eu-ingress.fluxvale.app") that user custom-domain CNAME/A records must
+    # resolve to. Used by Domain :verify (fluxvale-i2q.4 PR 2) as the expected
+    # target for Dns.resolves_to?/2. Per-cluster, mirroring :domain and
+    # :kubeconfig_path — clusters in different regions have different ingresses.
+    attribute :ingress_host, :string do
       allow_nil? true
       public? true
     end

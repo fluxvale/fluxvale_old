@@ -37,20 +37,28 @@ defmodule FluxVale.Seeds do
   Uses `kubeconfig_path: nil` so the K8s client auto-discovers the connection:
   in-cluster service account in staging/prod, `KUBECONFIG_PATH` env var in dev.
 
-  The `domain` is read from the `APP_DOMAIN` env var. On existing clusters,
-  the domain is updated if it differs — this allows the seed to correct a
-  nil domain on deployments that predate the APP_DOMAIN env var.
+  The `domain` is read from the `APP_DOMAIN` env var and `ingress_host` from the
+  `INGRESS_HOST` env var. On existing clusters, both are updated if they differ
+  — this allows the seed to correct nil values on deployments that predate the
+  env var. `ingress_host` is the cluster's ingress IP/hostname that user
+  custom-domain CNAMEs must resolve to (fluxvale-i2q.4).
 
   Idempotent — looks up by slug before creating.
   """
   @spec seed_clusters! :: :ok
   def seed_clusters! do
     domain = System.get_env("APP_DOMAIN")
+    ingress_host = System.get_env("INGRESS_HOST")
 
     case Cluster.get_by_slug("eu-default", authorize?: false) do
       {:ok, cluster} ->
-        if domain && cluster.domain != domain do
-          Cluster.update!(cluster, %{domain: domain}, authorize?: false)
+        updates =
+          %{}
+          |> maybe_put(:domain, domain, cluster.domain)
+          |> maybe_put(:ingress_host, ingress_host, cluster.ingress_host)
+
+        if updates != %{} do
+          Cluster.update!(cluster, updates, authorize?: false)
         end
 
         :ok
@@ -64,6 +72,7 @@ defmodule FluxVale.Seeds do
             region: "eu",
             environment: :production,
             domain: domain,
+            ingress_host: ingress_host,
             api_endpoint: "in-cluster",
             kubeconfig_path: nil
           },
@@ -148,4 +157,12 @@ defmodule FluxVale.Seeds do
         # coveralls-ignore-stop
     end
   end
+
+  # Builds a changeset of only the env-var-backed fields whose value differs
+  # from the existing cluster row. Returns an empty map when nothing changed,
+  # so the seed skips a no-op Cluster.update! call. nil and unchanged values
+  # are folded into one guard to avoid a hard-to-test no-op branch.
+  defp maybe_put(updates, _field, new_value, current) when is_nil(new_value) or current == new_value, do: updates
+
+  defp maybe_put(updates, field, new_value, _current), do: Map.put(updates, field, new_value)
 end
