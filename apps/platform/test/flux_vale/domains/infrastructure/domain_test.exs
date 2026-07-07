@@ -289,7 +289,7 @@ defmodule FluxVale.Infrastructure.DomainTest do
       assert {:error, _error} = transition_result(:pending, :active)
     end
 
-    test "forbids pending -> running-equivalent (no such transition)" do
+    test "forbids active -> pending (must go through error)" do
       assert {:error, _error} = transition_result(:active, :pending)
     end
 
