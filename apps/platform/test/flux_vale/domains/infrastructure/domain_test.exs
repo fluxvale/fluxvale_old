@@ -292,6 +292,21 @@ defmodule FluxVale.Infrastructure.DomainTest do
     test "forbids verified -> pending (must go through error)" do
       assert {:error, _error} = transition_result(:verified, :pending)
     end
+
+    test "init/1 returns empty opts" do
+      assert {:ok, []} = StatusTransition.init([])
+    end
+
+    test "atomic?/0 is false (non-atomic validation)" do
+      refute StatusTransition.atomic?()
+    end
+
+    test "describe/1 returns a state-machine message" do
+      described = StatusTransition.describe([])
+
+      assert [{:message, message}, {:vars, []}] = described
+      assert message =~ "state machine"
+    end
   end
 
   describe "global uniqueness of active domain names" do
