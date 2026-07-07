@@ -172,4 +172,54 @@ describe("PodEnvVarEditor", () => {
     // Should report no error when duplicate is resolved
     expect(mockOnErrorChange).toHaveBeenLastCalledWith(false);
   });
+
+  it("flags a reserved key and reports onErrorChange", async () => {
+    const user = userEvent.setup();
+    const mockOnErrorChange = vi.fn();
+
+    render(
+      <PodEnvVarEditor
+        value={{}}
+        onChange={mockOnChange}
+        onErrorChange={mockOnErrorChange}
+        reservedKeys={["SMTP_HOST"]}
+      />
+    );
+
+    // Initially no error
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(false);
+
+    // Type a reserved key
+    const keyInput = screen.getByPlaceholderText("Key");
+    await user.type(keyInput, "SMTP_HOST");
+
+    // Should show "Reserved key" error and report it
+    expect(screen.getByText("Reserved key")).toBeInTheDocument();
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("clears onErrorChange when the reserved collision is resolved", async () => {
+    const user = userEvent.setup();
+    const mockOnErrorChange = vi.fn();
+
+    render(
+      <PodEnvVarEditor
+        value={{}}
+        onChange={mockOnChange}
+        onErrorChange={mockOnErrorChange}
+        reservedKeys={["SMTP_HOST"]}
+      />
+    );
+
+    const keyInput = screen.getByPlaceholderText("Key");
+    await user.type(keyInput, "SMTP_HOST");
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(true);
+
+    // Rename to a non-reserved key
+    await user.clear(keyInput);
+    await user.type(keyInput, "MY_VAR");
+
+    expect(mockOnErrorChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByText("Reserved key")).not.toBeInTheDocument();
+  });
 });
