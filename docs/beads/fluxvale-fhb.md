@@ -30,6 +30,7 @@ The web UI covers ~90% of the catalog (small/medium files, configs, backup resto
 - **Authz: pod-owner-only.** Reuses the existing pod ownership model — only the user who owns a pod can access its files. No new auth system.
 - **Upload chunking protocol: TBD in `.6`.** Evaluate `tus` vs custom chunking during implementation; the task owner decides based on reliability/complexity tradeoff.
 - **No file previewers in scope.** Image/video/PDF preview deferred to a future enhancement — the MVP is browse/upload/download/manage only.
+- **SFTP epic (`fluxvale-vfz`) is fully decoupled — confirmed by `vfz.1` spike (2026-07-08).** The SFTP spike chose Candidate A (per-pod SFTPGo sidecar), rejecting the exec-backed option (C) that would have shared this epic's `pods/exec` RBAC and exec client. `fhb` and `vfz` now have completely independent architectures and can run in true parallel. No coordination needed on `.1`/`.2`.
 
 ## Sub-task Breakdown
 | Issue | Task | Layer | Deps |
