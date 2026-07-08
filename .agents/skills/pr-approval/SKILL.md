@@ -165,14 +165,11 @@ If this is a **PM-only branch** (`pm/...`) or there is no beads issue:
 
 - **Skip this step.** No task doc to update.
 
-If there **is** a beads issue, append a completion section to the task document in `docs/beads/`:
+If there **is** a beads issue, ensure the task document's `## Completion` block is finalized.
 
-```bash
-# Identify the doc file
-DOC="docs/beads/<issue-id>.md"
-```
+> **Prefer finalizing the doc at quality-gate handoff, not here.** The `## Completion` block (with the PR number — known at PR creation) should have been written at quality-gate Step 8c / 11c when the PR was handed off for review (see root AGENTS.md "Record PR state durably"). If it was, this step is a **no-op** and you skip Step 5's commit — which matters: a post-approval commit re-triggers CI and blocks the immediate merge (the fluxvale-422 friction). Only edit the doc here if its Completion block is genuinely missing or lacks the PR number.
 
-Append a "Completion" section at the bottom:
+If the doc still needs the completion summary, append it now:
 
 ```markdown
 ## Completion
@@ -194,9 +191,11 @@ Example:
 - **Outcome:** Restructured the Server Provisioning epic into 16 reviewable child issues and updated the quality-gate skill with a Beads Project Management Exemption.
 ```
 
-## Step 5: Commit and Push
+## Step 5: Commit and Push (only if the doc changed)
 
-Stage all changes and commit:
+**If Step 4 made no doc edit** (the Completion block was already finalized at handoff — the common case), **skip this step entirely** and go to Step 6. A commit pushed here re-triggers CI and invalidates the green "CI Complete" check, so `gh pr merge` then fails with *"Required status check CI Complete is expected"* and you wait a full CI cycle just to merge a doc edit. That's the fluxvale-422 friction — avoid it by finalizing the doc before approval.
+
+Only commit and push if you actually changed the task doc:
 
 ```bash
 git add -A
@@ -212,6 +211,8 @@ Push to the feature branch. This adds the commit to the open PR:
 ```bash
 git push
 ```
+
+If you did push a commit here, **wait for CI to go green again before Step 6** (`gh pr checks <N> --watch`), or the merge will be rejected.
 
 ## Step 6: Merge the PR
 
