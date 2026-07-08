@@ -24,3 +24,15 @@ rules:
   - apiGroups: ["traefik.io"]
     resources: ["ingressroutes"]
     verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]
+  # Pods — read access for the in-platform file manager (fluxvale-fhb).
+  # Cluster-scoped because app-<id> namespaces are created dynamically;
+  # `watch` supports live pod status in the pod-detail / file-browser UI.
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  # Pods/exec — run commands inside app pods for file operations
+  # (fluxvale-fhb; app PVC mounted at /data). Granted to both staging and
+  # production bindings; inert until the exec client (fhb.2-.3) ships.
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
