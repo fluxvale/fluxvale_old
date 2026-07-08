@@ -496,6 +496,27 @@ Ash auto-generates presence validations from `allow_nil?: false`. These fire **b
 
 If a field is derived by a change module (e.g., `ResolveClusterFromRegion` sets `cluster_id`), use the `allow_nil?: true` + explicit validation pattern described in the "Intentional Snapshot Omission" section above.
 
+## Formatter (styler) quirks
+
+### Styler rewrites pipes that start at an Ash code_interface bang function
+
+`mix format` (via `styler`) rewrites a pipe whose first step is an Ash code_interface bang function that takes a keyword opts list. For example:
+
+```elixir
+# you write:
+Organization.read!(authorize?: false) |> Enum.filter(&(&1.slug == "x"))
+
+# styler rewrites to (valid, but obscure):
+[authorize?: false] |> Organization.read!() |> Enum.filter(&(&1.slug == "x"))
+```
+
+This is **semantically valid** — `read!/1` accepts the piped keyword list as its opts arg — but it reads as broken (piping a bare keyword list into `read!`). It recurs for any pipe starting at `read!/1`, `get!/1`, etc. To avoid it, bind the read to a variable first, which styler leaves alone:
+
+```elixir
+all = Organization.read!(authorize?: false)
+Enum.filter(all, &(&1.slug == "x"))
+```
+
 ## Security Checklist
 
 ### Session Security
