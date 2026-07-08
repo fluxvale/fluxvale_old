@@ -281,6 +281,19 @@ Other docs:
 
 Platform coverage **must** be run as `MIX_ENV=test mix coveralls.json` from `apps/platform/`. A bare `mix coveralls.json` intermittently fails with "task coveralls.json could not be found" because the task is only registered in the test environment. Coverage totals also have ~0.1% run-to-run variance, so when comparing a branch against `main`, run both with the identical invocation.
 
+#### Mix commands belong in `apps/platform`; the quality-gate script belongs at the repo root
+
+There is **no `mix.exs` or `.formatter.exs` at the repo root**, so `mix format`, `mix lint.ci`, and `mix coveralls.json` **error** when run from the root. A failing command earlier in a `&&`-chain silently skips everything after it — so never blindly run `mix format && mix coveralls.json` from the root; run each `mix` command from `apps/platform`, and run coveralls **last** (after any `mix format`).
+
+The Rust quality-gate script is the opposite: it reads its reports and baseline via **workspace-root-relative** paths (`apps/platform/cover/excoveralls.json`, `.coverage-baseline.json`), so it **must run from the repo root**:
+
+```bash
+# run coveralls from apps/platform, then the script from the repo root
+cargo run --manifest-path .agents/skills/quality-gate/scripts/quality-gate/Cargo.toml
+```
+
+The script now **refuses to trust a stale platform report**: if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you edited source after running coveralls, or a chained `mix format && coveralls` short-circuited so coveralls never ran), the patch check prints `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run coveralls from `apps/platform` and retry. This guards against a silent stale report producing a false "Patch: clean".
+
 ### Local test database
 
 The platform test suite (`apps/platform`) needs PostgreSQL on `localhost:5432` with user/password `postgres`/`postgres` and database `flux_vale_test`. No dev `docker-compose.yml` ships it; start one with:
