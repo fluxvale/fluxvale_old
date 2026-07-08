@@ -516,6 +516,294 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /domains operation on domain resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Filters the query to results with attributes matching the given filter object */
+                    filter?: components["schemas"]["domain-filter"];
+                    /** @description Sort order to apply to the results */
+                    sort?: string;
+                    /** @description Paginates the response with the limit and offset or keyset pagination. */
+                    page?: {
+                        after?: string;
+                        before?: string;
+                        /** @default false */
+                        count?: boolean;
+                        limit?: number;
+                        offset?: number;
+                    };
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for domain
+                         * @example id,name,status,certificate_secret_name,status_message,inserted_at,updated_at,pod_id,user_id
+                         */
+                        domain?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            /** @description An array of resource objects representing a domain */
+                            data?: components["schemas"]["domain"][];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        /** @description /domains operation on domain resource */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for domain
+                         * @example id,name,status,certificate_secret_name,status_message,inserted_at,updated_at,pod_id,user_id
+                         */
+                        domain?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description Request body for the /domains operation on domain resource */
+            requestBody: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: {
+                                name: string;
+                                pod_id?: string | null;
+                            };
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "domain";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["domain"];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/domains/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description /domains/:id operation on domain resource */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for domain
+                         * @example id,name,status,certificate_secret_name,status_message,inserted_at,updated_at,pod_id,user_id
+                         */
+                        domain?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["domain"];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** @description /domains/:id operation on domain resource */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for domain
+                         * @example id,name,status,certificate_secret_name,status_message,inserted_at,updated_at,pod_id,user_id
+                         */
+                        domain?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/domains/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Checks the domain's DNS CNAME and requests a TLS certificate. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for domain
+                         * @example id,name,status,certificate_secret_name,status_message,inserted_at,updated_at,pod_id,user_id
+                         */
+                        domain?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /domains/:id/verify operation on domain resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "domain";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["domain"];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
     "/pods": {
         parameters: {
             query?: never;
@@ -1171,6 +1459,26 @@ export interface components {
             /** @enum {string} */
             not_eq?: "pending" | "deploying" | "running" | "stopped" | "error";
         };
+        "domain-filter-status": {
+            /** @enum {string} */
+            eq?: "pending" | "verified" | "active" | "error";
+            /** @enum {string} */
+            greater_than?: "pending" | "verified" | "active" | "error";
+            /** @enum {string} */
+            greater_than_or_equal?: "pending" | "verified" | "active" | "error";
+            in?: ("pending" | "verified" | "active" | "error")[];
+            /** @enum {string} */
+            is_distinct_from?: "pending" | "verified" | "active" | "error";
+            is_nil?: boolean;
+            /** @enum {string} */
+            is_not_distinct_from?: "pending" | "verified" | "active" | "error";
+            /** @enum {string} */
+            less_than?: "pending" | "verified" | "active" | "error";
+            /** @enum {string} */
+            less_than_or_equal?: "pending" | "verified" | "active" | "error";
+            /** @enum {string} */
+            not_eq?: "pending" | "verified" | "active" | "error";
+        };
         /** @description A "Resource object" representing a pod */
         pod: {
             /** @description An attributes object for a pod */
@@ -1595,6 +1903,40 @@ export interface components {
             like?: string;
             not_eq?: string;
         };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "domain-filter": {
+            and?: components["schemas"]["domain-filter"][];
+            certificate_secret_name?: components["schemas"]["domain-filter-certificate_secret_name"];
+            id?: components["schemas"]["domain-filter-id"];
+            inserted_at?: components["schemas"]["domain-filter-inserted_at"];
+            name?: components["schemas"]["domain-filter-name"];
+            not?: components["schemas"]["domain-filter"];
+            or?: components["schemas"]["domain-filter"][];
+            pod?: components["schemas"]["pod-filter"];
+            pod_id?: components["schemas"]["domain-filter-pod_id"];
+            status?: components["schemas"]["domain-filter-status"];
+            status_message?: components["schemas"]["domain-filter-status_message"];
+            updated_at?: components["schemas"]["domain-filter-updated_at"];
+            user_id?: components["schemas"]["domain-filter-user_id"];
+        };
+        "domain-filter-name": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
         "pod-filter-image": {
             contains?: string;
             eq?: string;
@@ -1609,6 +1951,18 @@ export interface components {
             less_than_or_equal?: string;
             like?: string;
             not_eq?: string;
+        };
+        "domain-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
         };
         "pod-filter-memory_mb": {
             eq?: number;
@@ -1696,6 +2050,26 @@ export interface components {
         };
         /** @description A link MUST be represented as either: a string containing the link's URL or a link object. */
         link: string;
+        "domain-filter-user_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
         /** @description A "Resource object" representing a app */
         app: {
             /** @description An attributes object for a app */
@@ -2289,6 +2663,18 @@ export interface components {
             /** Format: uuid */
             not_eq?: string;
         };
+        "domain-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
         "pod-filter-name": {
             contains?: string;
             eq?: string;
@@ -2305,6 +2691,26 @@ export interface components {
             not_eq?: string;
         };
         "pod-filter-cluster_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
+        "domain-filter-id": {
             /** Format: uuid */
             eq?: string;
             /** Format: uuid */
@@ -2376,6 +2782,76 @@ export interface components {
             like?: string;
             not_eq?: string;
         };
+        /** @description A "Resource object" representing a domain */
+        domain: {
+            /** @description An attributes object for a domain */
+            attributes?: {
+                /** @description Field included by default. */
+                certificate_secret_name?: (string | null) | null;
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /** @description Field included by default. */
+                name: string;
+                /** @description Field included by default. */
+                pod_id?: (string | null) | null;
+                /**
+                 * @description Field included by default.
+                 * @enum {string}
+                 */
+                status: "pending" | "verified" | "active" | "error";
+                /** @description Field included by default. */
+                status_message?: (string | null) | null;
+                /** @description Field included by default. */
+                updated_at: unknown;
+                /** @description Field included by default. */
+                user_id?: (string | null) | null;
+            };
+            id: string;
+            /** @description A relationships object for a domain */
+            relationships?: {
+                pod?: {
+                    /** @description An identifier for pod */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+            };
+            type: string;
+        };
+        "domain-filter-status_message": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
+        "domain-filter-certificate_secret_name": {
+            contains?: string;
+            eq?: string;
+            greater_than?: string;
+            greater_than_or_equal?: string;
+            ilike?: string;
+            in?: string[];
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            is_not_distinct_from?: string;
+            less_than?: string;
+            less_than_or_equal?: string;
+            like?: string;
+            not_eq?: string;
+        };
         "app_version-filter-updated_at": {
             eq?: unknown;
             greater_than?: unknown;
@@ -2416,6 +2892,26 @@ export interface components {
             less_than?: string;
             less_than_or_equal?: string;
             like?: string;
+            not_eq?: string;
+        };
+        "domain-filter-pod_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
             not_eq?: string;
         };
         "cluster-filter-updated_at": {

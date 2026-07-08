@@ -18,6 +18,7 @@ defmodule FluxVale.Infrastructure.Domain do
     otp_app: :flux_vale,
     domain: FluxVale.Infrastructure,
     data_layer: AshPostgres.DataLayer,
+    extensions: [AshJsonApi.Resource],
     authorizers: [Ash.Policy.Authorizer]
 
   alias FluxVale.Clients.K8s.Client
@@ -29,6 +30,20 @@ defmodule FluxVale.Infrastructure.Domain do
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Pod
   alias Kubereq.Kubeconfig
+
+  json_api do
+    type "domain"
+
+    routes do
+      base "/domains"
+
+      index :read
+      get :read
+      post :create
+      delete :destroy
+      patch :verify, route: "/:id/verify"
+    end
+  end
 
   postgres do
     table "domains"
@@ -55,13 +70,41 @@ defmodule FluxVale.Infrastructure.Domain do
   actions do
     defaults [
       :read,
-      :destroy,
       # :status is intentionally NOT accepted here — it moves only via the
       # :verify action and the deferred verified->active reconciliation worker.
       # certificate_secret_name and status_message are internal-bookkeeping
       # fields updated alongside status transitions.
       update: [:certificate_secret_name, :status_message]
     ]
+
+    # Custom destroy: cleans up per-domain K8s resources (IngressRoute +
+    # Certificate CRD) before deleting the DB record. The cleanup is skipped
+    # when the domain was never verified or the pod/namespace no longer exists.
+    destroy :destroy do
+      primary? true
+      require_atomic? false
+
+      change fn changeset, _context ->
+        domain = changeset.data
+
+        if domain_has_k8s_resources?(domain) do
+          Ash.Changeset.before_action(changeset, fn cs ->
+            case cleanup_k8s_resources(domain) do
+              :ok ->
+                cs
+
+              {:error, error} ->
+                Ash.Changeset.add_error(cs,
+                  field: :name,
+                  message: "K8s cleanup failed: #{error}"
+                )
+            end
+          end)
+        else
+          changeset
+        end
+      end
+    end
 
     create :create do
       accept [:name, :pod_id]
@@ -137,6 +180,9 @@ defmodule FluxVale.Infrastructure.Domain do
     validate present(:user_id),
       on: :create,
       message: "is required"
+
+    validate FluxVale.Infrastructure.Domain.ValidatePodOwnership,
+      on: :create
 
     validate match(:name, ~r/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/),
       on: :create,
@@ -364,6 +410,48 @@ defmodule FluxVale.Infrastructure.Domain do
       authorize?: false
     )
     |> Ash.update()
+  end
+
+  # --- Destroy K8s cleanup ---
+
+  defp domain_has_k8s_resources?(%{status: status, certificate_secret_name: cert_secret}) do
+    status in [:verified, :active] and not is_nil(cert_secret)
+  end
+
+  defp cleanup_k8s_resources(domain) do
+    case Ash.load(domain, :pod, authorize?: false) do
+      # coveralls-ignore-next-line - defensive: domain detached from pod
+      {:ok, %{pod: nil}} ->
+        :ok
+
+      {:ok, %{pod: pod}} when is_nil(pod.namespace) ->
+        :ok
+
+      {:ok, %{pod: pod}} ->
+        sanitized = sanitize_domain_name(domain.name)
+
+        with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
+             {:ok, kubeconfig} <- resolve_kubeconfig(cluster),
+             {:ok, _ingress} <-
+               safe_delete(Ingress, kubeconfig, pod.namespace, "app-ingress-#{sanitized}"),
+             {:ok, _cert} <- safe_delete(Certificate, kubeconfig, pod.namespace, sanitized) do
+          :ok
+        else
+          {:error, error} -> {:error, format_error(error)}
+        end
+
+      # coveralls-ignore-next-line - defensive: Ash.load failure
+      {:error, error} ->
+        {:error, format_error(error)}
+    end
+  end
+
+  defp safe_delete(module, kubeconfig, namespace, name) do
+    case module.delete(kubeconfig, namespace, name) do
+      :ok -> {:ok, nil}
+      {:error, %Error{reason: :not_found}} -> {:ok, nil}
+      {:error, _error} = error -> error
+    end
   end
 
   defp format_error(%Error{message: message}), do: message
