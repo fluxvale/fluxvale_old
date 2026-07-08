@@ -690,7 +690,7 @@ gh pr create --title "Setup Beads issue tracking" --body "..."
 
 ### 8c: Record the PR and drive to merge
 
-Immediately after creating the PR, write its number/URL into the beads task doc's `Completion` block (durable state across context truncation). The goal of this whole skill is a **merged** PR — not merely green local gates. After every later fix-and-push, restate the PR's state (pending CI / failing / green) and the next action; never end a turn on a raw CI-log dump without commentary and a plan.
+Immediately after creating the PR, **finalize** the beads task doc's `Completion` block — write the PR number/URL plus a status line (e.g. `PR #N — CI green, awaiting review`). This is durable state across context truncation, and it means `pr-approval` later needs **no post-approval doc commit** (a post-approval push re-triggers CI and blocks the immediate merge — the fluxvale-422 friction). The goal of this whole skill is a **merged** PR — not merely green local gates. After every later fix-and-push, restate the PR's state (pending CI / failing / green) and the next action; never end a turn on a raw CI-log dump without commentary and a plan.
 
 ## Step 9: Wait for CI Checks to Pass
 
