@@ -10,6 +10,7 @@ defmodule FluxVale.Identity.User do
     data_layer: AshPostgres.DataLayer,
     extensions: [AshAuthentication]
 
+  alias FluxVale.Identity.Changes.ProvisionPersonalOrg
   alias FluxVale.Identity.Changes.SetUserFromOidc
   alias FluxVale.Identity.Secrets
 
@@ -110,6 +111,7 @@ defmodule FluxVale.Identity.User do
 
       change AshAuthentication.GenerateTokenChange
       change SetUserFromOidc
+      change ProvisionPersonalOrg
     end
   end
 
