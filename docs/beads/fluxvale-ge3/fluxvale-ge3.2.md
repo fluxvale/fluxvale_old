@@ -50,4 +50,4 @@ This is child `.2` of the **Accounts & Organizations** epic (`fluxvale-ge3`). It
 - ✅ Clean rebuild → `npm run generate-types` shows no `types.ts` churn (no Ash attribute/relationship changed).
 
 ## Completion
-- **Status:** Implementation complete — PR #259 open, awaiting CI + review.
+- **Status:** Implementation complete. PR #259 — CI green (compile/lint/dialyzer/test+coverage/OpenAPI/smoke/codecov-patch all pass), automated review approved. Awaiting engineer approval to merge.
