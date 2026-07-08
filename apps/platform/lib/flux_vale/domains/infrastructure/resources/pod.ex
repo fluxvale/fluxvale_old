@@ -545,11 +545,19 @@ defmodule FluxVale.Infrastructure.Pod do
         # Delete domain DB records directly (bypassing Domain.destroy's K8s
         # cleanup) — namespace deletion below garbage-collects per-domain K8s
         # resources. Using Repo.delete/1 so a K8s error can't block pod teardown.
-        Enum.each(domains, &FluxVale.Repo.delete/1)
+        Enum.each(domains, &delete_domain_record/1)
 
       # coveralls-ignore-next-line - defensive: Domain.get_by_pod DB failure during teardown
       {:error, _error} ->
         :ok
+    end
+  end
+
+  defp delete_domain_record(domain) do
+    case FluxVale.Repo.delete(domain) do
+      {:ok, _domain} -> :ok
+      # coveralls-ignore-next-line - defensive: Repo.delete failure on a valid struct is unlikely
+      {:error, _error} -> :ok
     end
   end
 

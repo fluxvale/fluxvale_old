@@ -181,6 +181,9 @@ defmodule FluxVale.Infrastructure.Domain do
       on: :create,
       message: "is required"
 
+    validate FluxVale.Infrastructure.Domain.ValidatePodOwnership,
+      on: :create
+
     validate match(:name, ~r/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/),
       on: :create,
       message: "must be a valid domain (lowercase letters, digits, dots, and hyphens)"

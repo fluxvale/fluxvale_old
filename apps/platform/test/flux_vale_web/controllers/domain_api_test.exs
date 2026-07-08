@@ -125,7 +125,7 @@ defmodule FluxValeWeb.Controllers.DomainApiTest do
           actor: other_user
         )
 
-      _other_domain =
+      other_domain =
         Domain.create!(%{name: "other.example.com", pod_id: other_pod.id}, actor: other_user)
 
       conn =
@@ -138,6 +138,7 @@ defmodule FluxValeWeb.Controllers.DomainApiTest do
 
       domain_ids = Enum.map(body["data"], & &1["id"])
       assert user_domain.id in domain_ids
+      refute other_domain.id in domain_ids
     end
   end
 
@@ -162,10 +163,21 @@ defmodule FluxValeWeb.Controllers.DomainApiTest do
       conn: conn,
       user: user,
       other_user: other_user,
-      pod: pod
+      cluster: cluster
     } do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Other Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: other_user
+        )
+
       domain =
-        Domain.create!(%{name: "private.example.com", pod_id: pod.id}, actor: other_user)
+        Domain.create!(%{name: "private.example.com", pod_id: other_pod.id}, actor: other_user)
 
       conn =
         conn
@@ -238,6 +250,34 @@ defmodule FluxValeWeb.Controllers.DomainApiTest do
       assert response(conn, 400)
     end
 
+    test "rejects creating a domain on another user's pod", %{
+      conn: conn,
+      user: user,
+      other_user: other_user,
+      cluster: cluster
+    } do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Victim Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: other_user
+        )
+
+      attrs = create_domain_attrs(other_pod, %{"name" => "hijack.example.com"})
+
+      conn =
+        conn
+        |> authenticate(user)
+        |> put_req_header("content-type", "application/vnd.api+json")
+        |> post("/api/json/domains", Jason.encode!(attrs))
+
+      assert response(conn, 400)
+    end
+
     test "enforces 1-domain-per-pod MVP limit", %{conn: conn, user: user, pod: pod} do
       Domain.create!(%{name: "first.example.com", pod_id: pod.id}, actor: user)
 
@@ -275,10 +315,21 @@ defmodule FluxValeWeb.Controllers.DomainApiTest do
       conn: conn,
       user: user,
       other_user: other_user,
-      pod: pod
+      cluster: cluster
     } do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Other Delete Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: other_user
+        )
+
       domain =
-        Domain.create!(%{name: "notyours.example.com", pod_id: pod.id}, actor: other_user)
+        Domain.create!(%{name: "notyours.example.com", pod_id: other_pod.id}, actor: other_user)
 
       conn =
         conn
@@ -422,10 +473,21 @@ defmodule FluxValeWeb.Controllers.DomainApiTest do
       conn: conn,
       user: user,
       other_user: other_user,
-      pod: pod
+      cluster: cluster
     } do
+      other_pod =
+        Pod.create!(
+          %{
+            name: "Other Verify Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: other_user
+        )
+
       domain =
-        Domain.create!(%{name: "noverify.example.com", pod_id: pod.id}, actor: other_user)
+        Domain.create!(%{name: "noverify.example.com", pod_id: other_pod.id}, actor: other_user)
 
       conn =
         conn
