@@ -24,3 +24,4 @@ Session retro (fluxvale-i2q.5, PR #258) surfaced two recurring AshJsonApi knowle
 
 - **Status:** In Progress
 - **Claimed at:** 2026-07-08
+- **Merged via:** PR #261
