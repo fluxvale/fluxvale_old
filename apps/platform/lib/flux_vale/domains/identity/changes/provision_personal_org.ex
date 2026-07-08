@@ -19,6 +19,7 @@ defmodule FluxVale.Identity.Changes.ProvisionPersonalOrg do
     Ash.Changeset.after_action(changeset, fn _changeset, user ->
       case Accounts.provision_personal_org(user) do
         {:ok, _org} -> {:ok, user}
+        # coveralls-ignore-next-line - defensive: provisioning only fails on a DB error during signup
         {:error, error} -> {:error, error}
       end
     end)
