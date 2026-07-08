@@ -119,8 +119,8 @@ After all platform changes compile, run `mix clean && mix compile` then `npm run
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-08
-- **Closed at:**
+- **Closed at:** 2026-07-08
 - **Merged via:** PR #258
-- **Outcome:** Exposed Domain resource through JSON:API with 5 endpoints (index, get, create, destroy+K8s cleanup, verify). 532 tests, 95.18% coverage.
+- **Outcome:** Exposed Domain resource through JSON:API with 5 endpoints (index, get, create, destroy+K8s cleanup, verify). Added cross-tenant pod ownership validation. Simplified Pod's domain teardown. 533 tests, 95.63% coverage.
