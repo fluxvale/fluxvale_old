@@ -52,8 +52,8 @@ bzf.1 (Wallet/ledger) ──► ge3.2
 - `bzf.1` description reflects Organization as the wallet owner.
 
 ## Completion
-- **Status:** In progress — 2/3 children closed (66%).
+- **Status:** Complete — 3/3 children closed.
 - ge3.1 ✓ closed — Organization + Membership resources shipped (`Accounts` domain).
 - ge3.3 ✓ closed — username added to User.
-- ge3.2 ◐ in_progress — personal-org provisioning on signup.
-- **Doc hygiene:** PR #256 corrected stale `kind` column references in the ge3.2 task doc and this epic's beads description (the `Organization` resource has no `kind` attribute).
+- ge3.2 ✓ closed — personal-org provisioning on signup (PR #259).
+- The Accounts & Organizations ownership foundation is shipped; this unblocks the billing epic `fluxvale-bzf` and specifically `fluxvale-bzf.1` (Wallet).

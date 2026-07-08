@@ -4,7 +4,8 @@ defmodule FluxValeWeb.AuthControllerTest do
   """
   use FluxValeWeb.ConnCase, async: true
 
-  alias FluxVale.Identity
+  alias FluxVale.Accounts.Membership
+  alias FluxVale.Accounts.Organization
 
   describe "GET /api/me" do
     test "returns 401 when not authenticated", %{conn: conn} do
@@ -100,5 +101,41 @@ defmodule FluxValeWeb.AuthControllerTest do
 
       assert first_id == second_id
     end
+
+    test "provisions a personal org for the dev user", %{conn: conn} do
+      conn2 = post(conn, "/api/auth/dev-login")
+      dev_id = json_response(conn2, 200)["data"]["id"]
+
+      memberships = memberships_for(dev_id)
+      assert length(memberships) == 1
+      assert hd(memberships).role == :owner
+
+      [org] = orgs_for_member(hd(memberships).organization_id)
+      assert org.slug == "dev"
+    end
+
+    test "does not duplicate the dev user's org on repeated login", %{conn: conn} do
+      post(conn, "/api/auth/dev-login")
+
+      fresh_conn = Phoenix.ConnTest.init_test_session(Phoenix.ConnTest.build_conn(), %{})
+      post(fresh_conn, "/api/auth/dev-login")
+
+      assert length(orgs_by_slug("dev")) == 1
+    end
+  end
+
+  defp memberships_for(user_id) do
+    all = Membership.read!(authorize?: false)
+    Enum.filter(all, &(&1.user_id == user_id))
+  end
+
+  defp orgs_for_member(org_id) do
+    all = Organization.read!(authorize?: false)
+    Enum.filter(all, &(&1.id == org_id))
+  end
+
+  defp orgs_by_slug(slug) do
+    all = Organization.read!(authorize?: false)
+    Enum.filter(all, &(&1.slug == slug))
   end
 end

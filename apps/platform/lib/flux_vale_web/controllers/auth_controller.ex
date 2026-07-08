@@ -8,6 +8,8 @@ defmodule FluxValeWeb.AuthController do
   """
   use FluxValeWeb, :controller
 
+  alias FluxVale.Accounts
+
   @doc """
   Get the current authenticated user.
   """
@@ -97,9 +99,14 @@ defmodule FluxValeWeb.AuthController do
     end
 
     defp find_or_create_dev_user do
-      FluxVale.Identity.User
-      |> Ash.Changeset.for_create(:create, %{email: @dev_email, username: @dev_username})
-      |> Ash.create!(upsert?: true, upsert_identity: :unique_email)
+      user =
+        FluxVale.Identity.User
+        |> Ash.Changeset.for_create(:create, %{email: @dev_email, username: @dev_username})
+        |> Ash.create!(upsert?: true, upsert_identity: :unique_email)
+
+      # Provision a personal org so the dev user mirrors a real signup.
+      Accounts.provision_personal_org!(user)
+      user
     end
   end
 end
