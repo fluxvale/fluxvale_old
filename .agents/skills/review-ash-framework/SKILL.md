@@ -174,14 +174,45 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
    end
    ```
 
-3. **Authorization Bypass**
+3. **Create Policy Ownership (CRITICAL)**
+   - `actor_present()` on create only checks that an actor exists — it does **not** validate that the actor owns the parent resource referenced via a `belongs_to` FK
+   - Without an explicit check, any authenticated user can create a child record on another user's parent (e.g., a `Domain` on another user's `Pod`), enabling resource injection or DoS
+   - **Always require** an explicit ownership validation for resources whose create action accepts a parent FK (e.g., `pod_id`, `cluster_id`):
+     ```elixir
+     # Custom validation module
+     defmodule MyApp.Resource.ValidateParentOwnership do
+       use Ash.Resource.Validation
+
+       @impl Ash.Resource.Validation
+       def validate(changeset, _opts, context) do
+         parent_id = Ash.Changeset.get_attribute(changeset, :parent_id)
+         actor = context.actor
+
+         if is_nil(parent_id) or is_nil(actor) do
+           :ok
+         else
+           case MyApp.Parent.get_by_id(parent_id, actor: actor) do
+             {:ok, _} -> :ok
+             {:error, _} -> {:error, field: :parent_id, message: "not found"}
+           end
+         end
+       end
+
+       @impl Ash.Resource.Validation
+       def atomic?, do: false
+     end
+     ```
+   - Reference it in the resource's `validations` block: `validate MyApp.Resource.ValidateParentOwnership, on: :create`
+   - The parent's `get_by_id` read action already enforces `relates_to_actor_via(:user)`, so a non-owner gets `{:error, _}` and the create is rejected
+
+4. **Authorization Bypass**
    - Check that `authorize?: false` is only used in:
      - Internal system operations (not user-facing)
      - Admin/background job contexts
      - Cases where actor context is genuinely unavailable
    - Never use `authorize?: false` on user-facing actions without explicit justification
 
-4. **Actor Context**
+5. **Actor Context**
    - Verify actor is properly passed in controller/LiveView calls
    - Check that `current_user` is loaded and passed as `actor` in API calls
 
@@ -352,12 +383,28 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
    - Error messages should be user-friendly and actionable
    - Include field context when relevant: `{:error, field: :status, message: "..."}`
 
-2. **Action Results**
+2. **AshJsonApi Error Serialization (CRITICAL)**
+   - `add_error` with bare strings or non-Ash structs (e.g., `FluxVale.Clients.K8s.Error`) produces HTTP 500 (`UnknownError`) or crashes (`KeyError: key :class not found`) — AshJsonApi cannot serialize them
+   - **Always use the keyword-list form** with a `:field` and `:message` to produce a proper 400:
+     ```elixir
+     # WRONG — produces 500 or crash
+     Ash.Changeset.add_error(changeset, "K8s cleanup failed: connection refused")
+     Ash.Changeset.add_error(changeset, %FluxVale.Clients.K8s.Error{message: "..."})
+
+     # CORRECT — produces 400 with JSON:API error body
+     Ash.Changeset.add_error(changeset,
+       field: :name,
+       message: "K8s cleanup failed: #{formatted_message}"
+     )
+     ```
+   - Any `public?` attribute works as `:field` — it just needs to be a real attribute so the error serializes
+
+3. **Action Results**
    - Pattern match on `{:ok, result}` and `{:error, error}` from Ash actions
    - Never silently ignore errors from Ash operations
    - Use `authorize?: false` only internally, with justification
 
-3. **Defensive Code**
+4. **Defensive Code**
    - Coveralls-ignore blocks should be used for genuinely unreachable defensive code
    - Document why the code is hard to test in the ignore comment
 

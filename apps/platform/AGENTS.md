@@ -496,68 +496,6 @@ Ash auto-generates presence validations from `allow_nil?: false`. These fire **b
 
 If a field is derived by a change module (e.g., `ResolveClusterFromRegion` sets `cluster_id`), use the `allow_nil?: true` + explicit validation pattern described in the "Intentional Snapshot Omission" section above.
 
-### `add_error` with bare strings produces 500, not 400
-
-AshJsonApi **cannot serialize** errors passed as bare strings or non-Ash structs (e.g., `FluxVale.Clients.K8s.Error`). They become `Ash.Error.Unknown.UnknownError` → HTTP 500, or crash with `KeyError: key :class not found` in `AshJsonApi.Error.to_json_api_errors/4`.
-
-**Wrong** (produces 500 or crash):
-```elixir
-Ash.Changeset.add_error(changeset, "K8s cleanup failed: connection refused")
-Ash.Changeset.add_error(changeset, %FluxVale.Clients.K8s.Error{message: "...", ...})
-Ash.Changeset.add_error(changeset, Ash.Error.Invalid.exception(errors: [raw_error_struct]))
-```
-
-**Correct** (produces 400 with a proper JSON:API error body):
-```elixir
-Ash.Changeset.add_error(changeset,
-  field: :name,
-  message: "K8s cleanup failed: #{formatted_message}"
-)
-```
-
-The keyword-list form creates an `Ash.Error.Changes.InvalidAttribute` which AshJsonApi serializes as a 400 with a `source.pointer` and `detail`. Use any `public?` attribute as the `:field` — it doesn't have to be semantically perfect, it just needs to be a real attribute so the error serializes correctly.
-
-### `actor_present()` create policy does not validate parent ownership
-
-A create policy of `authorize_if actor_present()` only checks that the actor exists — it does **not** verify that the actor owns the parent resource referenced via a `belongs_to` FK. Without an explicit check, any authenticated user can create a child record on another user's parent (e.g., a `Domain` on another user's `Pod`), enabling resource injection or DoS.
-
-**Always add an explicit ownership validation** for resources whose create action accepts a parent FK (e.g., `pod_id`, `cluster_id`):
-
-```elixir
-# lib/.../resources/domain/validate_pod_ownership.ex
-defmodule FluxVale.Infrastructure.Domain.ValidatePodOwnership do
-  use Ash.Resource.Validation
-
-  alias FluxVale.Infrastructure.Pod
-
-  @impl Ash.Resource.Validation
-  def validate(changeset, _opts, context) do
-    pod_id = Ash.Changeset.get_attribute(changeset, :pod_id)
-    actor = context.actor
-
-    if is_nil(pod_id) or is_nil(actor) do
-      :ok
-    else
-      case Pod.get_by_id(pod_id, actor: actor) do
-        {:ok, _pod} -> :ok
-        {:error, _error} -> {:error, field: :pod_id, message: "not found"}
-      end
-    end
-  end
-
-  @impl Ash.Resource.Validation
-  def atomic?, do: false
-end
-```
-
-Then reference it in the resource's `validations` block:
-
-```elixir
-validate FluxVale.Infrastructure.Domain.ValidatePodOwnership, on: :create
-```
-
-The parent's `get_by_id` read action already enforces `relates_to_actor_via(:user)`, so a non-owner gets `{:error, _}` and the create is rejected with a 400.
-
 ## Security Checklist
 
 ### Session Security
