@@ -523,10 +523,11 @@ defmodule FluxVale.Infrastructure.Pod do
   defp teardown_k8s_resources(kubeconfig, pod) do
     namespace = pod.namespace
 
-    # Tear down per-domain K8s resources + delete domain records first.
-    # The domains FK has ON DELETE RESTRICT, so the pod can't be deleted
-    # while domains reference it.
-    teardown_custom_domains(kubeconfig, namespace, pod)
+    # Delete domain records first — the domains FK has ON DELETE RESTRICT, so
+    # the pod can't be deleted while domains reference it. Per-domain K8s
+    # resources (IngressRoute + Certificate) live in the pod's namespace and
+    # are garbage-collected when the namespace is deleted below.
+    teardown_custom_domains(pod)
 
     with {:ok, _ingress} <- safe_delete(Ingress, kubeconfig, namespace, "app-ingress"),
          {:ok, _service} <- safe_delete(Service, kubeconfig, namespace, "app"),
@@ -538,17 +539,13 @@ defmodule FluxVale.Infrastructure.Pod do
     end
   end
 
-  defp teardown_custom_domains(kubeconfig, namespace, pod) do
+  defp teardown_custom_domains(pod) do
     case Domain.get_by_pod(pod.id, authorize?: false) do
       {:ok, domains} ->
-        for domain <- domains do
-          sanitized = String.replace(domain.name, ".", "-")
-          safe_delete(Ingress, kubeconfig, namespace, "app-ingress-#{sanitized}")
-          safe_delete(Certificate, kubeconfig, namespace, sanitized)
-        end
-
-        # Delete domain records so the pod FK constraint doesn't block deletion.
-        Enum.each(domains, &Domain.destroy!(&1, authorize?: false))
+        # Delete domain DB records directly (bypassing Domain.destroy's K8s
+        # cleanup) — namespace deletion below garbage-collects per-domain K8s
+        # resources. Using Repo.delete/1 so a K8s error can't block pod teardown.
+        Enum.each(domains, &FluxVale.Repo.delete/1)
 
       # coveralls-ignore-next-line - defensive: Domain.get_by_pod DB failure during teardown
       {:error, _error} ->
