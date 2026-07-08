@@ -38,8 +38,10 @@ Unblocks `fluxvale-fhb.2` (K8s exec file-ops client). Also referenced (now decou
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-08
+- **Closed at:** 2026-07-08
 - **PR:** https://github.com/fluxvale/fluxvale/pull/257
-- **Merged via:** —
-- **Outcome:** _(pending merge + staging exec verification)_
+- **Merged via:** PR #257 (squash)
+- **Outcome:** Added `pods` (read-only: get/list/watch) and `pods/exec` (create) to the `fluxvale-platform-deployer` ClusterRole, unblocking the Web File Manager epic's exec-based file-ops work (`fhb.2`+).
+- **Pending:** Post-merge staging exec verification (`kubectl auth can-i create pods/exec --as=system:serviceaccount:fluxvale-staging:fluxvale-platform` → `yes`) — a live-server action gated on explicit engineer permission.
