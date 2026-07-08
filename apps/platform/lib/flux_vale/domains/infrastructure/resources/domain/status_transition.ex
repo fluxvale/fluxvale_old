@@ -38,6 +38,12 @@ defmodule FluxVale.Infrastructure.Domain.StatusTransition do
       new_status == :error ->
         :ok
 
+      # Self-transition: same state, updated metadata (e.g. status_message).
+      # This lets :verify update the CNAME-instructions message without
+      # changing status when DNS doesn't match yet.
+      new_status == old_status ->
+        :ok
+
       new_status in Map.get(@valid_transitions, old_status, []) ->
         :ok
 

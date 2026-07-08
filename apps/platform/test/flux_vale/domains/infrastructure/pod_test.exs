@@ -8,6 +8,7 @@ defmodule FluxVale.Infrastructure.PodTest do
   alias FluxVale.Catalog.Category
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Certificate
   alias FluxVale.Clients.K8s.Resources.Deployment
   alias FluxVale.Clients.K8s.Resources.Ingress
   alias FluxVale.Clients.K8s.Resources.Namespace
@@ -16,6 +17,7 @@ defmodule FluxVale.Infrastructure.PodTest do
   alias FluxVale.Clients.K8s.Resources.Service
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
+  alias FluxVale.Infrastructure.Domain
   alias FluxVale.Infrastructure.Pod
 
   setup_all do
@@ -26,6 +28,7 @@ defmodule FluxVale.Infrastructure.PodTest do
     Mimic.copy(Ingress)
     Mimic.copy(PersistentVolumeClaim)
     Mimic.copy(Secret)
+    Mimic.copy(Certificate)
     :ok
   end
 
@@ -2333,6 +2336,163 @@ defmodule FluxVale.Infrastructure.PodTest do
                Pod.update_status(running, %{status: :error, status_message: "another error"}, actor: user)
 
       assert error2.status == :error
+    end
+  end
+
+  describe "custom domain cascade" do
+    setup do
+      user = build_user(%{email: "cascade@example.com"})
+
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Cascade Cluster",
+            slug: "cascade-cluster",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://127.0.0.1:5555",
+            ingress_host: "203.0.113.10"
+          },
+          actor: user
+        )
+
+      {:ok, user: user, cluster: cluster}
+    end
+
+    test "deploy creates per-domain IngressRoute + Certificate for verified domains", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Domain Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      Ash.Seed.seed!(Domain, %{
+        name: "cascade.example.com",
+        status: :verified,
+        pod_id: pod.id,
+        user_id: user.id
+      })
+
+      stub(Client, :kubeconfig, fn -> {:ok, nil} end)
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+
+      expect(Certificate, :create, fn _kubeconfig, _namespace, name, spec ->
+        assert name == "cascade-example-com"
+        assert spec.domain == "cascade.example.com"
+        assert spec.issuer == "letsencrypt-production-http01"
+        {:ok, %{}}
+      end)
+
+      deployed = Pod.deploy!(pod, actor: user)
+
+      assert deployed.status == :running
+    end
+
+    test "deploy with no domains makes no extra Certificate calls", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "No Domain Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      stub(Client, :kubeconfig, fn -> {:ok, nil} end)
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+
+      reject(Certificate, :create, 4)
+
+      deployed = Pod.deploy!(pod, actor: user)
+      assert deployed.status == :running
+    end
+
+    test "destroy tears down per-domain resources and deletes domain records", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Destroy Domain Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      domain =
+        Ash.Seed.seed!(Domain, %{
+          name: "destroy.example.com",
+          status: :verified,
+          pod_id: pod.id,
+          user_id: user.id
+        })
+
+      stub(Client, :kubeconfig, fn -> {:ok, nil} end)
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Certificate, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Namespace, :delete, fn _kube, _ns -> :ok end)
+      stub(Deployment, :delete, fn _kube, _ns, _name -> :ok end)
+      stub(Service, :delete, fn _kube, _ns, _name -> :ok end)
+      stub(Ingress, :delete, fn _kube, _ns, _name -> :ok end)
+      stub(Certificate, :delete, fn _kube, _ns, _name -> :ok end)
+      stub(PersistentVolumeClaim, :delete, fn _kube, _ns, _name -> :ok end)
+      stub(Secret, :delete, fn _kube, _ns, _name -> :ok end)
+
+      deployed = Pod.deploy!(pod, actor: user)
+      assert deployed.status == :running
+
+      Pod.destroy!(deployed, actor: user)
+
+      assert {:error, _not_found} = Domain.get_by_id(domain.id, actor: user)
+    end
+
+    test "domain K8s failure during deploy marks domain error but pod stays running", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Failing Domain Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      domain =
+        Ash.Seed.seed!(Domain, %{
+          name: "failing.example.com",
+          status: :verified,
+          pod_id: pod.id,
+          user_id: user.id
+        })
+
+      stub(Client, :kubeconfig, fn -> {:ok, nil} end)
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+
+      expect(Certificate, :create, fn _kube, _ns, _name, _spec ->
+        {:error, Error.from_response({:ok, %{status: 500, body: %{"message" => "cert-manager down"}}})}
+      end)
+
+      deployed = Pod.deploy!(pod, actor: user)
+
+      # Pod reaches :running despite the domain failure
+      assert deployed.status == :running
+
+      # Domain was marked :error
+      reloaded = Domain.get_by_id!(domain.id, actor: user)
+      assert reloaded.status == :error
+      assert reloaded.status_message =~ "Failed during pod deploy"
     end
   end
 end

@@ -5,7 +5,10 @@ defmodule FluxVale.Infrastructure.DomainTest do
   alias Ash.Error.Invalid
   alias Ash.Error.Unknown
   alias FluxVale.Clients.K8s.Client
+  alias FluxVale.Clients.K8s.Dns
   alias FluxVale.Clients.K8s.Error
+  alias FluxVale.Clients.K8s.Resources.Certificate
+  alias FluxVale.Clients.K8s.Resources.Ingress
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Domain
@@ -13,6 +16,9 @@ defmodule FluxVale.Infrastructure.DomainTest do
 
   setup_all do
     Mimic.copy(Client)
+    Mimic.copy(Dns)
+    Mimic.copy(Certificate)
+    Mimic.copy(Ingress)
     :ok
   end
 
@@ -285,6 +291,12 @@ defmodule FluxVale.Infrastructure.DomainTest do
       assert :ok == transition_result(:pending, nil)
     end
 
+    test "allows self-transition (same state, updated metadata)" do
+      assert :ok == transition_result(:pending, :pending)
+      assert :ok == transition_result(:verified, :verified)
+      assert :ok == transition_result(:active, :active)
+    end
+
     test "forbids skipping verify (pending -> active)" do
       assert {:error, _error} = transition_result(:pending, :active)
     end
@@ -412,6 +424,164 @@ defmodule FluxVale.Infrastructure.DomainTest do
           pod_id: other_pod.id,
           user_id: user.id
         })
+      end
+    end
+  end
+
+  describe "verify" do
+    setup %{cluster: cluster, pod: pod, user: user} do
+      # The shared setup's cluster has no ingress_host; add one for verify tests.
+      cluster = Cluster.update!(cluster, %{ingress_host: "203.0.113.10"}, actor: user)
+
+      # Override the shared Client.kubeconfig stub to return a dummy kubeconfig
+      # so resolve_kubeconfig/1 succeeds (the value is passed through to the
+      # stubbed Certificate/Ingress modules).
+      stub(Client, :kubeconfig, fn -> {:ok, nil} end)
+
+      domain =
+        Domain.create!(%{name: "verify.example.com", pod_id: pod.id}, actor: user)
+
+      {:ok, cluster: cluster, pod: pod, user: user, domain: domain}
+    end
+
+    test "DNS match creates cert + IngressRoute and marks verified", %{
+      pod: pod,
+      user: user,
+      domain: domain
+    } do
+      stub(Dns, :resolves_to?, fn _domain, _expected -> true end)
+
+      expect(Certificate, :create, fn _kubeconfig, namespace, name, spec ->
+        assert namespace == pod.namespace
+        assert name == "verify-example-com"
+        assert spec.domain == "verify.example.com"
+        assert spec.secret_name == "verify-example-com-tls"
+        assert spec.issuer == "letsencrypt-production-http01"
+        {:ok, %{}}
+      end)
+
+      expect(Ingress, :create, fn _kubeconfig, namespace, name, spec ->
+        assert namespace == pod.namespace
+        assert name == "app-ingress-verify-example-com"
+        assert spec.host == "verify.example.com"
+        assert spec.tls_secret_name == "verify-example-com-tls"
+        {:ok, %{}}
+      end)
+
+      verified = Domain.verify!(domain, actor: user)
+
+      assert verified.status == :verified
+      assert verified.certificate_secret_name == "verify-example-com-tls"
+      assert is_nil(verified.status_message)
+    end
+
+    test "DNS mismatch keeps pending with CNAME instructions", %{
+      cluster: cluster,
+      user: user,
+      domain: domain
+    } do
+      stub(Dns, :resolves_to?, fn _domain, _expected -> false end)
+
+      result = Domain.verify!(domain, actor: user)
+
+      assert result.status == :pending
+      assert result.status_message =~ "does not resolve to #{cluster.ingress_host}"
+      assert result.status_message =~ "CNAME/A record"
+    end
+
+    test "nil ingress_host on cluster marks error", %{
+      cluster: cluster,
+      user: user,
+      domain: domain
+    } do
+      Cluster.update!(cluster, %{ingress_host: nil}, actor: user)
+
+      result = Domain.verify!(domain, actor: user)
+
+      assert result.status == :error
+      assert result.status_message =~ "no ingress_host configured"
+    end
+
+    test "kubeconfig resolution failure marks domain error", %{user: user, domain: domain} do
+      stub(Client, :kubeconfig, fn ->
+        {:error, Error.connection_error("kubeconfig unavailable")}
+      end)
+
+      result = Domain.verify!(domain, actor: user)
+
+      assert result.status == :error
+    end
+
+    test "Certificate creation failure marks error", %{user: user, domain: domain} do
+      stub(Dns, :resolves_to?, fn _domain, _expected -> true end)
+
+      expect(Certificate, :create, fn _kube, _ns, _name, _spec ->
+        {:error, Error.from_response({:ok, %{status: 500, body: %{"message" => "cert-manager down"}}})}
+      end)
+
+      result = Domain.verify!(domain, actor: user)
+
+      assert result.status == :error
+      assert result.status_message =~ "K8s resource creation failed"
+    end
+
+    test "Ingress creation failure marks error", %{user: user, domain: domain} do
+      stub(Dns, :resolves_to?, fn _domain, _expected -> true end)
+
+      expect(Certificate, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+
+      expect(Ingress, :create, fn _kube, _ns, _name, _spec ->
+        {:error, Error.from_response({:ok, %{status: 409, body: %{"message" => "conflict"}}})}
+      end)
+
+      result = Domain.verify!(domain, actor: user)
+
+      assert result.status == :error
+      assert result.status_message =~ "K8s resource creation failed"
+    end
+
+    test "name already verified on another pod is rejected", %{
+      cluster: cluster,
+      user: user
+    } do
+      # Seed an already-verified domain on one pod
+      verified_pod =
+        Pod.create!(
+          %{
+            name: "Pod With Verified Domain",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      Ash.Seed.seed!(Domain, %{
+        name: "dupe-verify.example.com",
+        status: :verified,
+        pod_id: verified_pod.id,
+        user_id: user.id
+      })
+
+      # Create a fresh domain with the same name on a different pod
+      challenger_pod =
+        Pod.create!(
+          %{
+            name: "Pod Challenging Domain",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      domain =
+        Domain.create!(%{name: "dupe-verify.example.com", pod_id: challenger_pod.id},
+          actor: user
+        )
+
+      assert_raise Invalid, ~r/already verified or active on another pod/, fn ->
+        Domain.verify!(domain, actor: user)
       end
     end
   end
