@@ -359,7 +359,13 @@ fn check_patch_coverage() -> PatchCoverage {
     // If the diff touches platform source but the coverage report predates the
     // newest source file, the report is stale and the patch result is
     // untrustworthy — refuse to report Clean (see platform_report_stale).
-    let has_platform_diff = added.keys().any(|p| p.starts_with("apps/platform/"));
+    // Only block on a stale report when the diff actually contains platform
+    // *source* the patch check would consult (lib/ or test/ modules). A
+    // mix.exs/config/docs-only platform diff can't affect the patch result, so
+    // an unrelated stale report shouldn't block it.
+    let has_platform_diff = added
+        .keys()
+        .any(|p| p.starts_with("apps/platform/lib/") || p.starts_with("apps/platform/test/"));
     match platform_uncovered_lines() {
         Ok(uncovered) => {
             if has_platform_diff && let Some(reason) = platform_report_stale() {
