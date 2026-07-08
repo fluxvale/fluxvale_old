@@ -50,4 +50,7 @@ This is child `.2` of the **Accounts & Organizations** epic (`fluxvale-ge3`). It
 - ✅ Clean rebuild → `npm run generate-types` shows no `types.ts` churn (no Ash attribute/relationship changed).
 
 ## Completion
-- **Status:** Implementation complete. PR #259 — CI green (compile/lint/dialyzer/test+coverage/OpenAPI/smoke/codecov-patch all pass), automated review approved. Awaiting engineer approval to merge.
+- **Status:** Closed
+- **Closed at:** 2026-07-08
+- **Merged via:** PR #259
+- **Outcome:** Personal Organization + owner Membership now auto-provisioned at every signup (OIDC `register_with_authentik` via an `after_action` change, and dev-login). Idempotent under upsert; atomic via a single managed-relationship create; `authorize?: false` (system-only). This completes the `ge3` epic and unblocks the billing Wallet (`fluxvale-bzf.1`).
