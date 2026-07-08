@@ -37,3 +37,6 @@ Unblocks `fluxvale-fhb.2` (K8s exec file-ops client). Also referenced (now decou
 
 - **Status:** In Progress
 - **Claimed at:** 2026-07-08
+- **PR:** https://github.com/fluxvale/fluxvale/pull/257
+- **Merged via:** —
+- **Outcome:** _(pending merge + staging exec verification)_
