@@ -122,5 +122,5 @@ After all platform changes compile, run `mix clean && mix compile` then `npm run
 - **Status:** In Progress
 - **Claimed at:** 2026-07-08
 - **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Merged via:** PR #258
+- **Outcome:** Exposed Domain resource through JSON:API with 5 endpoints (index, get, create, destroy+K8s cleanup, verify). 532 tests, 95.18% coverage.
