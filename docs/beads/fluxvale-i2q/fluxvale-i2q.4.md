@@ -248,8 +248,10 @@ Live Server Execution Rule. This plan does not include a live apply.
 
 ## Completion
 
-- **Status:** In Progress (PR 1 merged; PR 2a merged; PR 2b pending)
-- **Claimed at:** 2026-07-03
+- **Status:** Closed
+- **Closed at:** 2026-07-08
+- **Merged via:** PR #242 (PR 1), PR #250 (PR 2a), PR #254 (PR 2b)
+- **Outcome:** Full custom-domain backend: Domain resource with verification lifecycle (pending → verified → active), DNS CNAME validation against per-cluster ingress_host, cert-manager HTTP-01 Certificate CRD per domain, standalone IngressRoute per domain, pod deploy/destroy cascade for verified domains. The only deferred item is the verified → active reconciliation worker (follow-up issue).
 - **PR 1 (resource + primitives):** merged via PR #242 — Domain resource + migration/snapshot, Certificate k8s module, Ingress custom-host support, Dns validator. 469 tests, 94.9% coverage.
 - **PR 2a (resource + infra layer):** merged via PR #250 — `i2q.4-domain-integration` branch
   - Split rationale: Steps 1-2 are pure additions (no existing behavior change), fully unit-tested in isolation, mirroring PR 1's "building blocks" philosophy. Steps 3-5 modify the critical pod deploy/destroy path and deserve their own review surface.
