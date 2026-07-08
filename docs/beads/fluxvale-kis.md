@@ -22,6 +22,8 @@ Session retro (fluxvale-i2q.5, PR #258) surfaced two recurring AshJsonApi knowle
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-08
+- **Closed at:** 2026-07-08
 - **Merged via:** PR #261
+- **Outcome:** Added two CRITICAL checklist items to review-ash-framework skill: error serialization pattern and create-policy ownership validation.
