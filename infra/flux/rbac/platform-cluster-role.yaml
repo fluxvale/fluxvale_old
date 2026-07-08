@@ -24,3 +24,13 @@ rules:
   - apiGroups: ["traefik.io"]
     resources: ["ingressroutes"]
     verbs: ["create", "get", "list", "watch", "update", "patch", "delete"]
+  # Pods — read access for the in-platform file manager (fluxvale-fhb)
+  # to locate pods and read container/status info before exec'ing
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  # Pods/exec — run commands inside app pods for file operations
+  # (web file manager fluxvale-fhb; app PVC is mounted at /data)
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
