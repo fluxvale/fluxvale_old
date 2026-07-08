@@ -98,5 +98,5 @@ The deployment task can now be planned concretely:
 - **Status:** Done (decision made; PoC deferred to `.2`)
 - **Claimed at:** 2026-07-08
 - **Closed at:** 2026-07-08
-- **Merged via:** (pending — docs PR)
+- **Merged via:** PR #255 (https://github.com/fluxvale/fluxvale/pull/255) — pending review/merge
 - **Outcome:** Selected **Candidate A (per-pod SFTPGo sidecar)** — only storage-compatible option on RWO `local-path` and a native SFTP fit. Candidates B (RWO kills it) and C (SSH-over-exec protocol mismatch; only coupling path to `fhb`) rejected. `vfz` and `fhb` confirmed fully decoupled → safe to run in parallel.
