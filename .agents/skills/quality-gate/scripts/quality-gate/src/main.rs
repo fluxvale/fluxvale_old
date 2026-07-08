@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
+use std::time::SystemTime;
 
 #[derive(Debug, Deserialize)]
 struct ExcoverallsFile {
@@ -208,7 +209,51 @@ fn platform_uncovered_lines() -> Result<HashMap<String, HashSet<usize>>, String>
     Ok(out)
 }
 
-/// Lines added on the current branch vs origin/main, as repo-relative paths.
+/// If the platform coverage report exists but is older than the newest `.ex`/
+/// `.exs` under `apps/platform/{lib,test}`, the report is stale (coveralls was
+/// not re-run after the last source edit) and its patch-coverage result cannot
+/// be trusted. Returns a human-readable reason in that case, else `None`.
+///
+/// This guards against the failure mode where an agent runs coveralls from the
+/// wrong directory (or a chained `mix format && coveralls` short-circuits), so
+/// the gate reads a stale `excoveralls.json` and prints a false
+/// "Patch: no uncovered added lines". A stale report now blocks the commit.
+fn platform_report_stale() -> Option<String> {
+    let report_path = Path::new("apps/platform/cover/excoveralls.json");
+    let report_mtime = fs::metadata(report_path).ok()?.modified().ok()?;
+
+    let mut newest_source: Option<SystemTime> = None;
+    for dir in ["apps/platform/lib", "apps/platform/test"] {
+        newest_source_mtime(Path::new(dir), &mut newest_source);
+    }
+
+    match newest_source {
+        Some(src) if src > report_mtime => Some(
+            "apps/platform/cover/excoveralls.json predates the newest source file. \
+             Re-run `MIX_ENV=test mix coveralls.json` from apps/platform before trusting coverage."
+                .to_string(),
+        ),
+        _ => None,
+    }
+}
+
+/// Recursively records the newest mtime among `.ex`/`.exs` files under `dir`.
+fn newest_source_mtime(dir: &Path, newest: &mut Option<SystemTime>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            newest_source_mtime(&path, newest);
+        } else if path.extension().is_some_and(|e| e == "ex" || e == "exs")
+            && let Ok(m) = fs::metadata(&path).and_then(|m| m.modified())
+            && newest.is_none_or(|n| m > n)
+        {
+            *newest = Some(m);
+        }
+    }
+}
 /// Returns Ok(empty) if origin/main is unavailable (so the caller can skip).
 fn diff_added_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
     // Verify origin/main exists; if not, treat as "nothing to compare".
@@ -270,6 +315,7 @@ fn diff_added_lines() -> Result<HashMap<String, HashSet<usize>>, String> {
 enum PatchCoverage {
     Clean,
     Skipped(String),
+    Stale(String),
     Uncovered(Vec<(String, usize)>),
 }
 
@@ -309,8 +355,16 @@ fn check_patch_coverage() -> PatchCoverage {
     // Platform patch coverage: excoveralls names are relative to apps/platform/
     // (e.g. "lib/flux_vale/seeds.ex"), added-line paths are repo-relative
     // (e.g. "apps/platform/lib/flux_vale/seeds.ex"), so match rel.ends_with(name).
+    //
+    // If the diff touches platform source but the coverage report predates the
+    // newest source file, the report is stale and the patch result is
+    // untrustworthy — refuse to report Clean (see platform_report_stale).
+    let has_platform_diff = added.keys().any(|p| p.starts_with("apps/platform/"));
     match platform_uncovered_lines() {
         Ok(uncovered) => {
+            if has_platform_diff && let Some(reason) = platform_report_stale() {
+                return PatchCoverage::Stale(reason);
+            }
             checked_at_least_one = true;
             for (rel, lines) in &added {
                 for (cov_name, uncov) in &uncovered {
@@ -434,22 +488,27 @@ fn generate_report(
         _ => true,
     };
 
-    // Patch coverage — uncovered added lines on this branch (web only).
-    let patch_ok = match patch {
+    // Patch coverage — uncovered added lines on this branch. `None` means the
+    // patch check passed (or was skipped); `Some(reason)` blocks the commit.
+    let patch_reason: Option<&str> = match patch {
         PatchCoverage::Clean => {
             println!("✅ Patch: no uncovered added lines");
-            true
+            None
         }
         PatchCoverage::Skipped(reason) => {
             println!("⏭️  Patch: skipped ({})", reason);
-            true
+            None
+        }
+        PatchCoverage::Stale(reason) => {
+            println!("⚠️  Patch: stale coverage report — {}", reason);
+            Some("stale coverage report — re-run coveralls")
         }
         PatchCoverage::Uncovered(misses) => {
             println!("❌ Patch: {} uncovered added line(s):", misses.len());
             for (file, line) in misses {
                 println!("       {}:{}", file, line);
             }
-            false
+            Some("uncovered patch lines")
         }
     };
 
@@ -460,8 +519,8 @@ fn generate_report(
     if !web_ok {
         reasons.push("coverage regression (web)");
     }
-    if !patch_ok {
-        reasons.push("uncovered patch lines");
+    if let Some(reason) = patch_reason {
+        reasons.push(reason);
     }
 
     if reasons.is_empty() {

@@ -244,6 +244,8 @@ If issues are found:
 
 Run checks **only for apps that had changes**. If no code changes in an app, skip its gates.
 
+> ⚠️ **Run from the right directory.** `mix` commands (`format`, `lint.ci`, `coveralls.json`, `compile`) **must run from `apps/platform`** — there is no `.formatter.exs` or `mix.exs` at the repo root, so `mix format` / `mix coveralls.json` **error at the root**. A failed command earlier in a `&&`-chain silently skips everything after it, so don't blindly chain `mix format && mix coveralls.json`; run coveralls as the **last** step. See Step 4 for the workspace-root CWD the Rust quality-gate script needs.
+
 ### Platform Quality Gates
 
 ```bash
@@ -252,7 +254,7 @@ MIX_ENV=test mix deps.get --only test
 mix compile --warnings-as-errors
 mix lint.ci
 mix dialyzer
-mix coveralls.json
+MIX_ENV=test mix coveralls.json
 ```
 
 **Failure conditions:**
@@ -322,11 +324,13 @@ mise install  # Installs rust from mise.toml if not already present
 
 ### 4a: Extract Current Coverage
 
-Run the quality gate to generate a report:
+Run the quality gate to generate a report.
+
+> ⚠️ **Run from the workspace root, not the script directory.** The script reads its coverage reports and baseline via **workspace-root-relative** paths (`apps/platform/cover/excoveralls.json`, `.coverage-baseline.json`), so it must be invoked from the repo root. Run coveralls (Step 3) from `apps/platform`, then return to the root to run the script:
 
 ```bash
-cd .agents/skills/quality-gate/scripts/quality-gate
-cargo run
+# from the repo root
+cargo run --manifest-path .agents/skills/quality-gate/scripts/quality-gate/Cargo.toml
 ```
 
 This will:
@@ -334,6 +338,7 @@ This will:
 - Extract Platform coverage from `apps/platform/cover/excoveralls.json`
 - Extract Web coverage from `apps/web/coverage/coverage-final.json` (weighted: 50% statements, 30% functions, 20% branches)
 - Compare against the baseline in `.coverage-baseline.json`
+- **Refuse to trust a stale platform report** — if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you forgot to re-run coveralls after editing source, or a chained `mix format && coveralls` short-circuited), the patch check reports `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run `MIX_ENV=test mix coveralls.json` from `apps/platform` and retry.
 - Print a pass/fail report
 
 ### 4b: Fetch Main Branch Baseline
