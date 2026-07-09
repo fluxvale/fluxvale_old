@@ -66,9 +66,11 @@ export function AddDomainDialog({
 
   // Every close path (submit, Cancel button, Escape, X, backdrop) funnels
   // through here so the form is always reset. Resetting on open too is a
-  // harmless no-op that keeps the input clean across reopens.
+  // harmless no-op that keeps the input clean across reopens. The mutation is
+  // also reset so a stale create error doesn't reappear when reopening.
   const handleOpenChange = (open: boolean) => {
     reset({ name: "" });
+    createDomain.reset();
     onOpenChange(open);
   };
 
@@ -87,7 +89,7 @@ export function AddDomainDialog({
           <Input
             label="Domain name"
             placeholder="myapp.example.com"
-            leadingIcon={<Globe className="h-4 w-4" />}
+            leadingIcon={<Globe className="h-4 w-4" aria-hidden="true" />}
             error={errors.name?.message}
             {...register("name")}
           />

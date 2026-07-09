@@ -401,7 +401,13 @@ export function useDomains(podId: string, options: UseDomainsOptions = {}) {
     refetchInterval: (query) => {
       const domains = query.state.data;
       if (!shouldPoll || !domains) return false;
-      if (!domains.some((d) => DOMAIN_TRANSITIONAL_STATUSES.includes(d.status))) return false;
+      if (!domains.some((d) => DOMAIN_TRANSITIONAL_STATUSES.includes(d.status))) {
+        // Reset so a future transitional domain (e.g. added after this one
+        // settled) gets a fresh polling window instead of inheriting the
+        // elapsed time of the prior session.
+        startTimeRef.current = 0;
+        return false;
+      }
       if (startTimeRef.current === 0) startTimeRef.current = Date.now();
       if (Date.now() - startTimeRef.current > DOMAIN_POLL_TIMEOUT_MS) return false;
       return DOMAIN_POLL_INTERVAL_MS;

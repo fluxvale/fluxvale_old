@@ -76,7 +76,7 @@ export function DomainCard({ podId, subdomain }: DomainCardProps) {
         </div>
       ) : (
         <EmptyState
-          icon={<Globe className="h-5 w-5" />}
+          icon={<Globe className="h-5 w-5" aria-hidden="true" />}
           title="No custom domains"
           description="Add your own domain to serve this pod over HTTPS."
         />
