@@ -409,20 +409,34 @@ If coverage dropped: **add tests to cover the new/updated code until coverage is
 
 ### 4c+: Patch coverage (added-line coverage)
 
-The script **also** checks **patch coverage** — that every line _added_ on the branch (vs `origin/main`) is covered. This pre-empts the CI `codecov/patch` gate locally (so you fix uncovered added lines _before_ pushing, not after a failed CI run). It intersects uncovered statement/branch lines from `apps/web/coverage/coverage-final.json` with the lines added in `git diff origin/main` (web files only; infra/docs are ignored).
+The script **also** checks **patch coverage** — that every line _added_ on the branch (vs `origin/main`) is covered, for **both apps**. This pre-empts the CI `codecov/patch` gate locally (so you fix uncovered added lines _before_ pushing, not after a failed CI run):
+
+- **Web:** uncovered statement/branch lines from `apps/web/coverage/coverage-final.json`, intersected with web added-line paths (matched as suffixes).
+- **Platform:** uncovered lines (`Some(0)` hit) from `apps/platform/cover/excoveralls.json`, intersected with platform (`.ex`/`.exs`) added-line paths (matched as suffixes). If the platform report predates the newest source file under `apps/platform/{lib,test}`, the script refuses to trust it (`⚠️ stale coverage report` → BLOCKED) — re-run coveralls and retry.
+
+Infra/docs are ignored.
 
 - `✅ Patch: no uncovered added lines` — good.
-- `⏭️ Patch: skipped (…)` — no diff vs `origin/main`, or no web coverage (e.g. an infra-only PR). Not blocking.
-- `❌ Patch: N uncovered added line(s):` + a `file:line` list — **blocked**. Add a test for each listed line (or an `istanbul ignore` per Step 4d), regenerate coverage (`npm run test:coverage`), and re-run.
+- `⏭️ Patch: skipped (…)` — no diff vs `origin/main`, or no coverage reports found at all. Not blocking.
+- `❌ Patch: N uncovered added line(s):` + a `file:line` list — **blocked**. Add a test for each listed line (or a `coveralls-ignore` / `istanbul ignore` per Step 4d), regenerate coverage, and re-run.
 
 ```
 ❌ Patch: 3 uncovered added line(s):
        apps/web/src/pages/pods/index.tsx:50
-       apps/web/src/pages/pods/index.tsx:77
+       apps/platform/lib/flux_vale/billing/foo.ex:44
 ❌ VERDICT: BLOCKED — uncovered patch lines
 ```
 
-If the local patch check is green, CI's `codecov/patch` will be green too. Run `npm run test:coverage` (web) to refresh `coverage-final.json` before running the script — it reads that file, not the live test run.
+If the local patch check is green, CI's `codecov/patch` will be green too. **Refresh both coverage reports before running the script** — it reads those files, not live test runs:
+
+```bash
+# web (from apps/web)
+npm run test:coverage
+# platform (from apps/platform) — required whenever platform lib/test changed
+MIX_ENV=test mix coveralls.json
+```
+
+The platform patch check is only meaningful when `excoveralls.json` is fresh; if it isn't, the script blocks on a stale report rather than printing a false "Patch: clean".
 
 ### 4d: Coverage Exceptions — Defensive / Unreachable Code
 
