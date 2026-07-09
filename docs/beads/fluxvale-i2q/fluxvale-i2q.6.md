@@ -173,3 +173,10 @@ Tailwind v4 with **semantic tokens only** (`bg-surface`, `text-content`,
 - **Closed at:**
 - **Merged via:**
 - **Outcome:**
+
+### Delivery (two sequenced PRs)
+
+- **PR 1 — data layer:** #268 — https://github.com/fluxvale/fluxvale/pull/268
+  - `api/domain-types.ts`, `api/client.ts` (`api.domains`), `api/hooks.ts` (`queryKeys.domains` + 4 hooks). CI pending.
+- **PR 2 — UI + library primitive + page integration:** (follow-up, stacks on PR 1)
+  - `components/ui/CopyButton.tsx`, `features/domains/`, wiring into `pages/pods/[id].tsx`.
