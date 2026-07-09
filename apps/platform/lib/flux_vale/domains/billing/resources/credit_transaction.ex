@@ -28,6 +28,15 @@ defmodule FluxVale.Billing.CreditTransaction do
   postgres do
     table "billing_credit_transactions"
     repo FluxVale.Repo
+
+    # Database-level mirror of the SignMatchesType validation: the signed amount
+    # must agree with the type even if a row is written outside Ash (direct SQL).
+    # Defense-in-depth for the financial ledger's core invariant.
+    check_constraints do
+      check_constraint :amount, "amount_sign_matches_type",
+        check: "(type = 'credit' AND amount > 0) OR (type = 'uncredit' AND amount < 0)",
+        message: "sign must match type"
+    end
   end
 
   code_interface do

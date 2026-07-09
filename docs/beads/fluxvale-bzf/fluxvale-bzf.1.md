@@ -41,14 +41,21 @@ This task adds:
 - Unit tests: balance computation; idempotent post; duplicate key does not double-post; policies (actor reads own org wallet, cannot post).
 
 ## Validation
-- `MIX_ENV=test mix ash.migrate` then `mix test test/flux_vale/domains/billing/` green (19 tests).
-- Full suite green via `MIX_ENV=test mix coveralls.json` (95.19% total, +1.55% vs main).
+- `MIX_ENV=test mix ash.migrate` then `mix test test/flux_vale/domains/billing/` green (21 tests).
+- Full suite green via `MIX_ENV=test mix coveralls.json` (95.67% total, +2.03% vs main); `mix lint.ci` + `mix dialyzer` clean.
 - Create wallet → post credit → balance increases; post uncredit → balance decreases ✅
 - Duplicate `idempotency_key` for the same wallet is a no-op (returns existing, no double-post) ✅
 - Policy test: actor with membership reads wallet OK; actor without membership forbidden; actor cannot post credits / create wallet ✅
 - SignMatchesType validation rejects `:credit` with non-positive amount and `:uncredit` with non-negative amount ✅
-- `mix format` + `mix lint.ci` (credo) clean; `mix dialyzer` 0 errors.
+- **DB-level sign guardrail**: a direct-SQL insert with a mismatched sign is rejected by the `amount_sign_matches_type` CHECK constraint ✅
 - **No `types.ts` churn** — verified via clean `mix clean && mix compile` + `npm run generate-types` (billing resources not reachable from Catalog/Infrastructure).
+
+## Automated review decisions
+The `review-ash-framework` review flagged two moderate and two minor items. Decisions:
+
+- **Sign-invariant DB guardrail (addressed):** Added a `CHECK` constraint mirroring `SignMatchesType` at the database level, so a row with a mismatched type/amount sign cannot be written even via direct SQL. Registered in the resource's `check_constraints` block so `ash.codegen` stays stable.
+- **Immutability at DB level (deferred):** The ledger is append-only at the app layer (no update/destroy actions + `forbid_if always()` create policy — the standard Ash pattern). A `CREATE RULE ... DO INSTEAD NOTHING` for hard DB-level immutability was considered but deferred: it's a rarely-needed guard against direct SQL tampering, and it would complicate legitimate future operational data-fix migrations. Revisit if a real threat model emerges.
+- **TOCTOU in `post/5` (deferred, data-safe now):** The idempotency pre-check is check-then-create, so a *truly concurrent* duplicate (same key, simultaneous) surfaces an error rather than returning the existing row. **The critical billing invariant — no double-posting — is guaranteed by the unique `(wallet_id, idempotency_key)` constraint**, and this behavior is already documented honestly in the code. The ergonomic "return-existing-on-conflict" refinement is deferred to `bzf.3`, whose webhook-retry concurrency model will be concrete then. Note webhook retries are normally sequential (retry-after-failure), so true overlap is rare.
 
 ## References
 - Parent epic: `fluxvale-bzf`

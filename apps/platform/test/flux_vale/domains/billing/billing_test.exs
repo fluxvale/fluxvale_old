@@ -178,6 +178,29 @@ defmodule FluxVale.BillingTest do
     end
   end
 
+  describe "database-level sign guardrail" do
+    test "the CHECK constraint rejects a mismatched sign written via direct SQL" do
+      wallet = wallet_for(build_user())
+      wallet_id = Ecto.UUID.dump!(wallet.id)
+      now = DateTime.utc_now(:microsecond)
+
+      # type='credit' with a negative amount violates the constraint, even when
+      # the row is written outside Ash (defense-in-depth for the ledger).
+      assert_raise Postgrex.Error, ~r/amount_sign_matches_type/, fn ->
+        Repo.insert_all("billing_credit_transactions", [
+          %{
+            wallet_id: wallet_id,
+            amount: -50,
+            type: "credit",
+            reason: "welcome",
+            inserted_at: now,
+            updated_at: now
+          }
+        ])
+      end
+    end
+  end
+
   describe "authorization policies" do
     test "a member can read their own organization's wallet" do
       user = build_user()
