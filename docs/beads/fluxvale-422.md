@@ -21,4 +21,7 @@ Filed by the ge3.2 session retrospective (PR #259). At PR #259's merge, the pr-a
 - Skills: `.agents/skills/pr-approval/SKILL.md` (Step 4a, Step 5); `.agents/skills/quality-gate/SKILL.md` (Step 8c)
 
 ## Completion
-- **Status:** In progress — PR pending.
+- **Status:** Closed
+- **Closed at:** 2026-07-09
+- **Merged via:** PR #264
+- **Outcome:** pr-approval Step 5 is now conditional (no post-approval doc push); quality-gate Step 8c finalizes the task doc's Completion block at handoff so merges no longer pay a second CI cycle for bookkeeping.
