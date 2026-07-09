@@ -16,6 +16,7 @@ import type {
   PodStatus,
 } from "./pod-types";
 import type { CatalogApp, CategoryAttributes, AppVersionAttributes } from "./catalog-types";
+import type { CreateDomainPayload, DomainAttributes, DomainStatus } from "./domain-types";
 import { parseConfigurableEnvVars } from "./configurable-env-vars";
 
 export const queryKeys = {
@@ -31,6 +32,11 @@ export const queryKeys = {
   },
   catalog: {
     apps: ["catalog", "apps"] as const,
+  },
+  domains: {
+    all: ["domains"] as const,
+    forPod: (podId: string) => ["domains", "pod", podId] as const,
+    detail: (id: string) => ["domains", id] as const,
   },
 };
 
@@ -353,6 +359,74 @@ export function useDestroyK8s() {
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+// Domain hooks
+
+// A domain is "settled" once it reaches a terminal state (active or error).
+// pending/verified are transitional and should be polled until the backend
+// reconciler advances them.
+const DOMAIN_TRANSITIONAL_STATUSES: DomainStatus[] = ["pending", "verified"];
+const DOMAIN_POLL_INTERVAL_MS = 2000;
+
+export interface UseDomainsOptions {
+  /** Poll every 2s while any domain is in a transitional state (pending/verified). */
+  shouldPoll?: boolean;
+}
+
+/**
+ * Hook to fetch a pod's domains. Scopes the request to the pod via the
+ * `filter[pod_id]` query param. MVP allows at most one custom domain per pod,
+ * so the result is typically 0 or 1 entries.
+ */
+export function useDomains(podId: string, options: UseDomainsOptions = {}) {
+  const { shouldPoll = false } = options;
+
+  return useQuery({
+    queryKey: queryKeys.domains.forPod(podId),
+    queryFn: async (): Promise<DomainAttributes[]> => {
+      const response = await api.domains.list(podId);
+      return response.data.map(fromJsonApi) as DomainAttributes[];
+    },
+    enabled: !!podId,
+    refetchInterval: (query) => {
+      const domains = query.state.data;
+      if (!shouldPoll || !domains) return false;
+      return domains.some((d) => DOMAIN_TRANSITIONAL_STATUSES.includes(d.status))
+        ? DOMAIN_POLL_INTERVAL_MS
+        : false;
+    },
+  });
+}
+
+export function useCreateDomain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateDomainPayload) => api.domains.create(payload),
+    onSuccess: (_data, { pod_id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.domains.forPod(pod_id) });
+    },
+  });
+}
+
+export function useVerifyDomain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string; podId: string }) => api.domains.verify(id),
+    onSuccess: (_data, { podId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.domains.forPod(podId) });
+    },
+  });
+}
+
+export function useDeleteDomain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string; podId: string }) => api.domains.delete(id),
+    onSuccess: (_data, { podId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.domains.forPod(podId) });
     },
   });
 }
