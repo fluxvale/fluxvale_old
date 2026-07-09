@@ -1,0 +1,34 @@
+meta {
+  name: Create Domain
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/json/domains
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/vnd.api+json
+  Accept: application/vnd.api+json
+}
+
+body:json {
+  {
+    "data": {
+      "type": "domain",
+      "attributes": {
+        "name": "bruno-smoke.example.com",
+        "pod_id": "{{podId}}"
+      }
+    }
+  }
+}
+
+assert {
+  res.status: 201
+  res.body.data.attributes.name: bruno-smoke.example.com
+  res.body.data.attributes.status: pending
+}

@@ -16,6 +16,7 @@ import type {
   PodStatus,
 } from "./pod-types";
 import type { CatalogApp, CategoryAttributes, AppVersionAttributes } from "./catalog-types";
+import type { CreateDomainPayload, DomainAttributes, DomainStatus } from "./domain-types";
 import { parseConfigurableEnvVars } from "./configurable-env-vars";
 
 export const queryKeys = {
@@ -31,6 +32,10 @@ export const queryKeys = {
   },
   catalog: {
     apps: ["catalog", "apps"] as const,
+  },
+  domains: {
+    all: ["domains"] as const,
+    forPod: (podId: string) => ["domains", "pod", podId] as const,
   },
 };
 
@@ -353,6 +358,89 @@ export function useDestroyK8s() {
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.pods.detail(id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.pods.all });
+    },
+  });
+}
+
+// Domain hooks
+
+// A domain is "settled" once it reaches a terminal state (active or error).
+// pending/verified are transitional and should be polled until the backend
+// reconciler advances them.
+const DOMAIN_TRANSITIONAL_STATUSES: DomainStatus[] = ["pending", "verified"];
+const DOMAIN_POLL_INTERVAL_MS = 2000;
+// DNS propagation + cert issuance take longer than pod deploys; cap polling so
+// a domain stuck in pending (e.g. user never configures DNS) doesn't poll
+// forever. Mirrors the pod hooks' POLL_TIMEOUT_MS pattern.
+const DOMAIN_POLL_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+
+export interface UseDomainsOptions {
+  /** Poll every 2s while any domain is in a transitional state (pending/verified). */
+  shouldPoll?: boolean;
+}
+
+/**
+ * Hook to fetch a pod's domains. Scopes the request to the pod via the
+ * `filter[pod_id]` query param. MVP allows at most one custom domain per pod,
+ * so the result is typically 0 or 1 entries.
+ */
+export function useDomains(podId: string, options: UseDomainsOptions = {}) {
+  const { shouldPoll = false } = options;
+
+  // Track when polling started so it can be capped (prevents indefinite polling
+  // when a domain never reaches a terminal state).
+  const startTimeRef = useRef(0);
+
+  return useQuery({
+    queryKey: queryKeys.domains.forPod(podId),
+    queryFn: async (): Promise<DomainAttributes[]> => {
+      const response = await api.domains.list(podId);
+      return response.data.map(fromJsonApi) as DomainAttributes[];
+    },
+    enabled: !!podId,
+    refetchInterval: (query) => {
+      const domains = query.state.data;
+      if (!shouldPoll || !domains) return false;
+      if (!domains.some((d) => DOMAIN_TRANSITIONAL_STATUSES.includes(d.status))) {
+        // Reset so a future transitional domain (e.g. added after this one
+        // settled) gets a fresh polling window instead of inheriting the
+        // elapsed time of the prior session.
+        startTimeRef.current = 0;
+        return false;
+      }
+      if (startTimeRef.current === 0) startTimeRef.current = Date.now();
+      if (Date.now() - startTimeRef.current > DOMAIN_POLL_TIMEOUT_MS) return false;
+      return DOMAIN_POLL_INTERVAL_MS;
+    },
+  });
+}
+
+export function useCreateDomain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateDomainPayload) => api.domains.create(payload),
+    onSuccess: (_data, { pod_id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.domains.forPod(pod_id) });
+    },
+  });
+}
+
+export function useVerifyDomain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string; podId: string }) => api.domains.verify(id),
+    onSuccess: (_data, { podId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.domains.forPod(podId) });
+    },
+  });
+}
+
+export function useDeleteDomain() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }: { id: string; podId: string }) => api.domains.delete(id),
+    onSuccess: (_data, { podId }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.domains.forPod(podId) });
     },
   });
 }

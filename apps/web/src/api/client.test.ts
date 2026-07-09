@@ -701,3 +701,122 @@ describe("api.catalog", () => {
     );
   });
 });
+
+describe("api.domains", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = mockFetch as typeof fetch;
+    mockFetch.mockClear();
+  });
+
+  afterEach(() => {
+    (globalThis as typeof globalThis & { fetch: typeof fetch }).fetch = originalFetch;
+  });
+
+  it("list requests domains with pod_id filter", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: [] }),
+    });
+
+    await api.domains.list("pod-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/domains?filter[pod_id]=pod-1",
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "X-Requested-With": "XMLHttpRequest",
+        }),
+      })
+    );
+  });
+
+  it("list omits the filter when no pod id is given", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () => Promise.resolve({ data: [] }),
+    });
+
+    await api.domains.list();
+
+    expect(mockFetch).toHaveBeenCalledWith("/api/json/domains", expect.any(Object));
+  });
+
+  it("create posts a domain resource with JSON:API headers", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: { id: "dom-1", type: "domain", attributes: { name: "x" } },
+        }),
+    });
+
+    await api.domains.create({ name: "myapp.example.com", pod_id: "pod-1" });
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/domains",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+        }),
+        body: JSON.stringify({
+          data: { type: "domain", attributes: { name: "myapp.example.com", pod_id: "pod-1" } },
+        }),
+      })
+    );
+  });
+
+  it("delete sends a DELETE request", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 204,
+      headers: createMockHeaders(),
+    });
+
+    await api.domains.delete("dom-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/domains/dom-1",
+      expect.objectContaining({
+        method: "DELETE",
+        headers: expect.objectContaining({ Accept: "application/vnd.api+json" }),
+      })
+    );
+  });
+
+  it("verify PATCHes the verify endpoint with no attributes", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          data: { id: "dom-1", type: "domain", attributes: { status: "verified" } },
+        }),
+    });
+
+    await api.domains.verify("dom-1");
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      "/api/json/domains/dom-1/verify",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: expect.objectContaining({
+          Accept: "application/vnd.api+json",
+          "Content-Type": "application/vnd.api+json",
+        }),
+        body: JSON.stringify({ data: { type: "domain", id: "dom-1" } }),
+      })
+    );
+  });
+});

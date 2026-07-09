@@ -64,6 +64,23 @@ jobs:
           echo "Resolved cluster_id=$CLUSTER_ID"
           echo "CLUSTER_ID=$CLUSTER_ID" >> "$GITHUB_ENV"
 
+      - name: Resolve pod id for domain smoke
+        # create-domain attaches a domain to a pod. Create a smoke pod on the
+        # resolved cluster and pass its id to Bruno via --env-var.
+        run: |
+          POD_ID=$(curl -sf -X POST http://127.0.0.1:4000/api/json/pods -b /tmp/cookies \
+            -H 'Content-Type: application/vnd.api+json' -H 'Accept: application/vnd.api+json' \
+            -d "{\"data\":{\"type\":\"pod\",\"attributes\":{\"name\":\"Bruno Domain Smoke Pod\",\"image\":\"nginx:alpine\",\"port\":80,\"cluster_id\":\"$CLUSTER_ID\"}}}" \
+            | jq -r '.data.id')
+          case "$POD_ID" in
+            "" | null | *[!0-9a-f-]*)
+              echo "ERROR: pod creation failed (got '$POD_ID')"
+              exit 1
+              ;;
+          esac
+          echo "Resolved pod_id=$POD_ID"
+          echo "POD_ID=$POD_ID" >> "$GITHUB_ENV"
+
       - name: Install Bruno CLI
         run: npm install -g @usebruno/cli@3.5.0
 
@@ -73,7 +90,7 @@ jobs:
         id: bruno-smoke
         continue-on-error: true
         working-directory: bruno
-        run: bru run -r --env-file environments/ci.bru --env-var clusterId="${CLUSTER_ID}"
+        run: bru run -r --env-file environments/ci.bru --env-var clusterId="${CLUSTER_ID}" --env-var podId="${POD_ID}"
 
       - name: Show logs on failure
         # `failure()` covers the fatal steps; the Bruno step uses

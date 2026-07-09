@@ -5,6 +5,7 @@ import type {
   ClusterAttributes,
 } from "./pod-types";
 import type { AppAttributes, AppVersionAttributes, CategoryAttributes } from "./catalog-types";
+import type { CreateDomainPayload, DomainAttributes } from "./domain-types";
 import type { JsonApiResource } from "./jsonapi";
 
 const API_BASE = "/api";
@@ -16,6 +17,7 @@ type JsonApiCluster = JsonApiResource<Omit<ClusterAttributes, "id">>;
 type JsonApiApp = JsonApiResource<Omit<AppAttributes, "id">>;
 type JsonApiCategory = JsonApiResource<Omit<CategoryAttributes, "id">>;
 type JsonApiAppVersion = JsonApiResource<Omit<AppVersionAttributes, "id">>;
+type JsonApiDomain = JsonApiResource<Omit<DomainAttributes, "id">>;
 
 /** Response shape for a JSON:API compound document (data + included). */
 export interface JsonApiResponse<T> {
@@ -245,6 +247,42 @@ export const api = {
     list: () =>
       apiFetch<{ data: JsonApiCluster[] }>("/json/clusters", {
         headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
+  },
+  domains: {
+    // pod_id is exposed as a JSON:API attribute, so it is filtered via the
+    // ?filter[pod_id]= query param.
+    list: (podId?: string) =>
+      apiFetch<{ data: JsonApiDomain[] }>(
+        `/json/domains${podId ? `?filter[pod_id]=${encodeURIComponent(podId)}` : ""}`,
+        {
+          headers: { Accept: JSON_API_CONTENT_TYPE },
+        }
+      ),
+    create: (payload: CreateDomainPayload) =>
+      apiFetch<{ data: JsonApiDomain }>("/json/domains", {
+        method: "POST",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "domain", attributes: payload } }),
+      }),
+    delete: (id: string) =>
+      apiFetchVoid(`/json/domains/${id}`, {
+        method: "DELETE",
+        headers: { Accept: JSON_API_CONTENT_TYPE },
+      }),
+    // The verify action accepts no input — it resolves DNS in an after_action
+    // hook and transitions status (pending → verified, or → error).
+    verify: (id: string) =>
+      apiFetch<{ data: JsonApiDomain }>(`/json/domains/${id}/verify`, {
+        method: "PATCH",
+        headers: {
+          Accept: JSON_API_CONTENT_TYPE,
+          "Content-Type": JSON_API_CONTENT_TYPE,
+        },
+        body: JSON.stringify({ data: { type: "domain", id } }),
       }),
   },
   catalog: {

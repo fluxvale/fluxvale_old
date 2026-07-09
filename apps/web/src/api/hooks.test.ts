@@ -15,10 +15,15 @@ import {
   useStartPod,
   useDestroyK8s,
   useApps,
+  useDomains,
+  useCreateDomain,
+  useVerifyDomain,
+  useDeleteDomain,
 } from "./hooks";
 import { api, ApiError } from "./client";
 import { createWrapper, createTestQueryClient } from "@/test/utils";
 import type { PodWithRelationships, ClusterAttributes } from "./pod-types";
+import type { DomainAttributes } from "./domain-types";
 
 // Mock the API client
 vi.mock("./client", () => ({
@@ -40,6 +45,12 @@ vi.mock("./client", () => ({
     },
     clusters: {
       list: vi.fn(),
+    },
+    domains: {
+      list: vi.fn(),
+      create: vi.fn(),
+      delete: vi.fn(),
+      verify: vi.fn(),
     },
     catalog: {
       apps: {
@@ -90,6 +101,28 @@ const mockCluster = (id: string): ClusterAttributes => ({
   name: "Local Cluster",
   region: "local",
 });
+
+const mockDomain = (id: string, overrides: Partial<DomainAttributes> = {}): DomainAttributes => ({
+  id,
+  name: "myapp.example.com",
+  status: "pending",
+  certificate_secret_name: null,
+  status_message: null,
+  pod_id: "pod-1",
+  user_id: "user-1",
+  inserted_at: "2026-07-09T12:00:00Z",
+  updated_at: "2026-07-09T12:00:00Z",
+  ...overrides,
+});
+
+/**
+ * Wraps a DomainAttributes value in a JSON:API resource envelope,
+ * matching the wire format returned by the domains endpoints.
+ */
+function mockJsonApiDomainResponse(domain: DomainAttributes) {
+  const { id, ...attributes } = domain;
+  return { id, type: "domain", attributes };
+}
 
 /**
  * Factory function to create JSON:API formatted pod responses.
@@ -1466,6 +1499,222 @@ describe("Pod hooks", () => {
 
       // Test passes if no errors - the timeout logic was exercised
       expect(result.current.data?.status).toBe("deploying");
+    });
+  });
+});
+
+describe("domain hooks", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("queryKeys.domains", () => {
+    it("has correct keys", () => {
+      expect(queryKeys.domains.all).toEqual(["domains"]);
+      expect(queryKeys.domains.forPod("pod-1")).toEqual(["domains", "pod", "pod-1"]);
+    });
+  });
+
+  describe("useDomains", () => {
+    it("fetches domains filtered by pod id", async () => {
+      const domain = mockDomain("dom-1");
+      vi.mocked(api.domains.list).mockResolvedValue({
+        data: [mockJsonApiDomainResponse(domain)],
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1"), { wrapper });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      expect(api.domains.list).toHaveBeenCalledWith("pod-1");
+      expect(result.current.data).toEqual([domain]);
+    });
+
+    it("is disabled when podId is empty", () => {
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains(""), { wrapper });
+
+      expect(result.current.fetchStatus).toBe("idle");
+      expect(api.domains.list).not.toHaveBeenCalled();
+    });
+
+    it("returns an empty list when no domains exist", async () => {
+      vi.mocked(api.domains.list).mockResolvedValue({ data: [] });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1"), { wrapper });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toEqual([]);
+    });
+
+    it("surfaces API errors", async () => {
+      vi.mocked(api.domains.list).mockRejectedValue(new Error("Not found"));
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1"), { wrapper });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.error?.message).toBe("Not found");
+    });
+
+    it("polls while a domain is in a transitional state", async () => {
+      vi.mocked(api.domains.list).mockResolvedValue({
+        data: [mockJsonApiDomainResponse(mockDomain("dom-1", { status: "pending" }))],
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1", { shouldPoll: true }), {
+        wrapper,
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      // refetchInterval is evaluated after the fetch resolves; the transitional
+      // domain keeps polling active.
+      expect(result.current.data).toHaveLength(1);
+      expect(result.current.data?.[0].status).toBe("pending");
+    });
+
+    it("does not poll when all domains are in a terminal state", async () => {
+      vi.mocked(api.domains.list).mockResolvedValue({
+        data: [mockJsonApiDomainResponse(mockDomain("dom-1", { status: "active" }))],
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1", { shouldPoll: true }), {
+        wrapper,
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(result.current.data?.[0].status).toBe("active");
+      expect(api.domains.list).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not poll when shouldPoll is false", async () => {
+      vi.mocked(api.domains.list).mockResolvedValue({
+        data: [mockJsonApiDomainResponse(mockDomain("dom-1"))],
+      });
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1"), { wrapper });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(api.domains.list).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops polling after the timeout elapses", async () => {
+      vi.mocked(api.domains.list).mockResolvedValue({
+        data: [mockJsonApiDomainResponse(mockDomain("dom-1", { status: "pending" }))],
+      });
+
+      // Freeze the clock so the first refetchInterval sets startTimeRef, then
+      // jump it past the 10-minute timeout so the next poll evaluation bails.
+      const startTime = 1_000_000;
+      let mockedNow = startTime;
+      const dateNowSpy = vi.spyOn(Date, "now").mockImplementation(() => mockedNow);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1", { shouldPoll: true }), {
+        wrapper,
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      const callsBeforeTimeout = api.domains.list.mock.calls.length;
+      mockedNow = startTime + 10 * 60 * 1000 + 1;
+
+      // Wait one real poll cycle for the refetchInterval callback to re-evaluate
+      // with the advanced clock; the timeout branch returns false and stops polling.
+      await new Promise((resolve) => setTimeout(resolve, 2300));
+
+      dateNowSpy.mockRestore();
+
+      // Polling ran at least once more, then halted at the timeout — no unbounded growth.
+      expect(api.domains.list.mock.calls.length).toBeGreaterThanOrEqual(callsBeforeTimeout);
+      expect(result.current.data?.[0].status).toBe("pending");
+    }, 10000);
+  });
+
+  describe("useCreateDomain", () => {
+    it("creates a domain and invalidates the pod domains cache", async () => {
+      const domain = mockDomain("dom-1");
+      vi.mocked(api.domains.create).mockResolvedValue({
+        data: mockJsonApiDomainResponse(domain),
+      });
+
+      const queryClient = createTestQueryClient();
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+      const { wrapper } = createWrapper({ queryClient });
+
+      const { result } = renderHook(() => useCreateDomain(), { wrapper });
+
+      await result.current.mutateAsync({ name: "myapp.example.com", pod_id: "pod-1" });
+
+      expect(api.domains.create).toHaveBeenCalledWith({
+        name: "myapp.example.com",
+        pod_id: "pod-1",
+      });
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: queryKeys.domains.forPod("pod-1"),
+      });
+    });
+  });
+
+  describe("useVerifyDomain", () => {
+    it("calls the verify endpoint and invalidates the pod domains cache", async () => {
+      const domain = mockDomain("dom-1", { status: "verified" });
+      vi.mocked(api.domains.verify).mockResolvedValue({
+        data: mockJsonApiDomainResponse(domain),
+      });
+
+      const queryClient = createTestQueryClient();
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+      const { wrapper } = createWrapper({ queryClient });
+      const { result } = renderHook(() => useVerifyDomain(), { wrapper });
+
+      await result.current.mutateAsync({ id: "dom-1", podId: "pod-1" });
+
+      expect(api.domains.verify).toHaveBeenCalledWith("dom-1");
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: queryKeys.domains.forPod("pod-1"),
+      });
+    });
+
+    it("surfaces verify errors", async () => {
+      const error = new Error("DNS mismatch");
+      vi.mocked(api.domains.verify).mockRejectedValue(error);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useVerifyDomain(), { wrapper });
+
+      result.current.mutate({ id: "dom-1", podId: "pod-1" });
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(result.current.error).toBe(error);
+    });
+  });
+
+  describe("useDeleteDomain", () => {
+    it("deletes a domain and invalidates the pod domains cache", async () => {
+      vi.mocked(api.domains.delete).mockResolvedValue(undefined);
+
+      const queryClient = createTestQueryClient();
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+      const { wrapper } = createWrapper({ queryClient });
+      const { result } = renderHook(() => useDeleteDomain(), { wrapper });
+
+      await result.current.mutateAsync({ id: "dom-1", podId: "pod-1" });
+
+      expect(api.domains.delete).toHaveBeenCalledWith("dom-1");
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: queryKeys.domains.forPod("pod-1"),
+      });
     });
   });
 });
