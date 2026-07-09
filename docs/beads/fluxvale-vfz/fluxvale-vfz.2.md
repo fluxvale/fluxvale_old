@@ -1,46 +1,73 @@
-# fluxvale-vfz.2 — Gateway deployment + PVC wiring + WebClient exposure (per spike outcome)
+# fluxvale-vfz.2 — Per-pod SFTPGo sidecar deployment + PVC wiring (sftp_enabled)
 
-**Type:** task · **Priority:** P2 · **Parent:** `fluxvale-vfz` · **Depends on:** `fluxvale-vfz.1`
+**Type:** task · **Priority:** P0 · **Parent:** `fluxvale-vfz` · **Depends on:** `fluxvale-vfz.1`
 
 ## Goal
-Deploy the SFTP gateway architecture selected in the spike (`.1`), wire it to app pod PVCs so users land in the pod's `/data` directory, and expose SFTPGo's WebClient (browser file manager) via a Traefik HTTP IngressRoute.
+Add the `sftp_enabled` flag to the Pod resource and extend the deployer to inject an SFTPGo sidecar container into each app pod's Deployment when enabled. The sidecar mounts the `storage` volume (`app-data` PVC → `/data`) and runs SFTPGo on an internal port — **not externally exposed** (the shared gateway in `.7` proxies to it).
 
 ## Context
-Second sub-task of the file-access epic. Implementation is fully gated on the spike's decision — the work shape differs significantly between Candidates A (sidecar), B (shared gateway), and C (exec-backed). This task takes the spike's recommendation and builds it.
+Second sub-task of the file-access epic. The sidecar is the PVC-mounted SFTP endpoint that the shared gateway (`.7`) connects to via SFTPGo's SFTP-backend feature. This task only deploys the sidecar and wires the volume — external exposure and credential management are `.7`/`.3`/`.4`.
 
-**WebClient exposure (added 2026-07-08):** Now that the superseded `fhb` epic's web-file-UX scope was absorbed into this epic, this task also exposes SFTPGo's built-in WebClient — a browser file manager (browse/upload/download/rename/delete/mkdir + sharing). The WebClient runs on SFTPGo's HTTP port (`/web/client`) and authenticates via OIDC SSO through Authentik (wired in `.3`). Exposing it is a standard Traefik HTTP IngressRoute — straightforward, unlike the SFTP TCP exposure sub-spike.
+**Architecture refinement (2026-07-09):** The original `vfz.1` spike chose "per-pod SFTPGo sidecar only" with NodePort exposure. During `.2` planning, a sub-spike found that Traefik HostSNI cannot multiplex SSH on a shared port (SSH has no SNI field), and NodePort gives a non-standard port that's hard to migrate post-launch. The architecture was refined to **gateway + sidecar**: a shared SFTPGo gateway (`.7`) routes by username on port 22, proxying to each pod's sidecar via SFTP backend. The sidecar (this task) is unchanged in its core responsibility — mount the PVC, run SFTPGo internally — but is no longer directly exposed.
 
 ## Decisions
-- **Architecture: per-pod SFTPGo sidecar (Candidate A).** Per the `vfz.1` spike (closed 2026-07-08), the gateway is a second container in each app pod's Deployment, sharing the `storage` volume (`app-data` PVC → `/data`). This is the only storage-compatible option on RWO `local-path`.
-- **Deployer change required:** extend `apps/platform/lib/flux_vale/clients/k8s/resources/deployment.ex` to support multi-container Deployments (it currently builds a single `app` container). Inject the SFTPGo sidecar only when SFTP is enabled for the pod.
-- **Per-pod enable flag:** add an attribute on the Pod resource (e.g. `sftp_enabled`) to gate sidecar injection — default off (opt-in per Pod Settings).
-- **SFTPGo user provisioning:** via SFTPGo's REST admin API at pod start; per-pod credentials stored as a K8s Secret, owner-derived (feeds `.3`/`.4`).
-- **TCP exposure (to verify first):** preferred = Traefik TCP `entryPoint` + HostSNI routing on a shared port (e.g. 2222). **First sub-step of this task is a sub-spike** confirming Traefik can SNI-route SSH on a shared port. Fallback if infeasible: per-pod NodePort, or SFTPGo's built-in HTTPS/WebDAV-on-subdomain.
-- **WebClient exposure (added 2026-07-08):** expose SFTPGo's WebClient (`/web/client`) via a standard Traefik **HTTP** IngressRoute — this is straightforward (HTTP routing, not the TCP/SNI problem above). The WebClient serves as FluxVale's browser file manager for media apps (absorbed from superseded `fhb`). Auth is OIDC SSO via Authentik, wired in `.3`; this task only creates the IngressRoute so the URL is reachable. WebClient runs on SFTPGo's HTTP port alongside the REST admin API.
-- **No FluxCD platform-service manifests needed** — unlike Candidates B/C, the gateway is not a platform-level service; it lives inside each app pod's Deployment.
+
+### sftp_enabled — per-pod user toggle, default off (billing-justified)
+- **`sftp_enabled` boolean attribute on the Pod resource**, default `false`. User toggles in Pod Settings (`.5`).
+- **Billing rationale:** the SFTPGo sidecar adds ~50–100 MB RAM idle. Since FluxVale charges users for pod resources, the user must explicitly opt into the sidecar's cost.
+- **Toggling on/off triggers a pod redeploy** (adding/removing a container requires recreating the pod).
+
+### SFTPGo sidecar configuration
+- **Image:** `sftpgo/sftpgo` (pin a specific version tag — TBD during implementation; latest stable is v2.7.x).
+- **Ports:** SFTP on 2022, HTTP (REST admin API) on 8080 — both internal (ClusterIP only).
+- **Volume:** mounts the same `storage` volume (`app-data` PVC → `/data`) as the app container — RWO-safe co-location.
+- **Data provider:** SQLite, in-container, ephemeral. The sidecar has a single service-account user (for the gateway to connect as). Re-provisioned at pod start. No persistence needed — the gateway manages user lifecycle.
+- **Resource limits:** `requests: { cpu: 50m, memory: 64Mi }, limits: { cpu: 200m, memory: 256Mi }`. Tune after PoC.
+
+### Deployer changes
+- **`pod.ex`:** add `sftp_enabled` boolean attribute (public, writable by pod owner).
+- **`deployment.ex`:** extend to support multi-container Deployments. Conditionally inject the SFTPGo sidecar when `sftp_enabled` is true. The sidecar shares the existing `storage` volume mount.
+- **New ClusterIP Service** for the sidecar's SFTP port (so the gateway can reach it via `sftpgo-sidecar.app-<id8>.svc.cluster.local:2022`).
+
+### Implementation sequencing
+1. Pod resource: `sftp_enabled` attribute + migration.
+2. Deployer: multi-container Deployment + sidecar injection logic.
+3. ClusterIP Service for sidecar.
+4. Local kind PoC: deploy a test pod with `sftp_enabled: true`, verify sidecar starts, SFTPGo REST API responds, SFTP login within the cluster writes to `/data`.
 
 ## Scope
-- Deploy the chosen gateway in the cluster
-- Wire it to app pod PVCs (mount path, permissions)
-- Expose SFTPGo WebClient via Traefik HTTP IngressRoute
-- Verify SFTP reachability from outside the cluster (subdomain/port)
+- Add `sftp_enabled` attribute to Pod resource (Ash resource + migration)
+- Extend `deployment.ex` to inject SFTPGo sidecar when enabled
+- Create per-pod ClusterIP Service for the sidecar's SFTP port
+- Local kind PoC: sidecar starts, internal SFTP login writes to `/data`
+
+## Out of scope (deferred)
+- Shared gateway deployment + port 22 exposure → `.7`
+- WebClient IngressRoute → `.7`
+- Automated user provisioning via REST API → `.3`/`.4`
+- Credential lifecycle (generate/rotate/revoke) → `.4`
+- Pod Settings UI toggle → `.5`
+- OIDC SSO wiring → `.3`
+- Billing metering → `fluxvale-bzf`
 
 ## Validation
-- SFTP gateway running in-cluster
-- Can SFTP to a test pod's PVC and write a file
-- File appears at `/data` inside the app container
-- WebClient URL reachable via browser (auth wired in `.3`)
+- `sftp_enabled: true` pod deploys with two containers (app + sftpgo sidecar)
+- SFTPGo sidecar starts and its REST admin API responds on port 8080 (within the cluster)
+- SFTP login (with a manually-created test user for the PoC) succeeds via the ClusterIP Service
+- File written via SFTP appears at `/data` inside the app container
+- `sftp_enabled: false` pod deploys with only the app container (no sidecar)
 
 ## References
 - Parent epic: `fluxvale-vfz`
 - Depends on: `fluxvale-vfz.1` (spike decision)
-- Blocks: `fluxvale-vfz.3` (auth), `fluxvale-vfz.6` (closeout)
+- Blocks: `fluxvale-vfz.7` (gateway proxies to this sidecar), `fluxvale-vfz.6` (closeout)
 - Deployer: `apps/platform/lib/flux_vale/clients/k8s/resources/deployment.ex` (needs multi-container support)
-- SFTPGo WebClient docs: https://docs.sftpgo.com/enterprise/web-interfaces/
-- **No dependency on `fluxvale-fhb`** — Candidate C (exec-backed) was rejected; the sidecar shares the volume directly, not via `pods/exec`.
+- Pod resource: `apps/platform/lib/flux_vale/domains/infrastructure/resources/pod.ex`
+- SFTPGo docs: https://docs.sftpgo.com/
+- SFTPGo SFTP backend (how `.7`'s gateway connects to this sidecar): https://docs.sftpgo.com/enterprise/sftpfs/
 
 ## Completion
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** In Progress
+- **Claimed at:** 2026-07-09
 - **Closed at:** —
 - **Merged via:** —
