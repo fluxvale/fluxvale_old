@@ -68,8 +68,8 @@ The `review-ash-framework` review flagged two moderate and two minor items. Deci
 - Test pattern: `test/flux_vale/domains/accounts/provisioning_test.exs`
 
 ## Completion
-- **Status:** Closed (awaiting review)
+- **Status:** Closed (awaiting engineer review)
 - **Claimed at:** 2026-07-09
-- **PR:** https://github.com/fluxvale/fluxvale/pull/269 — CI running
+- **PR:** https://github.com/fluxvale/fluxvale/pull/269 — CI green, automated review APPROVED, awaiting review
 - **Merged via:** _—_
-- **Outcome:** Added `FluxVale.Billing` domain with Wallet (per-org, live `sum` balance) + immutable CreditTransaction ledger (signed amount, type, funding-dimension reason, idempotency key), and domain API `ensure_wallet/1` + `post/5`. Foundation for `bzf.2`–`bzf.7`.
+- **Outcome:** Added `FluxVale.Billing` domain with Wallet (per-org, live `sum` balance) + immutable CreditTransaction ledger (signed amount, type, funding-dimension reason, idempotency key, DB-level sign CHECK constraint), and domain API `ensure_wallet/1` + `post/5`. Foundation for `bzf.2`–`bzf.7`.
