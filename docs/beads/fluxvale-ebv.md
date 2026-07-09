@@ -17,4 +17,7 @@ Filed by the ge3.2 session retrospective (PR #259). In the ge3.2 tests I wrote `
 - Doc: `apps/platform/AGENTS.md` "Formatter (styler) quirks"
 
 ## Completion
-- **Status:** In progress — PR pending.
+- **Status:** Closed
+- **Closed at:** 2026-07-09
+- **Merged via:** PR #263
+- **Outcome:** Added a "Formatter (styler) quirks" section to `apps/platform/AGENTS.md` documenting styler's rewrite of a pipe starting at an Ash code_interface bang fn, plus the bind-to-variable workaround.

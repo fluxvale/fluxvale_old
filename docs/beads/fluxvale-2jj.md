@@ -23,4 +23,7 @@ Filed by the ge3.2 session retrospective (PR #259). There, I ran `mix format && 
 - Docs: `AGENTS.md` "Platform coverage invocation"; `.agents/skills/quality-gate/SKILL.md` Step 3 + Step 4a
 
 ## Completion
-- **Status:** In progress — implementation + validation complete, PR pending.
+- **Status:** Closed
+- **Closed at:** 2026-07-09
+- **Merged via:** PR #262
+- **Outcome:** The Rust quality-gate script now refuses to trust a stale `excoveralls.json` (mtime vs newest source under `apps/platform/{lib,test}`); a stale report prints `⚠️ stale coverage report` and blocks the verdict. AGENTS.md + quality-gate SKILL.md document the apps/platform-vs-workspace-root CWD rules.
