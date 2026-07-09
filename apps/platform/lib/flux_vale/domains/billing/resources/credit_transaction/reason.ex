@@ -8,7 +8,7 @@ defmodule FluxVale.Billing.CreditTransaction.Reason do
   reconcilable.
 
   - `:welcome` — welcome credits granted at signup (`bzf.2`).
-  - `:purchase` — credits bought via Dodo Payments (`bzf.3`).
+  - `:purchase` — credits bought via a payment gateway (`bzf.3`).
   - `:usage` — credits consumed by resource metering (`bzf.4`).
   - `:refund` — credit returned or reclaimed.
   - `:adjustment` — manual/operational correction.
