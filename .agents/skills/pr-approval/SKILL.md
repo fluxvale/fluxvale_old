@@ -167,7 +167,7 @@ If this is a **PM-only branch** (`pm/...`) or there is no beads issue:
 
 If there **is** a beads issue, ensure the task document's `## Completion` block is finalized.
 
-> **Prefer finalizing the doc at quality-gate handoff, not here.** The `## Completion` block (with the PR number — known at PR creation) should have been written at quality-gate Step 8c / 11c when the PR was handed off for review (see root AGENTS.md "Record PR state durably"). If it was, this step is a **no-op** and you skip Step 5's commit — which matters: a post-approval commit re-triggers CI and blocks the immediate merge (the fluxvale-422 friction). Only edit the doc here if its Completion block is genuinely missing or lacks the PR number.
+> **The doc should already be marked Closed at quality-gate handoff.** The `## Completion` block (`Status: Closed`, `Merged via: PR #N`, outcome) is written at quality-gate Step 8c / 11c as the final commit before the initial CI run — see root AGENTS.md "Record PR state durably". If it was, this step is a **no-op** and you skip Step 5's commit — which matters: a post-approval commit re-triggers CI and blocks the immediate merge (the fluxvale-422 friction). Only edit the doc here if its Completion block is genuinely missing or lacks the PR number.
 
 If the doc still needs the completion summary, append it now:
 
