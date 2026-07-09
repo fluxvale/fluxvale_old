@@ -115,6 +115,97 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
     end
   end
 
+  describe "create/4 with SFTP sidecar" do
+    test "injects sftpgo sidecar when sftp_enabled with storage", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        containers = manifest["spec"]["template"]["spec"]["containers"]
+        assert length(containers) == 2
+
+        [app, sftpgo] = containers
+        assert app["name"] == "app"
+        assert sftpgo["name"] == "sftpgo"
+        assert sftpgo["image"] == "sftpgo/sftpgo:v2.7.4-alpine"
+
+        sftp_ports = Enum.map(sftpgo["ports"], & &1["containerPort"])
+        assert 2022 in sftp_ports
+        assert 8080 in sftp_ports
+
+        assert sftpgo["resources"]["requests"]["memory"] == "64Mi"
+        assert sftpgo["resources"]["limits"]["memory"] == "256Mi"
+
+        assert sftpgo["volumeMounts"] == [%{"name" => "storage", "mountPath" => "/data"}]
+        assert app["volumeMounts"] == [%{"name" => "storage", "mountPath" => "/data"}]
+
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{
+        image: "nginx:alpine",
+        port: 80,
+        storage_mount: "/data",
+        pvc_name: "app-data",
+        sftp_enabled: true
+      }
+
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "sftp-app", spec)
+    end
+
+    test "does not inject sidecar when sftp_enabled is false", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        containers = manifest["spec"]["template"]["spec"]["containers"]
+        assert length(containers) == 1
+        assert hd(containers)["name"] == "app"
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{
+        image: "nginx:alpine",
+        port: 80,
+        storage_mount: "/data",
+        pvc_name: "app-data",
+        sftp_enabled: false
+      }
+
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "no-sftp-app", spec)
+    end
+
+    test "does not inject sidecar when sftp_enabled but no storage", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        containers = manifest["spec"]["template"]["spec"]["containers"]
+        assert length(containers) == 1
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{image: "nginx:alpine", port: 80, sftp_enabled: true}
+
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "no-storage-app", spec)
+    end
+
+    test "defaults to single container when sftp_enabled not specified", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        containers = manifest["spec"]["template"]["spec"]["containers"]
+        assert length(containers) == 1
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{image: "nginx:alpine", port: 80, storage_mount: "/data", pvc_name: "app-data"}
+
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "default-app", spec)
+    end
+  end
+
   describe "get/3" do
     test "returns deployment on success", %{kubeconfig: kubeconfig, namespace: ns} do
       deployment = %{

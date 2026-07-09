@@ -53,12 +53,14 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
           optional(:env) => map(),
           optional(:replicas) => integer(),
           optional(:storage_mount) => String.t(),
-          optional(:pvc_name) => String.t()
+          optional(:pvc_name) => String.t(),
+          optional(:sftp_enabled) => boolean()
         }
 
   @default_cpu 0.5
   @default_memory 256
   @default_replicas 1
+  @sftpgo_image "sftpgo/sftpgo:v2.7.4-alpine"
 
   @doc """
   Creates a Deployment from a simplified FluxVale spec.
@@ -322,8 +324,6 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
     image = spec.image
     port = spec.port
     env = Map.get(spec, :env, %{})
-    storage_mount = Map.get(spec, :storage_mount)
-    pvc_name = Map.get(spec, :pvc_name)
 
     # Build environment variables
     env_vars =
@@ -350,11 +350,26 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
     }
 
     # Add volume mount if storage is configured
-    container_with_mounts =
-      if storage_mount && pvc_name do
-        Map.put(container, "volumeMounts", [%{"name" => "storage", "mountPath" => storage_mount}])
+    storage_mount = Map.get(spec, :storage_mount)
+    pvc_name = Map.get(spec, :pvc_name)
+    sftp_enabled = Map.get(spec, :sftp_enabled, false)
+
+    mount = if storage_mount && pvc_name, do: %{"name" => "storage", "mountPath" => storage_mount}
+
+    app_container =
+      if mount do
+        Map.put(container, "volumeMounts", [mount])
       else
         container
+      end
+
+    sftpgo_sidecar = if sftp_enabled, do: build_sftpgo_sidecar(mount)
+
+    containers =
+      if sftpgo_sidecar do
+        [app_container, sftpgo_sidecar]
+      else
+        [app_container]
       end
 
     # Build volumes if storage is configured
@@ -372,10 +387,10 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
 
     pod_spec =
       if volumes == [] do
-        %{"containers" => [container_with_mounts]}
+        %{"containers" => containers}
       else
         %{
-          "containers" => [container_with_mounts],
+          "containers" => containers,
           "volumes" => volumes
         }
       end
@@ -406,6 +421,24 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
           "spec" => pod_spec
         }
       }
+    }
+  end
+
+  defp build_sftpgo_sidecar(nil), do: nil
+
+  defp build_sftpgo_sidecar(mount) do
+    %{
+      "name" => "sftpgo",
+      "image" => @sftpgo_image,
+      "ports" => [
+        %{"containerPort" => 2022, "name" => "sftp"},
+        %{"containerPort" => 8080, "name" => "http"}
+      ],
+      "resources" => %{
+        "requests" => %{"cpu" => "50m", "memory" => "64Mi"},
+        "limits" => %{"cpu" => "200m", "memory" => "256Mi"}
+      },
+      "volumeMounts" => [mount]
     }
   end
 end

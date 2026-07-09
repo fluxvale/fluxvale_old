@@ -112,6 +112,7 @@ defmodule FluxVale.Infrastructure.Pod do
         :cpu_cores,
         :memory_mb,
         :storage_gb,
+        :sftp_enabled,
         :env_vars,
         :app_version_id
       ]
@@ -210,6 +211,8 @@ defmodule FluxVale.Infrastructure.Pod do
                      Deployment.create(kubeconfig, ns, "app", deploy_spec(deploying_pod)),
                    {:ok, _service} <-
                      Service.create(kubeconfig, ns, "app", service_spec(deploying_pod)),
+                   {:ok, _sftp_service} <-
+                     maybe_create_sftp_service(kubeconfig, ns, deploying_pod),
                    {:ok, _ingress} <-
                      Ingress.create(
                        kubeconfig,
@@ -445,6 +448,12 @@ defmodule FluxVale.Infrastructure.Pod do
       public? true
     end
 
+    attribute :sftp_enabled, :boolean do
+      allow_nil? false
+      default false
+      public? true
+    end
+
     attribute :env_vars, :map do
       allow_nil? false
       default %{}
@@ -530,6 +539,7 @@ defmodule FluxVale.Infrastructure.Pod do
     teardown_custom_domains(pod)
 
     with {:ok, _ingress} <- safe_delete(Ingress, kubeconfig, namespace, "app-ingress"),
+         {:ok, _sftp_service} <- safe_delete(Service, kubeconfig, namespace, "sftpgo"),
          {:ok, _service} <- safe_delete(Service, kubeconfig, namespace, "app"),
          {:ok, _deployment} <- safe_delete(Deployment, kubeconfig, namespace, "app"),
          {:ok, _secret} <- safe_delete(Secret, kubeconfig, namespace, "app-env"),
@@ -609,6 +619,16 @@ defmodule FluxVale.Infrastructure.Pod do
 
   defp maybe_create_secret(_kubeconfig, _namespace, _pod), do: {:ok, nil}
 
+  defp maybe_create_sftp_service(kubeconfig, namespace, %{sftp_enabled: true}) do
+    Service.create(kubeconfig, namespace, "sftpgo", %{
+      port: 2022,
+      target_port: 2022,
+      selector: %{"app.kubernetes.io/name" => "app"}
+    })
+  end
+
+  defp maybe_create_sftp_service(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
   # Creates per-domain IngressRoute + Certificate for verified/active domains.
   # Non-fatal: a failing domain is marked :error but the pod still reaches :running.
   defp deploy_custom_domains(kubeconfig, namespace, pod) do
@@ -672,7 +692,8 @@ defmodule FluxVale.Infrastructure.Pod do
       memory: pod.memory_mb,
       env: pod.env_vars,
       storage_mount: storage_mount_path(pod),
-      pvc_name: if(pod.storage_gb > 0, do: "app-data")
+      pvc_name: if(pod.storage_gb > 0, do: "app-data"),
+      sftp_enabled: pod.sftp_enabled
     }
   end
 
