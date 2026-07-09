@@ -25,16 +25,16 @@ MVP limit: **one custom domain per pod** (`unique_domain_per_pod` identity).
 
 ## Decisions
 
-### Scope: two sequenced PRs (frontend-only, one feature branch)
+### Scope: single PR (frontend-only, one feature branch)
 
-This task touches only `apps/web` and is one cohesive deliverable. Engineer chose
-**two sequenced PRs** cut at the data-layer / UI seam. Both ship from this single
-worktree/branch (`i2q.6-domain-management-ui`); PR 2 stacks on PR 1.
+This task touches only `apps/web` and is one cohesive deliverable. Engineer
+initially chose two sequenced PRs but then decided to **combine both into one
+PR** (#268). All work ships from the single worktree/branch
+`i2q.6-domain-management-ui`:
 
-- **PR 1 — data layer**: `api/domain-types.ts`, `api/client.ts` (`api.domains`),
-  `api/hooks.ts` (`queryKeys.domains` + the 4 hooks). Unit-test the hooks. Lands
-  as standalone, reviewable plumbing (unused until PR 2 wires the UI).
-- **PR 2 — UI + library primitive + page integration**: the new
+- **Data layer**: `api/domain-types.ts`, `api/client.ts` (`api.domains`),
+  `api/hooks.ts` (`queryKeys.domains` + the 4 hooks). *(committed)*
+- **UI + library primitive + page integration**: the new
   `components/ui/CopyButton.tsx` primitive (+ refactor `CopyField`), the
   `features/domains/` components, and wiring into `pages/pods/[id].tsx`.
 

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRequireAuth } from "@/features/auth";
 import { usePod, useClusters, queryKeys } from "@/api/hooks";
 import { PodStatusBadge, PodActions, PodActionsProvider, type ActionType } from "@/features/pods";
+import { DomainCard } from "@/features/domains";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
 import { Card } from "@/components/ui/Card";
@@ -239,6 +240,11 @@ export function PodDetailPage() {
                       ))}
                     </div>
                   </Card>
+                )}
+
+                {/* Domains (custom domains only serve once the pod is running) */}
+                {pod.status === "running" && (
+                  <DomainCard podId={pod.id} subdomain={pod.subdomain} />
                 )}
               </div>
 

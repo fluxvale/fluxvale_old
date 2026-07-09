@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { Check, Copy } from "lucide-react";
 import { useId, useState, type HTMLAttributes, type ReactNode } from "react";
+import { CopyButton } from "./CopyButton";
 
 interface CopyFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   /** The value to display and copy. */
@@ -39,18 +39,7 @@ export function CopyField({
   ...props
 }: CopyFieldProps) {
   const fieldId = useId();
-  const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // ignore
-    }
-  };
 
   const display = mask && !revealed ? "•".repeat(Math.min(value.length, 32)) : value;
 
@@ -83,28 +72,14 @@ export function CopyField({
             {revealed ? "Hide" : "Reveal"}
           </button>
         )}
-        <button
-          type="button"
-          onClick={handleCopy}
-          className={cn(
-            "inline-flex items-center gap-1.5 border-l border-border px-3 text-xs font-medium transition-colors",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-            copied ? "text-success" : "text-content-muted hover:bg-surface hover:text-content"
-          )}
-          aria-label={`Copy ${label ? String(label) : "value"}`}
-        >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              {copiedLabel}
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              {copyLabel}
-            </>
-          )}
-        </button>
+        <CopyButton
+          value={value}
+          label={label ? String(label) : "value"}
+          copiedLabel={copiedLabel}
+          copyLabel={copyLabel}
+          size="sm"
+          className="border-l border-border px-3 hover:bg-surface"
+        />
       </div>
       {hint && <p className="text-xs text-content-muted">{hint}</p>}
     </div>

@@ -45,4 +45,9 @@ describe("CopyField", () => {
     await user.click(screen.getByRole("button", { name: "Copy Token" }));
     expect(writeText).toHaveBeenCalledWith("copyme");
   });
+
+  it("uses a generic aria-label when no label is provided", () => {
+    render(<CopyField value="something" />);
+    expect(screen.getByRole("button", { name: "Copy value" })).toBeInTheDocument();
+  });
 });
