@@ -61,7 +61,13 @@ Recommended sequencing (informs epic docs):
 1. Run **`fhb` (P1) as the lead** — it's the primary path, higher priority, and unblocks the launch catalog (Kavita/Komga/Audiobookshelf).
 2. Run **`vfz` (P2) fully in parallel** — no need to wait on `fhb.1`/`.2`. The old "kick off `vfz.1` early to de-risk exec coupling" concern is now moot.
 
-### Impact on `.2` (gateway deployment + PVC wiring)
+### Architecture refinement (2026-07-09, during `.2` planning)
+
+> **Update:** The architecture was refined during `.2` planning. The TCP exposure sub-spike (the first item below) found that **Traefik HostSNI cannot multiplex SSH on a shared port** — SSH has no TLS SNI field. Per-pod NodePort was the fallback, but it gives a non-standard port (`:31234`) that's hard to migrate post-launch.
+>
+> **Resolution:** A **shared SFTPGo gateway** (new task `.7`) was added on top of the sidecar. The gateway routes by username on port 22 (PikaPods-parity UX), proxying to each pod's sidecar via SFTPGo's native SFTP-backend feature. The gateway does NOT mount PVCs — it proxies via SFTP, so Candidate B's rejection reason (RWO node-pinning) doesn't apply. This is a refinement of Candidate A (sidecar), not a reversal. See `docs/beads/fluxvale-vfz/fluxvale-vfz.7.md` for the gateway task.
+
+### Impact on `.2` (sidecar deployment + PVC wiring)
 
 The deployment task can now be planned concretely:
 - **Extend the deployer** (`deployment.ex`) to support multi-container Deployments — inject an SFTPGo sidecar container that mounts the existing `storage` volume (`app-data` → `/data`).
@@ -70,11 +76,11 @@ The deployment task can now be planned concretely:
 - **TCP exposure**: Traefik TCP `entryPoint` + HostSNI routing on a shared port (e.g. 2222) is the preferred approach — **verify Traefik TCP config feasibility as `.2`'s first sub-step** (a sub-spike). Fallback if infeasible: per-pod NodePort, or SFTPGo's built-in HTTPS/WebDAV-on-subdomain mode.
 - **Live PoC** (SFTP login + write to `/data`) is `.2`'s first milestone — the deployment task *is* the proof-of-concept, so a separate spike-time PoC is intentionally deferred (no cluster/Docker was running at spike time).
 
-### Open questions for `.2`/`.3` (not blocking this decision)
+### Open questions for `.2`/`.3` — RESOLVED during `.2` planning (2026-07-09)
 
-- Traefik TCP HostSNI routing for SSH on a shared port — feasible? (else NodePort / HTTPS fallback)
-- SFTPGo sidecar resource footprint (~30–50 MB RAM idle) and its billing implications (`fluxvale-bzf`).
-- Credential model: dedicated SFTP password per pod vs. reusing FluxVale session secrets (decide in `.3`).
+- ~~Traefik TCP HostSNI routing for SSH on a shared port — feasible?~~ → **No.** SSH has no TLS SNI. Shared SFTPGo gateway (`.7`) chosen instead — routes by username on port 22.
+- SFTPGo sidecar resource footprint — **~50–100 MB RAM idle**, ~256 MB under load. `sftp_enabled` is opt-in (billing-justified). Limits set to bound OOM risk.
+- ~~Credential model: dedicated SFTP password per pod vs. reusing FluxVale session secrets~~ → **Dedicated per-pod SFTP passwords** (rotatable), registered in the gateway's PostgreSQL user DB.
 
 ## Scope
 - Research each candidate (spike — read docs, maybe a proof-of-concept on local kind)
