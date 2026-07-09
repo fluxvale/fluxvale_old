@@ -1,6 +1,6 @@
 # fluxvale-vfz — File access for app pods (SFTP + web file manager)
 
-**Type:** epic · **Priority:** P2 · **Status:** OPEN
+**Type:** epic · **Priority:** P0 · **Status:** OPEN
 **Parent:** — · **Children:** 6 (`.1`–`.6`)
 
 ## Goal
