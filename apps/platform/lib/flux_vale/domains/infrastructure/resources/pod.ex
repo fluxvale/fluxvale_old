@@ -619,8 +619,7 @@ defmodule FluxVale.Infrastructure.Pod do
 
   defp maybe_create_secret(_kubeconfig, _namespace, _pod), do: {:ok, nil}
 
-  defp maybe_create_sftp_service(kubeconfig, namespace, %{sftp_enabled: true, storage_gb: gb})
-       when gb > 0 do
+  defp maybe_create_sftp_service(kubeconfig, namespace, %{sftp_enabled: true, storage_gb: gb}) when gb > 0 do
     Service.create(kubeconfig, namespace, "sftpgo", %{
       port: 2022,
       target_port: 2022,
