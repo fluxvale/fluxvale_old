@@ -60,7 +60,7 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
   @default_cpu 0.5
   @default_memory 256
   @default_replicas 1
-  @sftpgo_image "sftpgo/sftpgo:v2.7.4-alpine"
+  @sftpgo_image Application.compile_env(:flux_vale, :sftpgo_image, "sftpgo/sftpgo:v2.7.4-alpine")
 
   @doc """
   Creates a Deployment from a simplified FluxVale spec.
