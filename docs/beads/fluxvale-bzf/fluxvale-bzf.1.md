@@ -61,8 +61,8 @@ This task adds:
 - Test pattern: `test/flux_vale/domains/accounts/provisioning_test.exs`
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed (awaiting review)
 - **Claimed at:** 2026-07-09
-- **Closed at:** _—_
+- **PR:** https://github.com/fluxvale/fluxvale/pull/269 — CI running
 - **Merged via:** _—_
-- **Outcome:** _—_
+- **Outcome:** Added `FluxVale.Billing` domain with Wallet (per-org, live `sum` balance) + immutable CreditTransaction ledger (signed amount, type, funding-dimension reason, idempotency key), and domain API `ensure_wallet/1` + `post/5`. Foundation for `bzf.2`–`bzf.7`.
