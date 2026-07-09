@@ -174,9 +174,12 @@ Tailwind v4 with **semantic tokens only** (`bg-surface`, `text-content`,
 - **Merged via:**
 - **Outcome:**
 
-### Delivery (two sequenced PRs)
+### Delivery (single combined PR)
 
-- **PR 1 — data layer:** #268 — https://github.com/fluxvale/fluxvale/pull/268
-  - `api/domain-types.ts`, `api/client.ts` (`api.domains`), `api/hooks.ts` (`queryKeys.domains` + 4 hooks). CI pending.
-- **PR 2 — UI + library primitive + page integration:** (follow-up, stacks on PR 1)
-  - `components/ui/CopyButton.tsx`, `features/domains/`, wiring into `pages/pods/[id].tsx`.
+- **PR #268** — https://github.com/fluxvale/fluxvale/pull/268 — *Add domain management UI*
+  - Data layer (`api/domain-types.ts`, `api/client.ts`, `api/hooks.ts`)
+  - `CopyButton` primitive (+ refactor `CopyField`)
+  - `features/domains/` (DomainCard, AddDomainDialog, DomainRow, DomainStatusBadge)
+  - Pod detail page integration (Domains card, gated on `running`)
+  - **CI: green** (Web CI Build/Lint/Typecheck/Test&Coverage, codecov/patch, Smoke Tests). Awaiting engineer review.
+  - Automated review (2 rounds) found + fixed: missing polling timeout, dialog form not resetting on Escape/X, verify errors silently swallowed, failed fetch masked as empty state.
