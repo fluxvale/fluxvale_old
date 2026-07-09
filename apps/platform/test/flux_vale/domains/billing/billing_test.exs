@@ -137,6 +137,14 @@ defmodule FluxVale.BillingTest do
   end
 
   describe "SignMatchesType validation (defense-in-depth)" do
+    alias FluxVale.Billing.Validations.SignMatchesType
+
+    test "reports as non-atomic and exposes its validation message" do
+      refute SignMatchesType.atomic?()
+      assert [message: message, vars: _vars] = SignMatchesType.describe([])
+      assert message =~ "amount sign must match type"
+    end
+
     test "rejects a :credit with a non-positive amount" do
       wallet = wallet_for(build_user())
 
