@@ -17,6 +17,7 @@ bruno/
 │   └── local.bru            # local dev (http://localhost:4000)
 ├── auth/                    # dev-login, get-me
 ├── clusters/                # list-clusters
+├── domains/                 # list-domains, create-domain
 ├── health/                  # get-health
 └── pods/                    # list-pods, create-pod
 ```
@@ -39,6 +40,9 @@ requests. Bruno runs folders alphabetically, then requests within a folder by
   resolves from the seeded `eu-default` cluster and passes via
   `--env-var clusterId=<id>` (see below). `clusters/list-clusters` is a pure
   read-only check — it no longer feeds `create-pod`.
+- **`podId`:** `domains/create-domain` references `{{podId}}`, which the runner
+  resolves by creating a smoke pod on the resolved cluster and passes via
+  `--env-var podId=<id>`. `domains/list-domains` is a pure read-only check.
 
 Because nothing depends on extraction side-effects, requests can be run
 individually or in any folder grouping.
@@ -60,11 +64,15 @@ docker compose -f docker-compose.ci.yml up -d --build --wait
 # 2. Install the Bruno CLI (one-time)
 npm install -g @usebruno/cli@3.5.0
 
-# 3. Resolve the seeded cluster id and run the suite
+# 3. Resolve the seeded cluster id + a smoke pod id and run the suite
 cd bruno
 CLUSTER_ID=$(curl -sf -X POST http://localhost:4000/api/auth/dev-login -c /tmp/ck >/dev/null \
   && curl -sf http://localhost:4000/api/json/clusters -b /tmp/ck | jq -r '.data[0].id')
-bru run -r --env-file environments/local.bru --env-var clusterId=$CLUSTER_ID
+POD_ID=$(curl -sf -X POST http://localhost:4000/api/json/pods -b /tmp/ck \
+  -H 'Content-Type: application/vnd.api+json' -H 'Accept: application/vnd.api+json' \
+  -d "{\"data\":{\"type\":\"pod\",\"attributes\":{\"name\":\"Bruno Domain Smoke Pod\",\"image\":\"nginx:alpine\",\"port\":80,\"cluster_id\":\"$CLUSTER_ID\"}}}" \
+  | jq -r '.data.id')
+bru run -r --env-file environments/local.bru --env-var clusterId=$CLUSTER_ID --env-var podId=$POD_ID
 cd ..
 
 # 4. Tear down
@@ -86,12 +94,16 @@ bru run pods
 The `smoke-tests` GitHub Actions job runs, after the compose stack is healthy:
 
 ```bash
-# resolve the seeded cluster id for create-pod
+# resolve the seeded cluster id + smoke pod id for create-pod / create-domain
 curl -sf -X POST http://127.0.0.1:4000/api/auth/dev-login -c /tmp/cookies >/dev/null
 CLUSTER_ID=$(curl -sf http://127.0.0.1:4000/api/json/clusters -b /tmp/cookies | jq -r '.data[0].id')
+POD_ID=$(curl -sf -X POST http://127.0.0.1:4000/api/json/pods -b /tmp/cookies \
+  -H 'Content-Type: application/vnd.api+json' -H 'Accept: application/vnd.api+json' \
+  -d "{\"data\":{\"type\":\"pod\",\"attributes\":{\"name\":\"Bruno Domain Smoke Pod\",\"image\":\"nginx:alpine\",\"port\":80,\"cluster_id\":\"$CLUSTER_ID\"}}}" \
+  | jq -r '.data.id')
 
 npm install -g @usebruno/cli@3.5.0
-cd bruno && bru run -r --env-file environments/ci.bru --env-var clusterId=$CLUSTER_ID
+cd bruno && bru run -r --env-file environments/ci.bru --env-var clusterId=$CLUSTER_ID --env-var podId=$POD_ID
 ```
 
 The `bruno/**` path is included in the `smoke-tests` change filter in
@@ -105,7 +117,7 @@ promoted to a required gate once it is reliably green.
 The platform spec is served dynamically at
 `http://localhost:4000/api/json/open_api` (via `open_api_spex` + AshJsonApi).
 This collection was scaffolded once from that spec and is then **hand-maintained**
-— the smoke surface is small (6 requests), so a full regen-on-every-change loop
+— the smoke surface is small (8 requests), so a full regen-on-every-change loop
 is not worth the tooling friction.
 
 To re-scaffold from the spec (e.g. after a large API shift), use the Bruno
@@ -125,5 +137,10 @@ importer produces cleaner scaffolding and is the recommended path.
 - The CI `smoke-tests` job runs `bru run` and reports pass/fail on the PR.
 - `Create Pod` returns 201 (proves the seed step ran and the session/JSON:API
   flow works end to end).
+- `Create Domain` returns 201 with `status: pending` (proves the domains mount
+  path, the `pod_id`-as-attribute contract, and the create wire format the
+  frontend's `useCreateDomain` depends on). The verify/delete action logic is
+  covered by the platform test suite (`fluxvale-i2q.5`); this smoke tier
+  verifies the read + create wire contracts the UI calls directly.
 
 Related: `fluxvale-64o.5`, epic `fluxvale-64o`.

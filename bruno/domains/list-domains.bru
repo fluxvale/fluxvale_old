@@ -1,0 +1,17 @@
+meta {
+  name: List Domains
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/json/domains
+}
+
+headers {
+  Accept: application/vnd.api+json
+}
+
+assert {
+  res.status: 200
+}
