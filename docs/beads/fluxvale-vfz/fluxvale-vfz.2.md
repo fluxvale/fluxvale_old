@@ -16,6 +16,8 @@ Second sub-task of the file-access epic. The sidecar is the PVC-mounted SFTP end
 - **`sftp_enabled` boolean attribute on the Pod resource**, default `false`. User toggles in Pod Settings (`.5`).
 - **Billing rationale:** the SFTPGo sidecar adds ~50–100 MB RAM idle. Since FluxVale charges users for pod resources, the user must explicitly opt into the sidecar's cost.
 - **Toggling on/off triggers a pod redeploy** (adding/removing a container requires recreating the pod).
+- **Create-only for now:** `sftp_enabled` is accepted in the `:create` action but not `:update`. Post-create toggling (enable/disable on a running pod) requires a redeploy path that doesn't exist yet — the `:deploy` action only runs from `:pending`/`:error`. Pod Settings UI (`.5`) will handle the toggle UX; the redeploy mechanism is deferred to `.5` or a follow-up.
+- **Catalog-driven default (future):** a `sftp_supported` capability flag on the catalog app definition will control whether SFTP is offered for a given app (Kavita: `true`, ActualBudget: `false`) and drive the default value when creating a pod. The SFTPGo image/version stays as platform-level config (`compile_env`), NOT per-app catalog data — it's uniform infra, not an app-specific concern. This catalog integration is scope for the catalog epic (`fluxvale-0t1`) or `.5`, not `.2`.
 
 ### SFTPGo sidecar configuration
 - **Image:** `sftpgo/sftpgo` (pin a specific version tag — TBD during implementation; latest stable is v2.7.x).
@@ -70,4 +72,4 @@ Second sub-task of the file-access epic. The sidecar is the PVC-mounted SFTP end
 - **Status:** In Progress
 - **Claimed at:** 2026-07-09
 - **Closed at:** —
-- **Merged via:** —
+- **Merged via:** PR #271 — CI pending, awaiting review

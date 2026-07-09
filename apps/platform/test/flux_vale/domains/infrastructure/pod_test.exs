@@ -1363,6 +1363,41 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :running
     end
 
+    test "deploy with sftp_enabled creates sftpgo Service", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(PersistentVolumeClaim, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+
+      expect(Service, :create, fn _kube, _ns, "app", _spec -> {:ok, %{}} end)
+
+      expect(Service, :create, fn _kube, _ns, "sftpgo", spec ->
+        assert spec.port == 2022
+        assert spec.target_port == 2022
+        {:ok, %{}}
+      end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "SFTP Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5,
+            sftp_enabled: true
+          },
+          actor: user
+        )
+
+      result = Pod.deploy!(pod, actor: user)
+      assert result.status == :running
+    end
+
     test "deploy fails on K8s error and sets status to :error", %{cluster: cluster, user: user} do
       stub(Client, :kubeconfig, fn ->
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
@@ -1573,9 +1608,12 @@ defmodule FluxVale.Infrastructure.PodTest do
         :ok
       end)
 
-      expect(Service, :delete, fn _kubeconfig, _namespace, name ->
-        assert name == "app"
-        :ok
+      expect(Service, :delete, 2, fn _kubeconfig, _namespace, name ->
+        if name == "app" do
+          :ok
+        else
+          {:error, %Error{reason: :not_found}}
+        end
       end)
 
       expect(Deployment, :delete, fn _kubeconfig, _namespace, name ->
@@ -1701,9 +1739,12 @@ defmodule FluxVale.Infrastructure.PodTest do
         :ok
       end)
 
-      expect(Service, :delete, fn _kubeconfig, _namespace, name ->
-        assert name == "app"
-        :ok
+      expect(Service, :delete, 2, fn _kubeconfig, _namespace, name ->
+        if name == "app" do
+          :ok
+        else
+          {:error, %Error{reason: :not_found}}
+        end
       end)
 
       expect(Deployment, :delete, fn _kubeconfig, _namespace, name ->
@@ -1787,7 +1828,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       end)
 
       expect(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
-      expect(Service, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Service, :delete, 2, fn _kubeconfig, _namespace, _name -> :ok end)
       expect(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
 
       expect(Secret, :delete, fn _kubeconfig, _namespace, _name ->
