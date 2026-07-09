@@ -18,4 +18,6 @@ Docs/skill-only. Dogfooded: this task's own doc is marked Closed at handoff (PR#
 - Skills: `.agents/skills/quality-gate/SKILL.md` Step 8c; `.agents/skills/pr-approval/SKILL.md` Step 4a
 
 ## Completion
-- **Status:** In progress — PR pending (will be marked Closed once the PR# is known).
+- **Status:** Closed
+- **Merged via:** PR #267
+- **Outcome:** `quality-gate` Step 8c and `pr-approval` Step 4a now mark the task doc Closed (merged via PR #N) at handoff — the final pre-approval commit riding the initial CI run — so the merged doc is Closed and pr-approval needs no post-approval push.
