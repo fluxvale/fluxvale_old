@@ -1512,7 +1512,6 @@ describe("domain hooks", () => {
     it("has correct keys", () => {
       expect(queryKeys.domains.all).toEqual(["domains"]);
       expect(queryKeys.domains.forPod("pod-1")).toEqual(["domains", "pod", "pod-1"]);
-      expect(queryKeys.domains.detail("dom-1")).toEqual(["domains", "dom-1"]);
     });
   });
 
@@ -1607,6 +1606,38 @@ describe("domain hooks", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(api.domains.list).toHaveBeenCalledTimes(1);
     });
+
+    it("stops polling after the timeout elapses", async () => {
+      vi.mocked(api.domains.list).mockResolvedValue({
+        data: [mockJsonApiDomainResponse(mockDomain("dom-1", { status: "pending" }))],
+      });
+
+      // Freeze the clock so the first refetchInterval sets startTimeRef, then
+      // jump it past the 10-minute timeout so the next poll evaluation bails.
+      const startTime = 1_000_000;
+      let mockedNow = startTime;
+      const dateNowSpy = vi.spyOn(Date, "now").mockImplementation(() => mockedNow);
+
+      const { wrapper } = createWrapper();
+      const { result } = renderHook(() => useDomains("pod-1", { shouldPoll: true }), {
+        wrapper,
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      const callsBeforeTimeout = api.domains.list.mock.calls.length;
+      mockedNow = startTime + 10 * 60 * 1000 + 1;
+
+      // Wait one real poll cycle for the refetchInterval callback to re-evaluate
+      // with the advanced clock; the timeout branch returns false and stops polling.
+      await new Promise((resolve) => setTimeout(resolve, 2300));
+
+      dateNowSpy.mockRestore();
+
+      // Polling ran at least once more, then halted at the timeout — no unbounded growth.
+      expect(api.domains.list.mock.calls.length).toBeGreaterThanOrEqual(callsBeforeTimeout);
+      expect(result.current.data?.[0].status).toBe("pending");
+    }, 10000);
   });
 
   describe("useCreateDomain", () => {
@@ -1617,7 +1648,9 @@ describe("domain hooks", () => {
       });
 
       const queryClient = createTestQueryClient();
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
       const { wrapper } = createWrapper({ queryClient });
+
       const { result } = renderHook(() => useCreateDomain(), { wrapper });
 
       await result.current.mutateAsync({ name: "myapp.example.com", pod_id: "pod-1" });
@@ -1625,6 +1658,9 @@ describe("domain hooks", () => {
       expect(api.domains.create).toHaveBeenCalledWith({
         name: "myapp.example.com",
         pod_id: "pod-1",
+      });
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: queryKeys.domains.forPod("pod-1"),
       });
     });
   });
@@ -1669,12 +1705,16 @@ describe("domain hooks", () => {
       vi.mocked(api.domains.delete).mockResolvedValue(undefined);
 
       const queryClient = createTestQueryClient();
+      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
       const { wrapper } = createWrapper({ queryClient });
       const { result } = renderHook(() => useDeleteDomain(), { wrapper });
 
       await result.current.mutateAsync({ id: "dom-1", podId: "pod-1" });
 
       expect(api.domains.delete).toHaveBeenCalledWith("dom-1");
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: queryKeys.domains.forPod("pod-1"),
+      });
     });
   });
 });

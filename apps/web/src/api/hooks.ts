@@ -36,7 +36,6 @@ export const queryKeys = {
   domains: {
     all: ["domains"] as const,
     forPod: (podId: string) => ["domains", "pod", podId] as const,
-    detail: (id: string) => ["domains", id] as const,
   },
 };
 
@@ -370,6 +369,10 @@ export function useDestroyK8s() {
 // reconciler advances them.
 const DOMAIN_TRANSITIONAL_STATUSES: DomainStatus[] = ["pending", "verified"];
 const DOMAIN_POLL_INTERVAL_MS = 2000;
+// DNS propagation + cert issuance take longer than pod deploys; cap polling so
+// a domain stuck in pending (e.g. user never configures DNS) doesn't poll
+// forever. Mirrors the pod hooks' POLL_TIMEOUT_MS pattern.
+const DOMAIN_POLL_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
 
 export interface UseDomainsOptions {
   /** Poll every 2s while any domain is in a transitional state (pending/verified). */
@@ -384,6 +387,10 @@ export interface UseDomainsOptions {
 export function useDomains(podId: string, options: UseDomainsOptions = {}) {
   const { shouldPoll = false } = options;
 
+  // Track when polling started so it can be capped (prevents indefinite polling
+  // when a domain never reaches a terminal state).
+  const startTimeRef = useRef(0);
+
   return useQuery({
     queryKey: queryKeys.domains.forPod(podId),
     queryFn: async (): Promise<DomainAttributes[]> => {
@@ -394,9 +401,10 @@ export function useDomains(podId: string, options: UseDomainsOptions = {}) {
     refetchInterval: (query) => {
       const domains = query.state.data;
       if (!shouldPoll || !domains) return false;
-      return domains.some((d) => DOMAIN_TRANSITIONAL_STATUSES.includes(d.status))
-        ? DOMAIN_POLL_INTERVAL_MS
-        : false;
+      if (!domains.some((d) => DOMAIN_TRANSITIONAL_STATUSES.includes(d.status))) return false;
+      if (startTimeRef.current === 0) startTimeRef.current = Date.now();
+      if (Date.now() - startTimeRef.current > DOMAIN_POLL_TIMEOUT_MS) return false;
+      return DOMAIN_POLL_INTERVAL_MS;
     },
   });
 }
