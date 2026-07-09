@@ -70,4 +70,4 @@ Second sub-task of the file-access epic. The sidecar is the PVC-mounted SFTP end
 - **Status:** In Progress
 - **Claimed at:** 2026-07-09
 - **Closed at:** —
-- **Merged via:** PR pending — implementation complete, quality gates passed
+- **Merged via:** PR #271 — CI pending, awaiting review
