@@ -17,7 +17,7 @@ interface CopyFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"
   copiedLabel?: ReactNode;
   /** Override the copy button text. */
   copyLabel?: ReactNode;
-  /** Hide the visible value entirely (just shows a "reveal" toggle). */
+  /** Render the value in a monospace font. Default: true. */
   monospace?: boolean;
 }
 

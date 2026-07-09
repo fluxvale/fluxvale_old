@@ -69,6 +69,19 @@ describe("AddDomainDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("resets the input and closes when Cancel is clicked", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+
+    await user.type(screen.getByPlaceholderText("myapp.example.com"), "shop.example.com");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    // The dialog re-renders closed; the typed value is cleared by reset.
+    expect(screen.queryByDisplayValue("shop.example.com")).not.toBeInTheDocument();
+  });
+
   it("surfaces a create error inline", () => {
     vi.mocked(hooks.useCreateDomain).mockReturnValue(
       createMockMutation({
@@ -88,5 +101,23 @@ describe("AddDomainDialog", () => {
     );
 
     expect(screen.getByText("Domain already in use")).toBeInTheDocument();
+  });
+
+  it("shows a generic message for a non-Error create failure", () => {
+    vi.mocked(hooks.useCreateDomain).mockReturnValue(
+      createMockMutation({ isError: true, error: "something broke" as unknown as Error })
+    );
+
+    render(
+      <AddDomainDialog
+        isOpen={true}
+        onOpenChange={vi.fn()}
+        podId="pod-1"
+        cnameTarget="test-pod.fluxvale.dev"
+      />,
+      { wrapper: createWrapper().wrapper }
+    );
+
+    expect(screen.getByText("Failed to add domain. Please try again.")).toBeInTheDocument();
   });
 });

@@ -61,17 +61,19 @@ export function AddDomainDialog({
 
   const onSubmit = async (data: DomainFormData) => {
     await createDomain.mutateAsync({ name: data.name, pod_id: podId });
-    reset({ name: "" });
-    onOpenChange(false);
+    handleOpenChange(false);
   };
 
-  const onCancel = () => {
+  // Every close path (submit, Cancel button, Escape, X, backdrop) funnels
+  // through here so the form is always reset. Resetting on open too is a
+  // harmless no-op that keeps the input clean across reopens.
+  const handleOpenChange = (open: boolean) => {
     reset({ name: "" });
-    onOpenChange(false);
+    onOpenChange(open);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add custom domain</DialogTitle>
@@ -109,7 +111,12 @@ export function AddDomainDialog({
           )}
 
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => handleOpenChange(false)}
+              disabled={isSubmitting}
+            >
               Cancel
             </Button>
             <Button type="submit" isLoading={isSubmitting} loadingText="Adding...">

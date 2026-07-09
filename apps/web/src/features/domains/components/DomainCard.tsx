@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { CopyField } from "@/components/ui/CopyField";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Alert } from "@/components/ui/Alert";
 import { config } from "@/config";
 import { AddDomainDialog } from "./AddDomainDialog";
 import { DomainRow } from "./DomainRow";
@@ -23,7 +24,12 @@ interface DomainCardProps {
  */
 export function DomainCard({ podId, subdomain }: DomainCardProps) {
   const [addOpen, setAddOpen] = useState(false);
-  const { data: domains, isLoading } = useDomains(podId, {
+  const {
+    data: domains,
+    isLoading,
+    isError,
+    refetch,
+  } = useDomains(podId, {
     shouldPoll: true,
   });
 
@@ -55,6 +61,13 @@ export function DomainCard({ podId, subdomain }: DomainCardProps) {
       <h3 className="text-sm font-medium text-content mb-2">Custom domains</h3>
       {isLoading ? (
         <p className="text-sm text-content-muted py-6 text-center">Loading domains...</p>
+      ) : isError ? (
+        <Alert variant="danger" className="flex items-center justify-between">
+          <span>Couldn't load custom domains.</span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </Alert>
       ) : domains && domains.length > 0 ? (
         <div>
           {domains.map((domain) => (

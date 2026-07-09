@@ -36,7 +36,8 @@ describe("DomainCard", () => {
     vi.mocked(hooks.useDomains).mockReturnValue({
       data,
       isLoading,
-      // minimal UseQueryResult fields the component touches
+      isError: false,
+      refetch: vi.fn(),
     } as ReturnType<typeof hooks.useDomains>);
   }
 
@@ -92,5 +93,26 @@ describe("DomainCard", () => {
       wrapper: createWrapper().wrapper,
     });
     expect(screen.getByText("Loading domains...")).toBeInTheDocument();
+  });
+
+  it("renders an error state with retry when the fetch fails", async () => {
+    const refetch = vi.fn();
+    vi.mocked(hooks.useDomains).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      refetch,
+    } as ReturnType<typeof hooks.useDomains>);
+    const user = userEvent.setup();
+
+    render(<DomainCard podId="pod-1" subdomain="test-pod" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    expect(screen.getByText("Couldn't load custom domains.")).toBeInTheDocument();
+    expect(screen.queryByText("No custom domains")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

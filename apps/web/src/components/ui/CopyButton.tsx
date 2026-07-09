@@ -46,7 +46,8 @@ export function CopyButton({
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      // ignore — clipboard may be unavailable (e.g. insecure context)
+      // Clipboard unavailable (e.g. insecure context) — ensure no stuck state.
+      setCopied(false);
     }
   };
 

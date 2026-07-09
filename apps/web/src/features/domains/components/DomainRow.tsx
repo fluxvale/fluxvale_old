@@ -45,7 +45,7 @@ export function DomainRow({ domain, podId }: DomainRowProps) {
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => verifyDomain.mutateAsync({ id: domain.id, podId })}
+              onClick={() => verifyDomain.mutate({ id: domain.id, podId })}
               isLoading={verifyDomain.isPending}
               loadingText="..."
             >
@@ -69,6 +69,14 @@ export function DomainRow({ domain, podId }: DomainRowProps) {
       {showMessage && (
         <Alert variant={domain.status === "error" ? "danger" : "warning"}>
           {domain.status_message}
+        </Alert>
+      )}
+
+      {verifyDomain.isError && (
+        <Alert variant="danger">
+          {verifyDomain.error instanceof Error && verifyDomain.error.message
+            ? verifyDomain.error.message
+            : "Verification failed. Please try again."}
         </Alert>
       )}
 

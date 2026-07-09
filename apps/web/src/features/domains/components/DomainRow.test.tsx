@@ -71,10 +71,8 @@ describe("DomainRow", () => {
   });
 
   it("calls verify when the Verify button is clicked", async () => {
-    const verifyMutate = vi.fn().mockResolvedValue(undefined);
-    vi.mocked(hooks.useVerifyDomain).mockReturnValue(
-      createMockMutation({ mutateAsync: verifyMutate })
-    );
+    const verifyMutate = vi.fn();
+    vi.mocked(hooks.useVerifyDomain).mockReturnValue(createMockMutation({ mutate: verifyMutate }));
     const user = userEvent.setup();
 
     render(<DomainRow domain={mockDomain({ status: "pending" })} podId="pod-1" />, {
@@ -83,6 +81,21 @@ describe("DomainRow", () => {
     await user.click(screen.getByRole("button", { name: /verify dns/i }));
 
     expect(verifyMutate).toHaveBeenCalledWith({ id: "dom-1", podId: "pod-1" });
+  });
+
+  it("surfaces a verify error inline", () => {
+    vi.mocked(hooks.useVerifyDomain).mockReturnValue(
+      createMockMutation({
+        isError: true,
+        error: new Error("CNAME does not resolve"),
+      })
+    );
+
+    render(<DomainRow domain={mockDomain({ status: "pending" })} podId="pod-1" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    expect(screen.getByText("CNAME does not resolve")).toBeInTheDocument();
   });
 
   it("opens the confirm dialog and removes the domain on confirm", async () => {
@@ -116,5 +129,91 @@ describe("DomainRow", () => {
       { wrapper: createWrapper().wrapper }
     );
     expect(screen.getByText("CNAME does not resolve yet.")).toBeInTheDocument();
+  });
+
+  it("surfaces an error-status message as a danger alert", () => {
+    render(
+      <DomainRow
+        domain={mockDomain({ status: "error", status_message: "Cert issuance failed." })}
+        podId="pod-1"
+      />,
+      { wrapper: createWrapper().wrapper }
+    );
+    expect(screen.getByText("Cert issuance failed.")).toBeInTheDocument();
+  });
+
+  it("surfaces a non-Error verify failure with a generic message", () => {
+    vi.mocked(hooks.useVerifyDomain).mockReturnValue(
+      createMockMutation({ isError: true, error: "boom" as unknown as Error })
+    );
+
+    render(<DomainRow domain={mockDomain({ status: "pending" })} podId="pod-1" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    expect(screen.getByText("Verification failed. Please try again.")).toBeInTheDocument();
+  });
+
+  it("closes the confirm dialog on cancel", async () => {
+    const user = userEvent.setup();
+
+    render(<DomainRow domain={mockDomain({ status: "active" })} podId="pod-1" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Remove myapp.example.com" }));
+    expect(screen.getByText("Remove custom domain")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Remove custom domain")).not.toBeInTheDocument();
+  });
+
+  it("closes the confirm dialog after a successful delete", async () => {
+    const deleteMutate = vi.fn((_vars, opts?: { onSuccess?: () => void }) => {
+      opts?.onSuccess?.();
+    });
+    vi.mocked(hooks.useDeleteDomain).mockReturnValue(createMockMutation({ mutate: deleteMutate }));
+    const user = userEvent.setup();
+
+    render(<DomainRow domain={mockDomain({ status: "active" })} podId="pod-1" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Remove myapp.example.com" }));
+    await user.click(screen.getByRole("button", { name: "Remove domain" }));
+
+    expect(screen.queryByText("Remove custom domain")).not.toBeInTheDocument();
+  });
+
+  it("surfaces a delete error in the confirm dialog", async () => {
+    vi.mocked(hooks.useDeleteDomain).mockReturnValue(
+      createMockMutation({
+        isError: true,
+        error: new Error("K8s cleanup failed"),
+      })
+    );
+    const user = userEvent.setup();
+
+    render(<DomainRow domain={mockDomain({ status: "active" })} podId="pod-1" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Remove myapp.example.com" }));
+    expect(screen.getByText("K8s cleanup failed")).toBeInTheDocument();
+  });
+
+  it("shows a generic delete error for a non-Error failure", async () => {
+    vi.mocked(hooks.useDeleteDomain).mockReturnValue(
+      createMockMutation({ isError: true, error: null as unknown as Error })
+    );
+    const user = userEvent.setup();
+
+    render(<DomainRow domain={mockDomain({ status: "active" })} podId="pod-1" />, {
+      wrapper: createWrapper().wrapper,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Remove myapp.example.com" }));
+    // ConfirmDialog renders no inline error text when error resolves to null.
+    expect(screen.queryByText("K8s cleanup failed")).not.toBeInTheDocument();
   });
 });

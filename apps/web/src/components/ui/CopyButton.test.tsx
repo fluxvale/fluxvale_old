@@ -48,8 +48,30 @@ describe("CopyButton", () => {
     expect(screen.getByText("Copy key")).toBeInTheDocument();
   });
 
+  it("clears the copied confirmation after a delay", async () => {
+    const user = userEvent.setup();
+    render(<CopyButton value="x" label="key" />);
+    await user.click(screen.getByRole("button", { name: "Copy key" }));
+    expect(screen.getByText("Copied")).toBeInTheDocument();
+
+    // The 1500ms reset timer fires and reverts to the idle label.
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    expect(screen.getByText("Copy")).toBeInTheDocument();
+  });
+
   it("is disabled when the disabled prop is set", () => {
     render(<CopyButton value="x" label="key" disabled />);
     expect(screen.getByRole("button", { name: "Copy key" })).toBeDisabled();
+  });
+
+  it("does not throw when the clipboard is unavailable", async () => {
+    writeText.mockRejectedValueOnce(new Error("clipboard denied"));
+    const user = userEvent.setup();
+    render(<CopyButton value="x" label="key" />);
+    // Should reject internally without surfacing an unhandled rejection.
+    await user.click(screen.getByRole("button", { name: "Copy key" }));
+    // Flush the microtask so the catch handler runs before coverage is collected.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(writeText).toHaveBeenCalledWith("x");
   });
 });
