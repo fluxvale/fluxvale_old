@@ -168,18 +168,18 @@ Tailwind v4 with **semantic tokens only** (`bg-surface`, `text-content`,
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-09
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-07-09
+- **Merged via:** PR #268
+- **Outcome:** Shipped the complete domain management UI — data layer (`api/domains`), a reusable `CopyButton` primitive (extracted from `CopyField`), the `features/domains/` components (DomainCard, AddDomainDialog, DomainRow, DomainStatusBadge), pod-detail-page integration, and a Bruno smoke suite closing the frontend↔backend wire-format gap. Web coverage +6.36%; CI green across Web CI, codecov/patch, and Smoke Tests.
 
 ### Delivery (single combined PR)
 
-- **PR #268** — https://github.com/fluxvale/fluxvale/pull/268 — *Add domain management UI*
+- **PR #268** — https://github.com/fluxvale/fluxvale/pull/268 — *Add domain management UI (data layer + components + CopyButton primitive)*
   - Data layer (`api/domain-types.ts`, `api/client.ts`, `api/hooks.ts`)
   - `CopyButton` primitive (+ refactor `CopyField`)
   - `features/domains/` (DomainCard, AddDomainDialog, DomainRow, DomainStatusBadge)
   - Pod detail page integration (Domains card, gated on `running`)
-  - **CI: green** (Web CI Build/Lint/Typecheck/Test&Coverage, codecov/patch, Smoke Tests). Awaiting engineer review.
-  - Automated review (2 rounds) found + fixed: missing polling timeout, dialog form not resetting on Escape/X, verify errors silently swallowed, failed fetch masked as empty state.
+  - Bruno `domains/` smoke suite (list + create) + runner podId resolution
+  - Three automated review rounds; all findings fixed.
