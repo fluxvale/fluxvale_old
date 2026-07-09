@@ -71,4 +71,5 @@ Each child carries its own validation (see child docs). Epic-level acceptance: a
 
 ## Completion
 
-_(filled in as children merge)_
+- **Planning PR:** #272 — https://github.com/fluxvale/fluxvale/pull/272 (this epic's planning docs; PM-only)
+- _(child merges recorded here as they land)_
