@@ -27,23 +27,33 @@ defmodule FluxVale.Accounts do
   @doc """
   Provisions a personal Organization + owner Membership for a user.
 
-  Idempotent: returns the existing org (as `{:ok, org}`) if the user already
-  owns one, without creating a duplicate. The org's `name` and `slug` are both
-  set to the user's `username` (unique by construction, and already in the slug
-  format). Runs with `authorize?: false` because the Membership create policy
-  forbids actor-driven creation — provisioning is a system operation performed
-  at signup (OIDC register via `ProvisionPersonalOrg`, and dev-login).
+  Idempotent: returns the existing org (as `{:ok, org, false}`) if the user
+  already owns one, without creating a duplicate. On first signup, creates the
+  org and returns `{:ok, org, true}` — the `created` flag lets callers perform
+  one-time side effects (e.g. granting welcome credits) without re-running them
+  on re-login.
+
+  The org's `name` and `slug` are both set to the user's `username` (unique by
+  construction, and already in the slug format). Runs with `authorize?: false`
+  because the Membership create policy forbids actor-driven creation —
+  provisioning is a system operation performed at signup (OIDC register via
+  `ProvisionPersonalOrg`, and dev-login).
 
   Atomic: org and membership creation share a single transaction, so a
   membership failure rolls back the org (no orphan orgs to poison later
   idempotency checks).
   """
   @spec provision_personal_org(User.t()) ::
-          {:ok, Organization.t()} | {:error, term()}
+          {:ok, Organization.t(), boolean()} | {:error, term()}
   def provision_personal_org(user) do
     case owned_organization(user) do
-      {:ok, org} -> {:ok, org}
-      :none -> create_personal_org(user)
+      {:ok, org} ->
+        {:ok, org, false}
+
+      :none ->
+        with {:ok, org} <- create_personal_org(user) do
+          {:ok, org, true}
+        end
     end
   end
 
@@ -52,7 +62,7 @@ defmodule FluxVale.Accounts do
   """
   @spec provision_personal_org!(User.t()) :: Organization.t()
   def provision_personal_org!(user) do
-    {:ok, org} = provision_personal_org(user)
+    {:ok, org, _created?} = provision_personal_org(user)
     org
   end
 

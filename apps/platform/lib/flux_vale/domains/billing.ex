@@ -37,4 +37,5 @@ defmodule FluxVale.Billing do
   defdelegate ensure_wallet!(org), to: Operations
   defdelegate post(wallet, type, amount, reason, opts \\ []), to: Operations
   defdelegate balance(wallet), to: Operations
+  defdelegate grant_welcome_credits(org), to: Operations
 end

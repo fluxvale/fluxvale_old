@@ -13,14 +13,22 @@ defmodule FluxVale.Identity.Changes.ProvisionPersonalOrg do
   use Ash.Resource.Change
 
   alias FluxVale.Accounts
+  alias FluxVale.Billing
 
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
     Ash.Changeset.after_action(changeset, fn _changeset, user ->
       case Accounts.provision_personal_org(user) do
-        {:ok, _org} -> {:ok, user}
+        {:ok, org, true} ->
+          Billing.grant_welcome_credits(org)
+          {:ok, user}
+
+        {:ok, _org, false} ->
+          {:ok, user}
+
         # coveralls-ignore-next-line - defensive: provisioning only fails on a DB error during signup
-        {:error, error} -> {:error, error}
+        {:error, error} ->
+          {:error, error}
       end
     end)
   end

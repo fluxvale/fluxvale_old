@@ -9,6 +9,7 @@ defmodule FluxValeWeb.AuthController do
   use FluxValeWeb, :controller
 
   alias FluxVale.Accounts
+  alias FluxVale.Billing
 
   @doc """
   Get the current authenticated user.
@@ -105,7 +106,12 @@ defmodule FluxValeWeb.AuthController do
         |> Ash.create!(upsert?: true, upsert_identity: :unique_email)
 
       # Provision a personal org so the dev user mirrors a real signup.
-      Accounts.provision_personal_org!(user)
+      # Grant welcome credits only on first org creation.
+      case Accounts.provision_personal_org(user) do
+        {:ok, org, true} -> Billing.grant_welcome_credits(org)
+        {:ok, _org, false} -> :ok
+      end
+
       user
     end
   end
