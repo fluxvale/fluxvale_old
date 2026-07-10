@@ -13,7 +13,7 @@ defmodule FluxVale.Accounts.ProvisioningTest do
     test "creates an organization + owner membership named after the user" do
       user = build_user(username: "alice")
 
-      assert {:ok, org} = Accounts.provision_personal_org(user)
+      assert {:ok, org, true} = Accounts.provision_personal_org(user)
 
       assert org.name == "alice"
       assert org.slug == "alice"
@@ -29,8 +29,8 @@ defmodule FluxVale.Accounts.ProvisioningTest do
     test "is idempotent: a second call returns the same org and adds nothing" do
       user = build_user(username: "bob")
 
-      assert {:ok, first} = Accounts.provision_personal_org(user)
-      assert {:ok, second} = Accounts.provision_personal_org(user)
+      assert {:ok, first, true} = Accounts.provision_personal_org(user)
+      assert {:ok, second, false} = Accounts.provision_personal_org(user)
 
       assert first.id == second.id
       assert length(owned_memberships(user)) == 1
@@ -40,7 +40,7 @@ defmodule FluxVale.Accounts.ProvisioningTest do
     test "derives both name and slug from the username" do
       user = build_user(username: "carol-daniels")
 
-      assert {:ok, org} = Accounts.provision_personal_org(user)
+      assert {:ok, org, true} = Accounts.provision_personal_org(user)
 
       assert org.slug == "carol-daniels"
       assert org.name == "carol-daniels"

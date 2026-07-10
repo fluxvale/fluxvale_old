@@ -118,6 +118,10 @@ if config_env() == :prod do
   # Derived from PHX_HOST so links always point to the correct domain.
   config :flux_vale, :web_url, "https://#{host}"
 
+  config :flux_vale,
+         :welcome_credit_amount,
+         String.to_integer(System.get_env("WELCOME_CREDIT_AMOUNT", "1000"))
+
   # ## SSL Support
   #
   # To get SSL working, you will need to add the `https` key

@@ -201,6 +201,35 @@ defmodule FluxVale.BillingTest do
     end
   end
 
+  describe "grant_welcome_credits/1" do
+    test "credits the wallet with the configured amount" do
+      org = personal_org(build_user())
+
+      amount = Application.get_env(:flux_vale, :welcome_credit_amount, 1000)
+
+      assert {:ok, txn} = Billing.grant_welcome_credits(org)
+      assert txn.type == :credit
+      assert txn.reason == :welcome
+      assert txn.amount == amount
+
+      wallet = Billing.ensure_wallet!(org)
+      assert Billing.balance(wallet) == amount
+    end
+
+    test "is idempotent only at the caller level (no idempotency key)" do
+      org = personal_org(build_user())
+      amount = Application.get_env(:flux_vale, :welcome_credit_amount, 1000)
+
+      # Calling twice posts two transactions — the caller must enforce
+      # idempotency via the `created?` flag from provision_personal_org.
+      Billing.grant_welcome_credits(org)
+      Billing.grant_welcome_credits(org)
+
+      wallet = Billing.ensure_wallet!(org)
+      assert Billing.balance(wallet) == amount * 2
+    end
+  end
+
   describe "authorization policies" do
     test "a member can read their own organization's wallet" do
       user = build_user()
@@ -256,7 +285,7 @@ defmodule FluxVale.BillingTest do
   # Helpers
 
   defp personal_org(user) do
-    {:ok, org} = Accounts.provision_personal_org(user)
+    {:ok, org, _created?} = Accounts.provision_personal_org(user)
     org
   end
 

@@ -93,6 +93,27 @@ defmodule FluxVale.Billing.Operations do
     wallet.balance || 0
   end
 
+  ## Welcome credits
+
+  @doc """
+  Grants the configured welcome-credit amount to an organization's wallet.
+
+  Reads `:welcome_credit_amount` from app env (default 1000). Creates the wallet
+  if none exists, then posts a `:credit` / `:welcome` transaction. No
+  idempotency key — the caller is responsible for calling this only on
+  first-time org creation (enforced by the `created?` flag from
+  `Accounts.provision_personal_org/1`).
+
+  System operation — runs with `authorize?: false`.
+  """
+  @spec grant_welcome_credits(Organization.t()) ::
+          {:ok, CreditTransaction.t()} | {:error, term()}
+  def grant_welcome_credits(%Organization{} = org) do
+    amount = Application.get_env(:flux_vale, :welcome_credit_amount, 1000)
+    wallet = ensure_wallet!(org)
+    post(wallet, :credit, amount, :welcome)
+  end
+
   ## Internals
 
   defp signed_amount(:credit, amount), do: abs(amount)
