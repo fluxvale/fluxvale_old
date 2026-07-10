@@ -138,7 +138,7 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         [app, sftpgo] = containers
         assert app["name"] == "app"
         assert sftpgo["name"] == "sftpgo"
-        assert sftpgo["image"] == "sftpgo/sftpgo:v2.7.4-alpine"
+        assert sftpgo["image"] == "ghcr.io/drakkan/sftpgo:v2.7.4-alpine"
 
         sftp_ports = Enum.map(sftpgo["ports"], & &1["containerPort"])
         assert 2022 in sftp_ports
