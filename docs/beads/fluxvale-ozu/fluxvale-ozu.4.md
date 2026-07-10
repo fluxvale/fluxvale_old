@@ -13,11 +13,7 @@ Body task; depends on `.1` (probes, so "ready" means "serving") and `.2` (Oban i
 
 ## Decisions
 
-- **Readiness model (open fork — finalize here):**
-  - **(A)** a new status state `:starting` inserted between `:deploying` and `:running`, where the deploy job lands the pod in `:starting` and the reconciler flips it to `:running` once `readyReplicas >= replicas`; or
-  - **(B)** keep the 5-state enum and add a separate `ready` boolean + `available_replicas`/conditions fields.
-
-  **Default: (A)** — keeps the enum the single source of truth and the UI simple. Confirm during planning.
+- **Readiness model (decided — A):** a new status state `:starting` inserted between `:deploying` and `:running`. The deploy job lands the pod in `:starting`; the reconciler flips it to `:running` once `readyReplicas >= replicas`. Keeps the enum the single source of truth and the UI simple. (Decided by engineer 2026-07-10; option B — separate `ready` boolean — rejected.)
 - **Reconciler transport:** Oban cron job (every ~15-30s) iterating pods in `:deploying`/`:starting`/`:running`, calling `Deployment.status`, applying transitions via the existing `update_status` action + `StatusTransition` guard.
 - **Transition rules:** `:starting → :running` when ready; `:starting/:running → :error` on crash-loop / failed conditions / sustained `readyReplicas == 0`; recover `:error → :starting` when the deployment recovers (idempotent).
 - **Surfacing:** make any new state/fields `public? true` so they serialize to the API (drives `.5` types.ts regen). Update `pod/status.ex` and the transition table `pod/status_transition.ex`.

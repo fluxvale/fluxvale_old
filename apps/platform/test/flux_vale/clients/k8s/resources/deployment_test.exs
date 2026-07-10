@@ -29,6 +29,17 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         assert container["resources"]["limits"]["cpu"] == "1.0"
         assert container["resources"]["limits"]["memory"] == "512Mi"
 
+        # Check health probes
+        assert container["readinessProbe"]["httpGet"]["port"] == 80
+        assert container["readinessProbe"]["httpGet"]["path"] == "/"
+        assert container["readinessProbe"]["periodSeconds"] == 5
+        assert container["readinessProbe"]["failureThreshold"] == 3
+
+        assert container["startupProbe"]["httpGet"]["port"] == 80
+        assert container["startupProbe"]["httpGet"]["path"] == "/"
+        assert container["startupProbe"]["periodSeconds"] == 5
+        assert container["startupProbe"]["failureThreshold"] == 18
+
         {:ok, %{status: 201, body: manifest}}
       end)
 
@@ -203,6 +214,79 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
       spec = %{image: "nginx:alpine", port: 80, storage_mount: "/data", pvc_name: "app-data"}
 
       assert {:ok, _result} = Deployment.create(kubeconfig, ns, "default-app", spec)
+    end
+  end
+
+  describe "create/4 health probes" do
+    test "readinessProbe uses the configured port", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        container = hd(manifest["spec"]["template"]["spec"]["containers"])
+        probe = container["readinessProbe"]
+
+        assert probe["httpGet"]["port"] == 8080
+        assert probe["httpGet"]["path"] == "/"
+        assert probe["periodSeconds"] == 5
+        assert probe["failureThreshold"] == 3
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{image: "nginx:alpine", port: 8080}
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "probe-app", spec)
+    end
+
+    test "startupProbe has generous failureThreshold for slow starts", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        container = hd(manifest["spec"]["template"]["spec"]["containers"])
+        probe = container["startupProbe"]
+
+        assert probe["httpGet"]["port"] == 3000
+        assert probe["periodSeconds"] == 5
+        assert probe["failureThreshold"] == 18
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{image: "node:alpine", port: 3000}
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "slow-start-app", spec)
+    end
+
+    test "no livenessProbe on app container", %{kubeconfig: kubeconfig, namespace: ns} do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        container = hd(manifest["spec"]["template"]["spec"]["containers"])
+        refute Map.has_key?(container, "livenessProbe")
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{image: "nginx:alpine", port: 80}
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "no-liveness-app", spec)
+    end
+
+    test "probes only on app container, not SFTPGo sidecar", %{
+      kubeconfig: kubeconfig,
+      namespace: ns
+    } do
+      expect(Kubereq, :apply, fn _req, manifest, _fm ->
+        [app, sftpgo] = manifest["spec"]["template"]["spec"]["containers"]
+
+        assert Map.has_key?(app, "readinessProbe")
+        assert Map.has_key?(app, "startupProbe")
+        refute Map.has_key?(sftpgo, "readinessProbe")
+        refute Map.has_key?(sftpgo, "startupProbe")
+
+        {:ok, %{status: 201, body: manifest}}
+      end)
+
+      spec = %{
+        image: "nginx:alpine",
+        port: 80,
+        storage_mount: "/data",
+        pvc_name: "app-data",
+        sftp_enabled: true
+      }
+
+      assert {:ok, _result} = Deployment.create(kubeconfig, ns, "sftp-probe-app", spec)
     end
   end
 

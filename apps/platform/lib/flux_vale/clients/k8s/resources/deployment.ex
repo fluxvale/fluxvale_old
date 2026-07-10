@@ -346,7 +346,9 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
           "memory" => "#{memory * 2}Mi"
         }
       },
-      "env" => env_vars
+      "env" => env_vars,
+      "readinessProbe" => build_readiness_probe(port),
+      "startupProbe" => build_startup_probe(port)
     }
 
     # Add volume mount if storage is configured
@@ -421,6 +423,26 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
           "spec" => pod_spec
         }
       }
+    }
+  end
+
+  @doc false
+  @spec build_readiness_probe(integer()) :: map()
+  def build_readiness_probe(port) do
+    %{
+      "httpGet" => %{"path" => "/", "port" => port},
+      "periodSeconds" => 5,
+      "failureThreshold" => 3
+    }
+  end
+
+  @doc false
+  @spec build_startup_probe(integer()) :: map()
+  def build_startup_probe(port) do
+    %{
+      "httpGet" => %{"path" => "/", "port" => port},
+      "periodSeconds" => 5,
+      "failureThreshold" => 18
     }
   end
 
