@@ -683,21 +683,25 @@ git push -u origin $(git branch --show-current)
 ### 8b: Create PR via GitHub CLI
 
 ```bash
-gh pr create --title "<descriptive title>" --body "$(cat <<'EOF'
+gh pr create --title "<descriptive title>" --body-file - <<'EOF'
 ## Summary
 - What changed and why
 - Link to related beads issue if applicable: fluxvale-XXX
 - Any notes for reviewers
 EOF
-)"
 ```
 
-**PR title style:** Use the same normal descriptive style as commit messages. Match the PR title to the branch's purpose:
+**Never pass the body as a double-quoted `--body "..."` string** — bash interprets backticks in the body as command substitution, silently stripping content like `` `readinessProbe` `` and producing error noise. The heredoc with a single-quoted delimiter (`<<'EOF'`) prevents all bash expansion.
+
+**PR title style:** Use the same normal descriptive style as commit messages:
 
 ```
-gh pr create --title "Add Pod Management UI" --body "..."
-gh pr create --title "Fix magic link authentication" --body "..."
-gh pr create --title "Setup Beads issue tracking" --body "..."
+gh pr create --title "Add Pod Management UI" --body-file - <<'EOF'
+...
+EOF
+gh pr create --title "Fix magic link authentication" --body-file - <<'EOF'
+...
+EOF
 ```
 
 **Any follow-up changes** can be added as new commits on the same branch and will be reflected in the same PR automatically.

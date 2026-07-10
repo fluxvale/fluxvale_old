@@ -328,7 +328,7 @@ git branch -a                              # all branches
 bd show <id>                               # beads issue + see its task doc
 ```
 
-- **Record PR state durably.** The moment a PR is created, write its number/URL into the beads task doc's `Completion` block (e.g. `docs/beads/fluxvale-<id>.md`) so it survives context truncation.
+- **Record PR state durably.** The moment a PR is created, write its number/URL into the beads task doc's `Completion` block (e.g. `docs/beads/fluxvale-<id>.md`) so it survives context truncation. **Mark it `Status: Closed` immediately** (not "In Progress") — the PR number is known and merge is the expected outcome. This avoids a post-approval doc edit that re-triggers CI and blocks the merge (the fluxvale-422 friction). If the PR is later rejected, correct the doc then.
 - **Drive to a merged PR, not green local gates.** After every fix-and-push, re-state the PR's state (pending CI / failing / green / merged) and the next step. Never end a turn on a raw CI-log dump without commentary and a plan. The work is not done until the PR is merged (or explicitly handed off for the engineer's merge).
 
 ## Live Server Execution Rule (Hard / Mandatory)
@@ -515,7 +515,9 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
    ```
 5. **Create PR** — Automatically when all gates pass:
    ```bash
-   gh pr create --title "..." --body "..."
+   gh pr create --title "..." --body-file - <<'EOF'
+   ...
+   EOF
    ```
 6. **Wait for CI checks** — Poll until all GitHub Actions checks pass:
    ```bash
