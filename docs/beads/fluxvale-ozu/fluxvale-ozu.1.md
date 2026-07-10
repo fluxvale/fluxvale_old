@@ -42,5 +42,6 @@ Enabler for the Pod Readiness epic. Today `build_manifest` (`deployment.ex:318-4
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** In Progress — awaiting CI
 - **Claimed at:** 2026-07-10
+- **PR:** #275 — https://github.com/fluxvale/fluxvale/pull/275
