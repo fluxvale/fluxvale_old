@@ -42,6 +42,7 @@ Enabler for the Pod Readiness epic. Today `build_manifest` (`deployment.ex:318-4
 
 ## Completion
 
-- **Status:** In Progress — awaiting CI
-- **Claimed at:** 2026-07-10
-- **PR:** #275 — https://github.com/fluxvale/fluxvale/pull/275
+- **Status:** Closed
+- **Closed at:** 2026-07-10
+- **Merged via:** PR #275 — https://github.com/fluxvale/fluxvale/pull/275
+- **Outcome:** Added readinessProbe + startupProbe to app container in Deployment manifest builder. Probes use HTTP GET on pod's port at `/`, with generous startupProbe failureThreshold (18 = 90s) for slow image pulls/migrations. No livenessProbe, no probes on SFTPGo sidecar. Locked in ozu.4 readiness-model decision (option A: new `:starting` state).
