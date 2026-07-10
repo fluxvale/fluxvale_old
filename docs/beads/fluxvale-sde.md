@@ -17,5 +17,5 @@ AGENTS.md bullet matches quality-gate Step 8c guidance.
 
 - **Status:** Closed
 - **Closed at:** 2026-07-10
-- **Merged via:** (pending PR creation)
+- **Merged via:** PR #278 — https://github.com/fluxvale/fluxvale/pull/278
 - **Outcome:** Updated AGENTS.md "Record PR state durably" to explicitly instruct marking Completion block as Closed at PR creation time.

@@ -18,5 +18,5 @@ The quality-gate SKILL.md shows only the safe pattern.
 
 - **Status:** Closed
 - **Closed at:** 2026-07-10
-- **Merged via:** (pending PR creation)
+- **Merged via:** PR #278 — https://github.com/fluxvale/fluxvale/pull/278
 - **Outcome:** Replaced `--body "..."` shorthand with `--body-file - <<'EOF'` heredoc pattern in quality-gate SKILL.md + AGENTS.md. Added warning about bash backtick interpretation.
