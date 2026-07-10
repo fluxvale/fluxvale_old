@@ -69,7 +69,7 @@ config :flux_vale,
     FluxVale.Accounts,
     FluxVale.Billing
   ],
-  welcome_credit_amount: 1000,
+  welcome_credit_amount: 300,
   generators: [timestamp_type: :utc_datetime]
 
 # Configure Elixir's Logger

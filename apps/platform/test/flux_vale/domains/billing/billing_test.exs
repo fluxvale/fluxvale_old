@@ -218,7 +218,7 @@ defmodule FluxVale.BillingTest do
 
     test "is idempotent only at the caller level (no idempotency key)" do
       org = personal_org(build_user())
-      amount = Application.get_env(:flux_vale, :welcome_credit_amount, 1000)
+      amount = Application.get_env(:flux_vale, :welcome_credit_amount, 300)
 
       # Calling twice posts two transactions — the caller must enforce
       # idempotency via the `created?` flag from provision_personal_org.

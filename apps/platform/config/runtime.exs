@@ -120,7 +120,7 @@ if config_env() == :prod do
 
   config :flux_vale,
          :welcome_credit_amount,
-         String.to_integer(System.get_env("WELCOME_CREDIT_AMOUNT", "1000"))
+         String.to_integer(System.get_env("WELCOME_CREDIT_AMOUNT", "300"))
 
   # ## SSL Support
   #

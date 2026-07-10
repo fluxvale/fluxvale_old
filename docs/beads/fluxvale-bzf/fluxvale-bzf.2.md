@@ -21,7 +21,9 @@ Both signup paths funnel through `Accounts.provision_personal_org/1`:
 
 - **Add `Billing.grant_welcome_credits/1` as a public domain API.** Takes an org, calls `ensure_wallet!` then `post(wallet, :credit, amount, :welcome)`. Reusable by future tasks (promotional credits, manual adjustments). Follows the `ensure_wallet`/`post` pattern. No `idempotency_key` — the caller is responsible for calling it once (enforced by the `created?` flag). The `operations.ex` docstring already documents this as the expected pattern for "one-off welcome credits."
 
-- **Configurable amount via app-env.** Compile-time default in `config.exs`, env-driven override in `runtime.exs` (prod). Read via `Application.get_env(:flux_vale, :welcome_credit_amount, 1000)`. Default: 1000 credits.
+- **Configurable amount via app-env.** Compile-time default in `config.exs`, env-driven override in `runtime.exs` (prod). Read via `Application.get_env(:flux_vale, :welcome_credit_amount, 300)`. Default: 300 (= $3.00 USD).
+
+- **Epic-level decision: 1 credit = 1 USD cent.** All billing tasks (`bzf.2`–`bzf.8`) use this peg. Integer credits map directly to USD cents (e.g. 300 credits = $3.00, 1000 credits = $10.00). Keeps everything integer-safe, avoids floats, and is trivially human-readable. Applies to wallets, welcome credits, buy-credits (`bzf.3`), usage metering (`bzf.4`), and the billing frontend (`bzf.7`).
 
 - **Grant failure propagates.** If `grant_welcome_credits` fails (DB error), the signup fails — better to retry signup than to have a user with an org but zero credits. Both callers propagate `{:error, error}` from the `after_action` hook / controller.
 
@@ -36,7 +38,7 @@ Both signup paths funnel through `Accounts.provision_personal_org/1`:
 | `billing.ex` | Add `defdelegate grant_welcome_credits/1` |
 | `identity/changes/provision_personal_org.ex` | Pattern-match `{:ok, org, created?}`; grant when `created?` |
 | `auth_controller.ex` | `find_or_create_dev_user`: use non-bang variant, check `created?` |
-| `config/config.exs` | `config :flux_vale, :welcome_credit_amount, 1000` |
+| `config/config.exs` | `config :flux_vale, :welcome_credit_amount, 300` |
 | `config/runtime.exs` | Prod env override from `WELCOME_CREDIT_AMOUNT` |
 | `test/.../billing_test.exs` | Test `grant_welcome_credits/1` |
 | `test/.../provisioning_test.exs` | Update pattern matches for 3-tuple return; add welcome-credit integration test |
@@ -57,6 +59,7 @@ Both signup paths funnel through `Accounts.provision_personal_org/1`:
 - Test patterns: `test/flux_vale/domains/billing/billing_test.exs`, `test/flux_vale/domains/accounts/provisioning_test.exs`
 
 ## Completion
-- **Status:** In Progress (PR open, awaiting CI)
+- **Status:** Closed (CI green, awaiting engineer review)
 - **Claimed at:** 2026-07-10
-- **PR:** https://github.com/fluxvale/fluxvale/pull/276
+- **PR:** https://github.com/fluxvale/fluxvale/pull/276 — CI all green
+- **Outcome:** Added `Billing.grant_welcome_credits/1` + `provision_personal_org` `created?` flag; wired into both OIDC and dev-login signup paths; configurable amount via `:welcome_credit_amount` (default 300 = $3.00 USD, per epic-level 1 credit = 1 USD cent convention).

@@ -109,7 +109,7 @@ defmodule FluxVale.Billing.Operations do
   @spec grant_welcome_credits(Organization.t()) ::
           {:ok, CreditTransaction.t()} | {:error, term()}
   def grant_welcome_credits(%Organization{} = org) do
-    amount = Application.get_env(:flux_vale, :welcome_credit_amount, 1000)
+    amount = Application.get_env(:flux_vale, :welcome_credit_amount, 300)
     wallet = ensure_wallet!(org)
     post(wallet, :credit, amount, :welcome)
   end
