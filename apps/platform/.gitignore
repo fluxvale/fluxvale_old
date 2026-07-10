@@ -4,6 +4,10 @@
 # If you run "mix test --cover", coverage assets end up here.
 /cover/
 
+# Excoveralls/BEAM cover emits stray per-module .coverdata files into the app
+# root (e.g. Elixir.FluxVale.Mailer-12345.coverdata). Ignore them.
+*.coverdata
+
 # The directory Mix downloads your dependencies sources to.
 /deps/
 
