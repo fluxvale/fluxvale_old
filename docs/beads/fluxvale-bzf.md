@@ -13,6 +13,7 @@ Research confirmed **zero billing code** exists today. Three Ash domains (Identi
 1. **Per-User billing for MVP** (B2C target), but design the Wallet/Credit model so it can later repoint to an Account/Organization without a rewrite — keep B2B potential open. Concretely: a `Wallet` (today 1:1 with User via an owner association) holds the balance; when Account/Org is introduced, the Wallet's owner becomes the Account.
 2. **Allocation-based metering across all three dimensions** (cpu-hours, ram-hours, storage-hours), derivable from existing Pod allocation × running time (status transitions). No K8s metrics client needed for MVP. (Consumption-based metering is explicitly post-launch.)
 3. Payment processor: **Dodo Payments** (Stripe unavailable in PH); call REST via `Req`, no SDK. Secrets via `FluxVale.Secrets`/fnox; webhook in the unauthenticated route scope.
+4. **Credit denomination: 1 credit = 1 USD cent.** All billing amounts are integer USD cents (e.g. 300 = $3.00, 1000 = $10.00). Applies to wallets, welcome credits, buy-credits (`bzf.3`), usage metering (`bzf.4`), and the billing frontend (`bzf.7`). Keeps everything integer-safe, avoids floats, and is trivially human-readable (matches the Stripe cents convention).
 
 ## Sub-task Breakdown
 | Issue | Task | Priority | Deps |
