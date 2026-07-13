@@ -13,31 +13,40 @@ Enabler for the Pod Readiness epic. The job-queue design doc (`.agent_notes/docs
 
 ## Decisions
 
-- **Dependency:** add `:oban` to `apps/platform/mix.exs` (version compatible with the Phoenix/Ecto in `mix.lock`).
-- **Migration:** Oban jobs table via `Oban.Migrations` (`mix ecto.gen.migration add_oban_jobs_table`).
-- **Config:** wire into `config/runtime.exs` + dev/test with queues `:deployments`, `:reconciler`; `repo: FluxVale.Repo`.
-- **Application:** start Oban in the supervision tree (`application.ex` children).
-- **Testing:** Oban testing mode in `config/test.exs` (e.g. `testing: :inline`) so the existing suite is unaffected.
-- **Docs:** note the Oban addition in `apps/platform/AGENTS.md` worker-conventions section if present.
+- **Dependencies:** `{:oban, "~> 2.23"}` + `{:ash_oban, "~> 0.8.10"}`. ash_oban is the official Ash↔Oban integration (compatible: ash_oban needs ash ≥3.8 / oban ≥2.20; we're on Ash 3.23.1 / Oban 2.23.0). It lets `.3`/`.4` declare triggers/scheduled actions on Ash resources instead of hand-rolling Oban workers + actor plumbing.
+- **ash_oban migration API:** the Oban 2.x migration uses `Oban.Migrations.up()` / `down()` (the `Oban.Migration.run/1` form is the older API). ash_oban adds **no extra migration** — it uses the `oban_jobs` table.
+- **Config placement (base in config.exs, env overrides per-file):**
+  - `config/config.exs` — base: `config :flux_vale, Oban, repo: FluxVale.Repo, queues: [deployments: 10, reconciler: 1], plugins: [{Oban.Plugins.Cron, []}]`. Also `config :ash_oban, :pro?, false` (we use open-source Oban, not Pro).
+  - `config/test.exs` — add `testing: :inline` (merged in). With no triggers/workers yet this is a no-op; `.3`/`.4` may switch to `:manual` when they add real workers that touch K8s.
+  - `config/runtime.exs` — no prod override needed (base config suffices); prod tuning deferred to when workers exist.
+- **Application:** Oban child built via `AshOban.config(ash_domains, oban_opts)` and placed **after** `FluxVale.Repo` (Oban needs the repo started first), before the K8s client / Endpoint. `AshOban.config/2` scans the domains for triggers and registers their cron schedules.
+- **Formatter:** added `:ash_oban` to `.formatter.exs` import_deps. Styler re-sorted `config :ash_oban, :pro?, false` alphabetically (after `:ash_json_api`) and removed a displaced Phoenix boilerplate comment that the formatter kept pulling out of place.
+- **Docs:** no worker-conventions section exists in `apps/platform/AGENTS.md` yet; deferred to `.3`/`.4` when workers/triggers land.
+- **PR shape:** single infra-only PR — no behavior change, no worker/trigger code.
 
 ## Scope Boundaries
 
-**In scope:** dep + migration + config + supervision + test config.
-**Out of scope:** any worker implementation (`.3`/`.4`); queues beyond what's needed.
+**In scope:** deps (oban + ash_oban) + migration + config + supervision + test config + formatter.
+**Out of scope:** any trigger/worker implementation (`.3`/`.4`); queues beyond what's needed; actor persister (added when triggers need authorization).
 
 ## References
 
 - Parent: `fluxvale-ozu`
 - `.agent_notes/docs/04_job_queue.md`
-- `apps/platform/lib/flux_vale/application.ex`, `apps/platform/config/runtime.exs`
+- `apps/platform/lib/flux_vale/application.ex`, `apps/platform/config/config.exs`
+- ash_oban setup: https://hexdocs.pm/ash_oban/getting-started-with-ash-oban.html
 
 ## Validation
 
-- `mix deps.get` + `mix ecto.migrate` succeed.
-- `mix test` passes (no flakiness under Oban testing mode).
-- `MIX_ENV=test mix coveralls.json` — no regression; `mix dialyzer`, `mix credo` clean.
-- Oban appears in the running supervision tree (local `mix phx.server` smoke).
+- `mix deps.get` resolved Oban 2.23.0 + ash_oban 0.8.10; `mix compile --warnings-as-errors` clean.
+- `mix test` — 573 tests, 0 failures (Oban + ash_oban in supervision tree, `testing: :inline`).
+- `mix lint.ci` (format + credo) clean; `mix dialyzer` — 0 errors.
+- `MIX_ENV=test mix coveralls.json` — 95.87%, no regression; quality-gate patch check clean.
+- Oban migration applied cleanly to the test DB (creates `oban_jobs` table only; ash_oban needs no extra table).
 
 ## Completion
 
-_(filled on merge)_
+- **Status:** Closed
+- **Claimed at:** 2026-07-13
+- **Merged via:** PR #280
+- **Outcome:** Oban 2.23 + ash_oban 0.8.10 added (deps + migration + config + `AshOban.config/2` supervision wiring + inline test mode); infra-only enabler unblocking ozu.3/ozu.4, which can now declare triggers instead of hand-rolling workers.

@@ -25,6 +25,9 @@ config :flux_vale, FluxValeWeb.Endpoint,
   secret_key_base: "mTS9VkARkTdP1M1FKTTAeqyDjMR7w8T4sgZNDiHcVSfV+sehZxyF3EmQNQ2C0U4V",
   server: false
 
+# Oban: run jobs inline during tests (no workers defined yet; harmless default)
+config :flux_vale, Oban, testing: :inline
+
 config :flux_vale, :authentik,
   client_id: "fluxvale-test",
   client_secret: "test-secret",

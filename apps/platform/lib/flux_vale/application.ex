@@ -7,12 +7,20 @@ defmodule FluxVale.Application do
 
   @impl Application
   def start(_type, _args) do
+    # AshOban.config/2 scans the ash domains for triggers/scheduled actions and
+    # registers their cron jobs into the base Oban config.
+    ash_domains = Application.fetch_env!(:flux_vale, :ash_domains)
+    oban_opts = Application.fetch_env!(:flux_vale, Oban)
+    oban_config = AshOban.config(ash_domains, oban_opts)
+
     children = [
       FluxValeWeb.Telemetry,
       FluxVale.Identity.OidcTokenStore,
       FluxVale.Repo,
       {DNSCluster, query: Application.get_env(:flux_vale, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FluxVale.PubSub},
+      # Background job queue (must start after Repo)
+      {Oban, oban_config},
       # Kubernetes client for managing cluster resources
       {FluxVale.Clients.K8s.Client, []},
       # Start to serve requests, typically the last entry

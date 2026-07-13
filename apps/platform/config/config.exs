@@ -30,6 +30,9 @@ config :ash,
 config :ash_json_api,
   show_public_calculations_when_loaded?: false
 
+# AshOban: we use the open-source Oban, not Oban Pro
+config :ash_oban, :pro?, false
+
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
@@ -59,6 +62,13 @@ config :flux_vale, FluxValeWeb.Endpoint,
   ],
   pubsub_server: FluxVale.PubSub,
   live_view: [signing_salt: "XXK3UnyL"]
+
+# Configure Oban job queue (base config; env-specific overrides merge on top)
+# AshOban.config/2 (in application.ex) reads this and registers trigger cron schedules.
+config :flux_vale, Oban,
+  repo: FluxVale.Repo,
+  queues: [deployments: 10, reconciler: 1],
+  plugins: [{Oban.Plugins.Cron, []}]
 
 config :flux_vale,
   ecto_repos: [FluxVale.Repo],
@@ -126,6 +136,4 @@ config :tailwind,
     cd: Path.expand("..", __DIR__)
   ]
 
-# Import environment specific config. This must remain at the bottom
-# of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

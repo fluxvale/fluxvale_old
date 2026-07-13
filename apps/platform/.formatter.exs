@@ -3,6 +3,7 @@
     :ash_json_api,
     :ash_postgres,
     :ash_phoenix,
+    :ash_oban,
     :ash,
     :reactor,
     :ecto,
