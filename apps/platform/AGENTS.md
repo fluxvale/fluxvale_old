@@ -4,6 +4,7 @@ This is a web application written using the Phoenix web framework.
 
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
+- **Prefer Ash extensions.** This project is Ash-first. When adding a dependency, check Hex for an `ash_*` companion (`ash_oban`, `ash_state_machine`, `ash_archival`, `ash_money`, etc.) and prefer it in Decisions — the Ash integration gives you declarative triggers/actions/policies instead of hand-rolled glue. (Concrete miss: ozu.2 was planned with raw Oban before the engineer flagged `ash_oban`.)
 
 ### Phoenix v1.8 guidelines
 
@@ -516,6 +517,12 @@ This is **semantically valid** — `read!/1` accepts the piped keyword list as i
 all = Organization.read!(authorize?: false)
 Enum.filter(all, &(&1.slug == "x"))
 ```
+
+### config.exs `import_config` comment gets displaced
+
+Adding a `config` block to `config/config.exs` may cause styler to pull the `# Import environment specific config...` Phoenix boilerplate comment up into (or above) the adjacent config block (e.g. `config :tailwind`), away from `import_config`. This is a styler comment-reassociation quirk, not a real formatting error.
+
+Either accept the formatter output, or remove the displaced comment — `import_config "#{config_env()}.exs"` at the bottom is self-documenting. **Don't fight it by repositioning;** `mix format` will just move it again. (This bit twice in the ozu.2 session before the pattern was recognized.)
 
 ## Security Checklist
 
