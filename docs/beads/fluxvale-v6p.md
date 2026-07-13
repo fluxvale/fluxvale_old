@@ -15,4 +15,8 @@ Retro of PR #280 (fluxvale-ozu.2). Full evidence, fix-layer, proposed fix, and v
 - Session PR: #280
 
 ## Completion
-_(filled on merge)_
+
+- **Status:** Closed
+- **Claimed at:** 2026-07-13
+- **Merged via:** PR #283
+- **Outcome:** Two retro notes added to apps/platform/AGENTS.md — prefer Ash extensions convention + styler config.exs import_config comment quirk.
