@@ -224,7 +224,7 @@ fn platform_report_stale() -> Option<String> {
 
     let mut newest_source: Option<SystemTime> = None;
     for dir in ["apps/platform/lib", "apps/platform/test"] {
-        newest_source_mtime(Path::new(dir), &mut newest_source);
+        newest_source_mtime(Path::new(dir), &["ex", "exs"], &mut newest_source);
     }
 
     match newest_source {
@@ -237,16 +237,40 @@ fn platform_report_stale() -> Option<String> {
     }
 }
 
-/// Recursively records the newest mtime among `.ex`/`.exs` files under `dir`.
-fn newest_source_mtime(dir: &Path, newest: &mut Option<SystemTime>) {
+/// If the web coverage report exists but is older than the newest `.ts`/`.tsx`
+/// under `apps/web/src`, the report is stale (test:coverage was not re-run after
+/// the last source edit) and its patch-coverage result cannot be trusted.
+/// Returns a human-readable reason in that case, else `None`.
+fn web_report_stale() -> Option<String> {
+    let report_path = Path::new("apps/web/coverage/coverage-final.json");
+    let report_mtime = fs::metadata(report_path).ok()?.modified().ok()?;
+
+    let mut newest_source: Option<SystemTime> = None;
+    newest_source_mtime(Path::new("apps/web/src"), &["ts", "tsx"], &mut newest_source);
+
+    match newest_source {
+        Some(src) if src > report_mtime => Some(
+            "apps/web/coverage/coverage-final.json predates the newest source file. \
+             Re-run `npm run test:coverage` from apps/web before trusting coverage."
+                .to_string(),
+        ),
+        _ => None,
+    }
+}
+
+/// Recursively records the newest mtime among files with the given extensions
+/// under `dir`.
+fn newest_source_mtime(dir: &Path, extensions: &[&str], newest: &mut Option<SystemTime>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
-            newest_source_mtime(&path, newest);
-        } else if path.extension().is_some_and(|e| e == "ex" || e == "exs")
+            newest_source_mtime(&path, extensions, newest);
+        } else if path
+            .extension()
+            .is_some_and(|e| extensions.iter().any(|ext| e == *ext))
             && let Ok(m) = fs::metadata(&path).and_then(|m| m.modified())
             && newest.is_none_or(|n| m > n)
         {
@@ -334,8 +358,20 @@ fn check_patch_coverage() -> PatchCoverage {
 
     // Web patch coverage: vitest paths are absolute, added-line paths are
     // repo-relative, so match abs.ends_with(rel).
+    //
+    // If the diff touches web source but the coverage report predates the
+    // newest source file, the report is stale and the patch result is
+    // untrustworthy — refuse to report Clean (see web_report_stale).
+    // Only block on a stale report when the diff actually contains web
+    // *source* the patch check would consult (src/ modules). A
+    // config/docs-only web diff can't affect the patch result, so
+    // an unrelated stale report shouldn't block it.
+    let has_web_diff = added.keys().any(|p| p.starts_with("apps/web/src/"));
     match web_uncovered_lines() {
         Ok(uncovered) => {
+            if has_web_diff && let Some(reason) = web_report_stale() {
+                return PatchCoverage::Stale(reason);
+            }
             checked_at_least_one = true;
             for (rel, lines) in &added {
                 for (abs, uncov) in &uncovered {

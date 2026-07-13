@@ -292,7 +292,7 @@ The Rust quality-gate script is the opposite: it reads its reports and baseline 
 cargo run --manifest-path .agents/skills/quality-gate/scripts/quality-gate/Cargo.toml
 ```
 
-The script now **refuses to trust a stale platform report**: if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you edited source after running coveralls, or a chained `mix format && coveralls` short-circuited so coveralls never ran), the patch check prints `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run coveralls from `apps/platform` and retry. This guards against a silent stale report producing a false "Patch: clean".
+The script now **refuses to trust a stale platform report**: if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you edited source after running coveralls, or a chained `mix format && coveralls` short-circuited so coveralls never ran), the patch check prints `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run coveralls from `apps/platform` and retry. The same guard applies to the **web** report: if `apps/web/coverage/coverage-final.json` predates the newest `.ts`/`.tsx` under `apps/web/src`, re-run `npm run test:coverage` from `apps/web`. Both guards only trigger when the diff actually contains source files for that app. This guards against a silent stale report producing a false "Patch: clean".
 
 ### Local test database
 

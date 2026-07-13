@@ -338,7 +338,7 @@ This will:
 - Extract Platform coverage from `apps/platform/cover/excoveralls.json`
 - Extract Web coverage from `apps/web/coverage/coverage-final.json` (weighted: 50% statements, 30% functions, 20% branches)
 - Compare against the baseline in `.coverage-baseline.json`
-- **Refuse to trust a stale platform report** — if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you forgot to re-run coveralls after editing source, or a chained `mix format && coveralls` short-circuited), the patch check reports `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run `MIX_ENV=test mix coveralls.json` from `apps/platform` and retry.
+- **Refuse to trust a stale platform report** — if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you forgot to re-run coveralls after editing source, or a chained `mix format && coveralls` short-circuited), the patch check reports `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run `MIX_ENV=test mix coveralls.json` from `apps/platform` and retry. The same guard applies to the **web** report: if `coverage-final.json` predates the newest `.ts`/`.tsx` under `apps/web/src`, re-run `npm run test:coverage` from `apps/web`. Both guards only trigger when the diff contains source files for that app.
 - Print a pass/fail report
 
 ### 4b: Fetch Main Branch Baseline
@@ -411,7 +411,7 @@ If coverage dropped: **add tests to cover the new/updated code until coverage is
 
 The script **also** checks **patch coverage** — that every line _added_ on the branch (vs `origin/main`) is covered, for **both apps**. This pre-empts the CI `codecov/patch` gate locally (so you fix uncovered added lines _before_ pushing, not after a failed CI run):
 
-- **Web:** uncovered statement/branch lines from `apps/web/coverage/coverage-final.json`, intersected with web added-line paths (matched as suffixes).
+- **Web:** uncovered statement/branch lines from `apps/web/coverage/coverage-final.json`, intersected with web added-line paths (matched as suffixes). If the web report predates the newest `.ts`/`.tsx` under `apps/web/src`, the script refuses to trust it (`⚠️ stale coverage report` → BLOCKED) — re-run `npm run test:coverage` from `apps/web` and retry.
 - **Platform:** uncovered lines (`Some(0)` hit) from `apps/platform/cover/excoveralls.json`, intersected with platform (`.ex`/`.exs`) added-line paths (matched as suffixes). If the platform report predates the newest source file under `apps/platform/{lib,test}`, the script refuses to trust it (`⚠️ stale coverage report` → BLOCKED) — re-run coveralls and retry.
 
 Infra/docs are ignored.
