@@ -81,6 +81,7 @@ defmodule FluxVale.MixProject do
       {:lazy_html, "0.1.10", only: :test},
       {:mimic, "1.12.0", only: :test},
       {:oban, "~> 2.23"},
+      {:ash_oban, "~> 0.8.10"},
       {:open_api_spex, "3.22.2"},
       {:phoenix, "1.8.4"},
       {:phoenix_ecto, "4.7.0"},
