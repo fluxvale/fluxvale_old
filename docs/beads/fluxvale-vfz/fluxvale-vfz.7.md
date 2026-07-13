@@ -118,7 +118,8 @@ The spike chose Candidate A (per-pod sidecar) and rejected Candidate B (shared g
 - Existing host→NodePort forwarding pattern: `infra/ansible/roles/traefik_routing/`
 
 ## Completion
-- **Status:** In Progress — manifests + local kind PoC done; PR pending
+- **Status:** Closed — manifests + local kind PoC delivered; staging apply split to fluxvale-vfz.8
 - **Claimed at:** 2026-07-13
-- **Closed at:** —
-- **Merged via:** —
+- **Closed at:** 2026-07-13
+- **Merged via:** PR #282
+- **Outcome:** Shared SFTPGo gateway manifests (Deployment, Services, IngressRoute) + local kind PoC proving the Community sftpfs proxy chain end-to-end (sftp → gateway → sidecar → /data). Staging apply + SSH-port relocation tracked in fluxvale-vfz.8.
