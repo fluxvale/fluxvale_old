@@ -31,5 +31,8 @@ The Rust quality-gate script (`quality-gate/src/main.rs`) already has a stalenes
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-13
+- **Closed at:** 2026-07-13
+- **Merged via:** PR #281
+- **Outcome:** The Rust quality-gate script now refuses to trust a stale `coverage-final.json` (mtime vs newest `.ts`/`.tsx` under `apps/web/src`); a stale report prints `⚠️ stale coverage report` and blocks the verdict. AGENTS.md + quality-gate SKILL.md updated.
