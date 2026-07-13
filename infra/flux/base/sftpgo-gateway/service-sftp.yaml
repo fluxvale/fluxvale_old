@@ -1,0 +1,24 @@
+---
+# NodePort Service for the gateway's SFTP port.
+#
+# SFTP cannot be multiplexed on a shared port via Traefik (SSH has no SNI field),
+# so SFTP gets its own NodePort. On the Netcup server, socat forwards host :22
+# (freed by relocating the server's own SSH off 22) → this NodePort; see
+# infra/ansible/roles/traefik_routing (the existing host→NodePort pattern). On
+# local kind there is no host SSH-on-22 conflict.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sftpgo-gateway-sftp
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: sftpgo-gateway
+  ports:
+    - name: sftp
+      port: 2022
+      targetPort: sftp
+      nodePort: 30022

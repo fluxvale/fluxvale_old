@@ -1,0 +1,27 @@
+---
+# IngressRoute for the SFTPGo WebClient + WebAdmin at files.fluxvale.app.
+# Routes all traffic to the gateway's HTTP port. OIDC SSO via Authentik is wired
+# in vfz.3; this task only creates the route. TLS reuses the existing wildcard
+# Certificate (*.fluxvale.app, infra/kubernetes/cert-manager/certificate-production.yaml,
+# Reflector-replicated) — no dedicated cert needed. Middlewares (redirect-https,
+# security-headers) are added by the staging/production overlays when the gateway
+# is wired in (vfz.8); cross-namespace CRD refs are allowed.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: sftpgo-gateway
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  entryPoints:
+    - web
+    - websecure
+  routes:
+    - match: Host(`files.fluxvale.app`)
+      kind: Rule
+      services:
+        - name: sftpgo-gateway
+          port: 8080
+  tls:
+    secretName: wildcard-fluxvale-app-tls

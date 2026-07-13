@@ -28,20 +28,22 @@ The spike chose Candidate A (per-pod sidecar) and rejected Candidate B (shared g
 ## Decisions
 
 ### Port 22 exposure
-- **Single NodePort** mapping to host port 22 (e.g., K8s NodePort 30022 → socat/iptables forward to host `:22`). This follows the existing FluxVale pattern (`infra/ansible/roles/traefik_routing` uses socat for host→NodePort forwarding).
+- **SFTP on host port 22 (PikaPods-parity).** PikaPods uses port 22 exclusively ("Port: This is always 22" — docs.pikapods.com/manage/files), with username `p<id8>`. We match this so customers never configure a non-standard port (which is hard to migrate post-launch — the gateway's whole reason for existing).
+- **Prerequisite: relocate the server's own SSH off port 22.** The Netcup box currently runs SSH on `:22` (`infra/ansible/roles/ssh/defaults/main.yml: ssh_port: 22`; UFW whitelists 22). To free host `:22` for SFTP, the server SSH moves to a non-standard port (e.g. `22222`). This is an **Ansible change against the live Netcup server** = live-server-execution, requiring explicit permission + the `live-server-testing` skill before apply. On local kind there is no SSH-on-22 conflict (no host SSH), so PoC work is unaffected.
+- **Gateway exposure mechanism:** single NodePort (e.g. 30022) → socat/iptables forward to host `:22`, reusing the existing FluxVale pattern (`infra/ansible/roles/traefik_routing` uses socat for host→NodePort forwarding).
 - **Future hardening (deferred):** MetalLB for a dedicated LoadBalancer IP, removing the NodePort/socat layer.
 
 ### SFTP-backend user config
 - Each gateway user has `fsconfig.sftpfs` pointing to the pod's sidecar:
-  - **Endpoint:** `sftpgo-sidecar.app-<id8>.svc.cluster.local:2022`
+  - **Endpoint:** `sftpgo.app-<id8>.svc.cluster.local:2022` (Service is named `sftpgo`, not `sftpgo-sidecar` — confirmed in `pod.ex:623`; the `.2` doc's `sftpgo-sidecar` name was aspirational, the shipped code creates `sftpgo`)
   - **Username/password:** the sidecar's internal service-account creds
   - **SFTP root directory:** `/data`
   - **Buffering:** 8 MB (overlaps round-trips for cluster-internal SFTP proxy performance)
 - SFTPGo maintains a **pool of cached SFTP connections** to sidecars (30s idle cleanup) — no per-request connection overhead.
 
 ### Gateway data provider
-- **PostgreSQL** (shared with the platform DB) — gateway users must persist across restarts (unlike sidecar users which are ephemeral/re-provisioned). SFTPGo supports PostgreSQL as a data provider.
-- Gateway admin creds stored as a K8s Secret in the platform namespace.
+- **SQLite on a PVC** (deviation from the original PostgreSQL plan — recorded 2026-07-13). Rationale: the gateway user table is tiny (one row per SFTP-enabled pod), the gateway is a single replica (`strategy: Recreate`), and SQLite+PVC already satisfies the real requirement ("users persist across restarts"). It also runs on local kind (no PG there) for the PoC. PostgreSQL remains the upgrade path if the gateway ever needs HA / multi-replica — set `SFTPGO_DATA_PROVIDER__DRIVER` + host/db/creds pointing at the CloudNativePG cluster (`fluxvale-staging-db-rw.fluxvale-staging.svc:5432`) and drop the PVC.
+- Gateway admin provisioning is a documented post-deploy step (see PoC README); prod should wire it through a Secret via `infra/ansible/roles/fnox/defaults/main.yml` (`fnox_platform_secrets`). No password is committed to the manifest.
 
 ### WebClient on the gateway
 - **Single URL:** `files.fluxvale.app` → gateway HTTP port → WebClient.
@@ -53,28 +55,57 @@ The spike chose Candidate A (per-pod sidecar) and rejected Candidate B (shared g
   - `requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: 500m, memory: 512Mi }`
 
 ### AGPLv3 licensing
-- SFTPGo Community is AGPLv3. FluxVale deploys it unmodified as a Docker container (no source modifications), so copyleft obligations don't trigger. The SFTP backend and WebClient are both Community-edition features (confirmed via the GitHub README feature table).
+- SFTPGo Community is AGPLv3. FluxVale deploys it unmodified as a Docker container (no source modifications), so copyleft obligations don't trigger. The SFTP backend and WebClient are both Community-edition features.
+- **sftpfs license verified (2026-07-13):** `internal/vfs/sftpfs.go` in `drakkan/sftpgo` is AGPLv3-licensed with no enterprise build-tag (unlike `s3fs`/`gcsfs`/`azblobfs` which ship `_disabled.go` pairs). It compiles into the default Community image `ghcr.io/drakkan/sftpgo`. The `docs.sftpgo.com/enterprise/sftpfs/` URL is a docs-site restructure, not a license gate. The PoC will empirically confirm the Community image accepts an sftpfs-backed user.
 
 ## Scope
-- Deploy shared SFTPGo gateway (Deployment + Service in platform namespace)
+**This PR: manifests + local kind PoC** (no live-server execution; local kind has no host SSH-on-22 conflict, so SFTP can bind `:22` directly).
+- Deploy shared SFTPGo gateway (Deployment + Service in `platform` namespace)
 - Configure data provider (PostgreSQL) + admin creds (K8s Secret)
-- Expose SFTP on port 22 (NodePort → host port forward)
+- Expose SFTP (NodePort → host port; `:22` on local kind)
 - Configure SFTP-backend users via REST API (PoC: manually create one test user pointing to a test pod's sidecar from `.2`)
 - Expose WebClient via Traefik HTTP IngressRoute (`files.fluxvale.app`)
-- End-to-end PoC: SFTP login via gateway → proxied to sidecar → write file → verify at `/data`
+- End-to-end PoC on local kind: SFTP login via gateway → proxied to sidecar → write file → verify at `/data`
 
-## Out of scope (deferred to .3/.4/.5)
+## Out of scope
+### Deferred to staging follow-up (tracked separately — file a beads issue)
+- **Staging apply** of the gateway (SSH into Netcup → kubectl/Flux; live-server-execution)
+- **Server SSH-port relocation** (`infra/ansible/roles/ssh`: `ssh_port: 22 → 22222`) to free host `:22` for SFTP on the Netcup box — live Ansible change against production server, needs `live-server-testing` + explicit permission
+
+### Deferred to .3/.4/.5
 - Automated user provisioning (pod enable/disable → gateway user create/delete) — `.3`/`.4`
 - OIDC SSO wiring — `.3`
 - Credential lifecycle (generate/rotate/revoke) — `.4`
 - Pod Settings UI — `.5`
 
 ## Validation
-- Gateway SFTPGo running in platform namespace, REST admin API responds
-- SFTP login via `sftp.fluxvale.app:<port>` with a test user succeeds
-- File written via gateway SFTP appears at `/data` inside the app container (proxied through sidecar)
-- WebClient URL (`files.fluxvale.app`) returns the SFTPGo WebClient page
-- Connection pooling works (second SFTP login reuses cached connection to sidecar)
+
+**This PR: local kind PoC — PASSED (2026-07-13).** Full procedure in
+`infra/kubernetes/sftpgo-gateway-poc/README.md`. Results:
+
+- ✅ Gateway SFTPGo running in `platform` ns; REST admin API responds (JWT issued).
+- ✅ **sftpfs accepted by the Community image** — gateway user `puser` created with `filesystem.provider: 5` → `sftpgo.app-poctest.svc:2022`. (Confirms the core license/edition assumption.)
+- ✅ SFTP login at the gateway as `puser` succeeds (password auth, SSH negotiated).
+- ✅ File written via gateway SFTP → **landed at `/data/poc-test.txt` in the sidecar pod** (proxied through sftpfs); contents match byte-for-byte.
+- ✅ Read-back (download via gateway) matches the original.
+- ✅ WebClient/WebAdmin HTTP surface responds (`/web/admin/login` 200, `/web/client` 302→login).
+- ✅ Connection pooling active — gateway log shows `sftpCache: adding new connection ... active connections: 1` and `sftpfs "sideuser@sftpgo.app-poctest.svc:2022": try to open a new connection`.
+
+**Follow-up: staging apply** (the `fluxvale-staging` / `platform` namespaces on the Netcup k3s cluster).
+
+⚠️ **Live-server-execution required for the staging apply.** It is a state change on the real Netcup server. Per the AGENTS.md Live Server Execution Rule: load `live-server-testing`, present the change summary, and get explicit permission before any apply. Tracked in the staging-follow-up beads issue (staging apply + server SSH-port relocation).
+
+- Gateway reachable at `sftp.fluxvale.app:22` (host `:22` freed by relocating server SSH) and `files.fluxvale.app` (WebClient), once the gateway is wired into `infra/flux/kustomization.yaml` and applied.
+
+### Hardening surfaced by the PoC (for `.3`/`.4`/staging)
+- Gateway logs `login without host key validation` for each sidecar connection. Prod user provisioning should set `filesystem.sftpconfig.fingerprints` to the sidecar host key (MITM prevention).
+- **SFTPGo regenerates SSH host keys on every restart** (default `sftpd.host_keys: []`). Prod should persist host keys (generate via `sftpgo gen host_keys` and mount on a PVC, or store in the data dir) so (a) client `known_hosts` stays stable across restarts and (b) the sidecar `fingerprints` hardening above stays valid. Tracked in fluxvale-vfz.8.
+- Default-admin bootstrap env vars are PoC-only; prod provisions the admin via a Secret (extend `infra/ansible/roles/fnox/defaults/main.yml` `fnox_platform_secrets`) — never commit a password.
+- The `Certificate` was dropped in favor of the existing wildcard `*.fluxvale.app` cert (`wildcard-fluxvale-app-tls`, Reflector-replicated).
+
+### Resolved questions
+1. **Staging access method — RESOLVED (2026-07-13).** Staging K8s is reached by **SSH-ing into the Netcup server** (no staging kubeconfig is carried locally). Applies only to the staging-apply follow-up.
+2. **Sequencing — RESOLVED (2026-07-13).** This PR = manifests + local kind PoC. Staging apply is a tracked follow-up (see staging-follow-up beads issue).
 
 ## References
 - Parent epic: `fluxvale-vfz`
@@ -87,7 +118,7 @@ The spike chose Candidate A (per-pod sidecar) and rejected Candidate B (shared g
 - Existing host→NodePort forwarding pattern: `infra/ansible/roles/traefik_routing/`
 
 ## Completion
-- **Status:** Planning
-- **Claimed at:** —
+- **Status:** In Progress — manifests + local kind PoC done; PR pending
+- **Claimed at:** 2026-07-13
 - **Closed at:** —
 - **Merged via:** —
