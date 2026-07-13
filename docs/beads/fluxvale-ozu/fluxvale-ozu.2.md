@@ -44,4 +44,7 @@ Enabler for the Pod Readiness epic. The job-queue design doc (`.agent_notes/docs
 
 ## Completion
 
-_(filled on merge)_
+- **Status:** Closed
+- **Claimed at:** 2026-07-13
+- **Merged via:** PR #280
+- **Outcome:** Oban 2.23 added (dep + migration + config + supervision + inline test mode); infra-only enabler unblocking ozu.3/ozu.4.
