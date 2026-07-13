@@ -13,12 +13,15 @@ Enabler for the Pod Readiness epic. The job-queue design doc (`.agent_notes/docs
 
 ## Decisions
 
-- **Dependency:** add `:oban` to `apps/platform/mix.exs` (version compatible with the Phoenix/Ecto in `mix.lock`).
-- **Migration:** Oban jobs table via `Oban.Migrations` (`mix ecto.gen.migration add_oban_jobs_table`).
-- **Config:** wire into `config/runtime.exs` + dev/test with queues `:deployments`, `:reconciler`; `repo: FluxVale.Repo`.
-- **Application:** start Oban in the supervision tree (`application.ex` children).
-- **Testing:** Oban testing mode in `config/test.exs` (e.g. `testing: :inline`) so the existing suite is unaffected.
-- **Docs:** note the Oban addition in `apps/platform/AGENTS.md` worker-conventions section if present.
+- **Dependency:** add `{:oban, "~> 2.23"}` to `apps/platform/mix.exs` (latest stable is 2.23.0, 2026-05-27; requires Elixir ≥1.15, compatible with our 1.19.5 / Ecto 3.13.5 / Phoenix 1.8.4).
+- **Config placement (base in config.exs, env overrides per-file):**
+  - `config/config.exs` — base: `config :flux_vale, Oban, repo: FluxVale.Repo, queues: [deployments: 10, reconciler: 1]`. Config merges down, so dev/test/prod all inherit repo + queues.
+  - `config/test.exs` — add `testing: :inline` (merged in). With no workers defined yet this is a no-op; `.3`/`.4` may switch to `:manual` when they add real workers that touch K8s.
+  - `config/runtime.exs` — no prod override needed (base config suffices); prod tuning deferred to when workers exist.
+- **Application:** add `{Oban, Application.get_env(:flux_vale, Oban)}` to `application.ex` children **after** `FluxVale.Repo` (Oban needs the repo started first), before the K8s client / Endpoint.
+- **Migration:** `mix ecto.gen.migration add_oban_jobs_table` → body uses `def up do Oban.Migration.run(origin) end` / `def down do Oban.Migration.reset(origin) end` (Oban 2.x single-migration API; `origin` defaults to `DateTime.utc_now()`).
+- **Docs:** note the Oban addition in `apps/platform/AGENTS.md` worker-conventions section if present (check; add only if a section exists).
+- **PR shape:** single infra-only PR — no behavior change, no worker code.
 
 ## Scope Boundaries
 
@@ -33,10 +36,11 @@ Enabler for the Pod Readiness epic. The job-queue design doc (`.agent_notes/docs
 
 ## Validation
 
-- `mix deps.get` + `mix ecto.migrate` succeed.
-- `mix test` passes (no flakiness under Oban testing mode).
-- `MIX_ENV=test mix coveralls.json` — no regression; `mix dialyzer`, `mix credo` clean.
-- Oban appears in the running supervision tree (local `mix phx.server` smoke).
+- `mix deps.get` resolved Oban 2.23.0; `mix compile --warnings-as-errors` clean.
+- `mix test` — 573 tests, 0 failures (Oban in supervision tree + `testing: :inline`).
+- `mix lint.ci` (format + credo) clean; `mix dialyzer` — 0 errors.
+- `MIX_ENV=test mix coveralls.json` — 95.77%, no regression; quality-gate patch check clean.
+- Oban migration applied cleanly to the test DB (creates `oban_jobs` table only).
 
 ## Completion
 

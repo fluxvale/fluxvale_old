@@ -60,6 +60,11 @@ config :flux_vale, FluxValeWeb.Endpoint,
   pubsub_server: FluxVale.PubSub,
   live_view: [signing_salt: "XXK3UnyL"]
 
+# Configure Oban job queue (base config; env-specific overrides merge on top)
+config :flux_vale, Oban,
+  repo: FluxVale.Repo,
+  queues: [deployments: 10, reconciler: 1]
+
 config :flux_vale,
   ecto_repos: [FluxVale.Repo],
   ash_domains: [

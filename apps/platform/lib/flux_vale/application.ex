@@ -13,6 +13,8 @@ defmodule FluxVale.Application do
       FluxVale.Repo,
       {DNSCluster, query: Application.get_env(:flux_vale, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: FluxVale.PubSub},
+      # Background job queue (must start after Repo)
+      {Oban, Application.get_env(:flux_vale, Oban)},
       # Kubernetes client for managing cluster resources
       {FluxVale.Clients.K8s.Client, []},
       # Start to serve requests, typically the last entry
