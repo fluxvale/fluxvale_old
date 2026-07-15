@@ -49,17 +49,21 @@ spec:
           # Env vars (SFTPGO_ prefix) override individual config keys.
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
           env:
             # Persist the SQLite data provider on the PVC so gateway users
             # survive restarts. SFTPGo defaults: sftpd :2022, httpd :8080
-            # (WebAdmin + WebClient + REST).
+            # (WebClient + REST). WebAdmin is disabled on this public binding —
+            # only the WebClient is exposed; admin runs via REST.
             - name: SFTPGO_DATA_PROVIDER__DRIVER
               value: sqlite
             - name: SFTPGO_DATA_PROVIDER__NAME
               value: /var/lib/sftpgo/sftpgo.db
+            - name: SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN
+              value: "false"
           ports:
             - name: sftp
               containerPort: 2022
@@ -87,7 +91,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/sftpgo
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: data
           persistentVolumeClaim:
             claimName: sftpgo-gateway
+        - name: tmp
+          emptyDir: {}

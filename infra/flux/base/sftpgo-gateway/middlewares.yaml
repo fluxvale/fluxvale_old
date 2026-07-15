@@ -1,0 +1,39 @@
+---
+# HTTP→HTTPS redirect + security headers for the gateway IngressRoute.
+# The existing redirect-https / security-headers middlewares live in the
+# fluxvale-staging / fluxvale-production overlays (set via their kustomization
+# namespace), NOT in the platform namespace where this gateway runs. So the
+# gateway carries its own copies in platform to be self-contained and secure by
+# default. Content mirrors infra/flux/base/apps/*-middleware.yaml.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: sftpgo-gateway-redirect-https
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: sftpgo-gateway-security-headers
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  headers:
+    customResponseHeaders:
+      X-Frame-Options: DENY
+      X-Content-Type-Options: nosniff
+      Referrer-Policy: strict-origin-when-cross-origin
+      Permissions-Policy: "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+    contentSecurityPolicy: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+    frameDeny: true
+    browserXssFilter: true
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+    stsPreload: true

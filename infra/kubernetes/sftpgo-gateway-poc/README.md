@@ -12,7 +12,8 @@ applied directly here).
   assumption behind the gateway architecture.
 - SFTP login at the gateway → proxied via sftpfs → the per-pod sidecar → a
   file written lands at `/data` on the sidecar's PVC.
-- The WebClient/WebAdmin HTTP surface responds.
+- The WebClient HTTP surface responds (WebAdmin is disabled on the gateway's
+  public binding; admin runs via REST).
 - SFTPGo's sftp connection cache (pooling) activates for sidecar connections.
 
 ## Architecture under test
@@ -38,7 +39,7 @@ export KUBECONFIG=.kube/fluxvale-dev-kubeconfig.yaml
 ```bash
 # 1. Apply the gateway + synthetic sidecar.
 kubectl create ns platform
-kubectl apply -k ../../flux/base/sftpgo-gateway/   # Certificate CRD absent on kind — safe to ignore that one error
+kubectl apply -k ../../flux/base/sftpgo-gateway/
 kubectl apply -f sidecar.yaml
 
 # 2. Bootstrap a default admin on each instance (PoC convenience; for prod the
@@ -88,5 +89,7 @@ kubectl exec -n app-poctest deploy/sftpgo-sidecar -- cat /data/poc-test.txt
 - The default-admin bootstrap env vars here are PoC-only. Prod provisions the
   admin via a Secret (extend `infra/ansible/roles/fnox/defaults/main.yml`
   `fnox_platform_secrets`) — never commit a password to the manifest.
-- The Certificate (`certificate.yaml`) can't apply on kind (no cert-manager); it
-  is a staging-validated deliverable.
+- SFTPGo regenerates SSH host keys on every restart (default `host_keys: []`);
+  the PoC re-runs `ssh-keyscan` before each connect to handle this. Prod should
+  persist host keys (generate via `sftpgo gen` and mount on a PVC) so client
+  `known_hosts` stays stable — tracked in fluxvale-vfz.8.
