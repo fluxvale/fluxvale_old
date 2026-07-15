@@ -10,6 +10,7 @@ defmodule FluxVale.Release do
   operator scripting.
   """
 
+  alias FluxVale.Identity
   alias FluxVale.Identity.Token
   alias FluxVale.Identity.User
 
@@ -81,6 +82,22 @@ defmodule FluxVale.Release do
       case Token.revoke(token, authorize?: false) do
         {:ok, _token_record} -> IO.write("Token revoked\n")
         {:error, reason} -> fail("Failed to revoke token: #{inspect(reason)}")
+      end
+    end)
+  end
+
+  @doc """
+  Prunes expired token records from the database. Prints the count of deleted
+  rows to stdout, or exits non-zero on failure.
+
+      bin/fluxvale rpc 'FluxVale.Release.prune_tokens()'
+  """
+  @spec prune_tokens() :: :ok
+  def prune_tokens do
+    with_repo(fn ->
+      case Identity.prune_expired_tokens(authorize?: false) do
+        {:ok, count} -> IO.write("Pruned #{count} expired token(s)\n")
+        {:error, reason} -> fail("Failed to prune tokens: #{inspect(reason)}")
       end
     end)
   end

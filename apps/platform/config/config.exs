@@ -67,8 +67,13 @@ config :flux_vale, FluxValeWeb.Endpoint,
 # AshOban.config/2 (in application.ex) reads this and registers trigger cron schedules.
 config :flux_vale, Oban,
   repo: FluxVale.Repo,
-  queues: [deployments: 10, reconciler: 1],
-  plugins: [{Oban.Plugins.Cron, []}]
+  queues: [deployments: 10, reconciler: 1, janitor: 1],
+  plugins: [
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"0 3 * * *", FluxVale.Janitor.PruneExpiredTokens}
+     ]}
+  ]
 
 config :flux_vale,
   ecto_repos: [FluxVale.Repo],

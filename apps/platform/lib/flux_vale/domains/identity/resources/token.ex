@@ -4,6 +4,7 @@ defmodule FluxVale.Identity.Token do
 
   Stores token records for authentication flows.
   """
+
   use Ash.Resource,
     otp_app: :flux_vale,
     domain: FluxVale.Identity,
@@ -13,10 +14,18 @@ defmodule FluxVale.Identity.Token do
   postgres do
     table "tokens"
     repo FluxVale.Repo
+
+    custom_indexes do
+      index [:expires_at]
+    end
   end
 
   code_interface do
     domain FluxVale.Identity
     define :revoke, action: :revoke_token, args: [:token]
+  end
+
+  actions do
+    destroy :destroy
   end
 end
