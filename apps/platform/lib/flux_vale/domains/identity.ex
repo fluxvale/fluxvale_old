@@ -37,7 +37,7 @@ defmodule FluxVale.Identity do
       # coveralls-ignore-start - defensive: bulk_destroy failure requires DB-level fault
       %Ash.BulkResult{errors: errors} ->
         {:error, errors}
-      # coveralls-ignore-stop
+        # coveralls-ignore-stop
     end
   end
 end
