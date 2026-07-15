@@ -56,5 +56,5 @@ Daily at 03:00 UTC — low-traffic window, frequent enough to prevent accumulati
 
 - **Status:** Closed
 - **Claimed at:** 2026-07-15
-- **Merged via:** PR #TBD
+- **Merged via:** PR #285
 - **Outcome:** Added daily Oban cron job + manual Release task that prunes expired token rows via the existing `:read_expired` action. New `expires_at` index improves prune query performance.
