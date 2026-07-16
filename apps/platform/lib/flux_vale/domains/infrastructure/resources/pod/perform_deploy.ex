@@ -19,5 +19,6 @@ defmodule FluxVale.Infrastructure.Pod.PerformDeploy do
   end
 
   @impl Change
+  # coveralls-ignore-next-line trivial callback — always false (non-atomic K8s calls in after_action)
   def atomic?, do: false
 end
