@@ -1147,8 +1147,11 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       result = Pod.deploy!(pod, actor: user)
 
-      assert result.status == :running
-      assert String.starts_with?(result.namespace, "app-")
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
+      assert String.starts_with?(final.namespace, "app-")
     end
 
     test "deploy on production cluster passes tls_secret_name and enables TLS", %{
@@ -1209,7 +1212,10 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       result = Pod.deploy!(pod, actor: user)
 
-      assert result.status == :running
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "deploy on staging cluster passes tls_secret_name and enables TLS", %{
@@ -1270,7 +1276,10 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       result = Pod.deploy!(pod, actor: user)
 
-      assert result.status == :running
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "deploy with storage creates PVC", %{cluster: cluster, user: user} do
@@ -1316,7 +1325,10 @@ defmodule FluxVale.Infrastructure.PodTest do
         )
 
       result = Pod.deploy!(pod, actor: user)
-      assert result.status == :running
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "deploy with env_vars creates Secret", %{cluster: cluster, user: user} do
@@ -1360,7 +1372,10 @@ defmodule FluxVale.Infrastructure.PodTest do
         )
 
       result = Pod.deploy!(pod, actor: user)
-      assert result.status == :running
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "deploy with sftp_enabled creates sftpgo Service", %{cluster: cluster, user: user} do
@@ -1395,7 +1410,10 @@ defmodule FluxVale.Infrastructure.PodTest do
         )
 
       result = Pod.deploy!(pod, actor: user)
-      assert result.status == :running
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "deploy fails on K8s error and sets status to :error", %{cluster: cluster, user: user} do
@@ -1427,9 +1445,12 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       result = Pod.deploy!(pod, actor: user)
 
-      assert result.status == :error
-      assert result.status_message =~ "Deploy failed"
-      assert String.starts_with?(result.namespace, "app-")
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :error
+      assert final.status_message =~ "Deploy failed"
+      assert String.starts_with?(final.namespace, "app-")
     end
 
     test "deploy returns error when pod is already running", %{cluster: cluster, user: user} do
@@ -1451,6 +1472,75 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
 
       assert {:error, _error} = Pod.deploy(running_pod, actor: user)
+    end
+
+    test "deploy returns immediately with :deploying and sets namespace", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Async Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+
+      result = Pod.deploy!(pod, actor: user)
+
+      assert result.status == :deploying
+      assert result.status_message == "Deploying to Kubernetes..."
+      assert String.starts_with?(result.namespace, "app-")
+    end
+
+    test "mark_deploy_error sets pod status to error (AshOban on_error handler)", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Error Handler Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-errtest"}, actor: user)
+
+      {:ok, error_pod} =
+        deploying_pod
+        |> Ash.Changeset.for_update(:mark_deploy_error, %{}, actor: user)
+        |> Ash.update()
+
+      assert error_pod.status == :error
+      assert error_pod.status_message == "Deploy job failed after exhausting retries"
+    end
+
+    test "perform_k8s_deploy is a no-op for non-deploying pods", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "No-Op Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      assert pod.status == :pending
+
+      {:ok, result} = Pod.perform_k8s_deploy(pod)
+      assert result.status == :pending
     end
   end
 
@@ -1929,7 +2019,10 @@ defmodule FluxVale.Infrastructure.PodTest do
       Pod.update_status!(pod, %{status: :error, namespace: "app-test123"}, actor: user)
 
       result = Pod.deploy!(pod, actor: user)
-      assert result.status == :running
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "returns error when kubeconfig is unavailable", %{cluster: cluster, user: user} do
@@ -1950,8 +2043,11 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       result = Pod.deploy!(pod, actor: user)
 
-      assert result.status == :error
-      assert result.status_message =~ "Deploy failed"
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :error
+      assert final.status_message =~ "Deploy failed"
     end
   end
 
@@ -2431,8 +2527,10 @@ defmodule FluxVale.Infrastructure.PodTest do
       end)
 
       deployed = Pod.deploy!(pod, actor: user)
+      assert deployed.status == :deploying
 
-      assert deployed.status == :running
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "deploy with no domains makes no extra Certificate calls", %{
@@ -2454,7 +2552,10 @@ defmodule FluxVale.Infrastructure.PodTest do
       reject(Certificate, :create, 4)
 
       deployed = Pod.deploy!(pod, actor: user)
-      assert deployed.status == :running
+      assert deployed.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
     end
 
     test "destroy tears down per-domain resources and deletes domain records", %{
@@ -2490,9 +2591,12 @@ defmodule FluxVale.Infrastructure.PodTest do
       stub(Secret, :delete, fn _kube, _ns, _name -> :ok end)
 
       deployed = Pod.deploy!(pod, actor: user)
-      assert deployed.status == :running
+      assert deployed.status == :deploying
 
-      Pod.destroy!(deployed, actor: user)
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :running
+
+      Pod.destroy!(final, actor: user)
 
       assert {:error, _not_found} = Domain.get_by_id(domain.id, actor: user)
     end
@@ -2525,10 +2629,12 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:error, Error.from_response({:ok, %{status: 500, body: %{"message" => "cert-manager down"}}})}
       end)
 
-      deployed = Pod.deploy!(pod, actor: user)
+      _deployed = Pod.deploy!(pod, actor: user)
+
+      final = Pod.get_by_id!(pod.id, actor: user)
 
       # Pod reaches :running despite the domain failure
-      assert deployed.status == :running
+      assert final.status == :running
 
       # Domain was marked :error
       reloaded = Domain.get_by_id!(domain.id, actor: user)
