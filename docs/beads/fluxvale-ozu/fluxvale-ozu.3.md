@@ -43,5 +43,5 @@ Body task; depends on `.2` (Oban infra). Today the entire K8s orchestration runs
 
 - **Status:** Closed
 - **Claimed at:** 2026-07-16
-- **Merged via:** PR #(pending)
+- **Merged via:** PR #286
 - **Outcome:** Pod deploy moved to a background AshOban trigger; deploy action returns `:deploying` immediately and enqueues a background job that performs the K8s orchestration. AshOban bypass policy added; `on_error` handler (`mark_deploy_error`) covers retry exhaustion. `coveralls.json` updated to exclude `deps/` from coverage tracking.
