@@ -1101,7 +1101,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Deploys the pod to Kubernetes. */
+        /** @description Enqueues a background deploy job and transitions the pod to :deploying. */
         patch: {
             parameters: {
                 query?: {
