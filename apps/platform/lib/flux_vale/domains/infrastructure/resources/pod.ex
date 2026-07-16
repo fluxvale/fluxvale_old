@@ -35,11 +35,12 @@ defmodule FluxVale.Infrastructure.Pod do
 
   ### Partial K8s Deployments
   The deploy action creates multiple K8s resources in sequence (namespace → PVC →
-  secret → deployment → service → ingress). If the background job crashes mid-way,
-  the pod stays in :deploying state with partial resources created. The AshOban
-  `on_error` handler (`mark_deploy_error`) transitions to `:error` after retry
-  exhaustion. A stuck `:deploying` pod (process killed) is swept by the status
-  reconciler (fluxvale-ozu.4).
+  secret → deployment → service → ingress). If the background job encounters a K8s
+  error, it immediately transitions the pod to `:error` with a descriptive
+  `status_message`. The AshOban `on_error` handler (`mark_deploy_error`) is a
+  backstop for unexpected crashes (process killed, DB write failure) that bypass
+  the normal error path. A stuck `:deploying` pod (process killed before any
+  handler runs) is swept by the status reconciler (fluxvale-ozu.4).
   """
   use Ash.Resource,
     otp_app: :flux_vale,
@@ -99,7 +100,6 @@ defmodule FluxVale.Infrastructure.Pod do
         queue :deployments
         scheduler_cron false
         on_error :mark_deploy_error
-        max_attempts 3
         worker_module_name __MODULE__.Deploy.Worker
         scheduler_module_name __MODULE__.Deploy.Scheduler
       end
@@ -246,18 +246,19 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     update :mark_deploy_error do
-      description "Error handler for the AshOban deploy trigger. Sets pod status to :error."
+      description "Error handler for the AshOban deploy trigger. Sets pod status to :error on unexpected job failure."
       require_atomic? false
       accept []
       argument :error, :map, allow_nil?: true
 
       change fn changeset, _context ->
+        # The :error argument is passed by AshOban (an Ash error class) but is not
+        # incorporated into status_message — the normal K8s error path
+        # (perform_k8s_deploy) already writes a detailed message via update_pod_status.
+        # This handler only fires on unexpected crashes that bypass that path.
         changeset
         |> Ash.Changeset.force_change_attribute(:status, :error)
-        |> Ash.Changeset.force_change_attribute(
-          :status_message,
-          "Deploy job failed after exhausting retries"
-        )
+        |> Ash.Changeset.force_change_attribute(:status_message, "Deploy job failed unexpectedly")
       end
     end
 

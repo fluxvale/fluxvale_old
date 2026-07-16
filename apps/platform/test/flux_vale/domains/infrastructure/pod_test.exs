@@ -1524,7 +1524,7 @@ defmodule FluxVale.Infrastructure.PodTest do
         |> Ash.update()
 
       assert error_pod.status == :error
-      assert error_pod.status_message == "Deploy job failed after exhausting retries"
+      assert error_pod.status_message =~ "Deploy job failed"
     end
 
     test "perform_k8s_deploy is a no-op for non-deploying pods", %{
