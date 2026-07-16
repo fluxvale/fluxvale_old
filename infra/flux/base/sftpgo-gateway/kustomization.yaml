@@ -1,0 +1,19 @@
+---
+# Shared SFTPGo gateway — single SFTP endpoint (sftp.fluxvale.app:22) routing
+# by username to each pod's sftpgo sidecar (vfz.2) via SFTPGo's sftpfs backend.
+# Also hosts the WebClient (files.fluxvale.app). Part of epic fluxvale-vfz (.7).
+#
+# Lives in the platform namespace alongside Traefik/cert-manager. Wire into the
+# Flux root by adding `- base/sftpgo-gateway` to infra/flux/kustomization.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: platform
+resources:
+  - middlewares.yaml
+  - deployment.yaml
+  - pvc.yaml
+  - service.yaml
+  - service-sftp.yaml
+  - ingressroute.yaml
+# No dedicated Certificate — the IngressRoute reuses the existing wildcard
+# *.fluxvale.app cert (wildcard-fluxvale-app-tls, Reflector-replicated).

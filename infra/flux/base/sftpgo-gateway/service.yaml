@@ -1,0 +1,19 @@
+---
+# ClusterIP Service for the gateway's HTTP port (WebAdmin + WebClient + REST).
+# The files.fluxvale.app IngressRoute targets this service. Cluster-internal
+# only — external HTTP access is via Traefik IngressRoute.
+apiVersion: v1
+kind: Service
+metadata:
+  name: sftpgo-gateway
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: sftpgo-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

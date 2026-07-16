@@ -1,0 +1,101 @@
+---
+# SFTPGo gateway Deployment.
+#
+# The gateway fronts every SFTP-enabled pod on a single SFTP endpoint
+# (sftp.fluxvale.app:22). It mounts NO PVCs — it proxies each user's file
+# operations to that user's per-pod sidecar (sftpgo.app-<id8>.svc:2022) via
+# SFTPGo's sftpfs storage backend. This sidesteps the RWO problem that killed
+# "shared gateway mounting every PVC" in the vfz.1 spike.
+#
+# Image matches the sidecar (vfz.2) so both run the same SFTPGo version.
+#
+# Data provider: SQLite on a PVC (gateway user table is tiny; single replica).
+# The original plan (PostgreSQL, shared platform DB) is deferred — SQLite+PVC
+# already satisfies "users persist across restarts" and runs on local kind for
+# the PoC (no PG there). To move to PG later, set SFTPGO_DATA_PROVIDER__DRIVER
+# and the host/db/credentials, and drop the PVC.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sftpgo-gateway
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+    fluxvale.io/component: sftp-gateway
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sftpgo-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sftpgo-gateway
+        fluxvale.io/component: sftp-gateway
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: sftpgo
+          image: ghcr.io/drakkan/sftpgo:v2.7.4-alpine
+          imagePullPolicy: IfNotPresent
+          # Image CMD is "sftpgo serve"; it auto-loads /etc/sftpgo/sftpgo.json.
+          # Env vars (SFTPGO_ prefix) override individual config keys.
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          env:
+            # Persist the SQLite data provider on the PVC so gateway users
+            # survive restarts. SFTPGo defaults: sftpd :2022, httpd :8080
+            # (WebClient + REST). WebAdmin is disabled on this public binding —
+            # only the WebClient is exposed; admin runs via REST.
+            - name: SFTPGO_DATA_PROVIDER__DRIVER
+              value: sqlite
+            - name: SFTPGO_DATA_PROVIDER__NAME
+              value: /var/lib/sftpgo/sftpgo.db
+            - name: SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN
+              value: "false"
+          ports:
+            - name: sftp
+              containerPort: 2022
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/sftpgo
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sftpgo-gateway
+        - name: tmp
+          emptyDir: {}

@@ -1,0 +1,17 @@
+---
+# PVC for the gateway's SQLite data provider + state.
+# Single replica (strategy: Recreate), so RWO is safe. The gateway mounts NO
+# app PVCs — this volume only holds its own user database.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sftpgo-gateway
+  labels:
+    app.kubernetes.io/name: sftpgo-gateway
+    app.kubernetes.io/managed-by: fluxvale
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
