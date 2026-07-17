@@ -58,14 +58,20 @@ A convention note prevents the next agent from making the same mistake.
 
 ## Validation
 
-- The new `## Ash Domain Conventions` section renders correctly in
-  `apps/platform/AGENTS.md`.
-- The code references (`billing.ex:36`, `identity.ex:19`, `accounts.ex:48`)
-  resolve to the lines described.
-- No CI gate exists for AGENTS.md changes; CI validation is "the platform/web CI
-  workflow still runs green" (it should be unaffected).
+- The new `## Ash Domain Conventions` section renders correctly at
+  `apps/platform/AGENTS.md:409`, placed between `<!-- phoenix:liveview-end -->`
+  and `## Migration Best Practices`.
+- Verified against current code: `domains/billing.ex:36-40`,
+  `domains/identity.ex:19` (canonical `defdelegate`); `domains/accounts.ex:48`
+  (legacy direct `def`). References resolve.
+- Base fast-forwarded to `origin/main` (fec64b0) before commit — only divergent
+  upstream files were `infra/flux/*/kustomization.yaml` (no overlap).
+- Docs-only change: no compile/lint/test/coverage gates apply.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-17
+- **Closed at:** 2026-07-17
+- **Merged via:** PR #295
+- **Outcome:** Added `## Ash Domain Conventions` section to `apps/platform/AGENTS.md` documenting the thin-interface / `defdelegate` → `<Domain>.Operations` rule, flagging `Accounts` as legacy (cross-ref `fluxvale-3th`), and explaining the rationale.
