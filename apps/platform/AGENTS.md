@@ -5,6 +5,7 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 - **Prefer Ash extensions.** This project is Ash-first. When adding a dependency, check Hex for an `ash_*` companion (`ash_oban`, `ash_state_machine`, `ash_archival`, `ash_money`, etc.) and prefer it in Decisions — the Ash integration gives you declarative triggers/actions/policies instead of hand-rolled glue. (Concrete miss: ozu.2 was planned with raw Oban before the engineer flagged `ash_oban`.)
+- **AshOban triggers for background work.** The Pod resource uses AshOban (`extensions: [AshOban]`) for the background deploy job. The pattern: a user-facing action flips status + calls `change {AshOban.Changes.RunObanTrigger, trigger: :name}`, and the trigger's `action` does the work. Always add a `bypass AshOban.Checks.AshObanInteraction` policy so trigger-fired actions bypass normal authorization (no actor in background context). Set `scheduler_cron false` for event-driven (one-shot) triggers; use the default cron for periodic sweeps. Always set `worker_module_name`/`scheduler_module_name` to avoid dangling jobs. Oban test mode is `:inline` (jobs run synchronously), so trigger actions execute during after_action — re-fetch the record to observe post-trigger state.
 
 ### Phoenix v1.8 guidelines
 

@@ -13,11 +13,12 @@ Body task; depends on `.2` (Oban infra). Today the entire K8s orchestration runs
 
 ## Decisions
 
-- **Enqueue-on-action:** `deploy`/`start` actions flip status to `:deploying` and enqueue an Oban job carrying the pod id; return immediately.
-- **Worker:** an `Oban.Worker` performing the existing K8s calls — **reuse the existing resource modules verbatim**, do not rewrite them.
+- **Use AshOban, not a hand-rolled `Oban.Worker`.** AshOban is already installed via `.2` and is the idiomatic Ash direction (per `apps/platform/AGENTS.md`: "Prefer Ash extensions"). `.4`'s reconciler is a textbook AshOban cron trigger, so keeping `.3` on the same mechanism avoids two divergent job styles. This is the first AshOban usage in the codebase.
+- **Enqueue-on-action:** `deploy`/`start` actions flip status to `:deploying` and return immediately; an AshOban trigger on that transition enqueues the work.
+- **Worker:** performs the existing K8s calls — **reuse the existing resource modules verbatim**, do not rewrite them.
 - **Status transitions in worker:** `:deploying → :running` on full K8s success; `:deploying → :error` with formatted `status_message` on failure (preserve error handling at `pod.ex:224,229`).
-- **Does NOT gate `:running` on real readiness** — the worker still flips to `:running` on K8s apply-ack, same as today; true readiness-gating is `.4`. Keeping this a pure locality refactor improves reviewability. (Confirm during planning whether to fold in `.4`'s gating; default: separate.)
-- **Concurrency:** prevent duplicate deploy jobs per pod (Oban `unique` on pod id + args).
+- **Does NOT gate `:running` on real readiness** — the worker still flips to `:running` on K8s apply-ack, same as today; true readiness-gating is `.4`. Keeping this a pure locality refactor improves reviewability.
+- **Concurrency:** prevent duplicate deploy jobs per pod (AshOban/Oban `unique` on pod id).
 - **`stop`/`destroy`/`destroy_k8s`:** out of scope unless trivially affected; leave synchronous.
 - **Orphan sweep:** ensure a job that exhausts retries leaves the pod in `:error` (not stuck `:deploying`); consider a cron sweep for orphaned `:deploying` pods.
 
@@ -40,4 +41,7 @@ Body task; depends on `.2` (Oban infra). Today the entire K8s orchestration runs
 
 ## Completion
 
-_(filled on merge)_
+- **Status:** Closed
+- **Claimed at:** 2026-07-16
+- **Merged via:** PR #286
+- **Outcome:** Pod deploy moved to a background AshOban trigger; deploy action returns `:deploying` immediately and enqueues a background job that performs the K8s orchestration. AshOban bypass policy added; `on_error` handler (`mark_deploy_error`) covers retry exhaustion. `coveralls.json` updated to exclude `deps/` from coverage tracking.

@@ -10,6 +10,14 @@ defmodule FluxVale.Infrastructure.Pod do
   - State machine: pending → deploying → running ⇄ stopped, with error from any state
   - K8s orchestration: deploy creates all K8s resources; destroy tears them down
 
+  ## Background Deploy
+
+  The `deploy` action transitions the pod to `:deploying` and enqueues a background
+  AshOban job (`:deploy` trigger) that performs the K8s orchestration. The action
+  returns immediately with `:deploying`; the background job transitions the pod to
+  `:running` on success or `:error` on failure. Clients should poll the pod status
+  to observe the final result.
+
   ## JSON:API Lifecycle Endpoints
 
   The lifecycle actions (deploy, stop, start, destroy_k8s) are implemented as update
@@ -19,24 +27,26 @@ defmodule FluxVale.Infrastructure.Pod do
   ## Known Limitations
 
   ### Stale Response Data
-  Lifecycle actions use `after_action` hooks to orchestrate K8s operations. The HTTP
-  response reflects the pod state after the update action's database commit (which
-  is minimal since these actions accept no attributes), not the post-operation state.
-  Clients should poll the pod status after receiving a 200 response to see the
-  actual result of the K8s operation.
+  The `deploy` action returns the pod in `:deploying` state (not the post-K8s state).
+  `stop`/`start`/`destroy_k8s` still perform K8s calls synchronously in `after_action`
+  hooks; their HTTP response reflects the pod state after the DB commit, not the
+  post-operation state. Clients should poll the pod status after receiving a 200 to see
+  the actual result of K8s operations.
 
   ### Partial K8s Deployments
   The deploy action creates multiple K8s resources in sequence (namespace → PVC →
-  secret → deployment → service → ingress). If the process crashes mid-way, the
-  pod stays in :deploying state with partial resources created. The require_atomic?
-  false setting wraps the action in a transaction, but K8s operations happen in
-  after_action hooks outside the transaction. Manual cleanup may be required.
+  secret → deployment → service → ingress). If the background job encounters a K8s
+  error, it immediately transitions the pod to `:error` with a descriptive
+  `status_message`. The AshOban `on_error` handler (`mark_deploy_error`) is a
+  backstop for unexpected crashes (process killed, DB write failure) that bypass
+  the normal error path. A stuck `:deploying` pod (process killed before any
+  handler runs) is swept by the status reconciler (fluxvale-ozu.4).
   """
   use Ash.Resource,
     otp_app: :flux_vale,
     domain: FluxVale.Infrastructure,
     data_layer: AshPostgres.DataLayer,
-    extensions: [AshJsonApi.Resource],
+    extensions: [AshJsonApi.Resource, AshOban],
     authorizers: [Ash.Policy.Authorizer]
 
   alias FluxVale.Catalog.AppVersion
@@ -81,6 +91,19 @@ defmodule FluxVale.Infrastructure.Pod do
   postgres do
     table "pods"
     repo FluxVale.Repo
+  end
+
+  oban do
+    triggers do
+      trigger :deploy do
+        action :perform_deploy
+        queue :deployments
+        scheduler_cron false
+        on_error :mark_deploy_error
+        worker_module_name __MODULE__.Deploy.Worker
+        scheduler_module_name __MODULE__.Deploy.Scheduler
+      end
+    end
   end
 
   code_interface do
@@ -189,7 +212,7 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     update :deploy do
-      description "Deploys the pod to Kubernetes."
+      description "Enqueues a background deploy job and transitions the pod to :deploying."
       require_atomic? false
       accept []
 
@@ -199,45 +222,43 @@ defmodule FluxVale.Infrastructure.Pod do
         if pod.status in [:pending, :error] do
           ns = "app-#{String.slice(to_string(pod.id), 0, 8)}"
 
-          Ash.Changeset.after_action(changeset, fn _changeset, pod ->
-            with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
-                 {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
-                 {:ok, deploying_pod} <-
-                   update_pod_status(pod, :deploying, ns, "Deploying to Kubernetes...") do
-              with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
-                   {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, deploying_pod),
-                   {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, deploying_pod),
-                   {:ok, _deployment} <-
-                     Deployment.create(kubeconfig, ns, "app", deploy_spec(deploying_pod)),
-                   {:ok, _service} <-
-                     Service.create(kubeconfig, ns, "app", service_spec(deploying_pod)),
-                   {:ok, _sftp_service} <-
-                     maybe_create_sftp_service(kubeconfig, ns, deploying_pod),
-                   {:ok, _ingress} <-
-                     Ingress.create(
-                       kubeconfig,
-                       ns,
-                       "app-ingress",
-                       ingress_spec(deploying_pod, cluster)
-                     ) do
-                deploy_custom_domains(kubeconfig, ns, deploying_pod)
-                update_pod_status(deploying_pod, :running, ns, nil)
-              else
-                {:error, error} ->
-                  update_pod_status(deploying_pod, :error, ns, format_deploy_error(error))
-              end
-            else
-              {:error, error} ->
-                # Don't set namespace on early errors - no K8s resources were created
-                update_pod_status(pod, :error, nil, format_deploy_error(error))
-            end
-          end)
+          changeset
+          |> Ash.Changeset.force_change_attribute(:status, :deploying)
+          |> Ash.Changeset.force_change_attribute(:namespace, ns)
+          |> Ash.Changeset.force_change_attribute(:status_message, "Deploying to Kubernetes...")
         else
           Ash.Changeset.add_error(
             changeset,
             "cannot deploy pod in #{pod.status} state (must be pending or error)"
           )
         end
+      end
+
+      change {AshOban.Changes.RunObanTrigger, trigger: :deploy}
+    end
+
+    update :perform_deploy do
+      description "Performs the K8s deployment orchestration. Run by the AshOban deploy trigger."
+      require_atomic? false
+      accept []
+
+      change FluxVale.Infrastructure.Pod.PerformDeploy
+    end
+
+    update :mark_deploy_error do
+      description "Error handler for the AshOban deploy trigger. Sets pod status to :error on unexpected job failure."
+      require_atomic? false
+      accept []
+      argument :error, :map, allow_nil?: true
+
+      change fn changeset, _context ->
+        # The :error argument is passed by AshOban (an Ash error class) but is not
+        # incorporated into status_message — the normal K8s error path
+        # (perform_k8s_deploy) already writes a detailed message via update_pod_status.
+        # This handler only fires on unexpected crashes that bypass that path.
+        changeset
+        |> Ash.Changeset.force_change_attribute(:status, :error)
+        |> Ash.Changeset.force_change_attribute(:status_message, "Deploy job failed unexpectedly")
       end
     end
 
@@ -329,6 +350,10 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   policies do
+    bypass AshOban.Checks.AshObanInteraction do
+      authorize_if always()
+    end
+
     policy action_type(:read) do
       authorize_if relates_to_actor_via(:user)
     end
@@ -496,6 +521,52 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   @dialyzer [{:nowarn_function, resolve_kubeconfig_from_cluster: 1}]
+
+  @doc """
+  Performs the K8s deployment for a pod whose status is :deploying.
+
+  Creates all K8s resources (Namespace → PVC → Secret → Deployment → Service →
+  Ingress → custom domains) and transitions the pod to :running on success or
+  :error on failure. Returns {:ok, pod} in both cases (the status field reflects
+  the outcome). Called by the PerformDeploy change (AshOban trigger action).
+  """
+  @spec perform_k8s_deploy(%__MODULE__{status: :deploying}) :: {:ok, %__MODULE__{}}
+  def perform_k8s_deploy(%{status: :deploying} = pod) do
+    ns = pod.namespace
+
+    with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
+         {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
+      case deploy_k8s_resources(kubeconfig, ns, pod, cluster) do
+        :ok ->
+          update_pod_status(pod, :running, ns, nil)
+
+        {:error, error} ->
+          update_pod_status(pod, :error, ns, format_deploy_error(error))
+      end
+    else
+      {:error, error} ->
+        update_pod_status(pod, :error, ns, format_deploy_error(error))
+    end
+  end
+
+  @spec perform_k8s_deploy(%__MODULE__{}) :: {:ok, %__MODULE__{}}
+  def perform_k8s_deploy(pod) do
+    {:ok, pod}
+  end
+
+  defp deploy_k8s_resources(kubeconfig, ns, pod, cluster) do
+    with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
+         {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, pod),
+         {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, pod),
+         {:ok, _deployment} <- Deployment.create(kubeconfig, ns, "app", deploy_spec(pod)),
+         {:ok, _service} <- Service.create(kubeconfig, ns, "app", service_spec(pod)),
+         {:ok, _sftp_service} <- maybe_create_sftp_service(kubeconfig, ns, pod),
+         {:ok, _ingress} <-
+           Ingress.create(kubeconfig, ns, "app-ingress", ingress_spec(pod, cluster)) do
+      deploy_custom_domains(kubeconfig, ns, pod)
+      :ok
+    end
+  end
 
   defp resolve_kubeconfig_from_cluster(cluster) do
     case cluster.kubeconfig_path do

@@ -21,6 +21,8 @@ export default defineConfig({
         ".storybook/**",
         "src/prototypes/**",
         "**/*.stories.{ts,tsx,js,jsx,mjs}",
+        // Generated OpenAPI types — not executable code, never count it.
+        "src/api/types.ts",
       ],
     },
   },
