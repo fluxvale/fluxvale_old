@@ -492,6 +492,17 @@ defmodule FluxVale.Infrastructure.Pod do
       writable? true
     end
 
+    # Metering anchor: the start of the Pod's current running interval. Read by
+    # FluxVale.Billing.settle_pod/1 to compute usage over [running_since, now].
+    # Populated/cleared by the metering wiring (a follow-up to this PR sets it on
+    # transition to :running and clears it on leaving). Internal — not
+    # JSON:API-exposed (public? false), so it produces no types.ts churn.
+    # See fluxvale-bzf.4.
+    attribute :running_since, :utc_datetime_usec do
+      allow_nil? true
+      public? false
+    end
+
     attribute :cpu_cores, :decimal do
       allow_nil? false
       default 0.5

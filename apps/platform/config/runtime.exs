@@ -71,6 +71,27 @@ if config_env() == :prod do
 
   log_level = if System.get_env("ECTO_DEBUG") == "true", do: :debug, else: :info
 
+  # Usage metering rates (credits per unit-hour; 1 credit = 1 USD cent).
+  # Each rate is independently overridable via env; unset values fall back to
+  # the config.exs defaults (read here so the defaults aren't duplicated).
+  # See fluxvale-bzf.4.
+  base_rates = Application.get_env(:flux_vale, :usage_rates, [])
+
+  rates =
+    for {dim, env_var} <- [
+          cpu: "USAGE_RATE_CPU",
+          ram: "USAGE_RATE_RAM",
+          storage: "USAGE_RATE_STORAGE"
+        ] do
+      value =
+        case System.get_env(env_var) do
+          nil -> base_rates[dim]
+          raw -> String.to_integer(raw)
+        end
+
+      {dim, value}
+    end
+
   config :flux_vale, FluxVale.Mailer,
     adapter: Swoosh.Adapters.Postmark,
     api_key: postmark_api_key
@@ -113,6 +134,7 @@ if config_env() == :prod do
 
   config :flux_vale, :postmark_sender_email, postmark_sender_email
   config :flux_vale, :session_domain, session_domain
+  config :flux_vale, :usage_rates, rates
 
   # Base URL for frontend redirects (OIDC callbacks, etc.).
   # Derived from PHX_HOST so links always point to the correct domain.

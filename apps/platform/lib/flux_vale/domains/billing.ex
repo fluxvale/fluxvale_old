@@ -26,11 +26,13 @@ defmodule FluxVale.Billing do
 
   alias FluxVale.Billing.CreditTransaction
   alias FluxVale.Billing.Operations
+  alias FluxVale.Billing.UsageRecord
   alias FluxVale.Billing.Wallet
 
   resources do
     resource Wallet
     resource CreditTransaction
+    resource UsageRecord
   end
 
   defdelegate ensure_wallet(org), to: Operations
@@ -38,4 +40,6 @@ defmodule FluxVale.Billing do
   defdelegate post(wallet, type, amount, reason, opts \\ []), to: Operations
   defdelegate balance(wallet), to: Operations
   defdelegate grant_welcome_credits(org), to: Operations
+  defdelegate settle_pod(pod), to: Operations
+  defdelegate usage_for(pod, period_start, period_end), to: Operations
 end
