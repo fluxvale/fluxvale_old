@@ -76,15 +76,50 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Check YAML syntax of K8s templates
+      - name: Setup mise
+        uses: jdx/mise-action@v2
+
+      - name: Check YAML syntax of all K8s manifests
         run: |
           # Install yq for YAML validation
           wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
           chmod a+x /usr/local/bin/yq
-          
-          for f in infra/kubernetes/templates/*.yaml; do
+
+          # Syntax-check every committed REAL manifest under infra/flux and
+          # infra/kubernetes. infra/kubernetes/templates/ is EXCLUDED — those are
+          # deployer templates with {{PLACEHOLDER}} values that aren't valid YAML
+          # until the deployer substitutes them (the Deployer validates the
+          # rendered output). This catches YAML errors that `kubectl kustomize`
+          # (next step) does not reach (plain manifests without a kustomization.yaml).
+          mapfile -d '' files < <(find infra/flux infra/kubernetes -name '*.yaml' -not -path 'infra/kubernetes/templates/*' -print0)
+          for f in "${files[@]}"; do
             echo "Checking YAML syntax: $f"
-            yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML"
+            if yq eval '.' "$f" > /dev/null; then
+              echo "  ✓ Valid YAML"
+            else
+              echo "  ✗ Invalid YAML: $f"
+              exit 1
+            fi
+          done
+
+      - name: Build every Kustomization root
+        run: |
+          # `kubectl kustomize` validates the kustomization structure and that every
+          # referenced resource renders to valid YAML — no cluster or CRD schemas
+          # needed. Catches bad kustomization.yaml, missing/renamed resource files,
+          # and unrenderable manifests (the class of error that shipped unlinter in
+          # PR #282). Templates have no kustomization.yaml and are skipped here
+          # (covered by the syntax step above).
+          mapfile -d '' roots < <(find infra/flux infra/kubernetes -name 'kustomization.yaml' -print0)
+          for k in "${roots[@]}"; do
+            dir=$(dirname "$k")
+            echo "Building kustomization: $dir"
+            if kubectl kustomize "$dir" > /dev/null; then
+              echo "  ✓ Builds cleanly"
+            else
+              echo "  ✗ Build failed: $dir"
+              exit 1
+            fi
           done
 
   lint-ansible:
