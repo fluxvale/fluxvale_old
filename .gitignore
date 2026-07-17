@@ -22,3 +22,6 @@
 
 # Claude Code local directory
 .claude/
+
+# Local coverage baseline (per-worktree; CI uses Codecov, not this file)
+.coverage-baseline.json
