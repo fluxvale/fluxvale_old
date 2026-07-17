@@ -49,5 +49,7 @@ Fixing this at the client layer (where the error string is assembled) fixes **ev
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-17
+- **Merged via:** PR #291
+- **Outcome:** API client now prefixes the JSON:API field name from `source.pointer` to validation error messages; all consumers render `user_id is required` instead of a bare `is required`, with graceful fallback when no pointer is present.
