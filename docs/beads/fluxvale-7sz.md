@@ -24,5 +24,8 @@ Filed by the vfz.7 session retrospective (PR #282). Three SFTPGo gotchas each co
 - `infra-ci` lint unaffected (AGENTS.md is docs; no infra-manifest change).
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-16
+- **Closed at:** 2026-07-16
+- **Merged via:** PR #287
+- **Outcome:** Added an "SFTPGo operator runbook" subsection to root AGENTS.md (Infra section) covering edition-gating verification, the sftpfs REST user shape (provider=5, BaseSecret password), and default-admin bootstrap env pair.
