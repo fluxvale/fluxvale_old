@@ -89,12 +89,16 @@ jobs:
           # including infra/kubernetes/templates (whose {{PLACEHOLDER}} values parse as
           # strings). This catches YAML errors that `kubectl kustomize` (next step) does
           # not reach (plain manifests without a kustomization.yaml).
-          fail=0
-          while IFS= read -r -d '' f; do
+          mapfile -d '' files < <(find infra/flux infra/kubernetes -name '*.yaml' -print0)
+          for f in "${files[@]}"; do
             echo "Checking YAML syntax: $f"
-            yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML" || fail=1
-          done < <(find infra/flux infra/kubernetes -name '*.yaml' -print0)
-          exit $fail
+            if yq eval '.' "$f" > /dev/null; then
+              echo "  ✓ Valid YAML"
+            else
+              echo "  ✗ Invalid YAML: $f"
+              exit 1
+            fi
+          done
 
       - name: Build every Kustomization root
         run: |
@@ -104,13 +108,17 @@ jobs:
           # and unrenderable manifests (the class of error that shipped unlinter in
           # PR #282). Templates have no kustomization.yaml and are skipped here
           # (covered by the syntax step above).
-          fail=0
-          while IFS= read -r -d '' k; do
+          mapfile -d '' roots < <(find infra/flux infra/kubernetes -name 'kustomization.yaml' -print0)
+          for k in "${roots[@]}"; do
             dir=$(dirname "$k")
             echo "Building kustomization: $dir"
-            kubectl kustomize "$dir" > /dev/null && echo "  ✓ Builds cleanly" || fail=1
-          done < <(find infra/flux infra/kubernetes -name 'kustomization.yaml' -print0)
-          exit $fail
+            if kubectl kustomize "$dir" > /dev/null; then
+              echo "  ✓ Builds cleanly"
+            else
+              echo "  ✗ Build failed: $dir"
+              exit 1
+            fi
+          done
 
   lint-ansible:
     if: inputs.lint-ansible
