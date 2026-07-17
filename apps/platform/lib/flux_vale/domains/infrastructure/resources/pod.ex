@@ -68,6 +68,8 @@ defmodule FluxVale.Infrastructure.Pod do
   alias FluxVale.Infrastructure.Domain
   alias Kubereq.Kubeconfig
 
+  require Logger
+
   json_api do
     type "pod"
 
@@ -619,6 +621,8 @@ defmodule FluxVale.Infrastructure.Pod do
   @spec reconcile_k8s_status(%__MODULE__{}) :: {:ok, %__MODULE__{}}
   def reconcile_k8s_status(%{status: :deploying} = pod) do
     if stale_deploy?(pod) do
+      Logger.warning("Pod #{pod.id} deploy stuck >#{@deploy_stale_timeout_seconds}s; timing out to :error")
+
       update_pod_status(pod, :error, pod.namespace, "Deploy job stuck; timed out")
     else
       # Deploy job still in flight — :deploying is owned by the deploy job + Oban
@@ -635,6 +639,8 @@ defmodule FluxVale.Infrastructure.Pod do
           transition_for(pod, deployment_status)
 
         {:error, %Error{reason: :not_found}} ->
+          Logger.warning("Pod #{pod.id}: Deployment not found in cluster; marking :error")
+
           update_pod_status(pod, :error, pod.namespace, "Deployment not found in cluster")
 
         {:error, _error} ->
@@ -659,7 +665,11 @@ defmodule FluxVale.Infrastructure.Pod do
   defp transition_for(pod, %{replicas: desired, ready: ready, conditions: conditions}) do
     cond do
       failed_rollout?(conditions) ->
-        update_pod_status(pod, :error, pod.namespace, rollout_failure_message(conditions))
+        message = rollout_failure_message(conditions)
+
+        Logger.warning("Pod #{pod.id}: failed rollout condition detected; marking :error (#{message})")
+
+        update_pod_status(pod, :error, pod.namespace, message)
 
       desired > 0 and ready >= desired ->
         if pod.status == :starting do
@@ -669,7 +679,8 @@ defmodule FluxVale.Infrastructure.Pod do
         end
 
       true ->
-        # Still progressing (ready < desired, no failure condition yet) — no-op.
+        # Still progressing (ready < desired, no failure condition yet), or desired == 0
+        # (e.g. externally scaled to 0). Either way, no autonomous decision — no-op.
         {:ok, pod}
     end
   end
@@ -682,7 +693,8 @@ defmodule FluxVale.Infrastructure.Pod do
   # both signal that the rollout has failed (crash-loop, image pull failure, etc.).
   defp failure_condition?(%{"type" => "ReplicaFailure", "status" => "True"}), do: true
 
-  defp failure_condition?(%{"type" => "Progressing", "reason" => "ProgressDeadlineExceeded"}), do: true
+  defp failure_condition?(%{"type" => "Progressing", "status" => "False", "reason" => "ProgressDeadlineExceeded"}),
+    do: true
 
   defp failure_condition?(_condition), do: false
 
