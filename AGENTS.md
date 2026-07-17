@@ -292,6 +292,8 @@ The Rust quality-gate script is the opposite: it reads its reports and baseline 
 cargo run --manifest-path .agents/skills/quality-gate/scripts/quality-gate/Cargo.toml
 ```
 
+The `.coverage-baseline.json` file is **gitignored** — it's a per-worktree local artifact, not a shared committed file. CI uses Codecov for coverage comparison, not this baseline. When starting a new worktree, generate a fresh baseline by running coverage on main (checkout main, run coveralls, `cargo run -- --save-baseline`) or copy one from a prior worktree if main hasn't changed significantly.
+
 The script now **refuses to trust a stale platform report**: if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you edited source after running coveralls, or a chained `mix format && coveralls` short-circuited so coveralls never ran), the patch check prints `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run coveralls from `apps/platform` and retry. The same guard applies to the **web** report: if `apps/web/coverage/coverage-final.json` predates the newest `.ts`/`.tsx` under `apps/web/src`, re-run `npm run test:coverage` from `apps/web`. Both guards only trigger when the diff actually contains source files for that app. This guards against a silent stale report producing a false "Patch: clean".
 
 ### Local test database

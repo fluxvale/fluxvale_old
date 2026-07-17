@@ -74,9 +74,10 @@ ln -s "$(dirname "$(git rev-parse --git-common-dir)")/apps/web/node_modules" nod
 
 ```bash
 node -e "console.log(require.resolve('vitest/package.json'))"
+npx --no-install openapi-typescript --version
 ```
 
-If this prints a path, the symlink is correct. If it throws `MODULE_NOT_FOUND`, the symlink is broken — re-run the `ln -s` command above.
+If both print output, the symlink is correct. If either throws `MODULE_NOT_FOUND` or `command not found`, the symlink is broken — re-run the `ln -s` command above. **The `openapi-typescript` check is critical**: without it, `npm run generate-types` silently fails (the `sh: openapi-typescript: command not found` error is easy to miss in verbose output), producing a stale `types.ts` that CI's staleness check catches.
 
 Run `npm run typecheck` / `npm run lint` / `npm run test:run` — they work with symlinked `node_modules`.
 

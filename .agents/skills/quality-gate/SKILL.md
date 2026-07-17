@@ -157,11 +157,23 @@ git fetch origin
 git status
 ```
 
-If the branch is behind `origin/main`, rebase first:
+**Check for divergence from origin/main** — if other PRs merged during your work session, your worktree's base is stale and `git diff origin/main` will show files you didn't touch:
 
 ```bash
-git pull --rebase origin main
+# If this prints a commit other than origin/main, your worktree diverged
+git log --oneline -1 $(git merge-base HEAD origin/main)
 ```
+
+If the merge-base is behind `origin/main`, rebase before running quality gates (otherwise the diff and coverage comparison are against a stale main):
+
+```bash
+git stash push -u -m "quality-gate-stash"
+git reset --hard origin/main
+git stash pop
+# If conflicts: resolve, then recompile/retest before proceeding
+```
+
+For worktrees created off `origin/main` (the normal case), `git reset --hard origin/main` is safe because the worktree has no commits of its own — only uncommitted working-tree changes.
 
 ### 0e: Verify PR/Branch State From Tooling, Never Memory
 
