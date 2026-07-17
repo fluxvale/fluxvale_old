@@ -81,8 +81,8 @@ export async function apiFetchVoid(endpoint: string, options: RequestInit = {}):
  * pointers, or `undefined` for pointers that don't target a specific field
  * (e.g. `/data`, `/data/attributes`).
  */
-function extractFieldName(pointer: string | undefined): string | undefined {
-  if (!pointer) return undefined;
+function extractFieldName(pointer: unknown): string | undefined {
+  if (typeof pointer !== "string") return undefined;
   const match = pointer.match(/^\/data\/(?:attributes|relationships)\/([^/]+)$/);
   return match?.[1];
 }
@@ -145,9 +145,12 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
       // bare "is required".
       const body = isJson ? await response.json().catch(() => ({})) : {};
       const firstError = body.errors?.[0];
-      const detail =
-        firstError?.detail || firstError?.title || body.message || `API error: ${response.status}`;
-      const fieldName = firstError && extractFieldName(firstError.source?.pointer);
+      // Only prefix the field name when there is a genuine per-error detail to
+      // prefix; otherwise the field name would be glued onto a generic fallback
+      // (e.g. "user_id API error: 422").
+      const perErrorDetail = firstError?.detail || firstError?.title;
+      const detail = perErrorDetail || body.message || `API error: ${response.status}`;
+      const fieldName = perErrorDetail ? extractFieldName(firstError?.source?.pointer) : undefined;
       const message = fieldName ? `${fieldName} ${detail}` : detail;
       throw new ApiError(message, response.status, body);
     }

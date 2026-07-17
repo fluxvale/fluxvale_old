@@ -270,6 +270,34 @@ describe("apiFetch", () => {
 
     await expect(apiFetch("/json/pods")).rejects.toThrow("Resource validation failed");
   });
+
+  it("ignores non-string source.pointer values", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          errors: [{ detail: "is invalid", source: { pointer: 42 } }],
+        }),
+    });
+
+    await expect(apiFetch("/json/pods")).rejects.toThrow("is invalid");
+  });
+
+  it("does not prefix field name when detail falls back to generic status message", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          errors: [{ source: { pointer: "/data/attributes/user_id" } }],
+        }),
+    });
+
+    await expect(apiFetch("/json/pods")).rejects.toThrow("API error: 422");
+  });
 });
 
 describe("api.auth", () => {
