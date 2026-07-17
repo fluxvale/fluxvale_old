@@ -201,7 +201,7 @@ Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. W
 - Helm values: `infra/helm/` — Traefik, cert-manager, Authentik values files
 - FluxCD configs: `infra/flux/` — GitOps configuration
 - K8s templates: `infra/kubernetes/templates/` — K8s manifests the Deployer parameterizes
-- Documentation: `docs/infra/` — Local DNS setup, server provisioning, troubleshooting guides
+- Documentation: `docs/infra/` — Local DNS setup, server provisioning, troubleshooting guides; `docs/infra/sftpgo-operator.md` — SFTPGo runbook (edition gating, sftpfs REST shape, admin bootstrap)
 - Tool versions: Update `mise.toml` for all infra CLI tools
 - CI: Changes to `**/*.tf` or `**/*.tfvars` trigger the `infra-ci` workflow
 - **⚠️ Provider-skew rule:** when upgrading a service's Helm chart, bump its TF provider pin (`versions.tf`) to match the new server version in the same change. A stale provider vs. a newer server breaks `tofu plan` with JSON unmarshal errors (concrete case: authentik provider `2025.2.0` vs server `2026.5.2` — `token_expiry` schema change). If `tofu plan` fails with an HTTP unmarshal error on a `GET /api/v3/...`, suspect this first.
