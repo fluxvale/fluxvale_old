@@ -1016,10 +1016,20 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert deploying_pod.status == :deploying
       assert deploying_pod.namespace == "app-test123"
 
-      # Then transition to running (valid from deploying)
-      {:ok, running_pod} =
+      # Then transition to starting (valid from deploying), then running
+      {:ok, starting_pod} =
         Pod.update_status(
           deploying_pod,
+          %{
+            status: :starting,
+            status_message: "Awaiting readiness"
+          },
+          actor: user
+        )
+
+      {:ok, running_pod} =
+        Pod.update_status(
+          starting_pod,
           %{
             status: :running,
             status_message: "Pod is running"
@@ -1150,7 +1160,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
       assert String.starts_with?(final.namespace, "app-")
     end
 
@@ -1215,7 +1225,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "deploy on staging cluster passes tls_secret_name and enables TLS", %{
@@ -1279,7 +1289,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "deploy with storage creates PVC", %{cluster: cluster, user: user} do
@@ -1328,7 +1338,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "deploy with env_vars creates Secret", %{cluster: cluster, user: user} do
@@ -1375,7 +1385,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "deploy with sftp_enabled creates sftpgo Service", %{cluster: cluster, user: user} do
@@ -1413,7 +1423,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "deploy fails on K8s error and sets status to :error", %{cluster: cluster, user: user} do
@@ -1469,7 +1479,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-running"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       assert {:error, _error} = Pod.deploy(running_pod, actor: user)
     end
@@ -1591,13 +1603,15 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       result = Pod.stop!(running_pod, actor: user)
       assert result.status == :stopped
     end
 
-    test "start scales deployment to 1 and sets status to :running", %{
+    test "start scales deployment to 1 and sets status to :starting", %{
       cluster: cluster,
       user: user
     } do
@@ -1621,15 +1635,16 @@ defmodule FluxVale.Infrastructure.PodTest do
           actor: user
         )
 
-      # Transition through valid states: pending -> deploying -> running -> stopped
+      # Transition through valid states: pending -> deploying -> starting -> running -> stopped
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
       {:ok, stopped_pod} = Pod.update_status(running_pod, %{status: :stopped}, actor: user)
 
       result = Pod.start!(stopped_pod, actor: user)
-      assert result.status == :running
+      assert result.status == :starting
     end
 
     test "stop returns error when pod is not running", %{cluster: cluster, user: user} do
@@ -1663,7 +1678,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test456"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       assert {:error, _error} = Pod.start(running_pod, actor: user)
     end
@@ -1740,7 +1757,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       result = Pod.destroy_k8s!(running_pod, actor: user)
       assert result.id == pod.id
@@ -1788,7 +1807,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       # Returns {:ok, pod} with error status (consistent with deploy behavior)
       assert {:ok, error_pod} = Pod.destroy_k8s(running_pod, actor: user)
@@ -1871,7 +1892,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       Pod.destroy!(running_pod, actor: user)
 
@@ -1904,7 +1927,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       assert {:error, _error} = Pod.destroy(running_pod, actor: user)
 
@@ -1946,7 +1971,9 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "app-nonexistent"}, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
 
       Pod.destroy!(running_pod, actor: user)
 
@@ -2022,7 +2049,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "returns error when kubeconfig is unavailable", %{cluster: cluster, user: user} do
@@ -2374,7 +2401,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert updated.status == :deploying
     end
 
-    test "update_status allows valid deploying -> running transition", %{
+    test "update_status allows valid deploying -> starting -> running transition", %{
       cluster: cluster,
       user: user
     } do
@@ -2392,9 +2419,40 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying_pod} =
         Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
 
-      # Valid transition: deploying -> running
-      assert {:ok, updated} = Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+      # Valid transition: deploying -> starting (K8s applied, awaiting readiness)
+      assert {:ok, starting_pod} =
+               Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      assert starting_pod.status == :starting
+
+      # Valid transition: starting -> running (reconciler promotes once ready)
+      assert {:ok, updated} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
       assert updated.status == :running
+    end
+
+    test "update_status rejects invalid deploying -> running transition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Deploying Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
+
+      # Invalid transition: deploying -> running (must go through :starting)
+      assert {:error, changeset} =
+               Pod.update_status(deploying_pod, %{status: :running}, actor: user)
+
+      assert Enum.any?(changeset.errors, fn error -> error.field == :status end)
     end
 
     test "update_status rejects invalid pending -> running transition", %{
@@ -2435,7 +2493,8 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, deploying} =
         Pod.update_status(pod, %{status: :deploying, namespace: "test-ns"}, actor: user)
 
-      {:ok, running} = Pod.update_status(deploying, %{status: :running}, actor: user)
+      {:ok, starting} = Pod.update_status(deploying, %{status: :starting}, actor: user)
+      {:ok, running} = Pod.update_status(starting, %{status: :running}, actor: user)
 
       # Invalid transition: running -> deploying (must go through stopped or error)
       assert {:error, changeset} = Pod.update_status(running, %{status: :deploying}, actor: user)
@@ -2466,8 +2525,10 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       assert deploying.status == :deploying
 
-      # Can go to running then back to error
-      assert {:ok, running} = Pod.update_status(deploying, %{status: :running}, actor: user)
+      # Can go to starting -> running then back to error
+      assert {:ok, starting} = Pod.update_status(deploying, %{status: :starting}, actor: user)
+
+      assert {:ok, running} = Pod.update_status(starting, %{status: :running}, actor: user)
 
       assert {:ok, error2} =
                Pod.update_status(running, %{status: :error, status_message: "another error"}, actor: user)
@@ -2530,7 +2591,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert deployed.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "deploy with no domains makes no extra Certificate calls", %{
@@ -2555,7 +2616,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert deployed.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
     end
 
     test "destroy tears down per-domain resources and deletes domain records", %{
@@ -2594,7 +2655,7 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert deployed.status == :deploying
 
       final = Pod.get_by_id!(pod.id, actor: user)
-      assert final.status == :running
+      assert final.status == :starting
 
       Pod.destroy!(final, actor: user)
 
@@ -2633,13 +2694,472 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       final = Pod.get_by_id!(pod.id, actor: user)
 
-      # Pod reaches :running despite the domain failure
-      assert final.status == :running
+      # Pod reaches :starting despite the domain failure (reconciler promotes to :running later)
+      assert final.status == :starting
 
       # Domain was marked :error
       reloaded = Domain.get_by_id!(domain.id, actor: user)
       assert reloaded.status == :error
       assert reloaded.status_message =~ "Failed during pod deploy"
+    end
+  end
+
+  describe "status reconciler" do
+    setup do
+      user = build_user(%{email: "reconcile@example.com"})
+
+      cluster =
+        Cluster.create!(
+          %{
+            name: "Reconcile Cluster",
+            slug: "reconcile-cluster",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://127.0.0.1:12345"
+          },
+          actor: user
+        )
+
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    # Advances a freshly-created pod to the target status through valid transitions.
+    defp advance_to(pod, user, :starting) do
+      {:ok, deploying} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-rcncl"}, actor: user)
+
+      Pod.update_status(deploying, %{status: :starting}, actor: user)
+    end
+
+    defp advance_to(pod, user, :running) do
+      {:ok, starting} = advance_to(pod, user, :starting)
+      Pod.update_status(starting, %{status: :running}, actor: user)
+    end
+
+    defp advance_to(pod, user, :stopped) do
+      {:ok, running} = advance_to(pod, user, :running)
+      Pod.update_status(running, %{status: :stopped}, actor: user)
+    end
+
+    defp advance_to(pod, _user, :pending), do: {:ok, pod}
+
+    test "promotes :starting to :running when readyReplicas meet replicas", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Starting Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok, %{replicas: 1, actual_replicas: 1, available: 1, ready: 1, conditions: []}}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :running
+    end
+
+    test "leaves :starting unchanged while replicas are still progressing", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Progressing Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok, %{replicas: 1, actual_replicas: 1, available: 0, ready: 0, conditions: []}}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :starting
+    end
+
+    test "demotes :starting to :error on a True ReplicaFailure condition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Crashing Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok,
+         %{
+           replicas: 1,
+           actual_replicas: 1,
+           available: 0,
+           ready: 0,
+           conditions: [
+             %{
+               "type" => "ReplicaFailure",
+               "status" => "True",
+               "reason" => "FailedCreate",
+               "message" => "ImagePullBackOff"
+             }
+           ]
+         }}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :error
+      assert reconciled.status_message =~ "ImagePullBackOff"
+    end
+
+    test "demotes :starting to :error on ProgressDeadlineExceeded", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Stalled Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok,
+         %{
+           replicas: 1,
+           actual_replicas: 1,
+           available: 0,
+           ready: 0,
+           conditions: [
+             %{
+               "type" => "Progressing",
+               "status" => "False",
+               "reason" => "ProgressDeadlineExceeded",
+               "message" => "replicas timed out"
+             }
+           ]
+         }}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :error
+    end
+
+    test "demotes :starting to :error when the Deployment vanished from the cluster", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Missing Dep Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:error, Error.from_response({:ok, %{status: 404, body: %{}}})}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :error
+      assert reconciled.status_message =~ "not found"
+    end
+
+    test "detects crash on a previously :running pod and demotes to :error", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Was Running Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, running} = advance_to(pod, user, :running)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok,
+         %{
+           replicas: 1,
+           actual_replicas: 1,
+           available: 0,
+           ready: 0,
+           conditions: [
+             %{
+               "type" => "ReplicaFailure",
+               "status" => "True",
+               "reason" => "FailedCreate",
+               "message" => "crash loop"
+             }
+           ]
+         }}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(running)
+      assert reconciled.status == :error
+    end
+
+    test "is a no-op for a healthy :running pod (idempotent)", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Healthy Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, running} = advance_to(pod, user, :running)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok, %{replicas: 1, actual_replicas: 1, available: 1, ready: 1, conditions: []}}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(running)
+      assert reconciled.status == :running
+    end
+
+    test "does not flip status when kubeconfig resolution fails", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Transient Err Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:error, Error.from_response({:ok, %{status: 500, body: %{"message" => "apiserver down"}}})}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :starting
+    end
+
+    test "does not flip status when the cluster kubeconfig path does not resolve", %{
+      user: user
+    } do
+      bad_path_cluster =
+        Cluster.create!(
+          %{
+            name: "Bad Kubeconfig Cluster",
+            slug: "bad-kubeconfig-cluster",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://127.0.0.1:9999",
+            kubeconfig_path: "/nonexistent/kubeconfig.yaml"
+          },
+          actor: user
+        )
+
+      pod =
+        Pod.create!(
+          %{
+            name: "Bad Kube Pod",
+            cluster_id: bad_path_cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      # No Deployment.status call expected — reconcile bails at kubeconfig resolution.
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :starting
+    end
+
+    test "is a no-op for inactive states (:pending, :stopped, :error)", %{
+      cluster: cluster,
+      user: user
+    } do
+      pending =
+        Pod.create!(
+          %{name: "Pending", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, stopped} = advance_to(pending, user, :stopped)
+
+      {:ok, errored} = Pod.update_status(stopped, %{status: :error}, actor: user)
+
+      # No K8s calls expected for these states — Mimic would raise on unexpected calls.
+      assert {:ok, ^pending} = Pod.reconcile_k8s_status(pending)
+      assert {:ok, ^stopped} = Pod.reconcile_k8s_status(stopped)
+      assert {:ok, ^errored} = Pod.reconcile_k8s_status(errored)
+    end
+
+    test "time-outs a stuck :deploying pod whose deployed_at is past the stale threshold", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Stuck Deploy", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, deploying} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-stuck"}, actor: user)
+
+      # Backdate deployed_at past the default 300s threshold (bypasses actions).
+      old = DateTime.add(DateTime.utc_now(), -600, :second)
+
+      backdated = Ash.Seed.update!(deploying, %{deployed_at: old})
+
+      # No Deployment.status call expected — :deploying is resolved by staleness only.
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(backdated)
+      assert reconciled.status == :error
+      assert reconciled.status_message =~ "stuck"
+    end
+
+    test "leaves a fresh :deploying pod alone (deploy job still in flight)", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Fresh Deploy", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, deploying} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-fresh"}, actor: user)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(deploying)
+      assert reconciled.status == :deploying
+    end
+
+    test "promotes to :running when conditions are present but none indicate failure", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{
+            name: "Healthy W Conditions",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok,
+         %{
+           replicas: 1,
+           actual_replicas: 1,
+           available: 1,
+           ready: 1,
+           conditions: [
+             %{"type" => "Available", "status" => "True", "reason" => "MinimumReplicasAvailable"}
+           ]
+         }}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :running
+    end
+
+    test "demotes to :error with reason-only failure condition", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Reason Only", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok,
+         %{
+           replicas: 1,
+           actual_replicas: 1,
+           available: 0,
+           ready: 0,
+           conditions: [
+             %{"type" => "ReplicaFailure", "status" => "True", "reason" => "FailedCreate"}
+           ]
+         }}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :error
+      assert reconciled.status_message =~ "FailedCreate"
+    end
+
+    test "demotes to :error with a generic message when a failure condition has no reason", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Bare Failure", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok,
+         %{
+           replicas: 1,
+           actual_replicas: 1,
+           available: 0,
+           ready: 0,
+           conditions: [%{"type" => "ReplicaFailure", "status" => "True"}]
+         }}
+      end)
+
+      assert {:ok, reconciled} = Pod.reconcile_k8s_status(starting)
+      assert reconciled.status == :error
+      assert reconciled.status_message =~ "rollout stalled"
+    end
+
+    test "the perform_reconcile action reconciles via the AshOban trigger wiring", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod =
+        Pod.create!(
+          %{name: "Action Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      {:ok, starting} = advance_to(pod, user, :starting)
+
+      expect(Deployment, :status, fn _kube, _ns, _name ->
+        {:ok, %{replicas: 1, actual_replicas: 1, available: 1, ready: 1, conditions: []}}
+      end)
+
+      assert {:ok, _reconciled} =
+               starting
+               |> Ash.Changeset.for_update(:perform_reconcile, %{}, authorize?: false)
+               |> Ash.update()
+
+      assert Pod.get_by_id!(pod.id, authorize?: false).status == :running
     end
   end
 end

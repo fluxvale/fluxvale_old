@@ -834,7 +834,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -877,7 +877,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -955,7 +955,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1000,7 +1000,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1037,7 +1037,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1111,7 +1111,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1182,7 +1182,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1253,7 +1253,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1324,7 +1324,7 @@ export interface paths {
                     fields?: {
                         /**
                          * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
                          */
                         pod?: string;
                     } & {
@@ -1442,23 +1442,23 @@ export interface components {
         };
         "pod-filter-status": {
             /** @enum {string} */
-            eq?: "pending" | "deploying" | "running" | "stopped" | "error";
+            eq?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
             /** @enum {string} */
-            greater_than?: "pending" | "deploying" | "running" | "stopped" | "error";
+            greater_than?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
             /** @enum {string} */
-            greater_than_or_equal?: "pending" | "deploying" | "running" | "stopped" | "error";
-            in?: ("pending" | "deploying" | "running" | "stopped" | "error")[];
+            greater_than_or_equal?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            in?: ("pending" | "deploying" | "starting" | "running" | "stopped" | "error")[];
             /** @enum {string} */
-            is_distinct_from?: "pending" | "deploying" | "running" | "stopped" | "error";
+            is_distinct_from?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
             is_nil?: boolean;
             /** @enum {string} */
-            is_not_distinct_from?: "pending" | "deploying" | "running" | "stopped" | "error";
+            is_not_distinct_from?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
             /** @enum {string} */
-            less_than?: "pending" | "deploying" | "running" | "stopped" | "error";
+            less_than?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
             /** @enum {string} */
-            less_than_or_equal?: "pending" | "deploying" | "running" | "stopped" | "error";
+            less_than_or_equal?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
             /** @enum {string} */
-            not_eq?: "pending" | "deploying" | "running" | "stopped" | "error";
+            not_eq?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
         };
         "domain-filter-status": {
             /** @enum {string} */
@@ -1491,6 +1491,8 @@ export interface components {
                 /** @description Field included by default. */
                 cpu_cores: string;
                 /** @description Field included by default. */
+                deployed_at?: unknown | null;
+                /** @description Field included by default. */
                 env_vars: Record<string, never>;
                 /** @description Field included by default. */
                 image?: (string | null) | null;
@@ -1512,7 +1514,7 @@ export interface components {
                  * @description Field included by default.
                  * @enum {string}
                  */
-                status: "pending" | "deploying" | "running" | "stopped" | "error";
+                status: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
                 /** @description Field included by default. */
                 status_message?: (string | null) | null;
                 /** @description Field included by default. */
@@ -1765,6 +1767,18 @@ export interface components {
             less_than_or_equal?: string;
             like?: string;
             not_eq?: string;
+        };
+        "pod-filter-deployed_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
         };
         "app-filter-name": {
             contains?: string;
@@ -2490,6 +2504,7 @@ export interface components {
             cluster?: components["schemas"]["cluster-filter"];
             cluster_id?: components["schemas"]["pod-filter-cluster_id"];
             cpu_cores?: components["schemas"]["pod-filter-cpu_cores"];
+            deployed_at?: components["schemas"]["pod-filter-deployed_at"];
             env_vars?: components["schemas"]["pod-filter-env_vars"];
             id?: components["schemas"]["pod-filter-id"];
             image?: components["schemas"]["pod-filter-image"];

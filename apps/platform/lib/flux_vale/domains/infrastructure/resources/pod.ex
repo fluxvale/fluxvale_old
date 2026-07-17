@@ -15,8 +15,10 @@ defmodule FluxVale.Infrastructure.Pod do
   The `deploy` action transitions the pod to `:deploying` and enqueues a background
   AshOban job (`:deploy` trigger) that performs the K8s orchestration. The action
   returns immediately with `:deploying`; the background job transitions the pod to
-  `:running` on success or `:error` on failure. Clients should poll the pod status
-  to observe the final result.
+  `:starting` on success (K8s resources applied, awaiting readiness) or `:error` on
+  failure. The status reconciler (`:reconcile_status` trigger, fluxvale-ozu.4) then
+  promotes `:starting` → `:running` once the Deployment's readyReplicas match. Clients
+  should poll the pod status to observe the final result.
 
   ## JSON:API Lifecycle Endpoints
 
@@ -31,7 +33,8 @@ defmodule FluxVale.Infrastructure.Pod do
   `stop`/`start`/`destroy_k8s` still perform K8s calls synchronously in `after_action`
   hooks; their HTTP response reflects the pod state after the DB commit, not the
   post-operation state. Clients should poll the pod status after receiving a 200 to see
-  the actual result of K8s operations.
+  the actual result of K8s operations. `start` lands the pod in `:starting` and the
+  reconciler promotes it to `:running` once replicas are ready.
 
   ### Partial K8s Deployments
   The deploy action creates multiple K8s resources in sequence (namespace → PVC →
@@ -40,7 +43,8 @@ defmodule FluxVale.Infrastructure.Pod do
   `status_message`. The AshOban `on_error` handler (`mark_deploy_error`) is a
   backstop for unexpected crashes (process killed, DB write failure) that bypass
   the normal error path. A stuck `:deploying` pod (process killed before any
-  handler runs) is swept by the status reconciler (fluxvale-ozu.4).
+  handler runs) is swept by the status reconciler's `updated_at` staleness timeout
+  (fluxvale-ozu.4).
   """
   use Ash.Resource,
     otp_app: :flux_vale,
@@ -103,6 +107,15 @@ defmodule FluxVale.Infrastructure.Pod do
         worker_module_name __MODULE__.Deploy.Worker
         scheduler_module_name __MODULE__.Deploy.Scheduler
       end
+
+      trigger :reconcile_status do
+        action :perform_reconcile
+        queue :reconciler
+        scheduler_cron "* * * * *"
+        where expr(status in [:deploying, :starting, :running])
+        worker_module_name __MODULE__.Reconcile.Worker
+        scheduler_module_name __MODULE__.Reconcile.Scheduler
+      end
     end
   end
 
@@ -119,6 +132,7 @@ defmodule FluxVale.Infrastructure.Pod do
     define :stop
     define :start
     define :destroy_k8s
+    define :perform_reconcile
   end
 
   actions do
@@ -170,7 +184,7 @@ defmodule FluxVale.Infrastructure.Pod do
       change fn changeset, _context ->
         pod = changeset.data
 
-        if pod.status in [:running, :stopped, :error, :deploying] and pod.namespace do
+        if pod.status in [:deploying, :starting, :running, :stopped, :error] and pod.namespace do
           Ash.Changeset.before_action(changeset, fn cs ->
             case Cluster.get_by_id(pod.cluster_id, authorize?: false) do
               {:ok, cluster} ->
@@ -226,6 +240,7 @@ defmodule FluxVale.Infrastructure.Pod do
           |> Ash.Changeset.force_change_attribute(:status, :deploying)
           |> Ash.Changeset.force_change_attribute(:namespace, ns)
           |> Ash.Changeset.force_change_attribute(:status_message, "Deploying to Kubernetes...")
+          |> Ash.Changeset.force_change_attribute(:deployed_at, DateTime.utc_now())
         else
           Ash.Changeset.add_error(
             changeset,
@@ -243,6 +258,20 @@ defmodule FluxVale.Infrastructure.Pod do
       accept []
 
       change FluxVale.Infrastructure.Pod.PerformDeploy
+    end
+
+    update :perform_reconcile do
+      description """
+      Reconciles pod status against real K8s Deployment state.
+      Run by the AshOban reconcile_status trigger (scheduled every minute).
+      Promotes :starting → :running once readyReplicas match, demotes to :error
+      on crash-loop / failed rollout, and time-outs stuck :deploying pods.
+      """
+
+      require_atomic? false
+      accept []
+
+      change FluxVale.Infrastructure.Pod.ReconcileStatus
     end
 
     update :mark_deploy_error do
@@ -303,7 +332,7 @@ defmodule FluxVale.Infrastructure.Pod do
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
                  {:ok, _deployment} <- Deployment.scale(kubeconfig, pod.namespace, "app", 1) do
-              update_pod_status(pod, :running, nil, nil)
+              update_pod_status(pod, :starting, nil, "Starting; awaiting readiness")
             else
               {:error, error} ->
                 update_pod_status(pod, :error, pod.namespace, format_deploy_error(error))
@@ -326,7 +355,7 @@ defmodule FluxVale.Infrastructure.Pod do
       change fn changeset, _context ->
         pod = changeset.data
 
-        if pod.status in [:running, :stopped, :error, :deploying] and pod.namespace do
+        if pod.status in [:deploying, :starting, :running, :stopped, :error] and pod.namespace do
           Ash.Changeset.after_action(changeset, fn _changeset, pod ->
             with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
                  {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
@@ -455,6 +484,12 @@ defmodule FluxVale.Infrastructure.Pod do
       public? true
     end
 
+    attribute :deployed_at, :utc_datetime_usec do
+      allow_nil? true
+      public? true
+      writable? true
+    end
+
     attribute :cpu_cores, :decimal do
       allow_nil? false
       default 0.5
@@ -526,9 +561,11 @@ defmodule FluxVale.Infrastructure.Pod do
   Performs the K8s deployment for a pod whose status is :deploying.
 
   Creates all K8s resources (Namespace → PVC → Secret → Deployment → Service →
-  Ingress → custom domains) and transitions the pod to :running on success or
-  :error on failure. Returns {:ok, pod} in both cases (the status field reflects
-  the outcome). Called by the PerformDeploy change (AshOban trigger action).
+  Ingress → custom domains) and transitions the pod to :starting on success (K8s
+  resources applied; awaiting replica readiness) or :error on failure. The status
+  reconciler later promotes :starting → :running once readyReplicas match. Returns
+  `{:ok, pod}` in both cases (the status field reflects the outcome). Called by the
+  PerformDeploy change (AshOban trigger action).
   """
   @spec perform_k8s_deploy(%__MODULE__{status: :deploying}) :: {:ok, %__MODULE__{}}
   def perform_k8s_deploy(%{status: :deploying} = pod) do
@@ -538,7 +575,7 @@ defmodule FluxVale.Infrastructure.Pod do
          {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
       case deploy_k8s_resources(kubeconfig, ns, pod, cluster) do
         :ok ->
-          update_pod_status(pod, :running, ns, nil)
+          update_pod_status(pod, :starting, ns, "Deployed to Kubernetes; awaiting readiness")
 
         {:error, error} ->
           update_pod_status(pod, :error, ns, format_deploy_error(error))
@@ -552,6 +589,128 @@ defmodule FluxVale.Infrastructure.Pod do
   @spec perform_k8s_deploy(%__MODULE__{}) :: {:ok, %__MODULE__{}}
   def perform_k8s_deploy(pod) do
     {:ok, pod}
+  end
+
+  @deploy_stale_timeout_seconds Application.compile_env(
+                                  :flux_vale,
+                                  :deploy_stale_timeout_seconds,
+                                  300
+                                )
+
+  @doc """
+  Reconciles the pod's DB status against the real K8s Deployment state.
+
+  Called by the ReconcileStatus change (AshOban `:reconcile_status` trigger, every
+  minute). Reads `Deployment.status/3`, computes the target status, and applies a
+  transition via `update_status` when it differs. Idempotent — safe to re-run.
+
+  Transition rules:
+    - :deploying whose `deployed_at` is older than the stale timeout → :error
+      (the deploy job died mid-flight without reaching :starting or :error).
+    - :starting + readyReplicas >= replicas → :running.
+    - :starting/:running + failed rollout conditions (ReplicaFailure /
+      ProgressDeadlineExceeded) → :error (crash-loop / stalled rollout).
+    - :starting/:running whose Deployment vanished from the cluster → :error.
+    - otherwise → no-op (returns the pod unchanged).
+
+  Note: `deployed_at` (not `updated_at`) is the staleness signal because every
+  reconcile run bumps `updated_at` even on a no-op transition.
+  """
+  @spec reconcile_k8s_status(%__MODULE__{}) :: {:ok, %__MODULE__{}}
+  def reconcile_k8s_status(%{status: :deploying} = pod) do
+    if stale_deploy?(pod) do
+      update_pod_status(pod, :error, pod.namespace, "Deploy job stuck; timed out")
+    else
+      # Deploy job still in flight — :deploying is owned by the deploy job + Oban
+      # retry/on_error machinery. Don't fight it; only time it out if it's stuck.
+      {:ok, pod}
+    end
+  end
+
+  def reconcile_k8s_status(%{status: status} = pod) when status in [:starting, :running] do
+    with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
+         {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
+      case Deployment.status(kubeconfig, pod.namespace, "app") do
+        {:ok, deployment_status} ->
+          transition_for(pod, deployment_status)
+
+        {:error, %Error{reason: :not_found}} ->
+          update_pod_status(pod, :error, pod.namespace, "Deployment not found in cluster")
+
+        {:error, _error} ->
+          # Transient K8s API read failure — don't flip status on a failed read.
+          {:ok, pod}
+      end
+    else
+      # Cluster/kubeconfig resolution failure — don't flip status on config errors.
+      {:error, _error} ->
+        {:ok, pod}
+    end
+  end
+
+  def reconcile_k8s_status(pod), do: {:ok, pod}
+
+  defp stale_deploy?(%{status: :deploying, deployed_at: nil}), do: false
+
+  defp stale_deploy?(%{status: :deploying, deployed_at: deployed_at}) do
+    DateTime.diff(DateTime.utc_now(), deployed_at, :second) > @deploy_stale_timeout_seconds
+  end
+
+  defp transition_for(pod, %{replicas: desired, ready: ready, conditions: conditions}) do
+    cond do
+      failed_rollout?(conditions) ->
+        update_pod_status(pod, :error, pod.namespace, rollout_failure_message(conditions))
+
+      desired > 0 and ready >= desired ->
+        if pod.status == :starting do
+          update_pod_status(pod, :running, nil, nil)
+        else
+          {:ok, pod}
+        end
+
+      true ->
+        # Still progressing (ready < desired, no failure condition yet) — no-op.
+        {:ok, pod}
+    end
+  end
+
+  defp failed_rollout?(conditions) do
+    Enum.any?(conditions, &failure_condition?/1)
+  end
+
+  # A True ReplicaFailure or a ProgressDeadlineExceeded Progressing condition
+  # both signal that the rollout has failed (crash-loop, image pull failure, etc.).
+  defp failure_condition?(%{"type" => "ReplicaFailure", "status" => "True"}), do: true
+
+  defp failure_condition?(%{"type" => "Progressing", "reason" => "ProgressDeadlineExceeded"}), do: true
+
+  defp failure_condition?(_condition), do: false
+
+  defp rollout_failure_message(conditions) do
+    cond do
+      message = condition_message(conditions, "ReplicaFailure") ->
+        "Deployment failed: #{message}"
+
+      message = condition_message(conditions, "Progressing") ->
+        "Deployment failed: #{message}"
+
+      true ->
+        "Deployment failed: rollout stalled"
+    end
+  end
+
+  defp condition_message(conditions, type) do
+    case Enum.find(conditions, &(&1["type"] == type)) do
+      %{"reason" => reason, "message" => message}
+      when is_binary(reason) and is_binary(message) ->
+        "#{reason}: #{message}"
+
+      %{"reason" => reason} when is_binary(reason) ->
+        reason
+
+      _no_match ->
+        nil
+    end
   end
 
   defp deploy_k8s_resources(kubeconfig, ns, pod, cluster) do

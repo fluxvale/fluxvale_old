@@ -4,13 +4,20 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
 
   Enforces valid state transitions:
   - pending -> :deploying, :error
-  - deploying -> :running, :error
+  - deploying -> :starting, :error, :pending
+  - starting -> :running, :error
   - running -> :stopped, :error, :pending
-  - stopped -> :running, :error, :pending
-  - error -> :deploying, :pending (for retry or redeploy)
+  - stopped -> :starting, :error, :pending
+  - error -> :deploying, :starting, :pending (retry, recovery, or redeploy)
+
+  The :starting state sits between :deploying (K8s apply accepted) and :running
+  (replicas actually ready). The status reconciler (fluxvale-ozu.4) is the only
+  writer of :running — it promotes :starting -> :running once readyReplicas match,
+  and demotes to :error on crash-loop / failed rollout conditions.
 
   Note: :error can be transitioned to from any state (failure recovery).
-  :pending transitions support destroy_k8s -> redeploy workflow.
+  :pending transitions support destroy_k8s -> redeploy workflow (including from
+  :deploying, so a teardown of an in-flight deploy can reset the pod).
   """
   use Ash.Resource.Validation
 
@@ -19,10 +26,11 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
 
   @valid_transitions %{
     pending: [:deploying, :error],
-    deploying: [:running, :error],
+    deploying: [:starting, :error, :pending],
+    starting: [:running, :error],
     running: [:stopped, :error, :pending],
-    stopped: [:running, :error, :pending],
-    error: [:deploying, :pending]
+    stopped: [:starting, :error, :pending],
+    error: [:deploying, :starting, :pending]
   }
 
   @impl Validation
