@@ -214,6 +214,62 @@ describe("apiFetch", () => {
     });
     await expect(apiFetch("/test")).rejects.toThrow("API error: 500");
   });
+
+  it("prefixes attribute field name from JSON:API error source pointer", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          errors: [{ detail: "is required", source: { pointer: "/data/attributes/user_id" } }],
+        }),
+    });
+
+    await expect(apiFetch("/json/pods")).rejects.toThrow("user_id is required");
+  });
+
+  it("prefixes relationship field name from JSON:API error source pointer", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          errors: [{ detail: "must exist", source: { pointer: "/data/relationships/cluster" } }],
+        }),
+    });
+
+    await expect(apiFetch("/json/pods")).rejects.toThrow("cluster must exist");
+  });
+
+  it("falls back to bare detail when source pointer is absent", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          errors: [{ detail: "is invalid" }],
+        }),
+    });
+
+    await expect(apiFetch("/json/pods")).rejects.toThrow("is invalid");
+  });
+
+  it("falls back to bare detail for non-field pointers", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 422,
+      headers: createMockHeaders("application/vnd.api+json"),
+      json: () =>
+        Promise.resolve({
+          errors: [{ detail: "Resource validation failed", source: { pointer: "/data" } }],
+        }),
+    });
+
+    await expect(apiFetch("/json/pods")).rejects.toThrow("Resource validation failed");
+  });
 });
 
 describe("api.auth", () => {

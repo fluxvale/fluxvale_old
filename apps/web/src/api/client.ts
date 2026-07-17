@@ -75,6 +75,19 @@ export async function apiFetchVoid(endpoint: string, options: RequestInit = {}):
 }
 
 /**
+ * Extract a human-readable field name from a JSON:API error `source.pointer`.
+ * Pointers look like `/data/attributes/user_id` or `/data/relationships/cluster`.
+ * Returns the trailing segment (e.g. `user_id`) for attribute/relationship
+ * pointers, or `undefined` for pointers that don't target a specific field
+ * (e.g. `/data`, `/data/attributes`).
+ */
+function extractFieldName(pointer: string | undefined): string | undefined {
+  if (!pointer) return undefined;
+  const match = pointer.match(/^\/data\/(?:attributes|relationships)\/([^/]+)$/);
+  return match?.[1];
+}
+
+/**
  * Core request execution with timeout, header management, and error handling.
  */
 async function executeRequest(endpoint: string, options: RequestInit): Promise<Response> {
@@ -124,15 +137,19 @@ async function executeRequest(endpoint: string, options: RequestInit): Promise<R
       contentType?.includes("application/vnd.api+json");
 
     if (!response.ok) {
-      // Parse JSON:API error format: { errors: [{ title, detail, status, code }] }
-      // Fallback to { message } for backward compatibility
+      // Parse JSON:API error format:
+      // { errors: [{ title, detail, status, source: { pointer } }] }
+      // Fallback to { message } for backward compatibility.
+      // When a field-level source.pointer is present, prefix the detail with
+      // the field name so users see e.g. "user_id is required" instead of a
+      // bare "is required".
       const body = isJson ? await response.json().catch(() => ({})) : {};
+      const firstError = body.errors?.[0];
       const detail =
-        body.errors?.[0]?.detail ||
-        body.errors?.[0]?.title ||
-        body.message ||
-        `API error: ${response.status}`;
-      throw new ApiError(detail, response.status, body);
+        firstError?.detail || firstError?.title || body.message || `API error: ${response.status}`;
+      const fieldName = firstError && extractFieldName(firstError.source?.pointer);
+      const message = fieldName ? `${fieldName} ${detail}` : detail;
+      throw new ApiError(message, response.status, body);
     }
 
     return response;
