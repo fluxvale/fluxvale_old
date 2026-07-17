@@ -14,5 +14,8 @@ On PR #282 the gateway IngressRoute comment assumed "overlays will add middlewar
 - AGENTS.md renders cleanly; the bullet states base/ is final and middlewares/config must be inline.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-16
+- **Closed at:** 2026-07-16
+- **Merged via:** PR #292
+- **Outcome:** Added a bullet to AGENTS.md's FluxCD conventions clarifying infra/flux/base/ is final (staging/production are standalone, not overlays), so middlewares/env-spanning config go inline in base/.
