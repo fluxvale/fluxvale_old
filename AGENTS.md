@@ -510,7 +510,9 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 3. **Update issue status** - Close finished work, update in-progress items
 4. **PUSH TO REMOTE** — Automatically when all gates pass:
    ```bash
-   git push -u origin $(git branch --show-current)
+   # HEAD:<branch> refspec — worktree branches track origin/main, so a bare
+   # `git push` would target main and be rejected. See worktree-workflow Step 4.
+   git push -u origin HEAD:$(git branch --show-current)
    git status  # MUST show "up to date with origin"
    ```
 5. **Create PR** — Automatically when all gates pass:

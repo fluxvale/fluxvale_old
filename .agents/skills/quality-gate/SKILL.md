@@ -677,7 +677,9 @@ After the quality gate report shows all green, **proceed automatically.** Push t
 ### 8a: Push
 
 ```bash
-git push -u origin $(git branch --show-current)
+# Use HEAD:<branch> because worktree branches track origin/main (see
+# worktree-workflow Step 4) — a bare push or `origin <branch>` targets main.
+git push -u origin HEAD:$(git branch --show-current)
 ```
 
 ### 8b: Create PR via GitHub CLI

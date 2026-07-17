@@ -110,9 +110,17 @@ The quality-gate Rust script works in the worktree — it reads coverage from `a
 
 ## Step 4: Push, PR, Merge, Cleanup
 
+> **First-push gotcha:** `git worktree add ... -b <branch> origin/main` sets the
+> new branch's upstream to `origin/main`. So a bare `git push` — and even
+> `git push -u origin <branch>` — tries to push to remote **`main`** and is
+> rejected (`! [rejected] <branch> -> main (non-fast-forward)`). Always push with
+> an explicit refspec: `git push -u origin HEAD:<branch>` (this also sets the
+> upstream to the branch's own remote ref). This has bitten multiple sessions.
+
 ```bash
-# Push from the worktree
-git push -u origin <branch>
+# Push from the worktree — use HEAD:<branch> because the worktree branch
+# tracks origin/main (see the gotcha above), not its own remote ref.
+git push -u origin HEAD:<branch>
 
 # Create the PR (can be done from the worktree or the main repo)
 gh pr create --title "..." --body "..."
