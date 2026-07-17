@@ -218,6 +218,7 @@ When writing HelmRelease manifests in `infra/flux/base/helm/`:
   - Wrong: omit `releaseName` (FluxCD creates `platform-traefik`)
 - **HelmRepositories live in `flux-system`** namespace so all HelmReleases across namespaces can reference them.
 - **Sensitive values use `valuesFrom`** with `kind: Secret` — never inline secrets in the HelmRelease `spec.values`.
+- **`infra/flux/base/` is final — there is no kustomize overlay layer.** `infra/flux/staging/` and `production/` are standalone namespace-scoped resources (their `kustomization.yaml` sets `namespace:` directly), NOT patches over `base/`. So a `base/` manifest is the final manifest; it cannot rely on an overlay injecting fields later. Put env-spanning config (e.g. Traefik middlewares) directly in `base/`, scoped to the namespace the resource lands in — see `infra/flux/base/apps/*-middleware.yaml` and `infra/flux/base/sftpgo-gateway/middlewares.yaml`. (The Traefik HelmRelease has no global `web`→`websecure` redirect, so a route that omits `redirect-https` ships plaintext.)
 
 #### Server Provisioning with Ansible
 
