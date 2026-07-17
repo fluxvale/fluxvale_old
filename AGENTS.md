@@ -244,6 +244,23 @@ To provision a server (e.g., Netcup RS 2000 G12 running Debian):
 
 See `docs/infra/server-provisioning.md` for the full guide.
 
+#### SFTPGo operator runbook
+
+The shared SFTPGo gateway (`infra/flux/base/sftpgo-gateway/`, fluxvale-vfz) and its REST API have three non-obvious behaviors. The working reference for all of them is `infra/kubernetes/sftpgo-gateway-poc/README.md` (a validated local-kind PoC).
+
+**1. Checking Community vs Enterprise gating — verify in source, not the docs URL.**
+`docs.sftpgo.com` now redirects into the `/enterprise/` tree (the sftpfs doc lives at `/enterprise/sftpfs/`), so the URL path is NOT a reliable gate signal. Check the source in `drakkan/sftpgo`: `internal/vfs/<name>fs.go` files licensed AGPLv3 with **no build-tag** are Community (compiled into the default image `ghcr.io/drakkan/sftpgo`). Features that ship a `<name>fs_disabled.go` pair (s3/gcs/azblob) are conditionally compiled; sftpfs has no such pair and IS Community.
+
+**2. sftpfs-backed user via REST — provider `5`, password is a KMS object.**
+`POST /api/v2/users` to create a gateway user that proxies to a sidecar. Two gotchas:
+- `filesystem.provider` is an **int**: `0` local, `1` S3, `2` GCS, `3` Azure, `4` Crypted, **`5` SFTP**, `6` HTTP (enum in `sftpgo/sdk` `kms/filesystem.go`).
+- `filesystem.sftpconfig.password` is a `kms.BaseSecret` **object** — `{"status":"Plain","payload":"..."}` — NOT a plain string. (`SecretStatus` is a string enum: `Plain` / `AES-256-GCM` / `Secretbox`; `Plain` means SFTPGo encrypts it on save.) The top-level user `password` IS a plain string — only the sftpfs password is an object. A `400 cannot unmarshal string into ...sftpconfig.password` means you passed a string here.
+
+**3. Default-admin bootstrap needs a username+password env pair, not just the flag.**
+`SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN=true` alone crash-loops with *"to create the default admin you need to set the env vars SFTPGO_DEFAULT_ADMIN_USERNAME and SFTPGO_DEFAULT_ADMIN_PASSWORD"*. Set all three together. (v2.7.4 has **no `sftpgo cli` subcommand** — admin/user provisioning is REST or the WebAdmin first-run page; the REST API needs a bearer token from `GET /api/v2/token` with basic admin auth.)
+
+For prod, the admin is provisioned via a Secret (extend `infra/ansible/roles/fnox/defaults/main.yml` `fnox_platform_secrets`) — never commit a password. PoC-only bootstrap uses the env pair above.
+
 ## Architecture Decision Records
 
 Key architectural decisions are documented in `.agent_notes/docs/`:
