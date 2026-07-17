@@ -34,5 +34,7 @@ Three additions to `apps/platform/AGENTS.md`:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-17
+- **Merged via:** PR #294 — https://github.com/fluxvale/fluxvale/pull/294
+- **Outcome:** Added three AGENTS.md notes (AshOban `updated_at` pollution, real-new-pods-column snapshot handling, Pod state-machine teardown-transition coverage) so the ozu.4 friction doesn't recur.
