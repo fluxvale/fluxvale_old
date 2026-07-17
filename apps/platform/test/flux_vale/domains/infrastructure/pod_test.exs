@@ -1765,6 +1765,45 @@ defmodule FluxVale.Infrastructure.PodTest do
       assert result.id == pod.id
     end
 
+    test "tears down K8s resources from :starting and resets to :pending (fluxvale-ozu.4)", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Service, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Secret, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Namespace, :delete, fn _kubeconfig, _name -> :ok end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "Starting Destroy Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80
+          },
+          actor: user
+        )
+
+      # Advance only to :starting (not :running) — the state every freshly-deployed
+      # pod is in before the reconciler promotes it.
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-starting"}, actor: user)
+
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+
+      # Regression: starting -> pending must be a valid transition so teardown
+      # doesn't leave the pod in an inconsistent state after K8s resources are gone.
+      assert {:ok, result} = Pod.destroy_k8s(starting_pod, actor: user)
+      assert result.status == :pending
+    end
+
     test "returns error when pod is in pending state without namespace", %{
       cluster: cluster,
       user: user

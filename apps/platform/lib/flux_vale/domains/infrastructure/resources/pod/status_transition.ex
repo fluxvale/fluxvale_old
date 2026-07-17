@@ -5,7 +5,7 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   Enforces valid state transitions:
   - pending -> :deploying, :error
   - deploying -> :starting, :error, :pending
-  - starting -> :running, :error
+  - starting -> :running, :error, :pending
   - running -> :stopped, :error, :pending
   - stopped -> :starting, :error, :pending
   - error -> :deploying, :starting, :pending (retry, recovery, or redeploy)
@@ -27,7 +27,7 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   @valid_transitions %{
     pending: [:deploying, :error],
     deploying: [:starting, :error, :pending],
-    starting: [:running, :error],
+    starting: [:running, :error, :pending],
     running: [:stopped, :error, :pending],
     stopped: [:starting, :error, :pending],
     error: [:deploying, :starting, :pending]
