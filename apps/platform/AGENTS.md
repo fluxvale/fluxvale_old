@@ -406,6 +406,75 @@ Where the server handled it via:
 
 <!-- phoenix:liveview-end -->
 
+## Ash Domain Conventions
+
+### Domain modules are thin interfaces (`defdelegate` only)
+
+A domain module (`use Ash.Domain`) must stay a **clean interface** — it declares
+its `resources` block and exposes public operations via `defdelegate`, but
+**never** defines business logic directly. Put the orchestration in a sibling
+`<Domain>.Operations` module and re-export it from the domain. A new operation
+goes in `Operations`, then gets a one-line `defdelegate` on the domain — never a
+`def` on the domain itself.
+
+**Canonical pattern** (`Billing` and `Identity` follow this):
+
+```elixir
+# lib/flux_vale/domains/billing.ex — interface only, no business logic
+defmodule FluxVale.Billing do
+  use Ash.Domain, otp_app: :flux_vale
+
+  alias FluxVale.Billing.Operations
+
+  resources do
+    resource Wallet
+    resource CreditTransaction
+  end
+
+  defdelegate ensure_wallet(org), to: Operations
+  defdelegate post(wallet, type, amount, reason, opts \\ []), to: Operations
+  defdelegate balance(wallet), to: Operations
+end
+```
+
+```elixir
+# lib/flux_vale/domains/billing/operations.ex — orchestration lives here
+defmodule FluxVale.Billing.Operations do
+  @moduledoc """
+  Billing operations: wallet provisioning, ledger posting, and balance reads.
+  All operations run with `authorize?: false` (system-facing entry points).
+  """
+
+  def ensure_wallet(%Organization{} = org) do
+    # ...implementation...
+  end
+end
+```
+
+**Reference implementations:**
+
+- `lib/flux_vale/domains/billing.ex` + `lib/flux_vale/domains/billing/operations.ex`
+- `lib/flux_vale/domains/identity.ex` + `lib/flux_vale/domains/identity/operations.ex`
+
+### Legacy exception: `Accounts`
+
+The `Accounts` domain predates this convention — `provision_personal_org/1` is
+defined directly on `FluxVale.Accounts` (`lib/flux_vale/domains/accounts.ex`).
+**Do not replicate this pattern in new code.** `fluxvale-3th` tracks its refactor
+to match the `Billing.Operations` layout; until then, treat `Accounts` as the
+exception, not the template. When adding a new operation to `Accounts`, put it
+in a new `FluxVale.Accounts.Operations` module rather than extending the legacy
+inline `def`.
+
+### Why this convention exists
+
+- **Single entry point.** Callers depend on `FluxVale.Billing`, not its
+  internals — the `Operations` module can be restructured without a wide rename.
+- **Authorization boundary.** System operations that run with `authorize?: false`
+  (wallet provisioning, token pruning, welcome-credit grants) are grouped in one
+  `Operations` module whose `@moduledoc` explains why, rather than scattered
+  across `def`s on the domain where the `authorize?: false` intent is invisible.
+
 ## Migration Best Practices
 
 ### PostgreSQL Extensions
