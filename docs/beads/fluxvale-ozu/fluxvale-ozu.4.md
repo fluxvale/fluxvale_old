@@ -47,5 +47,7 @@ Body task; depends on `.1` (probes, so "ready" means "serving") and `.2` (Oban i
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-17
+- **Merged via:** PR #293 — https://github.com/fluxvale/fluxvale/pull/293
+- **Outcome:** AshOban `:reconcile_status` trigger mirrors real Deployment readiness into Pod.status; new `:starting` state; reconciler is the single writer of `:running`; crash/stuck-deploy detection; `deployed_at` staleness signal. Unblocks ozu.5 (UI) and ozu.6 (closeout).
