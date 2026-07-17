@@ -58,6 +58,7 @@ jobs:
             infra-k8s:
               - 'infra/kubernetes/templates/**'
               - 'infra/flux/**'
+              - '.github/workflows/infra-ci.yml'
               - 'mise.toml'
             infra-ansible:
               - 'infra/ansible/**'

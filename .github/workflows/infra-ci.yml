@@ -76,16 +76,41 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - name: Check YAML syntax of K8s templates
+      - name: Setup mise
+        uses: jdx/mise-action@v2
+
+      - name: Check YAML syntax of all K8s manifests
         run: |
           # Install yq for YAML validation
           wget -qO /usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
           chmod a+x /usr/local/bin/yq
-          
-          for f in infra/kubernetes/templates/*.yaml; do
+
+          # Syntax-check every committed manifest under infra/flux and infra/kubernetes,
+          # including infra/kubernetes/templates (whose {{PLACEHOLDER}} values parse as
+          # strings). This catches YAML errors that `kubectl kustomize` (next step) does
+          # not reach (plain manifests without a kustomization.yaml).
+          fail=0
+          while IFS= read -r -d '' f; do
             echo "Checking YAML syntax: $f"
-            yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML"
-          done
+            yq eval '.' "$f" > /dev/null && echo "  ✓ Valid YAML" || fail=1
+          done < <(find infra/flux infra/kubernetes -name '*.yaml' -print0)
+          exit $fail
+
+      - name: Build every Kustomization root
+        run: |
+          # `kubectl kustomize` validates the kustomization structure and that every
+          # referenced resource renders to valid YAML — no cluster or CRD schemas
+          # needed. Catches bad kustomization.yaml, missing/renamed resource files,
+          # and unrenderable manifests (the class of error that shipped unlinter in
+          # PR #282). Templates have no kustomization.yaml and are skipped here
+          # (covered by the syntax step above).
+          fail=0
+          while IFS= read -r -d '' k; do
+            dir=$(dirname "$k")
+            echo "Building kustomization: $dir"
+            kubectl kustomize "$dir" > /dev/null && echo "  ✓ Builds cleanly" || fail=1
+          done < <(find infra/flux infra/kubernetes -name 'kustomization.yaml' -print0)
+          exit $fail
 
   lint-ansible:
     if: inputs.lint-ansible
