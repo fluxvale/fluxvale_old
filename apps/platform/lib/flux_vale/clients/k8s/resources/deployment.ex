@@ -265,6 +265,11 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
   @doc """
   Polls until the deployment has the desired number of ready replicas.
 
+  This is retained as a K8s client utility used by the `k8s_integration` tests to
+  synchronize on real-cluster readiness. The production pod-deploy path no longer
+  calls it — the status reconciler (fluxvale-ozu.4) reflects readiness into
+  `Pod.status` asynchronously instead of blocking the caller.
+
   Options:
   - `:timeout_ms` - Maximum time to wait (default: 60000)
   - `:poll_interval_ms` - Polling interval (default: 1000)
