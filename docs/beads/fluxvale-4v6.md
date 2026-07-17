@@ -43,6 +43,14 @@ A convention note prevents the next agent from making the same mistake.
   `authorize?: false`).
 - **No tests/CI changes** — AGENTS.md is documentation; the validation is the
   note existing and being accurate against the current code.
+- **Hybrid enforcement (added mid-task, per engineer direction):** the rule is
+  kept in AGENTS.md for *authoring-time* prevention (always-on context) **and**
+  a one-line enforcement check was added to the `review-ash-framework` skill's
+  checklist (new `### Domain Structure` subsection) for *review-time* detection.
+  Rationale: the `fluxvale-syz` bug was an authoring mistake; AGENTS.md prevents
+  it at write-time, the review skill catches it as defense-in-depth. The two
+  pieces are interdependent (the skill references the AGENTS.md section), so
+  they ship in the same PR.
 
 ## References
 
@@ -66,7 +74,9 @@ A convention note prevents the next agent from making the same mistake.
   (legacy direct `def`). References resolve.
 - Base fast-forwarded to `origin/main` (fec64b0) before commit — only divergent
   upstream files were `infra/flux/*/kustomization.yaml` (no overlap).
-- Docs-only change: no compile/lint/test/coverage gates apply.
+- Docs-only change: no compile/lint/test/coverage gates apply. Includes the
+  `review-ash-framework` skill edit (`.agents/skills/**` — also docs-only per
+  quality-gate decision tree).
 
 ## Completion
 
@@ -74,4 +84,4 @@ A convention note prevents the next agent from making the same mistake.
 - **Claimed at:** 2026-07-17
 - **Closed at:** 2026-07-17
 - **Merged via:** PR #295
-- **Outcome:** Added `## Ash Domain Conventions` section to `apps/platform/AGENTS.md` documenting the thin-interface / `defdelegate` → `<Domain>.Operations` rule, flagging `Accounts` as legacy (cross-ref `fluxvale-3th`), and explaining the rationale.
+- **Outcome:** Hybrid enforcement of the domain-module convention. (1) Added `## Ash Domain Conventions` section to `apps/platform/AGENTS.md` documenting the thin-interface / `defdelegate` → `<Domain>.Operations` rule, flagging `Accounts` as legacy (cross-ref `fluxvale-3th`), and explaining the rationale. (2) Added a `### Domain Structure` checklist item to `.agents/skills/review-ash-framework/SKILL.md` so the review skill enforces the rule as defense-in-depth.

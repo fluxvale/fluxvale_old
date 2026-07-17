@@ -19,6 +19,25 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
 
 ## Review Checklist
 
+### Domain Structure
+
+1. **Thin Interface (`defdelegate` only)**
+   - A domain module (`use Ash.Domain`) must be a clean interface — it declares its `resources` block and exposes public operations via `defdelegate` to a sibling `<Domain>.Operations` module, but **never** defines business logic directly (`def`)
+   - A `def` on the domain (other than compile-time macros) is a finding (severity: **medium**) — the logic belongs in `<Domain>.Operations`, re-exported via `defdelegate`
+   - Reference: `apps/platform/AGENTS.md` → "Ash Domain Conventions"
+   - **Known legacy exception:** `FluxVale.Accounts` has `provision_personal_org/1` defined directly on the domain (`lib/flux_vale/domains/accounts.ex`). Do **not** flag pre-existing legacy code, but flag any *new* `def` added to `Accounts` (it should go in a new `FluxVale.Accounts.Operations`). `fluxvale-3th` tracks the refactor.
+   - Canonical pattern (`Billing` / `Identity`):
+     ```elixir
+     # lib/flux_vale/domains/billing.ex — interface only
+     defdelegate ensure_wallet(org), to: Operations
+     defdelegate post(wallet, type, amount, reason, opts \\ []), to: Operations
+
+     # lib/flux_vale/domains/billing/operations.ex — orchestration lives here
+     defmodule FluxVale.Billing.Operations do
+       def ensure_wallet(%Organization{} = org) do ... end
+     end
+     ```
+
 ### Resource Structure
 
 1. **Module Definition**
