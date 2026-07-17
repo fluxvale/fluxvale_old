@@ -246,6 +246,7 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
    - Document valid transitions in module doc
    - Allow `:error` state from any state for failure recovery
    - Use `cond` for complex transition logic, not nested `if`
+   - **When a new state was added, verify the teardown/reset transitions are covered** — `<new> → :pending` / `<new> → :error` (or whatever the "reset to initial state" target is), not just the happy-path transitions. Actions like `destroy`/`destroy_k8s` that reset a record to its initial state must work from the new state: check the new state is in those actions' status guards AND in `@valid_transitions`. Existing tests usually advance records through "happy" states (`pending → … → running`), so teardown-from-new-state has **zero coverage by default** — flag it and ask for a regression test. (ozu.4 added `:starting` to a destroy guard but missed `:starting → :pending` in `@valid_transitions`; the suite stayed green and only this review caught it.)
 
 ### Changes
 
@@ -279,6 +280,10 @@ This skill guides a focused, one-shot code review of Ash Framework code changes.
    - Remember execution order: `change` runs before validations
    - Use this for setting computed fields that validations depend on
    - Document intentional ordering in comments
+
+4. **AshOban Scheduled Triggers & `updated_at` Pollution**
+   - A scheduled trigger's action (`scheduler_cron` set, runs every sweep) commits on **every run even with no attribute changes**, so the resource's `update_timestamp` (e.g. `updated_at`) fires each sweep.
+   - If a periodic-sweep trigger computes "how long has this record been in state X" (a stuck-job timeout, a grace period, a debounce), flag any use of `updated_at` as the staleness signal — it's bumped every sweep by the trigger itself and is useless. Recommend a dedicated timestamp set by the event that *starts* the interval (e.g. a `deployed_at` written when the deploy action flips status to `:deploying`). (ozu.4 planned a stuck-deploy timeout on `updated_at` and had to add a `deployed_at` column mid-implementation.)
 
 ### JSON:API
 

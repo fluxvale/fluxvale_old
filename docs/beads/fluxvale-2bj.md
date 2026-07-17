@@ -13,13 +13,16 @@ Distilled from the ozu.4 retro. All three are AGENTS.md-layer (knowledge the age
 
 ## Decisions
 
-Three additions to `apps/platform/AGENTS.md`:
+Three ozu.4 learnings, routed by shape (revised after engineer review — keep AGENTS.md lean by putting review-checkable items in the review skill, not AGENTS.md):
 
-1. **AshOban scheduled-trigger `updated_at` pollution** — append to the existing AshOban bullet (line 8): a scheduled trigger's action commits every run even with no attribute changes, so `update_timestamp` fires each time; `updated_at` is unusable as a staleness signal for periodic-sweep logic — track a dedicated timestamp (e.g. `deployed_at`) set by the event that starts the interval. (Evidence: ozu.4 planned a stuck-deploy timeout on `updated_at`, discovered the pollution mid-implementation, rescoped to `deployed_at`.)
+**In `apps/platform/AGENTS.md`** (knowledge that needs context from a sibling section):
+1. **Adding a REAL new `pods` column** — added a subsection right after "The pods nullable drift recurs on EVERY ash.codegen run". Commit a snapshot recording the new column while reverting `cluster_id`/`port`/`image` back to `allow_nil?: false`. This is the direct sibling of that existing section, so it belongs adjacent — moving it to a skill would orphan it from its context. (Evidence: ozu.4 first deleted the whole regenerated snapshot; the Ash review flagged `deployed_at` needed one.)
 
-2. **pods snapshot: derived-field drift vs legitimate new column** — add a second case to "The pods nullable drift recurs on EVERY ash.codegen run" (after line 473): when adding a REAL new pods column, commit a snapshot recording the new column while reverting `cluster_id`/`port`/`image` back to `allow_nil?: false` (preserve the guardrails). (Evidence: ozu.4 first deleted the whole regenerated snapshot following the unrelated-resource rule; the Ash review flagged `deployed_at` needed a snapshot.)
+**In `.agents/skills/review-ash-framework/SKILL.md`** (review-checkable gotchas — systematizes the catch that ozu.4's review made by luck, and keeps AGENTS.md lean):
+2. **AshOban scheduled triggers bump `updated_at` every run** — added under `### Changes` as item 4. A scheduled trigger's action commits on every run even with no attribute changes, so `update_timestamp` fires each sweep; flag `updated_at` used as a staleness signal, recommend a dedicated timestamp. (Evidence: ozu.4 planned a stuck-deploy timeout on `updated_at`, discovered the pollution mid-implementation, rescoped to `deployed_at`.)
+3. **State-machine teardown transitions when adding a state** — extended the existing `State Machine Validations` checklist item. Verify `<new> → :pending` / `<new> → :error` are in `@valid_transitions` and the new state is in `destroy`/`destroy_k8s` status guards; flag the missing regression test. (Evidence: ozu.4 added `:starting` to a destroy guard but missed `:starting → :pending`; the suite stayed green and only the review caught it.)
 
-3. **Pod state-machine teardown transition coverage** — add a bullet on adding a status state: add the teardown/reset transitions (`<new> → :pending`, `<new> → :error`) to `@valid_transitions` and a `destroy_k8s`-from-`<new>` regression test; existing tests advance through "happy" states so teardown paths have no coverage by default. (Evidence: ozu.4 added `:starting` to destroy guards but missed `:starting → :pending`; the Ash review caught it, the local suite didn't.)
+**Tradeoff acknowledged:** AGENTS.md (always-loaded) informs the plan and prevents rework; a review-skill check fires at review time (reliable, before merge, but after one rework cycle). The split puts each note where its shape fits best. A broader AGENTS.md-slimming effort (the existing Migration/JSON:API/Formatter gotcha sections are the real bulk) is out of scope — flagged as a possible future retro issue.
 
 ## Validation
 
