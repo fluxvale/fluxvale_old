@@ -15,5 +15,8 @@ Recurring across two sessions (syz/PR #285 and vfz.7/PR #282): `git worktree add
 - Next worktree first-push follows the documented command without targeting main.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-16
+- **Closed at:** 2026-07-16
+- **Merged via:** PR #289
+- **Outcome:** Documented `git push -u origin HEAD:<branch>` (explicit refspec) in worktree-workflow Step 4, quality-gate Step 8a, and AGENTS.md Session Completion, with a first-push-gotcha callout.
