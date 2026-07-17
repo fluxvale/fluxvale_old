@@ -19,5 +19,8 @@ PR #282 shipped new SFTPGo gateway manifests under `infra/flux/base/sftpgo-gatew
 - A deliberately malformed manifest under infra/flux/ would fail the job.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-16
+- **Closed at:** 2026-07-16
+- **Merged via:** PR #290
+- **Outcome:** Extended lint-k8s to yq-syntax-check all manifests under infra/flux + infra/kubernetes and `kubectl kustomize`-build every kustomization root; added `.github/workflows/infra-ci.yml` to the infra-k8s paths-filter so lint-job changes self-trigger.
