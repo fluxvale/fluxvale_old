@@ -118,6 +118,15 @@ defmodule FluxVale.Infrastructure.Pod do
         worker_module_name __MODULE__.Reconcile.Worker
         scheduler_module_name __MODULE__.Reconcile.Scheduler
       end
+
+      trigger :settle_usage do
+        action :settle_usage
+        queue :metering
+        scheduler_cron "*/15 * * * *"
+        where expr(status == :running and not is_nil(running_since))
+        worker_module_name __MODULE__.SettleUsage.Worker
+        scheduler_module_name __MODULE__.SettleUsage.Scheduler
+      end
     end
   end
 
@@ -175,6 +184,8 @@ defmodule FluxVale.Infrastructure.Pod do
     update :update_status do
       accept [:status, :namespace, :status_message]
       require_atomic? false
+
+      change FluxVale.Infrastructure.Pod.SetRunningSince
 
       validate FluxVale.Infrastructure.Pod.StatusTransition
     end
@@ -274,6 +285,19 @@ defmodule FluxVale.Infrastructure.Pod do
       accept []
 
       change FluxVale.Infrastructure.Pod.ReconcileStatus
+    end
+
+    update :settle_usage do
+      description """
+      Settles usage accrued since :running_since against the owning org's wallet.
+      Run by the AshOban settle_usage trigger (every 15 minutes for running
+      pods). See fluxvale-bzf.4.
+      """
+
+      require_atomic? false
+      accept []
+
+      change FluxVale.Infrastructure.Pod.SettleUsage
     end
 
     update :mark_deploy_error do

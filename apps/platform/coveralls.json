@@ -11,6 +11,7 @@
     "lib/flux_vale_web/router.ex",
     "lib/flux_vale_web/telemetry.ex",
     "lib/flux_vale/release.ex",
+    "deps/ash_oban/lib/transformers",
     "test",
     "deps/"
   ]
