@@ -475,6 +475,87 @@ inline `def`.
   `Operations` module whose `@moduledoc` explains why, rather than scattered
   across `def`s on the domain where the `authorize?: false` intent is invisible.
 
+## Ash Resource Module Quirks
+
+Three friction points that recur when authoring functions on an Ash **resource**
+module (a `use Ash.Resource` file). They are the *mechanical* reason business
+logic must live on a sibling `Operations` module — see "Ash Domain Conventions"
+above for the convention itself.
+
+### `Ash.Query.filter/1` does not expand inside resource modules
+
+**Symptom.** Defining a function on a `use Ash.Resource` module that calls
+`Ash.Query.filter/1` fails at compile time with errors like
+`misplaced operator ^now` or `undefined variable expires_at`.
+
+**Cause.** The Spark DSL compilation interferes with macro expansion of
+`Ash.Query.filter/1` inside a resource module's function bodies. The pin
+operator (`^`) and attribute references are misinterpreted by the DSL parser.
+
+**Fix.** Put any logic that uses `Ash.Query.filter/1` (or builds queries from
+`Ash.Query.for_read/3`) on the sibling `Operations` module with
+`require Ash.Query` at the top — never as a `def` on the resource itself:
+
+```elixir
+# lib/flux_vale/domains/identity/operations.ex
+defmodule FluxVale.Identity.Operations do
+  require Ash.Query  # required for Ash.Query.filter/for_read macros
+
+  alias FluxVale.Identity.Token
+
+  def prune_expired_tokens(opts \\ []) do
+    Token
+    |> Ash.Query.for_read(:read_expired, %{})
+    |> Ash.bulk_destroy(:destroy, %{}, opts)
+  end
+end
+```
+
+**Reference:** `lib/flux_vale/domains/identity/operations.ex` (canonical
+implementation that hit this exact quirk during `fluxvale-syz`, PR #285).
+
+### `AshAuthentication.TokenResource` exposes no generic `:read` action
+
+**Symptom.** `Ash.Query.for_read(:read, %{})` on the Token resource fails with
+`No such read action: :read`.
+
+**Cause.** `AshAuthentication.TokenResource` does **not** define a generic
+`:read` action — only purpose-specific read actions. The available read actions
+are: `:get_token`, `:read_expired`, `:revoked?`, `:get_confirmation_changes`.
+
+**Fix.** Use the action that matches the intent. For "find all expired tokens"
+this is `:read_expired`:
+
+```elixir
+Token
+|> Ash.Query.for_read(:read_expired, %{})
+|> Ash.bulk_destroy(:destroy, %{}, opts)
+```
+
+Do not attempt to add a `read :read do ... end` action to the Token resource —
+the extension owns its actions, and a hand-rolled one will collide with its
+internal expectations.
+
+### Token has no primary read action
+
+**Symptom.** `Ash.get!(Token, jti)` and `Ash.read!(Token)` fail with
+`No primary action of type :read`.
+
+**Cause.** Same root cause as above — `AshAuthentication.TokenResource` does
+not designate any of its read actions as `primary? true`, so the generic
+`Ash.read!/1` / `Ash.get!/2` entry points have no default action to invoke.
+
+**Fix.** In tests, query the token table directly via Ecto rather than going
+through Ash's read API:
+
+```elixir
+# In a token-janitor test, verify the record was destroyed:
+refute FluxVale.Repo.exists?(from t in "tokens", where: t.jti == ^jti)
+```
+
+For non-test code that needs to fetch a specific token, use
+`Ash.Query.for_read(:get_token, %{token: token_string})` instead of `Ash.get!/2`.
+
 ## Migration Best Practices
 
 ### PostgreSQL Extensions
