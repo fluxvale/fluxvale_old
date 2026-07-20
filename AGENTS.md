@@ -222,28 +222,7 @@ When writing HelmRelease manifests in `infra/flux/base/helm/`:
 
 #### Server Provisioning with Ansible
 
-To provision a server (e.g., Netcup RS 2000 G12 running Debian):
-
-1. **Install tools:**
-
-   ```bash
-   mise install
-   ```
-
-2. **Create your inventory:**
-
-   ```bash
-   cd infra/ansible
-   cp inventory.example.yml inventory.yml
-   # Edit inventory.yml with your server IP, hostname, and region
-   ```
-
-3. **Run the bootstrap playbook:**
-   ```bash
-   ansible-playbook -i inventory.yml playbooks/bootstrap.yml --limit <region>
-   ```
-
-See `docs/infra/server-provisioning.md` for the full guide.
+See the `ansible-provisioning` skill for the end-to-end workflow (inventory setup, SSH verification, playbook execution) and `docs/infra/server-provisioning.md` for the full guide.
 
 ## Architecture Decision Records
 
@@ -277,25 +256,6 @@ Other docs:
 - **Never** install dependencies at the monorepo root level
 - The backend does **not** need to be running to generate frontend types — `npm run generate-types` renders the spec offline from compiled Ash resources
 - Both apps have their own `.gitignore`, linting configs, and CI workflows
-
-### Platform coverage invocation
-
-Platform coverage **must** be run as `MIX_ENV=test mix coveralls.json` from `apps/platform/`. A bare `mix coveralls.json` intermittently fails with "task coveralls.json could not be found" because the task is only registered in the test environment. Coverage totals also have ~0.1% run-to-run variance, so when comparing a branch against `main`, run both with the identical invocation.
-
-#### Mix commands belong in `apps/platform`; the quality-gate script belongs at the repo root
-
-There is **no `mix.exs` or `.formatter.exs` at the repo root**, so `mix format`, `mix lint.ci`, and `mix coveralls.json` **error** when run from the root. A failing command earlier in a `&&`-chain silently skips everything after it — so never blindly run `mix format && mix coveralls.json` from the root; run each `mix` command from `apps/platform`, and run coveralls **last** (after any `mix format`).
-
-The Rust quality-gate script is the opposite: it reads its reports and baseline via **workspace-root-relative** paths (`apps/platform/cover/excoveralls.json`, `.coverage-baseline.json`), so it **must run from the repo root**:
-
-```bash
-# run coveralls from apps/platform, then the script from the repo root
-cargo run --manifest-path .agents/skills/quality-gate/scripts/quality-gate/Cargo.toml
-```
-
-The `.coverage-baseline.json` file is **gitignored** — it's a per-worktree local artifact, not a shared committed file. CI uses Codecov for coverage comparison, not this baseline. When starting a new worktree, generate a fresh baseline by running coverage on main (checkout main, run coveralls, `cargo run -- --save-baseline`) or copy one from a prior worktree if main hasn't changed significantly.
-
-The script now **refuses to trust a stale platform report**: if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you edited source after running coveralls, or a chained `mix format && coveralls` short-circuited so coveralls never ran), the patch check prints `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run coveralls from `apps/platform` and retry. The same guard applies to the **web** report: if `apps/web/coverage/coverage-final.json` predates the newest `.ts`/`.tsx` under `apps/web/src`, re-run `npm run test:coverage` from `apps/web`. Both guards only trigger when the diff actually contains source files for that app. This guards against a silent stale report producing a false "Patch: clean".
 
 ### Local test database
 
@@ -474,73 +434,28 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 ## Starting Work
 
 **Before writing any code**, ensure the work is properly tracked and isolated.
+The detailed playbook lives in the skills; this is the short version:
 
-1. **Find or create a beads issue** - Every unit of work MUST have a beads issue. No exceptions.
-   - `bd ready` to see available work
-   - `bd update <id> --claim` to claim an existing issue
-   - `bd create --title "..." --priority P0` if no issue exists
-2. **Assess scope** — if the work spans multiple independent deliverables (e.g. a data model vs. a UI vs. a seed), each shippable as its own PR, propose splitting it into an epic with the `create-epic` skill and **stop for confirmation** before planning further. Relatedness is a reason to sequence PRs, not to bundle them. See `task-planning` Step 0a.
-3. **Create a worktree off `origin/main`** — never do task work in the main working copy. Use the beads ID plus a short description:
-   ```bash
-   git fetch origin
-   git worktree add ../fluxvale-<id> -b <id>-<short-description> origin/main
-   cd ../fluxvale-<id>
-   ```
-   This keeps `main` clean (always at `origin/main`) and lets another agent work in parallel. See the `worktree-workflow` skill. The only exception is a truly trivial one-line edit.
-4. **Create the beads task doc** in `docs/beads/` **inside the worktree**, before implementation:
-   - `docs/beads/fluxvale-<id>.md` for standalone tasks
-   - `docs/beads/fluxvale-<epic>/fluxvale-<id>.md` for tasks within an epic (e.g. `docs/beads/fluxvale-bz4/fluxvale-bz4.4.md`)
-
-   The doc should capture: goal, context, decisions, and references.
-   **Epic docs**: an epic also gets its own doc at `docs/beads/fluxvale-<epic>.md` (alongside its child-doc directory). When creating an epic, create all N+1 docs upfront — one epic doc plus one per child. Use the `create-epic` skill.
-5. **Get an explicit go-signal before coding.** Showing the plan or answering a design question is **not** approval — wait for an unambiguous "begin" / "start coding" / "plan approved". See `task-planning` Step 4.
+1. **Find or create a beads issue** — `bd ready`, `bd update <id> --claim`, or `bd create`.
+2. **Assess scope** — if the work spans multiple independent deliverables, each
+   shippable as its own PR, use the `create-epic` skill and **stop for confirmation**
+   before planning further.
+3. **Create a worktree off `origin/main`** — see the `worktree-workflow` skill.
+   The only exception is a truly trivial one-line edit.
+4. **Create the beads task doc** in `docs/beads/` inside the worktree, before
+   implementation. See the `task-planning` skill for the doc structure.
+5. **Get an explicit go-signal before coding** — showing the plan is not approval.
+   See `task-planning` Step 4.
 6. **Start coding** — in the worktree.
 
 ## Session Completion
 
-**When ending a work session**, you MUST complete ALL steps below. Work is NOT complete until **CI checks pass on the PR**.
+**When ending a work session**, run the `quality-gate` skill — it enforces the
+full pre-commit/pre-PR workflow (branch safety, quality gates, coverage
+comparison, beads sync, docs sync, push, PR, wait for CI, automated review,
+engineer handoff).
 
-**MANDATORY WORKFLOW:**
-
-1. **Run the quality gate** (if code changed) - The quality gate skill enforces:
-   - **Branch safety** — never commit to `main`; always use feature branches
-   - Quality gates (compile, lint, dialyzer, tests, typecheck, build)
-   - Coverage comparison against `main` (zero tolerance for any drop)
-   - Beads issue status sync
-   - Documentation sync verification (AGENTS.md + beads task docs in `docs/beads/`)
-   - **Automatic push & PR** — when all gates pass, push and create PR without asking
-2. **File issues for remaining work** - Create issues for anything that needs follow-up
-3. **Update issue status** - Close finished work, update in-progress items
-4. **PUSH TO REMOTE** — Automatically when all gates pass:
-   ```bash
-   # HEAD:<branch> refspec — worktree branches track origin/main, so a bare
-   # `git push` would target main and be rejected. See worktree-workflow Step 4.
-   git push -u origin HEAD:$(git branch --show-current)
-   git status  # MUST show "up to date with origin"
-   ```
-5. **Create PR** — Automatically when all gates pass:
-   ```bash
-   gh pr create --title "..." --body-file - <<'EOF'
-   ...
-   EOF
-   ```
-6. **Wait for CI checks** — Poll until all GitHub Actions checks pass:
-   ```bash
-   gh pr checks $(gh pr view --json number --jq '.number') --watch
-   ```
-   If checks fail, fix locally, commit, push, and wait again.
-7. **Clean up** - Clear stashes, prune remote branches
-8. **Verify** - All changes committed AND pushed AND CI passed
-9. **Hand off** - Inform the engineer that all checks passed and the work is ready for their review
-10. **Offer a session retrospective** - If this was the session's final piece of work, offer to run the `session-retrospective` skill to capture friction while it's fresh ("Want a quick retro on this session's friction?"). This is an offer, not a gate — skip if the engineer declines or if work continues into the next task.
-
-**CRITICAL RULES:**
-
-- **Never commit to `main`** — always create a feature branch
-- **Work is NOT ready for review until CI checks pass** — the quality gate catches local issues; CI catches environment-specific issues
-- NEVER stop before pushing - that leaves work stranded locally
-- NEVER say "ready to push when you are" - YOU must push
-- NEVER hand off until CI checks have passed
-- The engineer will explicitly tell you when the task is accomplished — "done" means "ready for your review"
-- If push fails, resolve and retry until it succeeds
+Work is **not done until CI passes on the PR and the engineer has reviewed it**.
+At the end of the session, offer to run the `session-retrospective` skill to
+capture friction while it's fresh.
 <!-- END BEADS INTEGRATION -->
