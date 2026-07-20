@@ -112,5 +112,7 @@ Code-recon findings (2026-07-20, on `ozu.6-closeout-e2e-cleanup` branch):
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-20
+- **Merged via:** PR #305 — https://github.com/fluxvale/fluxvale/pull/305
+- **Outcome:** Documented the post-ozu pod lifecycle (state enum + 3 AshOban triggers + "reconciler is single writer of `:running`") in `apps/platform/AGENTS.md`; fixed `pod.ex:46` moduledoc (`updated_at` → `deployed_at`); recorded retain decisions for `Deployment.wait_for_ready` and `PVC.wait_for_bound` (both test-only, retained as integration-test synchronization helpers). Staging E2E deferred to a separate `live-server-testing`-gated session. Completes the `fluxvale-ozu` epic (6/6).
