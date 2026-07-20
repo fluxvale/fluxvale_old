@@ -65,9 +65,22 @@ Splitting code from execution is the standard pattern for live-infra changes: th
 
 ### Gateway SSH host-key persistence (vfz.7 hardening, tracked here)
 
-- Add an `initContainer` to the gateway Deployment that runs `sftpgo gen host_keys` into `/var/lib/sftpgo/hostkeys/` (on the existing data PVC — no new volume needed), gated by `if [ ! -f /var/lib/sftpgo/hostkeys/ed25519 ]; then ...; fi` for idempotency.
-- Add env `SFTPGO_SFTPD__HOST_KEYS__0=/var/lib/sftpgo/hostkeys/ed25519`, `__1=rsa`, `__2=ecdsa` so SFTPGo loads persisted keys instead of regenerating.
+- **Use SFTPGo's native `checkHostKeyAutoGeneration`** (internal/sftpd/server.go:923) — set `SFTPGO_SFTPD__HOST_KEYS__0/1/2` to absolute paths on the data PVC and SFTPGo creates each key on first boot if missing (idempotent — guarded by `os.Stat ... ErrNotExist`).
+- **Basenames MUST be `id_rsa` / `id_ecdsa` / `id_ed25519`** (OpenSSH convention). SFTPGo's switch on `filepath.Base(k)` only accepts these three; any other basename is refused with `"non-existent host key will not be created"`.
+- **No initContainer.** An earlier draft used `sftpgo gen host_keys <dir>` in an initContainer, but automated review (PR #304) caught that `gen host_keys` is not a real SFTPGo subcommand (`internal/cmd/gen.go` registers no subcommands) — the initContainer would CrashLoopBackOff. SFTPGo's startup-time auto-generation is the supported path and needs no extra container.
+- Paths live at the PVC root (`/var/lib/sftpgo/id_*`) alongside the SQLite DB — the PVC root always exists, so no `mkdir` is needed.
 - This keeps client `known_hosts` stable across restarts and is a prerequisite for the `.3`/`.4` `fingerprints` hardening (sidecar host-key pinning) — a moving target would make pinning impossible.
+
+### UFW rule-type change is not idempotent (live-apply hazard)
+
+- `community.general.ufw` wraps the `ufw` CLI, which does NOT replace rules on rule-type change: issuing `ufw allow 22/tcp` while a `ufw limit 22/tcp` rule exists inserts a NEW rule rather than replacing the old one. UFW is first-match-wins, so the stale `limit` rule (from the pre-vfz.8 defaults) would keep rate-limiting the socat → NodePort 30022 hop, defeating the rationale for switching to `allow`.
+- **Live-apply remediation:** before re-running the `ufw` role against Netcup, manually delete the stale limit rule:
+  ```bash
+  ufw status numbered       # locate the stale "limit 22/tcp" entry
+  ufw delete <N>            # remove it (answer y)
+  ```
+  Then run the role; the new `allow` rule inserts cleanly. Verify post-run: `ufw status | grep -E '22/tcp|22222/tcp'` should show exactly one `22/tcp ALLOW` and one `22222/tcp LIMIT`.
+- Optional follow-up (out of scope here): make the ufw role self-heal stale rule types via an explicit `ufw --force delete limit 22/tcp` task gated on the configured rule differing.
 
 ### Out of scope (deferred)
 
@@ -105,11 +118,23 @@ Splitting code from execution is the standard pattern for live-infra changes: th
 - ✅ `ansible-lint roles/` — 0 failures, 0 warnings (47 files processed)
 - ✅ YAML syntax valid on all 7 changed files (PyYAML `safe_load_all`)
 
+**Runtime validation (2026-07-20, local kind):** After automated review caught two critical bugs in the initial draft (a non-existent `sftpgo gen host_keys` command in an initContainer + wrong key basenames), the fix was validated end-to-end on a local kind cluster.
+
+- ✅ Pod reaches `Ready` (no initContainer CrashLoopBackOff) — the fix dropped the broken initContainer entirely and uses SFTPGo's native `checkHostKeyAutoGeneration`.
+- ✅ SFTPGo auto-generated all three host keys on first boot at `/var/lib/sftpgo/{id_ed25519,id_rsa,id_ecdsa}` (verified via `ls` + gateway logs: `"No host keys configured and \"id_rsa\" does not exist; try to create a new host key"`). No `"non-existent host key will not be created"` warnings — basenames are correct.
+- ✅ **Persistence across restart**: force-deleted the pod, waited for a new one, captured fingerprints:
+  - RSA: `SHA256:Z6kLVf71g6VHZGIGGp4gRTstif3QlFWsS8CkIwCHjgo`
+  - ECDSA: `SHA256:DlSTKXKuCz3gEKfRm1PsAMZ5N8M/g8uKtQF/vVTFjc4`
+  - Ed25519: `SHA256:O6vs70NXdyQ/78XWx94hAWlg5HgWIM8Xzwz08I9cJKE`
+  After restart, the same three fingerprints loaded from the PVC — no regeneration. Restart logs show `"Host key ... loaded"` with NO `"does not exist; try to create"` messages.
+- ✅ Admin bootstrap via `secretKeyRef` + `SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN=true` works — logs show `"no admins found, try to create the default one"`. Idempotent on subsequent restarts.
+- ✅ SQLite data provider (`sftpgo.db`) persists on the PVC alongside the host keys.
+
 ### Live-apply (after merge, gated on permission)
 
 Sequencing matters — apply in this order:
 
-1. **Relocate server SSH → 22222.** Run the `ssh` + `ufw` + `fail2ban` roles with the new defaults. **Keep the current SSH session open**, test a NEW connection on 22222 from a second terminal, then update `inventory.yml` `ansible_port: 22222`. Only close the old session after the new one works.
+1. **Relocate server SSH → 22222.** Run the `ssh` + `ufw` + `fail2ban` roles with the new defaults. **Before the ufw role runs**, manually delete the stale `limit 22/tcp` rule left by the pre-vfz.8 defaults (UFW is first-match-wins and `community.general.ufw` doesn't replace rules on rule-type change — see Decisions): `ufw status numbered` → `ufw delete <N>`. **Keep the current SSH session open**, test a NEW connection on 22222 from a second terminal, then update `inventory.yml` `ansible_port: 22222`. Only close the old session after the new one works.
 2. **Add SFTP socat forward.** Run the `traefik_routing` role — it creates `traefik-port-forward-22.service` (socat :22 → :30022). Verify with `systemctl status traefik-port-forward-22` and `ss -tlnp | grep ':22 '`.
 3. **Apply the gateway Secret.** Run the `fnox` role (or just the fnox task for `sftpgo-gateway-admin`) — creates the K8s Secret in `platform` from Bitwarden.
 4. **Wire + sync Flux.** Push the merged commit; Flux reconciles `infra/flux/` → creates the gateway Deployment/Services/IngressRoute in `platform`. Verify with `kubectl -n platform get deploy,pod,svc,ingressroute -l app.kubernetes.io/name=sftpgo-gateway`.
