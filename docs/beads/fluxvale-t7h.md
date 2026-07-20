@@ -43,4 +43,7 @@ Scoping a test-inclusive typecheck revealed **64 errors across 12 test files**. 
 
 ## Completion
 
-_(filled on merge)_
+- **Status:** Closed
+- **Claimed at:** 2026-07-20
+- **Merged via:** PR #302 — https://github.com/fluxvale/fluxvale/pull/302
+- **Outcome:** Shipped the `typecheck:tests` scaffold (script + tsconfig) and fixed the 13 `deployed_at` errors caused by ozu.5. Codified the status-enum/transitional-set pattern in `apps/web/AGENTS.md`. Deferred the 51 pre-existing backlog errors to fluxvale-m9v. Closes both fluxvale-ei5 and fluxvale-t7h.
