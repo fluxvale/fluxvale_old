@@ -1,5 +1,11 @@
 # fluxvale-mfr — Trim AGENTS.md Phase 1: remove content duplicated in skills
 
+## Completion
+
+- **Status:** Closed
+- **Merged via:** PR #301 (pending review)
+- **Outcome:** AGENTS.md 546 → 461 lines (−85). Pure dedup — Starting Work, Session Completion, Platform coverage invocation, and Server Provisioning sections collapsed into pointers to existing skills. Phase 2 (test DB, FluxCD conventions, auth flow, Agent State Discipline) will be separate PRs.
+
 ## Goal
 
 Reduce AGENTS.md length by removing content that is already covered (often more thoroughly) in skills, replacing it with short pointer blocks. Phase 1 is **pure duplication removal** — no new skills are created (those are Phase 2).
