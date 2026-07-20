@@ -50,5 +50,6 @@ Phase 1 left 461 lines. Engineer review of the post-trim file surfaced 9 more re
 
 ## Completion
 
-- **Status:** In Progress
-- **Merged via:** (pending)
+- **Status:** Closed
+- **Merged via:** PR #306 (pending review)
+- **Outcome:** AGENTS.md 461 → 342 lines (−26%, −119 lines). apps/platform/AGENTS.md +24 lines (relocated Local Test Database). Net across both files: −95 lines. All 9 reductions applied; all skill-referenced anchors preserved.
