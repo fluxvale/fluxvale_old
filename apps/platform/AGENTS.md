@@ -472,6 +472,15 @@ If you skip step 1, the pods columns become nullable and undo the guardrail. If 
 
 This drift is the known cost of the derived-field pattern above; it is not a bug in your change.
 
+#### Adding a REAL new `pods` column (different from the unrelated-resource case)
+
+The rule above is for running codegen for an *unrelated* resource. When you are **adding a legitimate new column to `pods`** (e.g. `deployed_at`), you must commit a snapshot for it — otherwise the next codegen re-detects the new column as missing and re-emits its migration on every run. The codegen-generated snapshot will record your new column **and** the three derived-field columns as `allow_nil?: true` (the drift), so don't commit it verbatim:
+
+1. **Keep the generated migration** after stripping the `modify ... null: true` drift lines for `cluster_id`/`port`/`image` (so only your `add :new_column` remains).
+2. **Commit the generated snapshot, but hand-revert the three drift columns back to `allow_nil?: false`** — i.e. the snapshot should record your new column (`allow_nil?: true` for a nullable column) plus `cluster_id`/`port`/`image` still `allow_nil?: false`. This preserves the NOT NULL guardrails in Ash's source-of-truth while recording the new column.
+
+Verify with a follow-up `mix ash.codegen <name>` run: it should emit **only** the 3-column nullable drift migration (the unavoidable recurring drift above), **not** your new column. Concrete case: ozu.4 first deleted the whole regenerated snapshot (following the unrelated-resource rule) and the Ash review flagged that `deployed_at` needed a snapshot; the correct snapshot records `deployed_at` while keeping the three guardrail columns `allow_nil?: false`.
+
 ## Ash JSON:API Pitfalls
 
 ### Action arguments must have `public?: true`
