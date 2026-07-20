@@ -142,6 +142,30 @@ This repo uses **`:mimic`** (already a dependency) for all test mocking — neve
 - **Mocking third-party modules is expected here.** Modules the repo doesn't own (`Kubereq`, `Req`, `File`, `Kubereq.Kubeconfig`) are mocked freely — this is the established pattern, not a smell. Do NOT recommend "dependency injection" or "never mock modules you don't own" for this codebase.
 - **Mimic test modules use `async: true`.** Reserve `async: false` for GenServer / `Application`-env tests that mutate global state (e.g. `test/flux_vale/clients/k8s/client_test.exs`). `async: false` **breaks Mimic's per-process stub ownership** — under `async: false`, stubs raise `** (ArgumentError) Stub cannot be called by the current process. Only the global owner is allowed.` The `async: false` K8s Client test is *not* a Mimic test and is not a general convention.
 
+### Local Test Database
+
+The platform test suite needs PostgreSQL on `localhost:5432` with user/password `postgres`/`postgres` and database `flux_vale_test`. No dev `docker-compose.yml` ships it; start one with:
+
+```bash
+# --restart unless-stopped so the container survives host reboots and
+# transient kills (otherwise long sessions hit "couldn't be created: killed").
+docker run -d --restart unless-stopped --name fluxvale-test-pg \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=flux_vale_test -p 5432:5432 postgres:16-alpine
+```
+
+#### Never debug with `mix run -e` against `MIX_ENV=test`
+
+`mix run -e` writes directly to the database, bypassing the ExUnit sandbox. Any data it inserts persists and collides with future test runs, producing spurious failures that look like real regressions. To probe database behavior, write a one-off test (which runs in a sandboxed transaction) or use `iex -S mix` with explicit transaction wrapping.
+
+#### The test DB is shared across worktrees
+
+All worktrees share the same `fluxvale-test-pg` container and the same `flux_vale_test` database. If one worktree's migrations diverge from another's (e.g., a branch adds a column that `main` doesn't have yet), tests in the other worktree will fail with schema errors (constraint violations, missing columns). Reset when schema errors appear after switching worktrees:
+
+```bash
+MIX_ENV=test mix ecto.drop && MIX_ENV=test mix ecto.create && MIX_ENV=test mix ash.migrate
+```
+
 <!-- phoenix:elixir-end -->
 
 <!-- phoenix:phoenix-start -->

@@ -92,36 +92,15 @@ A CI job (`types-staleness` in `.github/workflows/openapi-diff.yml`) regenerates
 
 #### Regenerate from a clean build
 
-**Always run `mix clean && mix compile` in `apps/platform` before `npm run generate-types`.** A stale `_build` can produce a `types.ts` that disagrees with CI (which builds from clean). The OpenAPI spec sweeps every resource reachable from the JSON:API router's domains (`Infrastructure`, `Catalog`); non-JSON:API resources (User, Token, Organization) appear as anonymous `""` schemas whose contents depend on enumeration order — which differs between a stale and a clean build. If you see a non-empty `types.ts` diff after adding a non-JSON:API resource, verify with a clean rebuild before committing.
+**Always run `mix clean && mix compile` in `apps/platform` before `npm run generate-types`.** A stale `_build` produces a `types.ts` that disagrees with CI (which builds from clean): the spec sweeps every resource reachable from the JSON:API router's domains (`Infrastructure`, `Catalog`), and non-JSON:API resources (User, Token, Organization) appear as anonymous `""` schemas whose contents depend on enumeration order. If you see a non-empty `types.ts` diff after adding a non-JSON:API resource, verify with a clean rebuild before committing.
 
 #### Reachability pulls resources into the spec
 
-To keep a new resource **out** of the OpenAPI spec, do **not** make it reachable from `Infrastructure`/`Catalog`. For example, adding a relationship from `User` (reachable via `Pod → user`) to a new non-JSON:API resource pulls that resource into the spec and triggers `types.ts` churn.
+To keep a new resource **out** of the spec, do **not** make it reachable from `Infrastructure`/`Catalog` — e.g. adding a relationship from `User` (reachable via `Pod → user`) to a new non-JSON:API resource pulls that resource in and triggers `types.ts` churn.
 
 ## Development Commands
 
-### Platform (Phoenix)
-
-```bash
-cd apps/platform
-mix deps.get          # Install dependencies
-mix phx.server        # Start dev server (port 4000)
-mix test              # Run tests
-mix coveralls.json    # Run tests with coverage
-mix lint.ci           # Run linting
-```
-
-### Web (React)
-
-```bash
-cd apps/web
-npm install           # Install dependencies
-npm run dev           # Start dev server (port 3000)
-npm run test          # Run tests
-npm run test:coverage # Run tests with coverage
-npm run ci            # Full CI check (lint + format + typecheck + test + build)
-npm run generate-types # Generate types from OpenAPI
-```
+See the [Quick Reference](#quick-reference) table below for per-app commands (Platform, Web, Infrastructure). Always run from the appropriate app directory — never install deps at the monorepo root.
 
 ## CI/CD Structure
 
@@ -164,13 +143,7 @@ The CI uses a hierarchical workflow pattern:
 
 #### Dev Mode (No Authentik Required)
 
-Dev-login bypass is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. Without it, the app uses Authentik OIDC (the default).
-
-1. Login page calls `POST /api/auth/dev-login` instead of OIDC redirect
-2. Backend creates/finds `dev@fluxvale.com` user, sets session cookie
-3. All subsequent API calls work identically to production
-
-Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. Without it, the app uses Authentik OIDC (the default).
+Dev-login bypass is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. Without it, the app uses Authentik OIDC (the default). In dev mode, the login page calls `POST /api/auth/dev-login`, the backend creates/finds `dev@fluxvale.com` and sets a session cookie, and all subsequent API calls work identically to production.
 
 ## Navigating the Codebase
 
@@ -210,15 +183,11 @@ Dev-login is **opt-in** — set `VITE_AUTH_MODE=dev` in `apps/web/.env.local`. W
 
 When writing HelmRelease manifests in `infra/flux/base/helm/`:
 
-- **Chart name is bare**, not `<repo>/<chart>`. The `sourceRef` HelmRepository provides the repo; the `chart` field is just the chart name.
-  - Correct: `chart: traefik`
-  - Wrong: `chart: traefik/traefik`
-- **Always set `spec.releaseName`** when adopting an existing manual Helm release. FluxCD defaults to `<namespace>-<metadata.name>`, which creates a duplicate release instead of adopting the original.
-  - Correct: `releaseName: traefik` (matches the existing `helm install traefik ...`)
-  - Wrong: omit `releaseName` (FluxCD creates `platform-traefik`)
-- **HelmRepositories live in `flux-system`** namespace so all HelmReleases across namespaces can reference them.
-- **Sensitive values use `valuesFrom`** with `kind: Secret` — never inline secrets in the HelmRelease `spec.values`.
-- **`infra/flux/base/` is final — there is no kustomize overlay layer.** `infra/flux/staging/` and `production/` are standalone namespace-scoped resources (their `kustomization.yaml` sets `namespace:` directly), NOT patches over `base/`. So a `base/` manifest is the final manifest; it cannot rely on an overlay injecting fields later. Put env-spanning config (e.g. Traefik middlewares) directly in `base/`, scoped to the namespace the resource lands in — see `infra/flux/base/apps/*-middleware.yaml` and `infra/flux/base/sftpgo-gateway/middlewares.yaml`. (The Traefik HelmRelease has no global `web`→`websecure` redirect, so a route that omits `redirect-https` ships plaintext.)
+- **Chart name is bare** (`chart: traefik`, not `chart: traefik/traefik`) — the `sourceRef` HelmRepository provides the repo.
+- **Always set `spec.releaseName`** when adopting an existing manual release (`releaseName: traefik`, not the default `<namespace>-<metadata.name>`).
+- **HelmRepositories live in `flux-system`** so all HelmReleases across namespaces can reference them.
+- **Secrets use `valuesFrom: kind: Secret`** — never inline in `spec.values`.
+- **`infra/flux/base/` is final** — there is no kustomize overlay layer. `staging/` and `production/` are standalone namespace-scoped resources, not patches over `base/`. Put env-spanning config (e.g. Traefik middlewares) directly in `base/`, scoped to the namespace the resource lands in. The Traefik HelmRelease has no global `web`→`websecure` redirect, so a route that omits `redirect-https` ships plaintext.
 
 #### Server Provisioning with Ansible
 
@@ -226,16 +195,7 @@ See the `ansible-provisioning` skill for the end-to-end workflow (inventory setu
 
 ## Architecture Decision Records
 
-Key architectural decisions are documented in `.agent_notes/docs/`:
-
-- `02_k8s_integration.md` — Kubernetes integration epic (cluster provisioning, GitOps, deployment pipeline)
-- `04_job_queue.md` — Job queue design for background processing
-
-Other docs:
-
-- `00_scratchpad.md` — Design notes and scratchpad
-- `01_ticket_overview.md` — Ticket tracking and planning
-- `03_deployment.md` — Deployment strategies and considerations
+Key architectural decisions live in `.agent_notes/docs/` — notably `02_k8s_integration.md` (K8s epic), `04_job_queue.md` (background jobs), plus `00_scratchpad.md`, `01_ticket_overview.md`, and `03_deployment.md`.
 
 ## Quick Reference
 
@@ -259,32 +219,11 @@ Other docs:
 
 ### Local test database
 
-The platform test suite (`apps/platform`) needs PostgreSQL on `localhost:5432` with user/password `postgres`/`postgres` and database `flux_vale_test`. No dev `docker-compose.yml` ships it; start one with:
-
-```bash
-# --restart unless-stopped so the container survives host reboots and
-# transient kills (otherwise long sessions hit "couldn't be created: killed").
-docker run -d --restart unless-stopped --name fluxvale-test-pg \
-  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=flux_vale_test -p 5432:5432 postgres:16-alpine
-```
-
-#### Never debug with `mix run -e` against `MIX_ENV=test`
-
-`mix run -e` writes directly to the database, bypassing the ExUnit sandbox. Any data it inserts persists and collides with future test runs, producing spurious failures that look like real regressions. To probe database behavior, write a one-off test (which runs in a sandboxed transaction) or use `iex -S mix` with explicit transaction wrapping.
-
-#### The test DB is shared across worktrees
-
-All worktrees share the same `fluxvale-test-pg` container and the same `flux_vale_test` database. If one worktree's migrations diverge from another's (e.g., a branch adds a column that `main` doesn't have yet), tests in the other worktree will fail with schema errors (constraint violations, missing columns). If tests fail with unexpected schema errors after switching worktrees, reset the database:
-
-```bash
-cd apps/platform
-MIX_ENV=test mix ecto.drop && MIX_ENV=test mix ecto.create && MIX_ENV=test mix ash.migrate
-```
+Platform tests need a local PostgreSQL — see `apps/platform/AGENTS.md` (`Local Test Database` under Test guidelines) for the `docker run` command and the **never debug with `mix run -e` against `MIX_ENV=test`** rule. Note: the `flux_vale_test` database is shared across all worktrees, so migration divergence between branches causes spurious schema errors.
 
 ## Agent State Discipline
 
-**Never assert the existence or absence of a PR, branch, or beads issue from memory.** In a long session, earlier turns fall out of context. Before answering "did we open a PR?" / "is there a branch for X?" / "let's start a PR", verify first and trust the tooling over memory:
+**Never assert the existence or absence of a PR, branch, or beads issue from memory** — in a long session, earlier turns fall out of context. Verify first and trust the tooling:
 
 ```bash
 gh pr list --state all --head <branch>     # or: gh pr list --author @me
@@ -293,48 +232,14 @@ git branch -a                              # all branches
 bd show <id>                               # beads issue + see its task doc
 ```
 
-- **Record PR state durably.** The moment a PR is created, write its number/URL into the beads task doc's `Completion` block (e.g. `docs/beads/fluxvale-<id>.md`) so it survives context truncation. **Mark it `Status: Closed` immediately** (not "In Progress") — the PR number is known and merge is the expected outcome. This avoids a post-approval doc edit that re-triggers CI and blocks the merge (the fluxvale-422 friction). If the PR is later rejected, correct the doc then.
-- **Drive to a merged PR, not green local gates.** After every fix-and-push, re-state the PR's state (pending CI / failing / green / merged) and the next step. Never end a turn on a raw CI-log dump without commentary and a plan. The work is not done until the PR is merged (or explicitly handed off for the engineer's merge).
+- **Record PR state durably.** The moment a PR is created, write its number/URL into the beads task doc's `Completion` block (`docs/beads/fluxvale-<id>.md`) and mark it `Status: Closed` immediately — this survives context truncation and avoids a post-approval doc edit that re-triggers CI and blocks merge (the fluxvale-422 friction). Correct the doc later if the PR is rejected.
+- **Drive to a merged PR, not green local gates.** After every fix-and-push, re-state the PR's state (pending CI / failing / green / merged) and the next step. Never end a turn on a raw CI-log dump. Work is not done until the PR is merged (or explicitly handed off for the engineer's merge).
 
 ## Live Server Execution Rule (Hard / Mandatory)
 
-**You MUST ask for explicit user permission before executing any command that modifies a live server.**
+**Ask explicit user permission before any command that modifies a live (non-local) server.** This covers `tofu apply`, `kubectl apply` / `helm install|upgrade` against a non-local cluster, Ansible without `--check` against a remote host, any SSH command that mutates state, and remote DB migrations. Dry-runs (`--check`, `tofu plan`, `kubectl --dry-run`), read-only inspection, and local-only execution (kind cluster, localhost) do **not** require permission.
 
-This rule applies to any remote execution that changes state on a real server (production, staging, or any infrastructure not running on your local machine).
-
-### What Requires Permission
-
-- Running Ansible playbooks without `--check` against a remote host
-- `tofu apply` or any infrastructure-as-code apply operation
-- `kubectl apply`, `helm install/upgrade` against a non-local cluster
-- Any SSH command that modifies files, installs software, or restarts services
-- Any database migration or schema change on a remote database
-
-### What Does NOT Require Permission
-
-- **Dry-run / check mode** (`ansible-playbook --check`, `tofu plan`, `kubectl --dry-run`)
-- **Read-only inspection** (`kubectl get`, `ssh ... cat`, `systemctl status`)
-- **Local-only execution** (kind cluster, local Docker, localhost)
-
-### The Permission Protocol
-
-Before executing live, you must:
-
-1. **Load the `live-server-testing` skill** if it is not already active.
-2. **Present a clear summary** of what will change:
-   - Which server(s) are affected
-   - What commands will run
-   - What the expected outcome is
-   - What the rollback plan is
-3. **Ask explicitly:** "Do I have permission to execute these changes on the live server?"
-4. **Wait for explicit confirmation.** Do not proceed on assumptions, implied consent, or "go ahead" in a different context.
-5. **If denied or unclear:** Stick to dry-run only and report the results.
-
-### Why This Rule Exists
-
-The `live-server-testing` skill covers _how_ to execute safely (check mode, backups, validation). This rule covers _whether_ you are allowed to execute at all. Both are mandatory.
-
-**Violation example:** Running `ansible-playbook` without `--check` against a production server without asking first — even if the playbook is correct — is a policy violation because the user may have constraints you are unaware of (maintenance windows, other pending changes, observability concerns).
+The `live-server-testing` skill covers _how_ to execute safely (check mode, backups, validation); this rule covers _whether_ you may execute at all. Both are mandatory — load the skill before any live operation.
 
 ### Skill Mapping
 
@@ -394,44 +299,18 @@ After `bd bootstrap`, run `bd prime` to load project context, then `bd ready` to
 
 ## Agent Skills
 
-This repo includes agent skills in `.agents/skills/` that extend AI assistant capabilities with project-specific workflows.
-
-### Available Skills
-
-| Skill                    | Location                               | Purpose                                                                                                                                                                |
-| ------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **quality-gate**         | `.agents/skills/quality-gate/`         | Quality gate checklist: tests, coverage, linting, beads sync, docs verification                                                                                        |
-| **branch-hygiene**       | `.agents/skills/branch-hygiene/`       | Prevents branch pollution and unauthorized merges                                                                                                                      |
-| **pr-approval**          | `.agents/skills/pr-approval/`          | End-to-end PR approval and merge workflow                                                                                                                              |
-| **task-planning**        | `.agents/skills/task-planning/`        | Enforces planning documents in `docs/beads/` before implementation starts                                                                                              |
-| **create-epic**          | `.agents/skills/create-epic/`          | Creates beads epics with sub-tasks: epic + children, dependency wiring, all N+1 planning docs, and supersession                                                        |
-| **ansible-provisioning** | `.agents/skills/ansible-provisioning/` | Server provisioning with Ansible: inventory setup, SSH verification, playbook execution                                                                                |
-| **live-server-testing**  | `.agents/skills/live-server-testing/`  | Safety-first workflow for testing infrastructure against live servers                                                                                                  |
-| **authentik-branding**   | `.agents/skills/authentik-branding/`   | Theming/branding the Authentik instance via Terraform: brand resource, the tofu credentials workflow, and the PatternFly CSS-variable accent technique                 |
-| **tofu-workflow**        | `.agents/skills/tofu-workflow/`        | Running OpenTofu in the repo: the opentofu dirs, the fnox/Bitwarden credentials workflow for remote backends, the R2 state backend, and the live-apply permission gate |
-| **worktree-workflow**    | `.agents/skills/worktree-workflow/`    | Always use git worktrees for task isolation — each task gets its own directory + branch, keeping main clean and enabling parallel work                                 |
-| **session-retrospective** | `.agents/skills/session-retrospective/` | Post-session friction review — scans a just-finished session for process/tooling gaps, buckets each by fix-layer (skill/AGENTS.md/CI/code), and files beads issues for durable fixes |
+Agent skills live in `.agents/skills/` — they are injected automatically into the agent's context at runtime (see the `<available_skills>` block), so you don't need to memorize the list. Match the situation to the skill name; the [Skill Mapping](#skill-mapping) table below is the routing table.
 
 ### Installing Skills
 
-To make skills available to your agent, symlink them into your local skills directory:
-
 ```bash
-# For Claude Code / Claude Desktop
-make setup-agent-skills
-
-# For other agent frameworks, copy or link to their skill path
+make setup-agent-skills   # Claude Code / Claude Desktop
+# Other agents: copy or symlink `.agents/skills/<name>/` into the agent's skill path
 ```
-
-Once installed, the skill activates automatically when you ask to commit, push, or finish work.
 
 ### Skill Philosophy
 
-Skills are **code-reviewed, versioned, and shared** just like any other project asset. If you improve a skill:
-
-1. Edit the skill in `.agents/skills/<name>/`
-2. Commit the change alongside the work that required the skill update
-3. Other engineers get the improved workflow on next pull
+Skills are **code-reviewed, versioned, and shared** just like any other project asset. To improve one, edit it in `.agents/skills/<name>/`, commit the change alongside the work that required it, and other engineers get the improved workflow on next pull.
 
 ## Starting Work
 
