@@ -7,6 +7,7 @@ describe("PodStatusBadge", () => {
   const statuses: { status: PodStatus; label: string }[] = [
     { status: "pending", label: "Pending" },
     { status: "deploying", label: "Deploying" },
+    { status: "starting", label: "Starting" },
     { status: "running", label: "Running" },
     { status: "stopped", label: "Stopped" },
     { status: "error", label: "Error" },

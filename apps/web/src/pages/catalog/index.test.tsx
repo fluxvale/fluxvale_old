@@ -326,6 +326,7 @@ describe("CatalogPage", () => {
       subdomain: "my-nginx",
       status: "running",
       status_message: null,
+      deployed_at: null,
       cpu_cores: "0.5",
       memory_mb: 256,
       storage_gb: 0,

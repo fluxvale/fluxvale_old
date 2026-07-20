@@ -45,13 +45,14 @@ const mockPod = {
   subdomain: "test-pod",
   status: "running" as const,
   status_message: null,
+  deployed_at: "2026-05-04T12:30:00Z",
   cpu_cores: "0.5",
   memory_mb: 256,
   storage_gb: 0,
   env_vars: { KEY: "value" },
   namespace: "app-pod-1",
   inserted_at: "2026-05-04T12:00:00Z",
-  updated_at: "2026-05-04T12:00:00Z",
+  updated_at: "2026-05-04T12:30:00Z",
   clusterId: "cluster-1",
   userId: "user-1",
 };
@@ -251,6 +252,49 @@ describe("PodDetailPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Resources")).toBeInTheDocument();
     });
+  });
+
+  it("renders deployed_at in the timeline when set", async () => {
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: mockPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Deployed")).toBeInTheDocument();
+    });
+  });
+
+  it("omits deployed_at from the timeline when null", async () => {
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: { ...mockPod, deployed_at: null, status: "pending" },
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("Timeline")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Deployed")).not.toBeInTheDocument();
   });
 
   it("renders auth error state with retry button", () => {

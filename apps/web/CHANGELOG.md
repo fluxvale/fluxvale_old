@@ -23,6 +23,7 @@ and this project uses date-based sections instead of semantic versions.
 
 ### Fixed
 
+- Pod status badge now reflects real readiness — a new `starting` state is shown between `deploying` and `running`, status polling continues until the pod is actually serving traffic, and the detail page surfaces `deployed_at` in the timeline. Previously the badge flipped to `running` the moment Kubernetes acknowledged the manifest, before the container was listening
 - Form validation errors from the API now name the failing field — JSON:API error `source.pointer` (e.g. `/data/attributes/user_id`) is parsed and prefixed to the detail, so users see "user_id is required" instead of a bare "is required"
 - Logout silently re-authenticated the user instead of ending the session — `useLogout` cleared the auth cache before navigating, which triggered a race condition where `useRequireAuth` redirected to `/login` and the `LoginPage` auto-redirected to OIDC login before the Authentik end-session URL could load
 - Logout redirect to Authentik used a generic end-session URL instead of the application-specific one — the `AUTHENTIK_BASE_URL` env var must now include the full OIDC application path (e.g. `https://id.fluxvale.com/application/o/fluxvale-staging`)

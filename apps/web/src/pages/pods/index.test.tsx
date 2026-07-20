@@ -33,6 +33,7 @@ const mockPods = [
     subdomain: "test-1",
     status: "running" as const,
     status_message: null,
+    deployed_at: null,
     cpu_cores: "0.5",
     memory_mb: 256,
     storage_gb: 0,
@@ -52,6 +53,7 @@ const mockPods = [
     subdomain: "test-2",
     status: "stopped" as const,
     status_message: null,
+    deployed_at: null,
     cpu_cores: "0.25",
     memory_mb: 128,
     storage_gb: 0,
@@ -188,6 +190,20 @@ describe("PodListPage", () => {
   it("shows polling indicator when pods are in transitional states", async () => {
     vi.mocked(hooks.usePods).mockReturnValue({
       data: [{ ...mockPods[0], status: "deploying" as const }],
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePods>);
+
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<PodListPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByText("Polling for status updates...")).toBeInTheDocument();
+    });
+  });
+
+  it("shows polling indicator when pods are in the starting state", async () => {
+    vi.mocked(hooks.usePods).mockReturnValue({
+      data: [{ ...mockPods[0], status: "starting" as const }],
       isLoading: false,
     } as unknown as ReturnType<typeof hooks.usePods>);
 

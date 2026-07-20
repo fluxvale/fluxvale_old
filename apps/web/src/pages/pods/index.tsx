@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Boxes } from "lucide-react";
 import { useRequireAuth } from "@/features/auth";
 import { usePods } from "@/api/hooks";
+import { TRANSITIONAL_POD_STATUSES } from "@/api/pod-types";
 import { PodCard, PodActionsProvider } from "@/features/pods";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
@@ -25,7 +26,7 @@ export function PodListPage() {
 
   // Show polling indicator when any pods are in transitional states
   const hasTransitionalPods =
-    pods?.some((p) => ["pending", "deploying"].includes(p.status)) ?? false;
+    pods?.some((p) => TRANSITIONAL_POD_STATUSES.includes(p.status)) ?? false;
 
   // Loading state within authenticated layout
   if (isLoading) {
