@@ -262,7 +262,9 @@ Other docs:
 The platform test suite (`apps/platform`) needs PostgreSQL on `localhost:5432` with user/password `postgres`/`postgres` and database `flux_vale_test`. No dev `docker-compose.yml` ships it; start one with:
 
 ```bash
-docker run -d --name fluxvale-test-pg \
+# --restart unless-stopped so the container survives host reboots and
+# transient kills (otherwise long sessions hit "couldn't be created: killed").
+docker run -d --restart unless-stopped --name fluxvale-test-pg \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=flux_vale_test -p 5432:5432 postgres:16-alpine
 ```
