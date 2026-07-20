@@ -75,5 +75,9 @@ This task is docs-only — no behavior change.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-20
+- **Merged via:** PR #297
+- **Outcome:** Added "Ash Resource Module Quirks" section to `apps/platform/AGENTS.md`
+  documenting the three Token-related friction points from `fluxvale-syz`, with
+  the canonical `Identity.Operations.prune_expired_tokens/1` cited as reference.
