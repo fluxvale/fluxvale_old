@@ -296,6 +296,18 @@
       "size": null,
       "source": "app_version_id",
       "type": "uuid"
+    },
+    {
+      "allow_nil?": true,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "running_since",
+      "type": "utc_datetime_usec"
     }
   ],
   "base_filter": null,

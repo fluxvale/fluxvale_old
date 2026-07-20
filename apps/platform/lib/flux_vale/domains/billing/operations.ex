@@ -12,9 +12,12 @@ defmodule FluxVale.Billing.Operations do
   wallets.
   """
 
+  alias FluxVale.Accounts.Membership
   alias FluxVale.Accounts.Organization
   alias FluxVale.Billing.CreditTransaction
+  alias FluxVale.Billing.UsageRecord
   alias FluxVale.Billing.Wallet
+  alias FluxVale.Infrastructure.Pod
 
   require Ash.Query
 
@@ -114,6 +117,86 @@ defmodule FluxVale.Billing.Operations do
     post(wallet, :credit, amount, :welcome)
   end
 
+  ## Usage metering
+
+  @doc """
+  Settles usage for a single running Pod.
+
+  Computes the billable hours across the three allocation dimensions
+  (cpu/ram/storage) for the interval `[pod.running_since, now]`, converts them
+  to an integer credit spend via the configured rate table, posts a `:usage`
+  `:uncredit` against the owning org's `Wallet`, and writes a `UsageRecord`
+  linking the resulting `CreditTransaction`.
+
+  This function does **not** mutate the Pod. The caller — the Pod's
+  `:settle_usage` action change (periodic) or the stop-transition change — is
+  responsible for advancing `:running_since` to the returned `:period_end` (or
+  clearing it on stop). The deduction and the caller's `running_since` advance
+  commit atomically together: `settle_pod/1`'s `Ash.create` calls run inside
+  the calling action's transaction, so a failed commit rolls back both the
+  deduction and (by leaving `running_since` un-advanced) prevents a re-charge
+  on the next tick.
+
+  Returns:
+    - `{:ok, %{period_end: dt, usage_record: rec}}` on a successful settlement
+    - `{:ok, :noop}` when the pod is not billable this period (no
+      `running_since`, non-positive elapsed, or zero computed credits)
+    - `{:error, term()}` on failure
+
+  System operation — runs with `authorize?: false`.
+  """
+  @spec settle_pod(Pod.t()) :: {:ok, map()} | {:ok, :noop} | {:error, term()}
+  def settle_pod(%Pod{running_since: nil}) do
+    {:ok, :noop}
+  end
+
+  def settle_pod(%Pod{running_since: running_since} = pod) do
+    # Acquire a transaction-scoped advisory lock keyed on the pod so concurrent
+    # settlement paths (the periodic :settle_usage trigger vs a stop/error
+    # transition) serialize. Without this, both could read the same
+    # running_since and compute/insert deductions for overlapping intervals
+    # before either acquires the pod row lock on commit — double-charging. The
+    # lock is held until the calling action's transaction commits (or the
+    # ExUnit sandbox txn, in tests).
+    FluxVale.Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [pod.id])
+
+    period_end = DateTime.utc_now()
+
+    if DateTime.after?(period_end, running_since) do
+      usage = usage_for(pod, running_since, period_end)
+
+      if usage.credits > 0 do
+        settle_interval(pod, running_since, period_end, usage)
+      else
+        {:ok, :noop}
+      end
+    else
+      {:ok, :noop}
+    end
+  end
+
+  @doc """
+  Computes the billable usage for a Pod over `[period_start, period_end]`.
+
+  Returns a map with the three dimension-hours (Decimal) and the integer credit
+  spend (ceiling of rate×hours). Deterministic in its inputs given the current
+  `:usage_rates` config (it reads app env, so changing the rate table between
+  calls changes the result). Exposed so metering math is precisely testable and so `bzf.6` (invoices/reports) can recompute usage from
+  stored period bounds without re-running the deduction.
+  """
+  @spec usage_for(Pod.t(), DateTime.t(), DateTime.t()) :: map()
+  def usage_for(%Pod{} = pod, period_start, period_end) do
+    hours = compute_hours(pod, period_start, period_end)
+    credits = compute_credits(hours)
+
+    %{
+      cpu_hours: hours.cpu_hours,
+      ram_hours: hours.ram_hours,
+      storage_hours: hours.storage_hours,
+      credits: credits
+    }
+  end
+
   ## Internals
 
   defp signed_amount(:credit, amount), do: abs(amount)
@@ -171,5 +254,119 @@ defmodule FluxVale.Billing.Operations do
       idempotency_key: key
     })
     |> Ash.create(authorize?: false)
+  end
+
+  ## Usage metering internals
+
+  # Posts the :usage uncredit and writes the UsageRecord in a single transaction
+  # so the deduction and its audit record commit atomically (and roll back
+  # together on failure). When called inside a Pod action's transaction, this
+  # nests as a savepoint — still atomic with the caller's running_since advance.
+  # Posts the :usage uncredit and writes the UsageRecord. No explicit
+  # transaction here: settle_pod/1 is always invoked from within a Pod action
+  # (the :settle_usage trigger action, or the stop :update_status transition),
+  # whose own transaction makes the deduction, the UsageRecord, and the
+  # caller's running_since advance atomic together. In tests the ExUnit sandbox
+  # provides the same. A failure rolls back all three, so a retried job re-settles
+  # the same interval without double-charging.
+  defp settle_interval(pod, period_start, period_end, usage) do
+    idempotency_key = "pod:#{pod.id}:#{DateTime.to_iso8601(period_end)}"
+
+    with {:ok, wallet} <- pod_wallet(pod),
+         {:ok, txn} <-
+           post(wallet, :uncredit, usage.credits, :usage, idempotency_key: idempotency_key),
+         {:ok, usage_record} <-
+           create_usage_record(pod, wallet, txn, period_start, period_end, usage, idempotency_key) do
+      {:ok, %{period_end: period_end, usage_record: usage_record}}
+    end
+  end
+
+  defp create_usage_record(pod, wallet, txn, period_start, period_end, usage, idempotency_key) do
+    UsageRecord
+    |> Ash.Changeset.for_create(:create, %{
+      pod_id: pod.id,
+      wallet_id: wallet.id,
+      period_start: period_start,
+      period_end: period_end,
+      cpu_hours: usage.cpu_hours,
+      ram_hours: usage.ram_hours,
+      storage_hours: usage.storage_hours,
+      credits: usage.credits,
+      credit_transaction_id: txn.id,
+      idempotency_key: idempotency_key
+    })
+    |> Ash.create(authorize?: false)
+  end
+
+  # Resolves the Wallet for a Pod's owner: pod → user → membership → org → wallet.
+  # MVP assumes one personal org per user (provisioned at signup); the first
+  # membership is that org. Returns {:error, _} (not a raise) so settle_pod/1
+  # honors its spec and callers (e.g. the stop transition) can degrade safely.
+  defp pod_wallet(%Pod{user_id: user_id}) do
+    case org_for_user(user_id) do
+      nil -> {:error, :no_org_for_user}
+      # coveralls-ignore-next-line - defensive: DB read failure during wallet resolution
+      {:error, _reason} = error -> error
+      %Organization{} = org -> ensure_wallet(org)
+    end
+  end
+
+  defp org_for_user(user_id) do
+    query =
+      Membership
+      |> Ash.Query.for_read(:read, %{})
+      |> Ash.Query.filter(user_id == ^user_id)
+      |> Ash.Query.limit(1)
+
+    with {:ok, [membership | _rest]} <- Ash.read(query, authorize?: false),
+         {:ok, org} <- Organization.get_by_id(membership.organization_id, authorize?: false) do
+      org
+    else
+      {:ok, []} -> nil
+      # coveralls-ignore-next-line - defensive: DB read failure during org resolution
+      {:error, _reason} = error -> error
+    end
+  end
+
+  defp compute_hours(pod, period_start, period_end) do
+    elapsed_seconds = DateTime.diff(period_end, period_start, :second)
+
+    elapsed_hours =
+      elapsed_seconds
+      |> Decimal.new()
+      |> Decimal.div(Decimal.new(3600))
+
+    cpu_hours = Decimal.mult(pod.cpu_cores, elapsed_hours)
+
+    ram_hours =
+      pod.memory_mb
+      |> Decimal.new()
+      |> Decimal.div(Decimal.new(1024))
+      |> Decimal.mult(elapsed_hours)
+
+    storage_hours =
+      pod.storage_gb
+      |> Decimal.new()
+      |> Decimal.mult(elapsed_hours)
+
+    %{cpu_hours: cpu_hours, ram_hours: ram_hours, storage_hours: storage_hours}
+  end
+
+  defp compute_credits(hours) do
+    rates = usage_rates()
+
+    hours.cpu_hours
+    |> Decimal.mult(Decimal.new(rates[:cpu]))
+    |> Decimal.add(Decimal.mult(hours.ram_hours, Decimal.new(rates[:ram])))
+    |> Decimal.add(Decimal.mult(hours.storage_hours, Decimal.new(rates[:storage])))
+    |> Decimal.round(0, :ceiling)
+    |> Decimal.to_integer()
+  end
+
+  defp usage_rates do
+    # Required config — defaults live in config.exs (single source), overridden
+    # per-env in runtime.exs. fetch_env!/1 fails loudly if it's ever unset,
+    # rather than silently falling back to a duplicated default here.
+    Application.fetch_env!(:flux_vale, :usage_rates)
   end
 end

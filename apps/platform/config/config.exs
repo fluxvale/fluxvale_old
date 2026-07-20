@@ -85,6 +85,9 @@ config :flux_vale,
     FluxVale.Billing
   ],
   welcome_credit_amount: 300,
+  # Usage metering rates: credits per unit-hour (1 credit = 1 USD cent).
+  # cpu = per core-hour, ram = per GB-hour, storage = per GB-hour. See fluxvale-bzf.4.
+  usage_rates: [cpu: 60, ram: 3, storage: 1],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure Elixir's Logger
