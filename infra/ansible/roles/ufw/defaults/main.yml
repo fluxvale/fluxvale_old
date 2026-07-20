@@ -6,8 +6,14 @@ ufw_default_incoming: deny
 ufw_default_outgoing: allow
 
 # Allowed ports
+# Port 22 now serves SFTP via socat → NodePort 30022 (sftpgo-gateway-sftp,
+# vfz.7/.8). The host's own SSH moved to 22222 (see roles/ssh). The 22 entry
+# uses `allow` (not `limit`) — SFTPGo handles its own rate limiting, and `limit`
+# would throttle the socat hop rather than the real client. SSH on 22222 keeps
+# `limit` for brute-force protection (fail2ban complements this).
 ufw_allowed_ports:
-  - { port: 22, proto: tcp, rule: limit, comment: "SSH with rate limiting" }
+  - { port: 22, proto: tcp, rule: allow, comment: "SFTP gateway (socat → NodePort 30022)" }
+  - { port: 22222, proto: tcp, rule: limit, comment: "SSH with rate limiting" }
   - { port: 80, proto: tcp, rule: allow, comment: "HTTP" }
   - { port: 443, proto: tcp, rule: allow, comment: "HTTPS" }
   - { port: 8080, proto: tcp, rule: allow, comment: "Staging HTTP" }

@@ -30,6 +30,11 @@ fnox_platform_secrets:
     profile: "infrastructure"
     fnox_key: AUTHENTIK_SECRET_KEY
     k8s_key: AUTHENTIK_SECRET_KEY
+  - name: sftpgo-gateway-admin
+    namespace: platform
+    profile: "infrastructure"
+    fnox_key: SFTPGO_DEFAULT_ADMIN_PASSWORD
+    k8s_key: SFTPGO_DEFAULT_ADMIN_PASSWORD
 
 # Application secrets (multi-key) to create as Kubernetes Secrets
 # These are created in app namespaces and retrieved from Bitwarden via fnox.

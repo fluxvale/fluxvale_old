@@ -2,7 +2,10 @@
 # defaults file for ssh
 
 # SSH daemon configuration
-ssh_port: 22
+# Port 22 was freed for the SFTP gateway (vfz.7/.8 — socat → NodePort 30022 →
+# sftpgo-gateway-sftp). Server SSH moved off 22 to avoid the host-port conflict.
+# Apply order matters: this must take effect BEFORE traefik_routing binds :22.
+ssh_port: 22222
 ssh_listen_address:
   - "0.0.0.0"
   - "::"

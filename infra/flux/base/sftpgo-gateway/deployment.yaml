@@ -41,6 +41,34 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+      # Generate SFTP host keys once, on the data PVC, so they persist across
+      # restarts (vfz.8). Idempotent: skips generation if the ed25519 key is
+      # already present. The main container loads them via SFTPGO_SFTPD__HOST_KEYS.
+      initContainers:
+        - name: generate-host-keys
+          image: ghcr.io/drakkan/sftpgo:v2.7.4-alpine
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              if [ -f /var/lib/sftpgo/hostkeys/ed25519 ]; then
+                echo "SFTP host keys already present, skipping generation."
+                exit 0
+              fi
+              echo "Generating SFTP host keys..."
+              mkdir -p /var/lib/sftpgo/hostkeys
+              sftpgo gen host_keys /var/lib/sftpgo/hostkeys
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/sftpgo
+            - name: tmp
+              mountPath: /tmp
       containers:
         - name: sftpgo
           image: ghcr.io/drakkan/sftpgo:v2.7.4-alpine
@@ -64,6 +92,33 @@ spec:
               value: /var/lib/sftpgo/sftpgo.db
             - name: SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN
               value: "false"
+            # Default-admin bootstrap (vfz.8). CREATE_DEFAULT_ADMIN is a
+            # first-boot no-op once the admin row exists in the SQLite DB, so
+            # the env var can stay true safely across restarts. The password
+            # comes from the platform-namespace Secret `sftpgo-gateway-admin`,
+            # provisioned by infra/ansible/roles/fnox from Bitwarden
+            # (infrastructure project, key SFTPGO_DEFAULT_ADMIN_PASSWORD) — no
+            # secret is committed to the manifest.
+            - name: SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN
+              value: "true"
+            - name: SFTPGO_DEFAULT_ADMIN_USERNAME
+              value: admin
+            - name: SFTPGO_DEFAULT_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sftpgo-gateway-admin
+                  key: SFTPGO_DEFAULT_ADMIN_PASSWORD
+            # Persist SFTP host keys on the data PVC (vfz.8). Without these,
+            # SFTPGo regenerates keys on every restart (default host_keys: []),
+            # churning client known_hosts and breaking the sidecar
+            # `fingerprints` hardening planned for .3/.4. The initContainer
+            # below generates them once into /var/lib/sftpgo/hostkeys.
+            - name: SFTPGO_SFTPD__HOST_KEYS__0
+              value: /var/lib/sftpgo/hostkeys/ed25519
+            - name: SFTPGO_SFTPD__HOST_KEYS__1
+              value: /var/lib/sftpgo/hostkeys/rsa
+            - name: SFTPGO_SFTPD__HOST_KEYS__2
+              value: /var/lib/sftpgo/hostkeys/ecdsa
           ports:
             - name: sftp
               containerPort: 2022
