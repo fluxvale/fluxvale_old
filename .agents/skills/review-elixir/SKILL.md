@@ -142,9 +142,9 @@ This skill guides a focused, one-shot code review of Elixir language code change
    - Use tags (`@tag :integration`) to selectively run tests
 
 3. **Mocking**
-   - Avoid mocking — prefer dependency injection or behavior modules
-   - If mocking is necessary, use `Mox` with contract verification
-   - Never mock modules you don't own
+   - This repo uses **`:mimic`** for mocking — `Mimic.copy/1` in `test/test_helper.exs` + `use Mimic` + `stub/3` / `expect/3`. Do **not** recommend `Mox`, `Bypass`, or "dependency injection / behaviour modules" instead; that contradicts the established pattern.
+   - Mocking third-party modules the repo doesn't own (`Kubereq`, `Req`, `File`) is normal and expected here. Do **not** flag "never mock modules you don't own" — that rule does not apply to this codebase.
+   - **Never recommend changing a `use Mimic` module's `async:` flag.** Mimic test modules are `async: true`; `async: false` breaks Mimic's per-process stub ownership (`ArgumentError: Stub cannot be called by the current process. Only the global owner is allowed.`). The `async: false` K8s Client test is a GenServer/Application-env test, *not* a Mimic test, and is not a general convention.
 
 4. **Factories & Fixtures**
    - Use `ExMachina` or factory modules for test data
