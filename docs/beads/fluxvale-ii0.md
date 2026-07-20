@@ -46,8 +46,8 @@ Retro finding from the vfz.3 session (PR #296). Two concrete failures:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-20
-- **Closed at:** —
-- **Merged via:** —
-- **Outcome:** —
+- **Closed at:** 2026-07-20
+- **Merged via:** PR #300
+- **Outcome:** Documented the repo's Mimic mocking convention in `apps/platform/AGENTS.md` and rewrote `review-elixir`'s Mocking section (was recommending Mox + "never mock modules you don't own"). Local gate green (docs-only); pending CI on PR #300.
