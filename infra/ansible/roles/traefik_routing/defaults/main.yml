@@ -24,10 +24,13 @@ traefik_routing_release_name: "traefik"
 traefik_routing_values_local_path: "{{ playbook_dir }}/../../helm/traefik/values-baremetal.yaml"
 traefik_routing_values_remote_path: "/tmp/traefik-values.yaml"
 
-# Port forward mappings: host port → Traefik NodePort
+# Port forward mappings: host port → NodePort (socat systemd service per entry).
 # Traefik NodePort services:
 #   web        → 32080,  websecure  → 32443
 #   staging    → 32081,  stagingsecure → 32444
+#   sftp       → 30022  (sftpgo-gateway-sftp, vfz.7/.8)
+# Host :22 is freed for SFTP by relocating the server's own SSH to 22222
+# (roles/ssh). Apply order matters: roles/ssh must run before this binds :22.
 traefik_routing_port_forwards:
   - host_port: 80
     node_port: 32080
@@ -41,6 +44,9 @@ traefik_routing_port_forwards:
   - host_port: 8443
     node_port: 32444
     comment: "Staging HTTPS"
+  - host_port: 22
+    node_port: 30022
+    comment: "SFTP gateway"
 
 # IngressRoute manifest paths (control node)
 traefik_routing_production_ingressroute_local: "{{ playbook_dir }}/../../kubernetes/ingress-routes/production.yaml"

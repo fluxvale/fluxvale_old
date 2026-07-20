@@ -15,8 +15,11 @@ fail2ban_findtime: 600
 fail2ban_maxretry: 3
 
 # SSH jail configuration
+# Port matches the relocated server SSH (roles/ssh); was `ssh` (=22) before
+# vfz.8 freed :22 for the SFTP gateway. Monitoring :22 here would chase SFTP
+# logins, not SSH brute-force — keep the jail on the real SSH port.
 fail2ban_ssh_enabled: true
-fail2ban_ssh_port: ssh
+fail2ban_ssh_port: 22222
 fail2ban_ssh_filter: sshd
 fail2ban_ssh_logpath: "%(sshd_log)s"
 
