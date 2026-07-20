@@ -49,8 +49,3 @@ Window is narrow (15-min trigger + stop K8s timing); impact bounded (≤ one 15-
 - `apps/platform/lib/flux_vale/domains/billing/operations.ex` (`settle_pod/1`, the advisory lock)
 - PR #284 (PR 1, the lock) + PR #299 (PR 2, the trigger that exposed the race)
 - `fluxvale-bzf.4` task doc
-
-## Completion
-
-- **Status:** In Progress
-- **Claimed at:** 2026-07-20
