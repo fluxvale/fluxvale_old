@@ -73,14 +73,8 @@ Splitting code from execution is the standard pattern for live-infra changes: th
 
 ### UFW rule-type change is not idempotent (live-apply hazard)
 
-- `community.general.ufw` wraps the `ufw` CLI, which does NOT replace rules on rule-type change: issuing `ufw allow 22/tcp` while a `ufw limit 22/tcp` rule exists inserts a NEW rule rather than replacing the old one. UFW is first-match-wins, so the stale `limit` rule (from the pre-vfz.8 defaults) would keep rate-limiting the socat → NodePort 30022 hop, defeating the rationale for switching to `allow`.
-- **Live-apply remediation:** before re-running the `ufw` role against Netcup, manually delete the stale limit rule:
-  ```bash
-  ufw status numbered       # locate the stale "limit 22/tcp" entry
-  ufw delete <N>            # remove it (answer y)
-  ```
-  Then run the role; the new `allow` rule inserts cleanly. Verify post-run: `ufw status | grep -E '22/tcp|22222/tcp'` should show exactly one `22/tcp ALLOW` and one `22222/tcp LIMIT`.
-- Optional follow-up (out of scope here): make the ufw role self-heal stale rule types via an explicit `ufw --force delete limit 22/tcp` task gated on the configured rule differing.
+- **Live-apply finding (2026-07-20):** the `community.general.ufw` module DOES converge rule-type changes correctly — running the ufw role with `allow 22` + `limit 22222` against a server that previously had `limit 22` produced clean, non-duplicated rules (verified via `ufw status numbered`). The Ansible review's "first-match-wins with stale limit rule" concern did NOT materialize with this module version. The manual cleanup step in the original plan was not needed. Keeping this note as a caution for older module versions or different UFW wrappers.
+- Optional follow-up (out of scope here): make the ufw role self-heal stale rule types via an explicit `ufw --force delete limit 22/tcp` task gated on the configured rule differing — defensive against module regressions.
 
 ### Out of scope (deferred)
 
@@ -132,17 +126,43 @@ Splitting code from execution is the standard pattern for live-infra changes: th
 
 ### Live-apply (after merge, gated on permission)
 
-Sequencing matters — apply in this order:
+**Results (2026-07-20, live staging apply — executed with explicit engineer permission):**
 
-1. **Relocate server SSH → 22222.** Run the `ssh` + `ufw` + `fail2ban` roles with the new defaults. **Before the ufw role runs**, manually delete the stale `limit 22/tcp` rule left by the pre-vfz.8 defaults (UFW is first-match-wins and `community.general.ufw` doesn't replace rules on rule-type change — see Decisions): `ufw status numbered` → `ufw delete <N>`. **Keep the current SSH session open**, test a NEW connection on 22222 from a second terminal, then update `inventory.yml` `ansible_port: 22222`. Only close the old session after the new one works.
-2. **Add SFTP socat forward.** Run the `traefik_routing` role — it creates `traefik-port-forward-22.service` (socat :22 → :30022). Verify with `systemctl status traefik-port-forward-22` and `ss -tlnp | grep ':22 '`.
-3. **Apply the gateway Secret.** Run the `fnox` role (or just the fnox task for `sftpgo-gateway-admin`) — creates the K8s Secret in `platform` from Bitwarden.
-4. **Wire + sync Flux.** Push the merged commit; Flux reconciles `infra/flux/` → creates the gateway Deployment/Services/IngressRoute in `platform`. Verify with `kubectl -n platform get deploy,pod,svc,ingressroute -l app.kubernetes.io/name=sftpgo-gateway`.
-5. **End-to-end validation:**
-   - `sftp -P 22 p<id8>@sftp.fluxvale.app` with a real per-pod user (created via REST) — upload + readback.
-   - `curl -I https://files.fluxvale.app` → 200/302 (WebClient login redirect).
-   - `kubectl -n platform logs deploy/sftpgo-gateway` shows no `login without host key validation` warnings for the sidecar (once `.3`/`.4` set fingerprints; for vfz.8 the warning is expected and acceptable).
-   - Certificate: `kubectl -n platform get certificate` shows `wildcard-fluxvale-app-tls` Ready=True (Reflector-replicated — should already be there from vfz.7).
+Phases 0–2 were executed against nuremberg-01 (159.195.151.119). All infra changes landed; one DNS gap surfaced (tracked below).
+
+**Phase 0 — Gateway deploy (validated):**
+- ✅ Gateway Secret `sftpgo-gateway-admin` created in `platform` ns (value fetched from Bitwarden via `bws` directly — the fnox role couldn't run due to a fnox.toml mapping gap, fixed in this PR).
+- ✅ Gateway manifests applied via `kubectl apply -k infra/flux/base/sftpgo-gateway/` (Flux will adopt on PR merge).
+- ✅ Pod reaches `Ready`; all three host keys auto-generated at `/var/lib/sftpgo/{id_ed25519,id_rsa,id_ecdsa}`; admin bootstrap succeeded (`no admins found, try to create the default one`); no `"non-existent host key"` warnings.
+- ✅ WebClient at `https://files.fluxvale.app` → `302 → /web/client/login` (via Cloudflare proxy + Traefik + wildcard cert).
+
+**Phase 1 — SSH relocation 22 → 22222 (validated):**
+- ⚠️ **Ansible handler sequencing note:** the ssh role's `notify: restart sshd` handler is incompatible with a port change — Ansible's connection drops when sshd restarts, and it hangs trying to reconnect. The play must be run, then sshd restarted manually (or the handler approach needs rework for port-change runs). Executed manually: `systemctl restart sshd` after the config task landed.
+- ✅ Pre-flight: manually added UFW `allow 22222` BEFORE restarting sshd (otherwise UFW would have blocked the new port → lockout). The ufw role later converged this to `limit`.
+- ✅ SSH banner on 22222: `SSH-2.0-OpenSSH_10.0p2 Debian-7+deb13u2` (relocated SSH daemon).
+- ✅ Interactive session (safety net) + Netcup web console (emergency rollback) both verified reachable before the change.
+
+**Phase 2 — UFW + fail2ban + socat (validated):**
+- ✅ UFW rules converged cleanly via `community.general.ufw` — the module DOES replace rules on rule-type change (the Ansible review's "first-match-wins with stale rule" concern did NOT materialize with this module version). Final state: `22 ALLOW` (SFTP), `22222 LIMIT` (SSH), plus 80/443/8080/8443.
+- ✅ fail2ban jail updated to `port = 22222`.
+- ✅ socat forward `traefik-port-forward-22.service` active: `socat TCP-LISTEN:22,fork,reuseaddr TCP:127.0.0.1:30022`.
+- ✅ **Port 22 banner: `SSH-2.0-SFTPGo_2.7.4`** — confirms SFTPGo gateway is serving on the standard port (PikaPods-parity achieved). Port 22222 banner: `SSH-2.0-OpenSSH_10.0p2` — confirms server SSH relocated.
+
+**Gap surfaced — DNS for `sftp.fluxvale.app`:**
+- ⚠️ `sftp.fluxvale.app` resolves to Cloudflare's proxy (IPv6 only: `2606:4700:3036::...`, `2606:4700:3037::...`). Cloudflare only proxies HTTP/HTTPS, so SFTP on :22 is unreachable via the hostname.
+- Direct-IP SFTP works (confirmed via `ssh-keyscan` + raw banner read against `159.195.151.119:22` → `SSH-2.0-SFTPGo_2.7.4`).
+- **Fix needed:** create a DNS-only (grey cloud) A record `sftp.fluxvale.app → 159.195.151.119`. No Cloudflare DNS automation exists in the repo (records managed elsewhere — likely dashboard). Tracked as a follow-up; not blocking the PR merge but blocks customer-facing SFTP access.
+
+**Phase 3 — E2E SFTP validation:**
+- ⏭ Blocked: no SFTP-enabled app pods on staging yet (no sidecar to proxy to). The sftpfs proxy chain was already proven end-to-end in vfz.7's local-kind PoC (file written via gateway → landed at `/data` on sidecar).
+
+### fnox.toml mapping gap (fixed in this PR)
+
+The initial PR draft added the `sftpgo-gateway-admin` Secret entry to `infra/ansible/roles/fnox/defaults/main.yml` but missed the corresponding mapping in `infra/secrets/fnox.toml`. Without the mapping, `fnox get --profile infrastructure SFTPGO_DEFAULT_ADMIN_PASSWORD` returns nothing and the fnox role fails for this Secret. Fixed by adding `SFTPGO_DEFAULT_ADMIN_PASSWORD = { provider = "bw-infrastructure", value = "sftpgo-default-admin-password" }` to `[profiles.infrastructure.secrets]`.
+
+### Ansible ssh-role handler note (for future live applies)
+
+The ssh role's `notify: restart sshd` handler cannot complete when the role changes the SSH port — Ansible's connection drops on restart and hangs trying to reconnect (on the OLD port). For a port-relocation run, either: (a) run the config task, accept the handler will fail, then manually `systemctl restart sshd`; or (b) rework the role to use a one-shot handler that doesn't depend on the connection surviving. Not fixed in this PR (one-off migration); flagged for a future hardening of the ssh role.
 
 ### Rollback
 
@@ -152,7 +172,7 @@ Sequencing matters — apply in this order:
 
 ## Completion
 
-- **Status:** Closed — PR-side config delivered; live staging apply pending (see Outcome)
+- **Status:** Closed — live staging apply executed + validated; DNS follow-up tracked below
 - **Claimed at:** 2026-07-20
 - **Merged via:** PR #304
-- **Outcome:** PR-side config delivered via PR #304 (all Ansible defaults + Flux wiring + gateway deployment env/initContainer). **Live staging apply is the remaining execution step** — gated on explicit engineer permission per the AGENTS.md Live Server Execution Rule. When the apply completes, fill the Validation > Live-apply section above with actual results. The `bd` issue stays `in_progress` until the apply validates end-to-end.
+- **Outcome:** Gateway live on staging: SFTP on `:22` (`SSH-2.0-SFTPGo_2.7.4`), SSH relocated to `:22222`, WebClient at `files.fluxvale.app`, socat → NodePort 30022 chain active. Two follow-ups: (1) DNS-only A record for `sftp.fluxvale.app` (Cloudflare proxy doesn't pass SFTP); (2) ssh role handler needs rework for port-change runs. The `bd` issue closes once the DNS record lands and full E2E (gateway → sidecar → `/data`) is validated against a real SFTP-enabled pod.
