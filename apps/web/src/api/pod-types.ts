@@ -9,6 +9,14 @@
 
 export type PodStatus = "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
 
+/**
+ * Statuses that represent an in-flight lifecycle transition. While any pod is
+ * in one of these states, the UI keeps polling for status updates. Defined
+ * here as the single source of truth so the list page, detail page, and hooks
+ * layer cannot drift (a previous bug had three copies that diverged).
+ */
+export const TRANSITIONAL_POD_STATUSES: PodStatus[] = ["pending", "deploying", "starting"];
+
 export interface PodAttributes {
   id: string;
   name: string;

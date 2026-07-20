@@ -13,6 +13,7 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import type { PodStatus } from "@/api/pod-types";
+import { TRANSITIONAL_POD_STATUSES } from "@/api/pod-types";
 import { useState, useCallback } from "react";
 import { config } from "@/config";
 
@@ -75,8 +76,6 @@ function EnvVarValue({ value }: { value: string }) {
   );
 }
 
-const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending", "starting"];
-
 export function PodDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -89,7 +88,7 @@ export function PodDetailPage() {
   // Determine if we should be polling based on current pod status
   // This is computed from the query result below
   const shouldPoll = (pod: { status: PodStatus } | undefined) =>
-    pod && TRANSITIONAL_STATUSES.includes(pod.status);
+    pod && TRANSITIONAL_POD_STATUSES.includes(pod.status);
 
   // Handle lifecycle actions with appropriate polling targets
   const handleAction = useCallback(

@@ -15,6 +15,7 @@ import type {
   PodWithRelationships,
   PodStatus,
 } from "./pod-types";
+import { TRANSITIONAL_POD_STATUSES } from "./pod-types";
 import type { CatalogApp, CategoryAttributes, AppVersionAttributes } from "./catalog-types";
 import type { CreateDomainPayload, DomainAttributes, DomainStatus } from "./domain-types";
 import { parseConfigurableEnvVars } from "./configurable-env-vars";
@@ -42,7 +43,6 @@ export const queryKeys = {
 export type { User };
 
 // Polling constants - moved to top of pod hooks section
-const TRANSITIONAL_STATUSES: PodStatus[] = ["pending", "deploying", "starting"];
 const POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
 const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
 
@@ -133,7 +133,7 @@ export function usePods(options: UsePodsOptions = {}) {
         return false;
       }
       // Check if any pod is in a transitional state
-      const hasTransitionalPod = pods.some((p) => TRANSITIONAL_STATUSES.includes(p.status));
+      const hasTransitionalPod = pods.some((p) => TRANSITIONAL_POD_STATUSES.includes(p.status));
       if (!hasTransitionalPod) {
         return false;
       }
@@ -190,7 +190,7 @@ export function usePod(id: string, options: UsePodOptions = {}) {
     // Enable polling when shouldPoll is true and pod is in transitional state
     refetchInterval: (query) => {
       const pod = query.state.data;
-      if (!shouldPoll || !pod || !TRANSITIONAL_STATUSES.includes(pod.status)) {
+      if (!shouldPoll || !pod || !TRANSITIONAL_POD_STATUSES.includes(pod.status)) {
         return false;
       }
       // Check timeout
