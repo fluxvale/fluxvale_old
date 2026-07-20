@@ -6,6 +6,7 @@ defmodule FluxVale.Clients.SftpGo.Error do
   `{:ok, result} | {:error, %__MODULE__{}}`.
   """
 
+  @derive {Inspect, except: [:body]}
   defstruct [:status, :message, :body]
 
   @type t :: %__MODULE__{
