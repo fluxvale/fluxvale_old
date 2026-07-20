@@ -41,4 +41,7 @@ Body task; depends on `.3` (so `:deploying` is observable) and `.4` (real readin
 
 ## Completion
 
-_(filled on merge)_
+- **Status:** Closed
+- **Claimed at:** 2026-07-20
+- **Merged via:** PR #298 — https://github.com/fluxvale/fluxvale/pull/298
+- **Outcome:** Wired the `:starting` pod status through the frontend (types, polling, badge, actions, timeline); pods now poll until truly running and the badge no longer crashes on `:starting`.
