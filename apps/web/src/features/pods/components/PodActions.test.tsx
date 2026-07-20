@@ -28,6 +28,7 @@ const mockPod = (status: PodStatus): PodWithRelationships => ({
   subdomain: "test-pod",
   status,
   status_message: null,
+  deployed_at: null,
   cpu_cores: "0.5",
   memory_mb: 256,
   storage_gb: 0,
@@ -215,6 +216,22 @@ describe("PodActions", () => {
       // Pending pods have actions (deploy/delete), so no message should show
       expect(screen.getByText("Deploy")).toBeInTheDocument();
       expect(screen.queryByText("Waiting for deployment...")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("starting status", () => {
+    it("shows no action buttons while starting", () => {
+      renderWithProvider(mockPod("starting"));
+
+      expect(screen.queryByText("Deploy")).not.toBeInTheDocument();
+      expect(screen.queryByText("Stop")).not.toBeInTheDocument();
+      expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+    });
+
+    it("shows waiting-for-readiness message when starting", () => {
+      renderWithProvider(mockPod("starting"));
+
+      expect(screen.getByText("Waiting for pod to become ready...")).toBeInTheDocument();
     });
   });
 

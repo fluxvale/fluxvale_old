@@ -75,7 +75,7 @@ function EnvVarValue({ value }: { value: string }) {
   );
 }
 
-const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending"];
+const TRANSITIONAL_STATUSES: PodStatus[] = ["deploying", "pending", "starting"];
 
 export function PodDetailPage() {
   const navigate = useNavigate();
@@ -278,6 +278,14 @@ export function PodDetailPage() {
                         term: "Created",
                         description: new Date(pod.inserted_at).toLocaleString(),
                       },
+                      ...(pod.deployed_at
+                        ? [
+                            {
+                              term: "Deployed",
+                              description: new Date(pod.deployed_at).toLocaleString(),
+                            },
+                          ]
+                        : []),
                       {
                         term: "Last Updated",
                         description: new Date(pod.updated_at).toLocaleString(),

@@ -13,12 +13,14 @@ Body task; depends on `.3` (so `:deploying` is observable) and `.4` (real readin
 
 ## Decisions
 
-- **Types:** run `npm run generate-types` (offline, from compiled Ash resources) after a fresh `mix clean && mix compile` (per AGENTS.md staleness caveat). `types-staleness` CI must pass.
-- **Hooks (`hooks.ts`):** add `:starting` (or the new readiness field) to the transitional poll set so polling continues past apply-ack until truly `:running`; keep or revisit the 2s/2min poll bounds.
-- **`PodStatusBadge.tsx`:** add a variant for the new state (e.g. `:starting` → `primary`/spinner); `running` green, `error` danger.
-- **Detail page (`[id].tsx`):** surface `available_replicas` / conditions / `status_message` during starting/error.
-- **`PodActions.tsx`:** gate actions for the new state (likely no destructive mid-transition actions, same as `:deploying`).
-- **Polling UX:** keep the "Polling for status updates…" indicator (`index.tsx:27-28`) active during the new transitional state.
+- **No backend changes / no types regen.** `.4` already regenerated `apps/web/src/api/types.ts` to include `:starting` and `deployed_at`. The committed file matches a clean rebuild, so `types-staleness` passes without action.
+- **Manual types in `pod-types.ts` are the actual edit surface** — they are NOT auto-regenerated and were not updated by `.4`. `PodStatus` union is missing `"starting"`; `PodAttributes` is missing `deployed_at`. Both must be added by hand.
+- **`available_replicas` / conditions are NOT exposed publicly** by `.4` (the reconciler reads K8s conditions but doesn't persist them to the Pod). Only `status_message` (already rendered on `[id].tsx`) and `deployed_at` are available. Plan corrected from the original wording.
+- **Hooks (`hooks.ts:45`):** add `"starting"` to `TRANSITIONAL_STATUSES` so `usePods` + `usePod` keep polling past apply-ack until truly `running`. Keep the 2s/2min poll bounds — `.4`'s reconciler runs every minute, so 2 min covers one full reconcile cycle plus margin.
+- **`PodStatusBadge.tsx`:** `starting` → `primary` variant (matches `deploying`; both are "in-progress"), label `"Starting"`. Currently the `statusVariant`/`statusLabel` maps have no `starting` key, so a `:starting` pod renders `undefined` and crashes.
+- **`PodActions.tsx`:** add an explicit `case "starting": return []` to `getAvailableActions` (same as `deploying` — no destructive mid-transition actions). Currently falls through to `default: []`, which works but is implicit.
+- **`[id].tsx:78`:** add `"starting"` to the local `TRANSITIONAL_STATUSES` so the "Polling for status updates…" indicator stays visible. Surface `deployed_at` in the Timeline section alongside created/updated.
+- **Polling UX:** keep the "Polling for status updates…" indicator (`[id].tsx:179-181`) active during `starting`.
 
 ## Scope Boundaries
 

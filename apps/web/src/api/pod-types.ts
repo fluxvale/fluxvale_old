@@ -7,7 +7,7 @@
  * cleaner, component-friendly types.
  */
 
-export type PodStatus = "pending" | "deploying" | "running" | "stopped" | "error";
+export type PodStatus = "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
 
 export interface PodAttributes {
   id: string;
@@ -18,6 +18,7 @@ export interface PodAttributes {
   subdomain: string;
   status: PodStatus;
   status_message: string | null;
+  deployed_at: string | null;
   cpu_cores: string;
   memory_mb: number;
   storage_gb: number;

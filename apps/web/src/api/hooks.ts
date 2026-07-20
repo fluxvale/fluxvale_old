@@ -42,7 +42,7 @@ export const queryKeys = {
 export type { User };
 
 // Polling constants - moved to top of pod hooks section
-const TRANSITIONAL_STATUSES: PodStatus[] = ["pending", "deploying"];
+const TRANSITIONAL_STATUSES: PodStatus[] = ["pending", "deploying", "starting"];
 const POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
 const POLL_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes max polling duration
 

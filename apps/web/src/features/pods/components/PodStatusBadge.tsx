@@ -9,6 +9,7 @@ interface PodStatusBadgeProps {
 const statusVariant: Record<PodStatus, BadgeVariant> = {
   pending: "neutral",
   deploying: "primary",
+  starting: "primary",
   running: "success",
   stopped: "warning",
   error: "danger",
@@ -17,6 +18,7 @@ const statusVariant: Record<PodStatus, BadgeVariant> = {
 const statusLabel: Record<PodStatus, string> = {
   pending: "Pending",
   deploying: "Deploying",
+  starting: "Starting",
   running: "Running",
   stopped: "Stopped",
   error: "Error",
