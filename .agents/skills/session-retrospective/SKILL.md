@@ -116,7 +116,7 @@ The reference retro is fluxvale-0ol (PR #247), which distilled six gaps from the
 | --- | --------- | --- |
 | Dialyzer PLT cache keyed on major OTP version → stale PLT on patch bump | CI | Key cache on `steps.setup-beam.outputs.{elixir,otp}-version` |
 | `ash.codegen` re-detects pods nullable drift every run, no runbook | AGENTS.md (platform) | "The pods nullable drift recurs on EVERY ash.codegen run" subsection |
-| Bare `mix coveralls.json` intermittently errors; ~0.1% coverage variance | AGENTS.md (root) | "Platform coverage invocation" note |
+| Bare `mix coveralls.json` intermittently errors; ~0.1% coverage variance | Skill (`quality-gate`) | Step 3 warning box + Step 4 invocation rules |
 | No quickstart for the local test Postgres | AGENTS.md (root) | "Local test database" docker one-liner |
 | Skills assumed one-PR-per-task; PR #242 was PR 1 of 2 | Skill (`pr-approval`, `quality-gate`) | Multi-PR partial-delivery handling |
 | Agent lost memory of having opened PR #242 | Skill (`quality-gate`, `worktree-workflow`) + AGENTS.md | "Verify PR state from tooling, never memory" + Agent State Discipline |
