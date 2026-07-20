@@ -35,10 +35,11 @@ defmodule FluxVale.Infrastructure.Pod.SetRunningSince do
         Changeset.change_attribute(changeset, :running_since, DateTime.utc_now())
 
       old_status == :running and new_status != :running ->
-        # Best-effort settle of the final interval. settle_pod/1 never raises
-        # (non-bang reads), but we rescue anyway so no transient billing failure
-        # can block the user's stop/error transition. A lost interval is logged
-        # so operators can reconcile it.
+        # Best-effort settle of the final interval. settle_pod/1's only bang
+        # call is Repo.query! (the advisory lock); we rescue so any transient
+        # billing failure (lock acquisition, DB error) can never block the
+        # user's stop/error transition. A lost interval is logged so operators
+        # can reconcile it.
         settle_final_interval(changeset.data)
         Changeset.change_attribute(changeset, :running_since, nil)
 
@@ -56,9 +57,9 @@ defmodule FluxVale.Infrastructure.Pod.SetRunningSince do
         Logger.warning("settle_pod failed on pod #{pod.id} stop; final interval lost: #{inspect(reason)}")
     end
   rescue
-    # coveralls-ignore-start - defensive: settle_pod uses non-bang reads so it
-    # should not raise; this guard ensures a billing failure can never block a
-    # user's stop/error transition.
+    # coveralls-ignore-start - covers settle_pod's Repo.query! (advisory lock)
+    # raising on connection/lock-acquisition failures; ensures a billing failure
+    # can never block a user's stop/error transition.
     e ->
       Logger.error("settle_pod raised on pod #{pod.id} stop; final interval lost: #{Exception.message(e)}")
 
