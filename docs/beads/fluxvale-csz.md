@@ -41,7 +41,7 @@ Window is narrow (15-min trigger + stop K8s timing); impact bounded (≤ one 15-
 
 - **Status:** Closed
 - **Claimed at:** 2026-07-20
-- **Merged via:** PR #— _(filled at push)_
+- **Merged via:** PR #307 _(CI running; awaiting review)_
 - **Outcome:** Fixed the stale-`running_since` double-charge race by re-reading fresh `running_since` from the DB *after* acquiring the advisory lock (so the second concurrent settler sees the first's committed advance). The lost-interval *observability* enhancement (retro issue 3) is deliberately deferred — rare, ≤15-min impact, needs a design call; not actioned here.
 
 ## References
