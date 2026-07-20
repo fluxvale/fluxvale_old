@@ -90,8 +90,8 @@ Fourth-layer task of the file-access epic. The shared gateway shipped in `.7` (P
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-17
-- **Closed at:** —
-- **Merged via:** —
-- **Outcome:** —
+- **Closed at:** 2026-07-17
+- **Merged via:** PR #296
+- **Outcome:** Delivered `FluxVale.Clients.SftpGo` (Req REST client + pure identity→SFTP-user mapping) as the capability layer for `.4`. WebClient OIDC split to spike `fluxvale-vfz.9`. Local gates green (96.27%, +0.23%, patch clean); pending CI on PR #296.
