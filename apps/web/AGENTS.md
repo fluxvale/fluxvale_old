@@ -99,6 +99,22 @@ const userWithCompany = withRelationships({
 - Add `staleTime` and `gcTime` configurations for caching strategies
 - Query hooks should be co-located with features (e.g., `src/hooks/useUser.ts`)
 
+#### Status enums and transitional sets
+
+Lifecycle status enums (`PodStatus`, `DomainStatus`) come with a sibling **transitional subset** — the set of states during which the UI keeps polling for updates. Both the enum and its transitional subset **must live in the relevant `*-types.ts` file** as the single source of truth, imported at every call site:
+
+- `TRANSITIONAL_POD_STATUSES` in `src/api/pod-types.ts`
+- `DOMAIN_TRANSITIONAL_STATUSES` lives in `src/api/hooks.ts` today (legacy) — when you next touch it, lift it into `domain-types.ts` to match the pod pattern
+
+**Never** inline a transitional-status list at a call site (e.g. `["pending", "deploying"]` inside a component). PR #298 (ozu.5) shipped a bug where `pages/pods/index.tsx` had a third inline copy that missed the new `starting` state, so the list page's "Polling for status updates…" banner silently disappeared during the `starting` phase even though the underlying polling continued for up to 2 minutes. The bug was semantic (typecheck/tests/coverage all passed) and was caught only by an automated review subagent.
+
+When adding a value to a status enum:
+
+1. Update the union type in `*-types.ts`
+2. Update every `Record<Status, _>` map that depends on the enum (e.g. `statusVariant`/`statusLabel` in `PodStatusBadge.tsx`) — TypeScript enforces this
+3. Update the transitional subset constant in the same file
+4. Grep for any `status === "..."` checks that compare against adjacent enum values and add a sibling for the new value
+
 ### Tailwind CSS Guidelines
 
 - Tailwind v4 uses `@import "tailwindcss"` syntax in CSS
