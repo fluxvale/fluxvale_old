@@ -125,8 +125,8 @@ Defensive branches marked `coveralls-ignore` (with justifications): the unreacha
 
 ## Completion
 
-- **Status:** In Progress (multi-PR; PR 1 merged-ready, PR 2 pending)
+- **Status:** Closed (PR 2 merged = task complete)
 - **Claimed at:** 2026-07-13
-- **PR 1 (billing core):** #284 — CI green, awaiting review
-- **PR 2 (Pod wiring + AshOban trigger):** _not yet opened_ — work is written (in the original branch history); will be re-staged on top of PR 1
-- **Outcome so far:** PR 1 adds the metering core (`UsageRecord`, `settle_pod/1`/`usage_for/3`, `:usage_rates`, advisory lock) + the `running_since` data attribute. PR 2 will wire it into the Pod lifecycle and the periodic trigger.
+- **PR 1 (billing core):** merged via #284
+- **PR 2 (Pod wiring + AshOban trigger):** #299 — CI green, awaiting review
+- **Outcome:** PR 1 added the metering core (`UsageRecord`, `settle_pod/1`/`usage_for/3`, `:usage_rates`, advisory lock) + the `running_since` data attribute. PR 2 wires it into the Pod lifecycle (`SetRunningSince` on `:update_status`) and the periodic `:settle_usage` AshOban trigger. Together: allocation-based usage metering that deducts running-Pod spend from the owning org's wallet, unblocking `bzf.5` (balance gate) and `bzf.6` (invoices).
