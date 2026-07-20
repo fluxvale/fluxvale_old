@@ -132,7 +132,7 @@ For defensive error handling that is difficult to trigger in tests, use `coveral
     end
     # coveralls-ignore-stop
 
-Use `coveralls-ignore-next-line` for single-line ignores.
+Use `coveralls-ignore-next-line` for single-line ignores. Note that it ignores the **literal next line** — if you wrap it in a multi-line comment block, it ignores a comment line, not the code, leaving the target line uncovered. Either keep the directive on the line immediately above the code, or use `coveralls-ignore-start`/`coveralls-ignore-stop` around a multi-line comment.
 
 ### Mocking with Mimic
 
