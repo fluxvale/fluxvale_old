@@ -127,8 +127,7 @@ Sequencing matters — apply in this order:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed — PR-side config delivered; live staging apply pending (see Outcome)
 - **Claimed at:** 2026-07-20
-- **Closed at:** —
-- **Merged via:** —
-- **Outcome:** —
+- **Merged via:** PR #304
+- **Outcome:** PR-side config delivered via PR #304 (all Ansible defaults + Flux wiring + gateway deployment env/initContainer). **Live staging apply is the remaining execution step** — gated on explicit engineer permission per the AGENTS.md Live Server Execution Rule. When the apply completes, fill the Validation > Live-apply section above with actual results. The `bd` issue stays `in_progress` until the apply validates end-to-end.
