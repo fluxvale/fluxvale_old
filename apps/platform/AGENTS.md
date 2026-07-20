@@ -133,6 +133,15 @@ For defensive error handling that is difficult to trigger in tests, use `coveral
     # coveralls-ignore-stop
 
 Use `coveralls-ignore-next-line` for single-line ignores.
+
+### Mocking with Mimic
+
+This repo uses **`:mimic`** (already a dependency) for all test mocking — never add Bypass or Mox.
+
+- **Register once in `test/test_helper.exs`** via `Mimic.copy/1` (e.g. `Mimic.copy(Req)`, `Mimic.copy(Kubereq)`), then `use Mimic` in the test module and stub with `stub/3` / `expect/3`. See `test/flux_vale/clients/k8s/resources/service_test.exs` for the canonical pattern.
+- **Mocking third-party modules is expected here.** Modules the repo doesn't own (`Kubereq`, `Req`, `File`, `Kubereq.Kubeconfig`) are mocked freely — this is the established pattern, not a smell. Do NOT recommend "dependency injection" or "never mock modules you don't own" for this codebase.
+- **Mimic test modules use `async: true`.** Reserve `async: false` for GenServer / `Application`-env tests that mutate global state (e.g. `test/flux_vale/clients/k8s/client_test.exs`). `async: false` **breaks Mimic's per-process stub ownership** — under `async: false`, stubs raise `** (ArgumentError) Stub cannot be called by the current process. Only the global owner is allowed.` The `async: false` K8s Client test is *not* a Mimic test and is not a general convention.
+
 <!-- phoenix:elixir-end -->
 
 <!-- phoenix:phoenix-start -->
