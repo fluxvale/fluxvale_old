@@ -129,7 +129,7 @@ Note: business identity block in `PublicLayout` footer (founder name, country, e
 - **Status:** Closed (PR 1 merged; PR 2 awaiting review)
 - **Claimed at:** 2026-07-21
 - **PR 1:** https://github.com/fluxvale/fluxvale/pull/309 — merged 2026-07-21 (squash, commit `5954659`)
-- **PR 2:** _(to be filled in when PR is created)_
+- **PR 2:** https://github.com/fluxvale/fluxvale/pull/310
 - **Merged via:** PR 1 merged via #309; PR 2 pending
 - **Outcome (PR 1):** Added `PublicLayout` (shared header/footer for public pages) with `BUSINESS_IDENTITY` constant, `LegalPage` content shell, three draft legal pages (Privacy, Terms, Refund) with subprocessor disclosures + cross-links + draft banners, refactored `HomePage` to use the shared layout, wired `/privacy`, `/terms`, `/refund` routes. Site is now structurally compliant for Dodo Payments merchant review.
 - **Outcome (PR 2):** Added pricing section to landing page showing the credit-based PAYG model (CPU $0.60/core·hr, RAM $0.03/GB·hr, Storage $0.01/GB·hr), welcome-bonus callout ($3 free credits at signup), worked-example showing $0.64/hr for a typical small app with stop-to-pay-only-storage framing, and a final "Ready to ship?" CTA section with Get started + Email us buttons plus inline contact + GitHub links. `PRICING` constant in `home.tsx` cross-references `apps/platform/config/config.exs:90` as the source of truth. Skipped: dedicated trust-signals section (Features already covers isolation/reliability), payment-partner badge (deferred to bzf.3 once Dodo integration ships).
