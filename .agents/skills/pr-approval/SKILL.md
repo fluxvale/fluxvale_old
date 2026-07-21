@@ -235,8 +235,17 @@ If `gh pr merge` fails because the PR has unreviewed changes or branch protectio
 After the PR is merged:
 
 ```bash
-# Switch to main
+# Switch context to main. Two cases:
+#
+# 1. Working in the MAIN REPO (no worktree): just check out main.
 git checkout main
+#
+# 2. Working in a WORKTREE: `git checkout main` FAILS because main is
+#    already checked out by the primary working copy. Instead, `cd` to the
+#    primary repo and run the rest of the cleanup from there:
+#       cd ~/Work/FluxVale/fluxvale   # path to main repo, NOT the worktree
+#    Then remove the worktree explicitly (see "If you started in a worktree"
+#    below). See `worktree-workflow` Step 4 for the canonical pattern.
 
 # Pull the merged changes
 git pull origin main
@@ -244,11 +253,21 @@ git pull origin main
 # Verify main is up to date
 git status  # should be clean
 
-# Delete the local feature branch
-git branch -d <branch-name>
+# Delete the local feature branch.
+# Use -D (force) if the branch was squash-merged — squash doesn't preserve
+# the original commits on the branch, so -d (safe) refuses.
+git branch -D <branch-name>
 
 # Delete the remote feature branch (if not already deleted by GitHub)
 git push origin --delete <branch-name> 2>/dev/null || echo "Remote branch already deleted"
+```
+
+**If you started in a worktree** (the normal case per `worktree-workflow`), also remove the worktree directory explicitly — `git branch -D` does not clean up the working tree:
+
+```bash
+cd ~/Work/FluxVale/fluxvale              # back to the main repo
+git worktree remove ../fluxvale-<id>     # removes the worktree directory
+git worktree prune                       # cleans up stale worktree metadata
 ```
 
 ## Step 8: Confirm to the Engineer
