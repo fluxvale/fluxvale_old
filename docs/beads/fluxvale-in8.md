@@ -49,7 +49,7 @@ Add an "Infra live-apply patterns" subsection to root AGENTS.md covering:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-20
-- **Merged via:** —
-- **Outcome:** —
+- **Merged via:** PR #308
+- **Outcome:** Corrected `sftpgo gen host_keys` references in operator runbook + PoC README + vfz.7 task doc (pointed at native `checkHostKeyAutoGeneration`). Added "Infra live-apply patterns" subsection to AGENTS.md covering fnox two-file requirement, Cloudflare non-HTTP limitation, Ansible `--forks 1` for nuremberg-01, SSH port-change handler workaround, and CLI-subcommand verification. Closes both fluxvale-in8 and fluxvale-vcb.
