@@ -35,6 +35,17 @@ defmodule FluxVale.Billing.UsageMeteringTest do
   end
 
   describe "usage_for/3 (pure math)" do
+    # These tests assert specific credit values against a known rate table.
+    # Pin the rates here so they don't break when production defaults change
+    # (see fluxvale-bzf.11). The "respects the configured rate table" test
+    # below overrides these pinned values to verify the override mechanism.
+    setup do
+      prev = Application.get_env(:flux_vale, :usage_rates)
+      Application.put_env(:flux_vale, :usage_rates, cpu: 60, ram: 3, storage: 1)
+      on_exit(fn -> Application.put_env(:flux_vale, :usage_rates, prev) end)
+      :ok
+    end
+
     test "computes three-dimension hours and ceiling-rounded credits" do
       pod = pod_struct(cpu_cores: "0.5", memory_mb: 256, storage_gb: 10)
 

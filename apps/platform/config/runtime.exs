@@ -85,8 +85,9 @@ if config_env() == :prod do
         ] do
       value =
         case System.get_env(env_var) do
+          # Pass strings through; Decimal.new/1 in operations.ex handles parsing.
           nil -> base_rates[dim]
-          raw -> String.to_integer(raw)
+          raw -> raw
         end
 
       {dim, value}
