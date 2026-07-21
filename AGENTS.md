@@ -193,6 +193,16 @@ When writing HelmRelease manifests in `infra/flux/base/helm/`:
 
 See the `ansible-provisioning` skill for the end-to-end workflow (inventory setup, SSH verification, playbook execution) and `docs/infra/server-provisioning.md` for the full guide.
 
+#### Infra live-apply patterns (lessons from vfz.8)
+
+Non-obvious behaviors that cost real time during the vfz.8 staging apply (PR #304). Follow these when running Ansible / exposing services on the live cluster.
+
+- **Adding a platform Secret is a two-file edit.** Both `infra/ansible/roles/fnox/defaults/main.yml` (the Secret spec: name, namespace, profile, fnox_key, k8s_key) AND `infra/secrets/fnox.toml` (the Bitwarden key mapping under the right `[profiles.<name>.secrets]` section) must be updated. One without the other is a silent gap — `fnox get` returns nothing and the Secret never materializes. The vfz.8 session shipped the defaults entry but missed the toml mapping; only live testing caught it.
+- **`*.fluxvale.app` is Cloudflare-proxied (orange cloud) — HTTP/HTTPS only.** Non-HTTP services (SFTP on :22, custom TCP) are unreachable via the hostname because Cloudflare's proxy doesn't pass them. Plan a **DNS-only (grey cloud) A record** pointing directly at the server IP (`159.195.151.119`) when exposing non-HTTP ports. The vfz.8 SFTP gateway works via direct IP but `sftp.fluxvale.app` is blocked by the proxy.
+- **Use `--forks 1` against nuremberg-01.** Default Ansible `forks: 5` opens parallel SSH connections that trip sshd's `srclimit_penalise` + UFW's `limit` rule, producing transient `Connection refused` / `Connection closed` failures. Pass `--forks 1` on the CLI or set `forks: 1` in `infra/ansible/ansible.cfg` for runs against the Netcup server.
+- **The `ssh` role's `restart sshd` handler hangs when the role changes the SSH port.** Ansible's connection drops when sshd restarts on the new port, and it can't reconnect on the now-dead old port. For a port-relocation run: (a) manually add a UFW `allow` rule for the NEW port first (otherwise the restart locks you out); (b) run the ssh role (the config task lands; the handler will hang/fail — accept it); (c) manually `systemctl restart sshd` from the interactive session; (d) test SSH on the new port from a fresh terminal; (e) update `inventory.yml` `ansible_port`. The live-server-testing skill's safety rules (keep an existing session open, test a NEW connection, console access on standby) all apply.
+- **Before building an initContainer around a CLI subcommand, verify the command exists in upstream source.** The vfz.8 session shipped a CrashLoopBackOff because vfz.7's doc aspirationally recommended `sftpgo gen host_keys` — a command that doesn't exist (`internal/cmd/gen.go` registers no subcommands). For third-party CLIs, grep the upstream source's command-registration files (e.g. `internal/cmd/*.go` for Go/cobra CLIs) before writing an initContainer that invokes a subcommand.
+
 ## Architecture Decision Records
 
 Key architectural decisions live in `.agent_notes/docs/` — notably `02_k8s_integration.md` (K8s epic), `04_job_queue.md` (background jobs), plus `00_scratchpad.md`, `01_ticket_overview.md`, and `03_deployment.md`.

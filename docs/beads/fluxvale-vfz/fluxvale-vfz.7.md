@@ -99,7 +99,7 @@ The spike chose Candidate A (per-pod sidecar) and rejected Candidate B (shared g
 
 ### Hardening surfaced by the PoC (for `.3`/`.4`/staging)
 - Gateway logs `login without host key validation` for each sidecar connection. Prod user provisioning should set `filesystem.sftpconfig.fingerprints` to the sidecar host key (MITM prevention).
-- **SFTPGo regenerates SSH host keys on every restart** (default `sftpd.host_keys: []`). Prod should persist host keys (generate via `sftpgo gen host_keys` and mount on a PVC, or store in the data dir) so (a) client `known_hosts` stays stable across restarts and (b) the sidecar `fingerprints` hardening above stays valid. Tracked in fluxvale-vfz.8.
+- **SFTPGo regenerates SSH host keys on every restart** (default `sftpd.host_keys: []`). Prod should persist host keys via SFTPGo's native `checkHostKeyAutoGeneration` — set `SFTPGO_SFTPD__HOST_KEYS__0/1/2` to paths with `id_*` basenames on a PVC so (a) client `known_hosts` stays stable across restarts and (b) the sidecar `fingerprints` hardening above stays valid. **Correction (2026-07-20):** this doc originally suggested `sftpgo gen host_keys` — that command does NOT exist (`internal/cmd/gen.go` registers no subcommands). The native auto-generation approach is what vfz.8 actually shipped (PR #304, validated on staging). See `docs/infra/sftpgo-operator.md` §4. Tracked → shipped in fluxvale-vfz.8.
 - Default-admin bootstrap env vars are PoC-only; prod provisions the admin via a Secret (extend `infra/ansible/roles/fnox/defaults/main.yml` `fnox_platform_secrets`) — never commit a password.
 - The `Certificate` was dropped in favor of the existing wildcard `*.fluxvale.app` cert (`wildcard-fluxvale-app-tls`, Reflector-replicated).
 

@@ -120,9 +120,34 @@ Default `sftpd.host_keys: []` → a new host key on each start. Consequences:
 - The `filesystem.sftpconfig.fingerprints` MITM-hardening on gateway sftpfs
   users is only meaningful if the sidecar's host key is stable.
 
-For prod, persist host keys: generate with `sftpgo gen hostkeys` (or let SFTPGo
-create them once) and mount them on a PVC, then pin `sftpd.host_keys` to that
-path. Tracked in fluxvale-vfz.8.
+For prod, persist host keys via SFTPGo's **native `checkHostKeyAutoGeneration`**
+(`internal/sftpd/server.go:923`): set `sftpd.host_keys` to absolute paths on a
+PVC and SFTPGo creates each key on first boot if missing (idempotent — guarded
+by `os.Stat ... ErrNotExist`). The basenames **MUST** be `id_rsa` / `id_ecdsa` /
+`id_ed25519` (OpenSSH convention); any other name is refused with
+`"non-existent host key will not be created"`. Example from the shipped gateway
+Deployment (`infra/flux/base/sftpgo-gateway/deployment.yaml`):
+
+```yaml
+env:
+  - name: SFTPGO_SFTPD__HOST_KEYS__0
+    value: /var/lib/sftpgo/id_ed25519
+  - name: SFTPGO_SFTPD__HOST_KEYS__1
+    value: /var/lib/sftpgo/id_rsa
+  - name: SFTPGO_SFTPD__HOST_KEYS__2
+    value: /var/lib/sftpgo/id_ecdsa
+```
+
+No initContainer needed — SFTPGo's startup-time auto-generation handles it.
+Keys live at the PVC root alongside the SQLite DB.
+
+> ⚠️ **`sftpgo gen host_keys` does not exist.** Earlier drafts of this runbook
+> and the vfz.7 PoC README suggested it aspirationally; `internal/cmd/gen.go`
+> registers zero subcommands under `gen` (only `gen completion` and `gen man`
+> exist, added via separate files). An initContainer built around it
+> CrashLoopBackOffs. Use the native env-var approach above. Shipped in
+> fluxvale-vfz.8 (PR #304) — validated on staging (host keys persist across pod
+> restarts).
 
 ## References
 
