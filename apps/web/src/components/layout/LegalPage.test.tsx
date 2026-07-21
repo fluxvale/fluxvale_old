@@ -44,9 +44,7 @@ describe("LegalPage", () => {
     expect(alert).toBeInTheDocument();
     expect(alert).toHaveTextContent(/draft/i);
     expect(alert).toHaveTextContent(/needs lawyer review/i);
-    expect(
-      screen.getByText(/has not been reviewed by a lawyer/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/has not been reviewed by a lawyer/i)).toBeInTheDocument();
   });
 
   it("renders a custom draft notice when provided", () => {
