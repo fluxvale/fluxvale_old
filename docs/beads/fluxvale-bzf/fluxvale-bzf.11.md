@@ -76,8 +76,8 @@ The original placeholder rates (`60, 3, 1`) were integers. The new rates (`0.1, 
 The first two tests in `describe "usage_for/3 (pure math)"` assert specific credit values that depend on the rate table. With the new lower default rates, both assertions would collapse to `credits == 1` (since any non-zero fractional credit ceilings to 1), making the tests uninformative. Fix: a `setup` block inside the describe pins rates to the original placeholder values `[cpu: 60, ram: 3, storage: 1]` for the duration of each test, with `on_exit` to restore the production default. The third test (`respects the configured rate table`) still works — its own try/after restores to the pinned values, then the setup's `on_exit` restores the original production default.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-21
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-07-21
+- **Merged via:** PR #312
+- **Outcome:** Replaced placeholder usage metering rates (cpu: 60/ram: 3/storage: 1, ~100-300× market) with RepoCloud-parity rates (cpu: 0.1/ram: 0.1/storage: 0.01). Config stored as strings for exact Decimal parsing; usage_metering_test.exs setup block pins rates so its specific-value assertions survive future rate changes. Yields 57-78% gross margin on NetCup RS 2000 G12 at catalog-app density and makes the $3 welcome credit worth ~1 month of default-pod runtime. Unblocks bzf.3 (Dodo Payments) and bzf.7 (billing frontend).
