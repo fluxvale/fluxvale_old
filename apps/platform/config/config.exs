@@ -86,8 +86,12 @@ config :flux_vale,
   ],
   welcome_credit_amount: 300,
   # Usage metering rates: credits per unit-hour (1 credit = 1 USD cent).
-  # cpu = per core-hour, ram = per GB-hour, storage = per GB-hour. See fluxvale-bzf.4.
-  usage_rates: [cpu: 60, ram: 3, storage: 1],
+  # cpu = per core-hour, ram = per GB-hour, storage = per GB-hour.
+  # Stored as strings so Decimal.new/1 in operations.ex parses them exactly
+  # (avoiding float imprecision). Calibrated to RepoCloud parity on NetCup
+  # RS 2000 G12 cost basis — see fluxvale-bzf.11. Revisit when adding larger
+  # NetCup tiers, offsite backups, or a business SLA tier.
+  usage_rates: [cpu: "0.1", ram: "0.1", storage: "0.01"],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure Elixir's Logger
