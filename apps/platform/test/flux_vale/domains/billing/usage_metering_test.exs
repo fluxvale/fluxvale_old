@@ -127,9 +127,30 @@ defmodule FluxVale.Billing.UsageMeteringTest do
                Billing.usage_for(pod, ur.period_start, ur.period_end).credits
     end
 
-    test "is a no-op when running_since is nil" do
-      pod = pod_struct(cpu_cores: "0.5", memory_mb: 256, storage_gb: 0)
-      assert {:ok, :noop} = Billing.settle_pod(%{pod | running_since: nil})
+    test "is a no-op when running_since is nil", %{user: user, cluster: cluster} do
+      pod = seed_pod(user, cluster, running_since: nil)
+      assert {:ok, :noop} = Billing.settle_pod(pod)
+    end
+
+    test "re-reads running_since from the DB after the lock (ignores a stale in-memory struct)",
+         %{
+           user: user,
+           wallet: wallet,
+           cluster: cluster
+         } do
+      pod =
+        seed_pod(user, cluster, running_since: DateTime.add(DateTime.utc_now(), -3600, :second))
+
+      balance_before = Billing.balance(wallet)
+
+      # Hand settle_pod a struct whose running_since is in the FUTURE. A
+      # stale-trusting impl would no-op (period_end precedes running_since); the
+      # fix re-reads from the DB (running_since = 1h ago) and deducts a real
+      # interval — the property that prevents overlapping double-charges when
+      # two callers race on the same pod.
+      stale = %{pod | running_since: DateTime.add(DateTime.utc_now(), 3600, :second)}
+      assert {:ok, %{}} = Billing.settle_pod(stale)
+      assert Billing.balance(wallet) < balance_before
     end
 
     test "returns an error when the pod's user has no org (no wallet)", %{cluster: cluster} do

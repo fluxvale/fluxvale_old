@@ -146,30 +146,33 @@ defmodule FluxVale.Billing.Operations do
   System operation — runs with `authorize?: false`.
   """
   @spec settle_pod(Pod.t()) :: {:ok, map()} | {:ok, :noop} | {:error, term()}
-  def settle_pod(%Pod{running_since: nil}) do
-    {:ok, :noop}
+  def settle_pod(%Pod{id: pod_id}) do
+    # Acquire the transaction-scoped advisory lock FIRST, then RE-READ
+    # running_since from the DB. Without the re-read, two concurrent settlers
+    # (the periodic :settle_usage trigger vs a stop/error transition) could both
+    # hold a stale running_since captured before the lock and settle overlapping
+    # intervals — double-charging. The lock serializes them; the re-read ensures
+    # the second sees the first's committed advance. Held until the calling
+    # action's transaction commits (or the ExUnit sandbox txn, in tests).
+    FluxVale.Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [pod_id])
+
+    case FluxVale.Repo.get(Pod, pod_id) do
+      # coveralls-ignore-next-line - defensive: pod deleted between trigger load and settle
+      nil -> {:ok, :noop}
+      %Pod{running_since: nil} -> {:ok, :noop}
+      %Pod{} = fresh_pod -> settle_window(fresh_pod)
+    end
   end
 
-  def settle_pod(%Pod{running_since: running_since} = pod) do
-    # Acquire a transaction-scoped advisory lock keyed on the pod so concurrent
-    # settlement paths (the periodic :settle_usage trigger vs a stop/error
-    # transition) serialize. Without this, both could read the same
-    # running_since and compute/insert deductions for overlapping intervals
-    # before either acquires the pod row lock on commit — double-charging. The
-    # lock is held until the calling action's transaction commits (or the
-    # ExUnit sandbox txn, in tests).
-    FluxVale.Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [pod.id])
-
+  defp settle_window(%Pod{running_since: running_since} = pod) do
     period_end = DateTime.utc_now()
 
     if DateTime.after?(period_end, running_since) do
       usage = usage_for(pod, running_since, period_end)
 
-      if usage.credits > 0 do
-        settle_interval(pod, running_since, period_end, usage)
-      else
-        {:ok, :noop}
-      end
+      if usage.credits > 0,
+        do: settle_interval(pod, running_since, period_end, usage),
+        else: {:ok, :noop}
     else
       {:ok, :noop}
     end
