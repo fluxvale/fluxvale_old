@@ -102,6 +102,16 @@ Split rationale: PR 1 unblocks the application; PR 2 is iterative content polish
 
 Note: business identity block in `PublicLayout` footer (founder name, country, email) was shipped in PR 1 since the `BUSINESS_IDENTITY` constant already drives the footer copyright line.
 
+## Validation (PR 2 — `.9.2`)
+
+- `npm run typecheck` clean
+- `npm run lint` clean (29 warnings, same as post-PR-1 baseline; no new warnings introduced)
+- `npm run format:check` clean
+- `npm run test:coverage` — **599 tests passing** (8 new tests covering pricing rates, welcome bonus, worked example, final CTA, contact email), web coverage 95.97% (delta +0.01% vs post-PR-1 main, no regression)
+- `npm run build` succeeds
+- Quality-gate Rust script: `VERDICT: READY TO COMMIT` (patch check clean — no uncovered added lines)
+- Manual verification pending reviewer (visual check of pricing section + final CTA layout)
+
 ## References
 
 - Parent epic: `fluxvale-bzf`
@@ -116,9 +126,10 @@ Note: business identity block in `PublicLayout` footer (founder name, country, e
 
 ## Completion
 
-- **Status:** Closed (PR 1 of 2; PR 2 future)
+- **Status:** Closed (PR 1 merged; PR 2 awaiting review)
 - **Claimed at:** 2026-07-21
-- **PR 1:** https://github.com/fluxvale/fluxvale/pull/309
-- **PR 2 (`.9.2`):** Landing page enhancement — pricing section, contact CTA, trust signals. Future work.
-- **Merged via:** _— (awaiting engineer review)_
+- **PR 1:** https://github.com/fluxvale/fluxvale/pull/309 — merged 2026-07-21 (squash, commit `5954659`)
+- **PR 2:** _(to be filled in when PR is created)_
+- **Merged via:** PR 1 merged via #309; PR 2 pending
 - **Outcome (PR 1):** Added `PublicLayout` (shared header/footer for public pages) with `BUSINESS_IDENTITY` constant, `LegalPage` content shell, three draft legal pages (Privacy, Terms, Refund) with subprocessor disclosures + cross-links + draft banners, refactored `HomePage` to use the shared layout, wired `/privacy`, `/terms`, `/refund` routes. Site is now structurally compliant for Dodo Payments merchant review.
+- **Outcome (PR 2):** Added pricing section to landing page showing the credit-based PAYG model (CPU $0.60/core·hr, RAM $0.03/GB·hr, Storage $0.01/GB·hr), welcome-bonus callout ($3 free credits at signup), worked-example showing $0.64/hr for a typical small app with stop-to-pay-only-storage framing, and a final "Ready to ship?" CTA section with Get started + Email us buttons plus inline contact + GitHub links. `PRICING` constant in `home.tsx` cross-references `apps/platform/config/config.exs:90` as the source of truth. Skipped: dedicated trust-signals section (Features already covers isolation/reliability), payment-partner badge (deferred to bzf.3 once Dodo integration ships).
