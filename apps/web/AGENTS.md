@@ -169,6 +169,7 @@ A full primitive library built on **Radix UI** (`@radix-ui/*`) plus `cmdk` and `
 - **Props typing**: components extending `HTMLAttributes<HTMLDivElement>` must `Omit` any DOM handler whose name collides with a domain callback (e.g. `onSelect`, `onChange`, `title`) to avoid `TS2430`.
 - **Icons**: use `lucide-react` (already a dependency) for all icons. (The hand-rolled `Icon.tsx` was removed in `fluxvale-ma6.10` — all consumers migrated to `lucide-react`.)
 - **`Button asChild`**: `Button` supports `asChild` (via `@radix-ui/react-slot`) for rendering as a router `<Link>` or `<a>` while merging button classes — e.g. `<Button asChild><Link to="/x">Go</Link></Button>`. Don't restyle `<Link>`/`<a>` as buttons by hand.
+- **Exports (Fast Refresh)**: a `.tsx` file that exports a React component must export **only** components. Co-located constants, types, or helpers belong in a sibling `.ts` file (e.g. `business-identity.ts` next to `PublicLayout.tsx`). The `react-refresh/only-export-components` lint rule enforces this for HMR; violating it disables Fast Refresh on that file. Project lint runs with `--max-warnings 30`, so a single new warning can push the count to the threshold and force a follow-up fix — extract proactively.
 
 ### Testing Guidelines
 

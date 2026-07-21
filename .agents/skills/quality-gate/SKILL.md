@@ -299,6 +299,8 @@ npm run build
 
 - Any of the above exits non-zero
 
+**Re-run after edits.** If you edit any file after running these gates — e.g. to fix test failures, address code review feedback, or apply an automated-review fix — re-run **all** gates before committing. The common failure mode is: write code → run gates → tests fail → fix tests → commit without re-running `format:check` → CI catches a formatting issue that was already fixed locally. A follow-up "fix prettier" commit costs a CI cycle and re-triggers the engineer's review.
+
 ### Infrastructure Quality Gates
 
 Check based on what changed:
