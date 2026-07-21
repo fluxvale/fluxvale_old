@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { createWrapper } from "@/test/utils";
 import { TermsPage } from "./terms";
-import { BUSINESS_IDENTITY } from "@/components/layout/PublicLayout";
+import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 
 describe("TermsPage", () => {
   it("renders the page title", () => {

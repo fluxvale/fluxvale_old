@@ -3,22 +3,7 @@ import type { ReactNode } from "react";
 import { LogIn } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Button } from "@/components/ui/Button";
-
-/**
- * Business identity shown in the public footer. Single source of truth so
- * swapping to a Registered Entity (LLC/Ltd/etc.) later is a one-place edit.
- *
- * TODO(bzf.9): confirm founder country before Dodo submission. Currently
- * inferred from "Stripe unavailable in PH" (bzf epic context).
- */
-export const BUSINESS_IDENTITY = {
-  legalName: "FluxVale",
-  operatorName: "Terence Ponce",
-  country: "Philippines",
-  contactEmail: "hello@fluxvale.com",
-  websiteUrl: "https://fluxvale.com",
-  githubUrl: "https://github.com/FluxVale/fluxvale",
-} as const;
+import { BUSINESS_IDENTITY } from "./business-identity";
 
 /**
  * Shared layout for public (unauthenticated) pages: the marketing landing
@@ -26,6 +11,10 @@ export const BUSINESS_IDENTITY = {
  * and a footer with legal nav, contact, and business identity.
  *
  * Authenticated pages use `AuthenticatedLayout` instead.
+ *
+ * Business identity (operator name, country, contact email, etc.) lives in
+ * `./business-identity.ts` so it can be imported by legal-page content
+ * without breaking React Fast Refresh on this file.
  */
 interface PublicLayoutProps {
   children: ReactNode;

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { LegalPage } from "@/components/layout/LegalPage";
-import { BUSINESS_IDENTITY } from "@/components/layout/PublicLayout";
+import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 
 /**
  * Terms of Service — draft template.

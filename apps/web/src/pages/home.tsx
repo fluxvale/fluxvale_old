@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Clock, Package, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { PublicLayout, BUSINESS_IDENTITY } from "@/components/layout/PublicLayout";
+import { PublicLayout } from "@/components/layout/PublicLayout";
+import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 
 const FEATURES = [
   {

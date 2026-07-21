@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { createWrapper } from "@/test/utils";
-import { PublicLayout, BUSINESS_IDENTITY } from "./PublicLayout";
+import { PublicLayout } from "./PublicLayout";
+import { BUSINESS_IDENTITY } from "./business-identity";
 
 describe("PublicLayout", () => {
   it("renders the FluxVale logo in header and footer", () => {
