@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight, Clock, Package, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { PublicLayout } from "@/components/layout/PublicLayout";
+import { PublicLayout, BUSINESS_IDENTITY } from "@/components/layout/PublicLayout";
 
 const FEATURES = [
   {
@@ -45,7 +45,7 @@ export function HomePage() {
             </Link>
           </Button>
           <Button variant="secondary" size="lg" asChild>
-            <a href="https://github.com/FluxVale/fluxvale" rel="noreferrer" target="_blank">
+            <a href={BUSINESS_IDENTITY.githubUrl} rel="noreferrer" target="_blank">
               Learn more
             </a>
           </Button>
