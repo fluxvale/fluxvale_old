@@ -116,9 +116,9 @@ Note: business identity block in `PublicLayout` footer (founder name, country, e
 
 ## Completion
 
-- **Status:** In Progress (PR 1 of 2)
+- **Status:** Closed (PR 1 of 2; PR 2 future)
 - **Claimed at:** 2026-07-21
-- **PR 1:** _(to be filled in when PR is created)_
+- **PR 1:** https://github.com/fluxvale/fluxvale/pull/309
 - **PR 2 (`.9.2`):** Landing page enhancement — pricing section, contact CTA, trust signals. Future work.
-- **Merged via:** _—_
+- **Merged via:** _— (awaiting engineer review)_
 - **Outcome (PR 1):** Added `PublicLayout` (shared header/footer for public pages) with `BUSINESS_IDENTITY` constant, `LegalPage` content shell, three draft legal pages (Privacy, Terms, Refund) with subprocessor disclosures + cross-links + draft banners, refactored `HomePage` to use the shared layout, wired `/privacy`, `/terms`, `/refund` routes. Site is now structurally compliant for Dodo Payments merchant review.
