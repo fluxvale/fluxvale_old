@@ -18,6 +18,9 @@ import { PodListPage } from "./pages/pods";
 import { NewPodPage } from "./pages/pods/new";
 import { PodDetailPage } from "./pages/pods/[id]";
 import { CatalogPage } from "./pages/catalog";
+import { PrivacyPage } from "./pages/privacy";
+import { TermsPage } from "./pages/terms";
+import { RefundPage } from "./pages/refund";
 
 /**
  * Wraps a route element with its own error boundary.
@@ -80,6 +83,31 @@ function App() {
             element={
               <RouteErrorBoundary>
                 <CatalogPage />
+              </RouteErrorBoundary>
+            }
+          />
+          {/* Public legal pages — required for Dodo Payments merchant compliance */}
+          <Route
+            path="/privacy"
+            element={
+              <RouteErrorBoundary>
+                <PrivacyPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/terms"
+            element={
+              <RouteErrorBoundary>
+                <TermsPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/refund"
+            element={
+              <RouteErrorBoundary>
+                <RefundPage />
               </RouteErrorBoundary>
             }
           />

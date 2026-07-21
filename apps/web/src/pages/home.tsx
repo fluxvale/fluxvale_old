@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, Clock, LogIn, Package, Zap } from "lucide-react";
-import { Logo } from "@/components/ui/Logo";
+import { ChevronRight, Clock, Package, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PublicLayout } from "@/components/layout/PublicLayout";
+import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 
 const FEATURES = [
   {
@@ -27,78 +28,55 @@ const FEATURES = [
 
 export function HomePage() {
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
-      <header className="border-b border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Logo />
-          <Button variant="ghost" size="sm" asChild>
+    <PublicLayout>
+      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-content tracking-tight">
+          Ship your apps.
+          <span className="block text-primary">Skip the infrastructure.</span>
+        </h1>
+        <p className="mt-6 text-lg sm:text-xl text-content-muted max-w-2xl mx-auto">
+          FluxVale is a platform-as-a-service that lets you deploy containerized applications to
+          Kubernetes without the operational overhead. Just push, and you&apos;re live.
+        </p>
+        <div className="mt-10 flex items-center justify-center gap-4">
+          <Button size="lg" asChild>
             <Link to="/login">
-              <LogIn className="w-4 h-4" aria-hidden="true" />
-              Sign in
+              Get started
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </Button>
+          <Button variant="secondary" size="lg" asChild>
+            <a href={BUSINESS_IDENTITY.githubUrl} rel="noreferrer" target="_blank">
+              Learn more
+            </a>
+          </Button>
         </div>
-      </header>
+      </section>
 
-      <main className="flex-1">
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-content tracking-tight">
-            Ship your apps.
-            <span className="block text-primary">Skip the infrastructure.</span>
-          </h1>
-          <p className="mt-6 text-lg sm:text-xl text-content-muted max-w-2xl mx-auto">
-            FluxVale is a platform-as-a-service that lets you deploy containerized applications to
-            Kubernetes without the operational overhead. Just push, and you&apos;re live.
-          </p>
-          <div className="mt-10 flex items-center justify-center gap-4">
-            <Button size="lg" asChild>
-              <Link to="/login">
-                Get started
-                <ChevronRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button variant="secondary" size="lg" asChild>
-              <a href="https://github.com/FluxVale/fluxvale" rel="noreferrer" target="_blank">
-                Learn more
-              </a>
-            </Button>
-          </div>
-        </section>
-
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
-          <h2 className="sr-only">Features</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {FEATURES.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <Card
-                  key={feature.title}
-                  className="hover:border-primary hover:shadow-sm transition-all"
-                >
-                  <CardHeader>
-                    <div className="w-10 h-10 bg-primary-muted rounded-lg flex items-center justify-center mb-4">
-                      <Icon className="w-5 h-5 text-primary" aria-hidden="true" />
-                    </div>
-                    <CardTitle>{feature.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-content-muted">{feature.description}</p>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Logo />
-          <p className="text-sm text-content-muted">
-            &copy; {new Date().getFullYear()} FluxVale. All rights reserved.
-          </p>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 sm:pb-28">
+        <h2 className="sr-only">Features</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {FEATURES.map((feature) => {
+            const Icon = feature.icon;
+            return (
+              <Card
+                key={feature.title}
+                className="hover:border-primary hover:shadow-sm transition-all"
+              >
+                <CardHeader>
+                  <div className="w-10 h-10 bg-primary-muted rounded-lg flex items-center justify-center mb-4">
+                    <Icon className="w-5 h-5 text-primary" aria-hidden="true" />
+                  </div>
+                  <CardTitle>{feature.title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-content-muted">{feature.description}</p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
-      </footer>
-    </div>
+      </section>
+    </PublicLayout>
   );
 }
