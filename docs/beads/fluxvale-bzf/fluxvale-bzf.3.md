@@ -45,10 +45,10 @@ Implement Standard Webhooks HMAC-SHA256 verification directly using Erlang's `:c
 Dodo retries on non-2xx with exponential backoff (up to 8 attempts over ~28 hours). The credit-posting work is tiny (one `Billing.post/5` call against the local DB). Process synchronously inside the webhook handler and return 200 on success, 200 on duplicate (idempotent no-op), 500 on unexpected error (triggers Dodo retry). No Oban background job needed for v1.
 
 ### Frontend scope: backend-only for bzf.3
-The frontend (buy-credits button, balance display, redirect handling) is `bzf.7`. This PR delivers the backend API surface (`POST /api/billing/buy-credits` and `POST /api/billing/dodo-webhook`) and is testable via Bruno/curl against the test mode API. `bzf.7` consumes the API.
+The frontend (buy-credits button, balance display, redirect handling) is `bzf.7`. This PR delivers the backend API surface (`POST /api/billing/buy-credits` and `POST /api/webhooks/dodo`) and is testable via Bruno/curl against the test mode API. `bzf.7` consumes the API.
 
 ### Webhook URL path
-`/api/billing/dodo-webhook` (unauthenticated scope — Dodo calls it from outside). Buy-credits endpoint at `/api/billing/buy-credits` (authenticated scope — current user).
+`/api/webhooks/dodo` (unauthenticated scope — Dodo calls it from outside). Buy-credits endpoint at `/api/billing/buy-credits` (authenticated scope — current user).
 
 ## Scope
 
@@ -60,7 +60,7 @@ The frontend (buy-credits button, balance display, redirect handling) is `bzf.7`
 5. Tests for all four above
 
 ### Modified files
-1. `apps/platform/lib/flux_vale_web/router.ex` — add `/api/billing/buy-credits` (authenticated) and `/api/billing/dodo-webhook` (unauthenticated) routes
+1. `apps/platform/lib/flux_vale_web/router.ex` — add `/api/billing/buy-credits` (authenticated) and `/api/webhooks/dodo` (unauthenticated) routes
 2. `apps/platform/config/runtime.exs` — load `DODO_API_KEY`, `DODO_WEBHOOK_KEY`, `DODO_API_BASE_URL` from `FluxVale.Secrets`
 3. `apps/platform/config/config.exs` — add `dodo_credit_packages` map (credit amount → product_id), `dodo_brand_id`, default `dodo_api_base_url`
 4. `infra/secrets/fnox.toml` — add `DODO_API_KEY`, `DODO_WEBHOOK_KEY` entries for staging and production profiles
@@ -113,4 +113,4 @@ Used this pattern via a `now_timestamp/0` helper in tests.
 - **Claimed at:** 2026-07-21
 - **Closed at:** 2026-07-21
 - **Merged via:** PR #313
-- **Outcome:** Delivered the Dodo Payments backend integration: buy-credits checkout (`POST /api/billing/buy-credits` creates a hosted Checkout Session with user-binding metadata) and idempotent webhook (`POST /api/billing/dodo-webhook` verifies Standard Webhooks HMAC signature, posts credits on `payment.succeeded` keyed by Dodo payment_id). Includes the first Accounts.Operations module (personal_org_for_user/1), a RawBody plug for signature verification, 35 new tests (95.06% coverage), and fnox.toml entries for prod secrets. Frontend (buy-credits UI) is bzf.7; manual sandbox E2E pending product creation in Dodo dashboard.
+- **Outcome:** Delivered the Dodo Payments backend integration: buy-credits checkout (`POST /api/billing/buy-credits` creates a hosted Checkout Session with user-binding metadata) and idempotent webhook (`POST /api/webhooks/dodo` verifies Standard Webhooks HMAC signature, posts credits on `payment.succeeded` keyed by Dodo payment_id). Includes the first Accounts.Operations module (personal_org_for_user/1), a RawBody plug for signature verification, 35 new tests (95.06% coverage), and fnox.toml entries for prod secrets. Frontend (buy-credits UI) is bzf.7; manual sandbox E2E pending product creation in Dodo dashboard.
