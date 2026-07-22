@@ -109,8 +109,8 @@ Styler wants leading-subject pipes (`:second |> System.system_time() |> Integer.
 Used this pattern via a `now_timestamp/0` helper in tests.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-21
-- **Closed at:**
-- **Merged via:**
-- **Outcome:**
+- **Closed at:** 2026-07-21
+- **Merged via:** PR #313
+- **Outcome:** Delivered the Dodo Payments backend integration: buy-credits checkout (`POST /api/billing/buy-credits` creates a hosted Checkout Session with user-binding metadata) and idempotent webhook (`POST /api/billing/dodo-webhook` verifies Standard Webhooks HMAC signature, posts credits on `payment.succeeded` keyed by Dodo payment_id). Includes the first Accounts.Operations module (personal_org_for_user/1), a RawBody plug for signature verification, 35 new tests (95.06% coverage), and fnox.toml entries for prod secrets. Frontend (buy-credits UI) is bzf.7; manual sandbox E2E pending product creation in Dodo dashboard.
