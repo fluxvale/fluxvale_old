@@ -1,4 +1,6 @@
 Mimic.copy(FluxVale.Mailer)
+Mimic.copy(FluxVale.Billing.Dodo)
+Mimic.copy(FluxVale.Secrets)
 Mimic.copy(Kubereq)
 Mimic.copy(Kubereq.Kubeconfig)
 Mimic.copy(File)

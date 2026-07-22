@@ -14,6 +14,7 @@ defmodule FluxVale.Accounts do
   use Ash.Domain,
     otp_app: :flux_vale
 
+  alias FluxVale.Accounts.Operations
   alias FluxVale.Accounts.Organization
   alias FluxVale.Identity.User
 
@@ -23,6 +24,16 @@ defmodule FluxVale.Accounts do
     resource Organization
     resource FluxVale.Accounts.Membership
   end
+
+  @doc """
+  Looks up the personal Organization owned by `user_id`.
+
+  Delegates to `FluxVale.Accounts.Operations.personal_org_for_user/1`.
+  Used by webhook handlers (Dodo Payments) where only the user id is available
+  in the request metadata, not a full User struct.
+  """
+  @spec personal_org_for_user(String.t()) :: {:ok, Organization.t()} | :none
+  defdelegate personal_org_for_user(user_id), to: Operations
 
   @doc """
   Provisions a personal Organization + owner Membership for a user.

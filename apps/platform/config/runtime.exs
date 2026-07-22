@@ -93,6 +93,25 @@ if config_env() == :prod do
       {dim, value}
     end
 
+  # Dodo Payments secrets (fluxvale-bzf.3). Resolved via FluxVale.Secrets
+  # (fnox in prod, env vars in dev/test). The Billing.Dodo client and the
+  # webhook verifier read these directly via FluxVale.Secrets.get/1 rather
+  # than app env, so we don't need to duplicate them here as `config` entries.
+  # Override the base URL + return URL via env if different from config.exs
+  # defaults (e.g. switch DODO_API_BASE_URL to https://api.dodopayments.com at
+  # go-live, set DODO_RETURN_URL to the production web URL).
+  dodo_api_base_url_env = System.get_env("DODO_API_BASE_URL")
+
+  if dodo_api_base_url_env do
+    config :flux_vale, dodo_api_base_url: dodo_api_base_url_env
+  end
+
+  dodo_return_url_env = System.get_env("DODO_RETURN_URL")
+
+  if dodo_return_url_env do
+    config :flux_vale, dodo_return_url: dodo_return_url_env
+  end
+
   config :flux_vale, FluxVale.Mailer,
     adapter: Swoosh.Adapters.Postmark,
     api_key: postmark_api_key
