@@ -209,9 +209,22 @@ export function PodDetailPage() {
                       { term: "Port", description: pod.port },
                       {
                         term: "Subdomain",
-                        description: pod.subdomain
-                          ? `${pod.subdomain}.${config.domain}`
-                          : "Not set",
+                        description: pod.subdomain ? (
+                          pod.status === "running" ? (
+                            <a
+                              href={`https://${pod.subdomain}.${config.domain}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:text-primary-active"
+                            >
+                              {pod.subdomain}.{config.domain}
+                            </a>
+                          ) : (
+                            "Not ready"
+                          )
+                        ) : (
+                          "Not set"
+                        ),
                       },
                       { term: "Slug", description: pod.slug },
                       ...(pod.namespace ? [{ term: "Namespace", description: pod.namespace }] : []),

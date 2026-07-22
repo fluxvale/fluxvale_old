@@ -25,7 +25,18 @@ export function PodCard({ pod }: PodCardProps) {
           </p>
           {pod.subdomain && (
             <p className="text-sm text-content-subtle mt-1">
-              {pod.subdomain}.{config.domain}
+              {pod.status === "running" ? (
+                <a
+                  href={`https://${pod.subdomain}.${config.domain}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-primary-active"
+                >
+                  {pod.subdomain}.{config.domain}
+                </a>
+              ) : (
+                "Not ready"
+              )}
             </p>
           )}
         </div>
