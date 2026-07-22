@@ -1230,6 +1230,219 @@ export interface paths {
         };
         trace?: never;
     };
+    "/pods/{id}/sftp/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Revokes SFTP access: deletes the gateway user and credential Secret. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/sftp/disable operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{id}/sftp/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Provisions SFTP credentials on the gateway and enables file access for the pod. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/sftp/enable operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{id}/sftp/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Rotates the SFTP password and returns the new credentials. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for pod
+                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
+                         */
+                        pod?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:id/sftp/rotate operation on pod resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "pod";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["pod"];
+                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
     "/pods/{id}/start": {
         parameters: {
             query?: never;

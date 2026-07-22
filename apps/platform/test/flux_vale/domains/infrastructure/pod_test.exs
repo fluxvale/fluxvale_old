@@ -15,6 +15,7 @@ defmodule FluxVale.Infrastructure.PodTest do
   alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
   alias FluxVale.Clients.K8s.Resources.Secret
   alias FluxVale.Clients.K8s.Resources.Service
+  alias FluxVale.Clients.SftpGo
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Domain
@@ -29,6 +30,7 @@ defmodule FluxVale.Infrastructure.PodTest do
     Mimic.copy(PersistentVolumeClaim)
     Mimic.copy(Secret)
     Mimic.copy(Certificate)
+    Mimic.copy(SftpGo)
     :ok
   end
 
@@ -3199,6 +3201,249 @@ defmodule FluxVale.Infrastructure.PodTest do
                |> Ash.update()
 
       assert Pod.get_by_id!(pod.id, authorize?: false).status == :running
+    end
+  end
+
+  describe "enable_sftp/1, rotate_sftp/1, disable_sftp/1" do
+    setup do
+      user = build_user(%{email: "sftp@example.com"})
+
+      cluster =
+        Cluster.create!(
+          %{
+            name: "SFTP Test Cluster",
+            slug: "sftp-test-cluster",
+            provider: :kind,
+            environment: :local,
+            api_endpoint: "https://127.0.0.1"
+          },
+          actor: user
+        )
+
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      {:ok, cluster: cluster, user: user}
+    end
+
+    defp create_deployed_pod(cluster, user, overrides \\ %{}) do
+      attrs =
+        Map.merge(
+          %{
+            name: "SFTP Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5
+          },
+          overrides
+        )
+
+      pod = Pod.create!(attrs, actor: user)
+
+      {:ok, _result} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-sftp-ns"}, actor: user)
+
+      Pod.get_by_id!(pod.id, authorize?: false)
+    end
+
+    test "enable_sftp provisions gateway user + Secret and returns credentials", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 42}} end)
+      expect(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      result = Pod.enable_sftp!(pod, actor: user)
+      expected_username = SftpGo.gateway_username(pod.id)
+      expected_host = Application.get_env(:flux_vale, :sftp_go, [])[:gateway_host] || "localhost"
+
+      assert result.sftp_enabled == true
+      assert result.__metadata__.sftp_credentials.username == expected_username
+
+      assert is_binary(result.__metadata__.sftp_credentials.password)
+      assert result.__metadata__.sftp_credentials.hostname == expected_host
+    end
+
+    test "enable_sftp returns error when already enabled", %{cluster: cluster, user: user} do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 1}} end)
+      expect(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      refetched = Pod.get_by_id!(pod.id, authorize?: false)
+
+      assert {:error, _error} = Pod.enable_sftp(refetched, actor: user)
+    end
+
+    test "enable_sftp reverts sftp_enabled when gateway provisioning fails", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      error = %FluxVale.Clients.SftpGo.Error{status: 500, message: "gateway down", body: nil}
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:error, error} end)
+
+      assert {:error, _error} = Pod.enable_sftp(pod, actor: user)
+
+      refute Pod.get_by_id!(pod.id, authorize?: false).sftp_enabled
+    end
+
+    test "rotate_sftp updates the gateway user and returns new credentials", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 7}} end)
+      expect(Secret, :create, 2, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_USER_ID" => "7", "SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      expect(SftpGo, :update_user, fn _client, 7, _payload -> {:ok, %{}} end)
+
+      result = Pod.rotate_sftp!(enabled_pod, actor: user)
+
+      assert result.__metadata__.sftp_credentials.username == SftpGo.gateway_username(pod.id)
+      assert is_binary(result.__metadata__.sftp_credentials.password)
+    end
+
+    test "rotate_sftp returns error when gateway update fails", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 8}} end)
+      stub(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_USER_ID" => "8", "SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      gateway_error = %FluxVale.Clients.SftpGo.Error{
+        status: 500,
+        message: "gateway down",
+        body: nil
+      }
+
+      expect(SftpGo, :update_user, fn _client, 8, _payload -> {:error, gateway_error} end)
+
+      assert {:error, _error} = Pod.rotate_sftp(enabled_pod, actor: user)
+    end
+
+    test "rotate_sftp returns error when SFTP is not enabled", %{cluster: cluster, user: user} do
+      pod = create_deployed_pod(cluster, user)
+
+      assert {:error, _error} = Pod.rotate_sftp(pod, actor: user)
+    end
+
+    test "disable_sftp deletes the gateway user + Secret and clears sftp_enabled", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 9}} end)
+      expect(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_USER_ID" => "9", "SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      expect(SftpGo, :delete_user, fn _client, 9 -> :ok end)
+      expect(Secret, :delete, fn _kubeconfig, _ns, _name -> :ok end)
+
+      result = Pod.disable_sftp!(enabled_pod, actor: user)
+
+      assert result.sftp_enabled == false
+    end
+
+    test "disable_sftp tolerates a missing credential Secret", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 11}} end)
+      expect(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_USER_ID" => "11", "SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      expect(SftpGo, :delete_user, fn _client, 11 -> :ok end)
+
+      expect(Secret, :delete, fn _kubeconfig, _ns, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      result = Pod.disable_sftp!(enabled_pod, actor: user)
+
+      assert result.sftp_enabled == false
+    end
+
+    test "disable_sftp reverts sftp_enabled when gateway user deletion fails", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 12}} end)
+      expect(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_USER_ID" => "12", "SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      gateway_error = %FluxVale.Clients.SftpGo.Error{
+        status: 500,
+        message: "gateway down",
+        body: nil
+      }
+
+      expect(SftpGo, :delete_user, fn _client, 12 -> {:error, gateway_error} end)
+
+      assert {:error, _error} = Pod.disable_sftp(enabled_pod, actor: user)
+
+      assert Pod.get_by_id!(pod.id, authorize?: false).sftp_enabled
+    end
+
+    test "disable_sftp returns error when SFTP is not enabled", %{cluster: cluster, user: user} do
+      pod = create_deployed_pod(cluster, user)
+
+      assert {:error, _error} = Pod.disable_sftp(pod, actor: user)
+    end
+
+    test "non-owner cannot enable SFTP", %{cluster: cluster, user: owner} do
+      pod = create_deployed_pod(cluster, owner)
+
+      other_user = build_user(%{email: "intruder@example.com"})
+
+      assert {:error, _error} = Pod.enable_sftp(pod, actor: other_user)
     end
   end
 end

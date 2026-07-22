@@ -154,6 +154,16 @@ if config_env() == :prod do
 
   config :flux_vale, :postmark_sender_email, postmark_sender_email
   config :flux_vale, :session_domain, session_domain
+
+  # SFTPGo gateway — admin password from env (set via fnox on the cluster).
+  # gateway_host is the public SFTP endpoint; *.fluxvale.app is Cloudflare-
+  # proxied (HTTP-only), so SFTP uses a DNS-only host or direct IP (vfz.8).
+  config :flux_vale, :sftp_go,
+    base_url: System.get_env("SFTPGO_BASE_URL", "http://sftpgo-gateway.platform.svc:8080"),
+    admin_username: System.get_env("SFTPGO_ADMIN_USER", "admin"),
+    admin_password: System.get_env("SFTPGO_ADMIN_PASSWORD", "admin"),
+    gateway_host: System.get_env("SFTPGO_GATEWAY_HOST", "sftp.fluxvale.app")
+
   config :flux_vale, :usage_rates, rates
 
   # Base URL for frontend redirects (OIDC callbacks, etc.).
