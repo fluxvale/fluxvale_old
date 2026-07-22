@@ -215,7 +215,7 @@ export function PodDetailPage() {
                               href={`https://${pod.subdomain}.${config.domain}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-primary hover:text-primary-active"
+                              className="text-primary hover:text-primary-active hover:underline"
                             >
                               {pod.subdomain}.{config.domain}
                             </a>
