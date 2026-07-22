@@ -53,6 +53,7 @@ defmodule FluxVale.Infrastructure.Pod do
     extensions: [AshJsonApi.Resource, AshOban],
     authorizers: [Ash.Policy.Authorizer]
 
+  alias Ash.Error.Changes.InvalidAttribute
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
@@ -432,7 +433,11 @@ defmodule FluxVale.Infrastructure.Pod do
         pod = changeset.data
 
         if pod.sftp_enabled do
-          Ash.Changeset.add_error(changeset, "SFTP is already enabled for this pod")
+          Ash.Changeset.add_error(
+            changeset,
+            field: :sftp_enabled,
+            message: "SFTP is already enabled for this pod"
+          )
         else
           changeset
           |> Ash.Changeset.force_change_attribute(:sftp_enabled, true)
@@ -444,7 +449,7 @@ defmodule FluxVale.Infrastructure.Pod do
               {:error, error} ->
                 # Provisioning failed — revert the flag so the pod isn't half-enabled.
                 revert_sftp_enabled(pod)
-                {:error, error}
+                {:error, sftp_ash_error(error)}
             end
           end)
         end
@@ -466,13 +471,14 @@ defmodule FluxVale.Infrastructure.Pod do
                 {:ok, Ash.Resource.put_metadata(pod, :sftp_credentials, creds)}
 
               {:error, error} ->
-                {:error, error}
+                {:error, sftp_ash_error(error)}
             end
           end)
         else
           Ash.Changeset.add_error(
             changeset,
-            "cannot rotate SFTP credentials (SFTP is not enabled)"
+            field: :sftp_enabled,
+            message: "cannot rotate SFTP credentials (SFTP is not enabled)"
           )
         end
       end
@@ -497,11 +503,15 @@ defmodule FluxVale.Infrastructure.Pod do
               {:error, error} ->
                 # Teardown failed — revert the flag so the user can retry.
                 revert_sftp_disabled(pod)
-                {:error, error}
+                {:error, sftp_ash_error(error)}
             end
           end)
         else
-          Ash.Changeset.add_error(changeset, "SFTP is not enabled for this pod")
+          Ash.Changeset.add_error(
+            changeset,
+            field: :sftp_enabled,
+            message: "SFTP is not enabled for this pod"
+          )
         end
       end
     end
@@ -1139,13 +1149,29 @@ defmodule FluxVale.Infrastructure.Pod do
          {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
          {:ok, %{"id" => user_id}} <- SftpGo.create_user(client, payload),
          {:ok, _secret} <-
-           Secret.create(kubeconfig, pod.namespace, @sftp_cred_secret, %{
-             "SFTP_USERNAME" => SftpGo.gateway_username(pod_id),
-             "SFTP_PASSWORD" => gateway_password,
-             "SFTPGO_USER_ID" => to_string(user_id),
-             "SFTPGO_SIDECAR_PASSWORD" => sidecar_password
-           }) do
+           write_cred_secret(
+             kubeconfig,
+             pod.namespace,
+             pod_id,
+             user_id,
+             gateway_password,
+             sidecar_password
+           ) do
       {:ok, sftp_creds_for(pod, gateway_password)}
+    else
+      # User created but Secret write failed — log the orphan. It's cleaned up
+      # at pod destroy (vfz.11) and is harmless (no creds to use it). A retry
+      # would conflict; document for ops via the warning log.
+      {:error, %Error{}} ->
+        Logger.warning(
+          "SFTP gateway user '#{payload["username"]}' may be orphaned for pod #{pod.id} " <>
+            "after cred Secret write failed; cleaned up at pod destroy"
+        )
+
+        {:error, "failed to store SFTP credentials in K8s Secret"}
+
+      {:error, _error} = error ->
+        error
     end
   end
 
@@ -1157,17 +1183,19 @@ defmodule FluxVale.Infrastructure.Pod do
     with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
          {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
          {:ok, creds_data} <- Secret.get_data(kubeconfig, pod.namespace, @sftp_cred_secret),
-         user_id = parse_user_id(creds_data["SFTPGO_USER_ID"]),
+         {:ok, user_id} <- fetch_user_id(creds_data),
          sidecar_password = creds_data["SFTPGO_SIDECAR_PASSWORD"],
          payload = SftpGo.build_gateway_user(pod_id, new_password, sidecar_password),
          {:ok, _user} <- SftpGo.update_user(client, user_id, payload),
          {:ok, _secret} <-
-           Secret.create(kubeconfig, pod.namespace, @sftp_cred_secret, %{
-             "SFTP_USERNAME" => SftpGo.gateway_username(to_string(pod.id)),
-             "SFTP_PASSWORD" => new_password,
-             "SFTPGO_USER_ID" => to_string(user_id),
-             "SFTPGO_SIDECAR_PASSWORD" => sidecar_password
-           }) do
+           write_cred_secret(
+             kubeconfig,
+             pod.namespace,
+             pod_id,
+             user_id,
+             new_password,
+             sidecar_password
+           ) do
       {:ok, sftp_creds_for(pod, new_password)}
     end
   end
@@ -1178,17 +1206,18 @@ defmodule FluxVale.Infrastructure.Pod do
     with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
          {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster),
          {:ok, creds_data} <- Secret.get_data(kubeconfig, pod.namespace, @sftp_cred_secret),
-         user_id = parse_user_id(creds_data["SFTPGO_USER_ID"]),
+         {:ok, user_id} <- fetch_user_id(creds_data),
          :ok <- SftpGo.delete_user(client, user_id) do
-      # Best-effort Secret cleanup; a missing Secret is not a failure.
       safe_delete_secret(kubeconfig, pod.namespace)
-      :ok
     end
   end
 
-  # Reverts sftp_enabled back to true when disable teardown fails, so the user
-  # can retry. Mirrors the revert on enable-failure.
+  # Reverts sftp_enabled back to false when provisioning fails, so the pod
+  # isn't left half-enabled. Logs on failure — the flag diverging from gateway
+  # reality is an ops-visible invariant.
   defp revert_sftp_enabled(pod) do
+    Logger.warning("Reverting sftp_enabled to false for pod #{pod.id} after provisioning failure")
+
     pod
     |> Ash.Changeset.for_update(:update_status, %{}, authorize?: false)
     |> Ash.Changeset.force_change_attribute(:sftp_enabled, false)
@@ -1196,10 +1225,21 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp revert_sftp_disabled(pod) do
+    Logger.warning("Reverting sftp_enabled to true for pod #{pod.id} after teardown failure")
+
     pod
     |> Ash.Changeset.for_update(:update_status, %{}, authorize?: false)
     |> Ash.Changeset.force_change_attribute(:sftp_enabled, true)
     |> Ash.update()
+  end
+
+  defp write_cred_secret(kubeconfig, namespace, pod_id, user_id, gateway_password, sidecar_password) do
+    Secret.create(kubeconfig, namespace, @sftp_cred_secret, %{
+      "SFTP_USERNAME" => SftpGo.gateway_username(pod_id),
+      "SFTP_PASSWORD" => gateway_password,
+      "SFTPGO_USER_ID" => to_string(user_id),
+      "SFTPGO_SIDECAR_PASSWORD" => sidecar_password
+    })
   end
 
   defp safe_delete_secret(kubeconfig, namespace) do
@@ -1211,6 +1251,19 @@ defmodule FluxVale.Infrastructure.Pod do
     end
   end
 
+  # Extracts the numeric SFTPGo user id from the credential Secret data.
+  # Returns {:error, ...} if absent/invalid so the `with` chain fails cleanly
+  # rather than passing nil to SftpGo.update_user/delete_user (which would
+  # raise FunctionClauseError).
+  defp fetch_user_id(%{"SFTPGO_USER_ID" => raw}) when is_binary(raw) do
+    case parse_user_id(raw) do
+      id when is_integer(id) and id > 0 -> {:ok, id}
+      _invalid -> {:error, "credential Secret has an invalid SFTPGO_USER_ID"}
+    end
+  end
+
+  defp fetch_user_id(_missing), do: {:error, "credential Secret is missing SFTPGO_USER_ID"}
+
   defp sftp_creds_for(pod, password) do
     %{
       hostname: gateway_host(),
@@ -1218,6 +1271,22 @@ defmodule FluxVale.Infrastructure.Pod do
       password: password
     }
   end
+
+  # Converts any external error (SftpGo.Error, K8s.Error, string) into a proper
+  # Ash error so AshJsonApi serializes it as a 400 instead of crashing with 500.
+  defp sftp_ash_error(error) do
+    InvalidAttribute.exception(
+      field: :sftp_enabled,
+      message: format_sftp_error(error)
+    )
+  end
+
+  defp format_sftp_error(%{message: message}) when is_binary(message), do: message
+  defp format_sftp_error(message) when is_binary(message), do: message
+
+  # coveralls-ignore-start - defensive: all known errors have a :message field or are strings
+  defp format_sftp_error(other), do: "SFTP operation failed: #{inspect(other)}"
+  # coveralls-ignore-stop
 
   defp gateway_host do
     Application.get_env(:flux_vale, :sftp_go, [])[:gateway_host] || "localhost"
@@ -1229,17 +1298,12 @@ defmodule FluxVale.Infrastructure.Pod do
     |> Base.url_encode64(padding: false)
   end
 
-  # coveralls-ignore-start - defensive: SFTPGO_USER_ID is always a valid numeric string in the cred Secret
-  defp parse_user_id(nil), do: nil
-
+  # Extracts the numeric SFTPGo user id from a base64-decoded Secret string.
+  # The nil/integer cases are filtered by fetch_user_id before calling this.
   defp parse_user_id(id_str) when is_binary(id_str) do
     case Integer.parse(id_str) do
       {id, _rest} -> id
       :error -> nil
     end
   end
-
-  defp parse_user_id(id) when is_integer(id), do: id
-
-  # coveralls-ignore-stop
 end

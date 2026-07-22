@@ -3295,6 +3295,62 @@ defmodule FluxVale.Infrastructure.PodTest do
       refute Pod.get_by_id!(pod.id, authorize?: false).sftp_enabled
     end
 
+    test "enable_sftp returns error when cred Secret write fails after gateway user is created",
+         %{
+           cluster: cluster,
+           user: user
+         } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 50}} end)
+
+      expect(Secret, :create, fn _kubeconfig, _ns, _name, _data ->
+        {:error, %Error{status_code: 500, message: "K8s API down", reason: :api_error}}
+      end)
+
+      assert {:error, _error} = Pod.enable_sftp(pod, actor: user)
+
+      refute Pod.get_by_id!(pod.id, authorize?: false).sftp_enabled
+    end
+
+    test "rotate_sftp returns error when cred Secret has an invalid user id", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 14}} end)
+      stub(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_USER_ID" => "not-a-number", "SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      assert {:error, _error} = Pod.rotate_sftp(enabled_pod, actor: user)
+    end
+
+    test "disable_sftp returns error when cred Secret is missing user id", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 15}} end)
+      stub(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      Pod.enable_sftp!(pod, actor: user)
+      enabled_pod = Pod.get_by_id!(pod.id, authorize?: false)
+
+      expect(Secret, :get_data, fn _kubeconfig, _ns, _name ->
+        {:ok, %{"SFTPGO_SIDECAR_PASSWORD" => "sidepw"}}
+      end)
+
+      assert {:error, _error} = Pod.disable_sftp(enabled_pod, actor: user)
+    end
+
     test "rotate_sftp updates the gateway user and returns new credentials", %{
       cluster: cluster,
       user: user
