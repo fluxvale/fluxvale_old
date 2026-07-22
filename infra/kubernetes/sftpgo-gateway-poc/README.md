@@ -91,5 +91,8 @@ kubectl exec -n app-poctest deploy/sftpgo-sidecar -- cat /data/poc-test.txt
   `fnox_platform_secrets`) — never commit a password to the manifest.
 - SFTPGo regenerates SSH host keys on every restart (default `host_keys: []`);
   the PoC re-runs `ssh-keyscan` before each connect to handle this. Prod should
-  persist host keys (generate via `sftpgo gen` and mount on a PVC) so client
-  `known_hosts` stays stable — tracked in fluxvale-vfz.8.
+  persist host keys via SFTPGo's native `checkHostKeyAutoGeneration` — set
+  `SFTPGO_SFTPD__HOST_KEYS__0/1/2` to absolute paths on a PVC with basenames
+  `id_ed25519` / `id_rsa` / `id_ecdsa` (OpenSSH convention; any other basename
+  is refused). No initContainer needed. Shipped in fluxvale-vfz.8 (PR #304). See
+  `docs/infra/sftpgo-operator.md` §4.
