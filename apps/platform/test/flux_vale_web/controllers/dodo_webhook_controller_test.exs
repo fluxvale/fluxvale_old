@@ -144,6 +144,26 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
       assert json_response(result, 200) == %{"received" => true}
       assert Billing.balance(wallet) == balance_before
     end
+
+    test "returns 500 when Billing.post fails so Dodo retries", %{user: user, wallet: wallet} do
+      balance_before = Billing.balance(wallet)
+
+      # Force the credit post to fail. Idempotent replays of real payments
+      # return {:ok, txn}, so this only fires on genuine DB-level failures.
+      expect(FluxVale.Billing, :post, fn _, :credit, _, :purchase, _ ->
+        {:error, :forced_failure}
+      end)
+
+      payload =
+        payment_succeeded_payload(user.id, 500, "pay_force_fail_#{System.unique_integer([:positive])}")
+
+      conn = build_webhook_conn(build_conn(), payload)
+      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+
+      assert json_response(result, 500) == %{"error" => "internal_error"}
+      # Wallet balance must not have changed — no credit was posted.
+      assert Billing.balance(wallet) == balance_before
+    end
   end
 
   # ---------------------------------------------------------------------------

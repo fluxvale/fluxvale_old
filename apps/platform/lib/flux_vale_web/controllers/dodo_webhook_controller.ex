@@ -57,8 +57,24 @@ defmodule FluxValeWeb.DodoWebhookController do
          {:ok, secret} <- fetch_webhook_secret(),
          :ok <- Webhook.verify(raw_body, webhook_headers(conn), secret),
          {:ok, payload} <- Webhook.parse_payload(raw_body) do
-      process_event(payload)
-      json(conn, %{received: true})
+      case process_event(payload) do
+        :ok ->
+          json(conn, %{received: true})
+
+        {:error, :retryable} ->
+          # Transient failure (DB error during credit post). Return 500 so Dodo
+          # retries with exponential backoff — without this the user pays but
+          # gets no credits, and we never get a second chance.
+          conn
+          |> put_status(:internal_server_error)
+          |> json(%{error: "internal_error"})
+
+        {:error, _non_retryable} ->
+          # Malformed event, unknown user, missing metadata, or unhandled
+          # event type — retrying won't change the outcome. Acknowledge so
+          # Dodo stops retrying.
+          json(conn, %{received: true})
+      end
     else
       {:error, {:missing_header, name}} ->
         Logger.warning("Dodo webhook rejected: missing header #{inspect(name)}")
@@ -137,17 +153,19 @@ defmodule FluxValeWeb.DodoWebhookController do
           :ok
 
         {:error, reason} ->
-          # The post is idempotent — a duplicate return is fine. Anything else
-          # is a real failure; return it so the caller logs and 500s for retry.
+          # Real failure (DB error, constraint violation other than idempotency).
+          # Mark as retryable so the controller returns 500 — Dodo will retry.
+          # (The idempotent replay path returns {:ok, txn}, not {:error, _},
+          # so this only fires on genuine failures.)
           Logger.error("Dodo webhook credit post failed: #{inspect(reason)}")
-          {:error, :credit_post_failed}
+          {:error, :retryable}
       end
     end
   end
 
-  defp handle_payment_succeeded(data) do
-    Logger.warning("Dodo payment.succeeded missing payment_id or metadata: #{inspect(data)}")
-    {:error, :malformed_payment_event}
+  defp handle_payment_succeeded(_malformed_data) do
+    # Missing payment_id or metadata — retrying won't help.
+    {:error, :non_retryable}
   end
 
   defp check_brand_id(%{"brand_id" => brand_id}) do
