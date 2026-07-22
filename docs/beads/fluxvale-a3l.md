@@ -84,6 +84,6 @@ Metering is tracked **per second** internally (`DateTime.diff(..., :second)` in 
 
 - **Status:** Closed (awaiting engineer review)
 - **Claimed at:** 2026-07-21
-- **PR:** _(to be filled in when created)_
+- **PR:** https://github.com/fluxvale/fluxvale/pull/315
 - **Merged via:** _—_
 - **Outcome:** Rewrote landing page hero/features/pricing/final-CTA from dev-PaaS positioning (Fly.io/Vercel — "ship your apps", "container-native") to catalog-PaaS positioning (Pikapods/RepoCloud — "self-host your favorite apps", "1-click installs", "zero ops"). Replaced stale placeholder rates ($0.60/core·hr) with RepoCloud-parity rates ($0.001/core·hr) from PR #312 — fixes a 600x pricing bug introduced by PR #310. Per-resource rate cards (per-hour primary, per-month secondary) replace the old tier bundle concept. Filed `fluxvale-06h` for the deferred stop-with-storage-only billing feature.
