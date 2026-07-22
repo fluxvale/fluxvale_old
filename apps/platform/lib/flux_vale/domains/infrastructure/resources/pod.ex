@@ -43,7 +43,7 @@ defmodule FluxVale.Infrastructure.Pod do
   `status_message`. The AshOban `on_error` handler (`mark_deploy_error`) is a
   backstop for unexpected crashes (process killed, DB write failure) that bypass
   the normal error path. A stuck `:deploying` pod (process killed before any
-  handler runs) is swept by the status reconciler's `updated_at` staleness timeout
+  handler runs) is swept by the status reconciler's `deployed_at` staleness timeout
   (fluxvale-ozu.4).
   """
   use Ash.Resource,
