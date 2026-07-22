@@ -12,21 +12,29 @@ describe("HomePage", () => {
     expect(screen.getAllByText("FluxVale")).toHaveLength(2);
   });
 
-  it("renders the hero headline", () => {
+  it("renders the repositioned hero headline (catalog-PaaS, not dev-PaaS)", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    expect(screen.getByText("Ship your apps.")).toBeInTheDocument();
-    expect(screen.getByText("Skip the infrastructure.")).toBeInTheDocument();
+    expect(screen.getByText("Self-host your favorite apps.")).toBeInTheDocument();
+    expect(screen.getByText("Without running a server.")).toBeInTheDocument();
   });
 
-  it("renders feature cards", () => {
+  it("renders hero subhead mentioning open-source apps and managed infrastructure", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    expect(screen.getByText("Deploy in seconds")).toBeInTheDocument();
-    expect(screen.getByText("Container-native")).toBeInTheDocument();
-    expect(screen.getByText("Always on")).toBeInTheDocument();
+    expect(screen.getByText(/open-source apps you love/i)).toBeInTheDocument();
+    expect(screen.getByText(/managed infrastructure/i)).toBeInTheDocument();
+  });
+
+  it("renders the three catalog-PaaS feature cards", () => {
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<HomePage />, { wrapper });
+
+    expect(screen.getByText("1-click installs")).toBeInTheDocument();
+    expect(screen.getByText("Zero ops")).toBeInTheDocument();
+    expect(screen.getByText("Transparent pricing")).toBeInTheDocument();
   });
 
   it("renders sign-in links pointing to /login", () => {
@@ -58,19 +66,26 @@ describe("HomePage", () => {
     expect(screen.getByText(/one credit equals one us cent/i)).toBeInTheDocument();
   });
 
-  it("renders the three pay-as-you-go rates (CPU, RAM, Storage)", () => {
+  it("renders the three pay-as-you-go rates with corrected RepoCloud-parity values", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    // Rate names appear as card titles; rates themselves as formatted strings.
     expect(screen.getByText("CPU")).toBeInTheDocument();
-    expect(screen.getByText("$0.60")).toBeInTheDocument();
-
     expect(screen.getByText("RAM")).toBeInTheDocument();
-    expect(screen.getByText("$0.03")).toBeInTheDocument();
-
     expect(screen.getByText("Storage")).toBeInTheDocument();
-    expect(screen.getByText("$0.01")).toBeInTheDocument();
+
+    // CPU and RAM share the same $0.001/hr rate; Storage is $0.0001/hr.
+    expect(screen.getAllByText("$0.001")).toHaveLength(2);
+    expect(screen.getByText("$0.0001")).toBeInTheDocument();
+  });
+
+  it("renders per-month equivalents (24/7 operation) for each resource", () => {
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<HomePage />, { wrapper });
+
+    expect(screen.getByText(/\$0\.73 \/ core/)).toBeInTheDocument();
+    expect(screen.getByText(/\$0\.73 \/ GB/)).toBeInTheDocument();
+    expect(screen.getByText(/\$0\.07 \/ GB/)).toBeInTheDocument();
   });
 
   it("renders the welcome bonus callout", () => {
@@ -81,25 +96,32 @@ describe("HomePage", () => {
     expect(screen.getByText(/no credit card required/i)).toBeInTheDocument();
   });
 
-  it("renders the worked example with the $0.64/hour figure", () => {
+  it("renders the worked monthly example for a typical app", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    expect(screen.getAllByText(/\$0\.64\/hour/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/\$2\.92\/month/i)).toBeInTheDocument();
   });
 
-  it("renders the final CTA section with 'Ready to ship?' headline", () => {
+  it("does NOT claim 'stop and pay only for storage' (feature pending fluxvale-06h)", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    expect(screen.getByRole("heading", { name: /ready to ship\?/i })).toBeInTheDocument();
+    expect(screen.queryByText(/stop.*pay only for storage/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/stop.*storage only/i)).not.toBeInTheDocument();
+  });
+
+  it("renders the final CTA section with 'Ready to self-host?' headline", () => {
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<HomePage />, { wrapper });
+
+    expect(screen.getByRole("heading", { name: /ready to self-host\?/i })).toBeInTheDocument();
   });
 
   it("renders a 'Get started' link in the final CTA pointing to /login", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    // Multiple "Get started" links: hero CTA + final CTA. All should point to /login.
     const getStartedLinks = screen.getAllByRole("link", { name: /get started/i });
     expect(getStartedLinks.length).toBeGreaterThan(0);
     getStartedLinks.forEach((link) => {
@@ -119,8 +141,6 @@ describe("HomePage", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<HomePage />, { wrapper });
 
-    // The contact email appears in: footer (PR 1), CTA text body, and the Email us button.
-    // At least one of those should be a mailto link.
     const emailLinks = screen.getAllByRole("link", {
       name: BUSINESS_IDENTITY.contactEmail,
     });
