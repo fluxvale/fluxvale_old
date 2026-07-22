@@ -77,5 +77,7 @@ placeholder so the layout doesn't reflow on state transitions.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-22
+- **Merged via:** PR #316 — https://github.com/fluxvale/fluxvale/pull/316
+- **Outcome:** PodCard.tsx and [id].tsx render the subdomain as an external `<a target="_blank" rel="noopener noreferrer">` link when `pod.status === "running"`, and show a "Not ready" placeholder otherwise (keeps the row present across transitions so the layout doesn't reflow). Tests cover running-link, not-running-placeholder, and absent-subdomain cases.
