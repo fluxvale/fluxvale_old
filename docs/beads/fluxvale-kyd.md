@@ -95,5 +95,7 @@ test for the env-var-to-URL chain.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-22
+- **Merged via:** PR #316 — https://github.com/fluxvale/fluxvale/pull/316
+- **Outcome:** Source fix shipped (1-line `APP_DOMAIN` swap in `infra/flux/staging/kustomization.yaml:47`). Flux auto-syncs the env var to the web deployment on the next reconcile. UI pod-URL construction sites (`PodCard.tsx`, `[id].tsx`, `DomainCard.tsx`) all read the corrected value via `config.domain`; no app code change needed.

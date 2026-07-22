@@ -93,5 +93,7 @@ isn't Flux-managed).
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-22
+- **Merged via:** PR #316 — https://github.com/fluxvale/fluxvale/pull/316
+- **Outcome:** Source fix shipped (1-line `issuerRef` swap in `certificate-staging.yaml`). Live-apply (post-merge, gated) re-issues the cert via `letsencrypt-production`. Unblocks browser access to staging customer pods (combined with `kyd`).
