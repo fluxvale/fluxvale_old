@@ -1,5 +1,14 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, Clock, HardDrive, Mail, MemoryStick, Package, Zap, Cpu } from "lucide-react";
+import {
+  ChevronRight,
+  Cpu,
+  HardDrive,
+  Mail,
+  MemoryStick,
+  MousePointerClick,
+  Scale,
+  ShieldCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { PublicLayout } from "@/components/layout/PublicLayout";
@@ -7,22 +16,22 @@ import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 
 const FEATURES = [
   {
-    icon: Zap,
-    title: "Deploy in seconds",
+    icon: MousePointerClick,
+    title: "1-click installs",
     description:
-      "Push your code and we handle the rest. No Dockerfiles to write, no YAML to tweak.",
+      "Browse the catalog, click install. No terminal, no Dockerfiles, no YAML. Your app runs on its own subdomain with HTTPS from day one.",
   },
   {
-    icon: Package,
-    title: "Container-native",
+    icon: ShieldCheck,
+    title: "Zero ops",
     description:
-      "Every app runs in an isolated container on Kubernetes. Secure, scalable, predictable.",
+      "We handle updates, TLS, and uptime. You just log in and use the app. Stop babysitting servers.",
   },
   {
-    icon: Clock,
-    title: "Always on",
+    icon: Scale,
+    title: "Transparent pricing",
     description:
-      "Automatic health checks, restarts, and scaling keep your apps running around the clock.",
+      "Per-second metering means you pay for exactly what each app uses. No 24/7 bundles, no flat-rate surprises.",
   },
 ];
 
@@ -33,47 +42,55 @@ const FEATURES = [
  * `apps/platform/config/config.exs:87` (`welcome_credit_amount`). Update
  * there first, then mirror the human-formatted rates here. 1 credit = 1 USD
  * cent (bzf epic decision); the rates below are derived from the credit values:
- *   cpu:      60 credits / core-hr * $0.01 = $0.60
- *   ram:       3 credits / GB-hr   * $0.01 = $0.03
- *   storage:   1 credit  / GB-hr   * $0.01 = $0.01
+ *   cpu:      0.1 credits / core-hr * $0.01 = $0.001
+ *   ram:      0.1 credits / GB-hr   * $0.01 = $0.001
+ *   storage:  0.01 credits / GB-hr  * $0.01 = $0.0001
+ *
+ * Monthly figures assume a 730-hour month (24 × 365 / 12, the standard
+ * amortization convention) and 24/7 operation.
  */
 const PRICING = [
   {
     icon: Cpu,
     name: "CPU",
-    rate: "$0.60",
+    rate: "$0.001",
     unit: "core · hour",
-    description: "Billed only while your app is running.",
+    monthly: "$0.73",
+    monthlyUnit: "core · month",
   },
   {
     icon: MemoryStick,
     name: "RAM",
-    rate: "$0.03",
+    rate: "$0.001",
     unit: "GB · hour",
-    description: "Per gigabyte of memory allocated to your app.",
+    monthly: "$0.73",
+    monthlyUnit: "GB · month",
   },
   {
     icon: HardDrive,
     name: "Storage",
-    rate: "$0.01",
+    rate: "$0.0001",
     unit: "GB · hour",
-    description: "Persistent storage — billed even when your app is stopped.",
+    monthly: "$0.07",
+    monthlyUnit: "GB · month",
   },
 ];
 
 const WELCOME_BONUS_USD = "$3";
+const TYPICAL_APP_MONTHLY_USD = "$2.92";
 
 export function HomePage() {
   return (
     <PublicLayout>
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-content tracking-tight">
-          Ship your apps.
-          <span className="block text-primary">Skip the infrastructure.</span>
+          Self-host your favorite apps.
+          <span className="block text-primary">Without running a server.</span>
         </h1>
         <p className="mt-6 text-lg sm:text-xl text-content-muted max-w-2xl mx-auto">
-          FluxVale is a platform-as-a-service that lets you deploy containerized applications to
-          Kubernetes without the operational overhead. Just push, and you&apos;re live.
+          FluxVale runs the open-source apps you love &mdash; media servers, note-taking apps,
+          password managers, and more &mdash; on managed infrastructure. Click install, and your app
+          is live on its own subdomain with HTTPS in seconds.
         </p>
         <div className="mt-10 flex items-center justify-center gap-4">
           <Button size="lg" asChild>
@@ -120,8 +137,8 @@ export function HomePage() {
           Simple, pay-as-you-go pricing
         </h2>
         <p className="mt-4 text-lg text-content-muted max-w-2xl mx-auto text-center">
-          One credit equals one US cent. Pay only for what your apps actually consume &mdash; no
-          plans, no tiers.
+          One credit equals one US cent. Pay only for what your apps actually use &mdash; no plans,
+          no tiers.
         </p>
 
         <div className="mt-12 max-w-2xl mx-auto rounded-lg bg-primary-muted border border-primary/20 p-6 text-center">
@@ -129,8 +146,7 @@ export function HomePage() {
             {WELCOME_BONUS_USD} in free credits when you sign up
           </p>
           <p className="mt-1 text-sm text-content-muted">
-            Enough to run a small app for hours while you kick the tires. No credit card required to
-            start.
+            Enough to run a typical app for a month. No credit card required to start.
           </p>
         </div>
 
@@ -150,7 +166,9 @@ export function HomePage() {
                     <span className="text-3xl font-bold text-content">{rate.rate}</span>
                     <span className="text-sm text-content-muted ml-1">/ {rate.unit}</span>
                   </div>
-                  <p className="mt-3 text-sm text-content-muted">{rate.description}</p>
+                  <p className="mt-3 text-sm text-content-muted">
+                    &asymp; {rate.monthly} / {rate.monthlyUnit} running 24/7
+                  </p>
                 </CardContent>
               </Card>
             );
@@ -158,18 +176,19 @@ export function HomePage() {
         </div>
 
         <p className="mt-12 text-center text-content-muted max-w-2xl mx-auto">
-          Running a typical small app (1 CPU + 1 GB RAM + 1 GB storage) costs about{" "}
-          <strong className="text-content">$0.64/hour</strong>. Stop it, and you only pay for
-          storage &mdash; <strong className="text-content">$0.01/hour</strong>.
+          A typical small app (1 vCPU + 1 GB RAM + 20 GB storage) running 24/7 costs about{" "}
+          <strong className="text-content">{TYPICAL_APP_MONTHLY_USD}/month</strong>. Billed hourly
+          &mdash; pay only for what you use.
         </p>
       </section>
 
       <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center border-t border-border">
         <h2 className="text-3xl sm:text-4xl font-bold text-content tracking-tight">
-          Ready to ship?
+          Ready to self-host?
         </h2>
         <p className="mt-4 text-lg text-content-muted max-w-2xl mx-auto">
-          Start with {WELCOME_BONUS_USD} in free credits. Questions? Email{" "}
+          Start with {WELCOME_BONUS_USD} in free credits &mdash; that&apos;s a month of running a
+          typical app. Questions? Email{" "}
           <a
             href={`mailto:${BUSINESS_IDENTITY.contactEmail}`}
             className="text-primary hover:underline"
@@ -202,6 +221,7 @@ export function HomePage() {
           </Button>
         </div>
         {/* TODO(bzf.3): add Dodo Payments "powered by" badge here once integration ships */}
+        {/* TODO(06h): advertise "stop and pay only for storage" once fluxvale-06h ships */}
       </section>
     </PublicLayout>
   );
