@@ -110,6 +110,49 @@ Code-recon findings (2026-07-20, on `ozu.6-closeout-e2e-cleanup` branch):
   UI per the state machine. Run after PR merge (or on a separate staging
   session) — not a CI gate.
 
+### Staging E2E results (2026-07-22, read-only + one engineer-driven deploy)
+
+**Happy path validated end-to-end.** Engineer deployed a Kavita pod via the
+staging UI; observed via SSH+kubectl + Postgres:
+
+| Step | Time (UTC) | Observation |
+|------|------------|-------------|
+| Deploy | 06:53:43 | Pod row `:starting`, `deployed_at` set, `status_message` "Deployed to Kubernetes; awaiting readiness" |
+| K8s ready | 06:54:02 | `readyReplicas: 1/1`, condition `Available: True` |
+| Reconciler promote | ~06:55 | Status flipped `:starting → :running`, `status_message` cleared |
+| Subdomain (server-side curl) | 06:59:12 | `https://long-morning-0747.staging.fluxvale.app/` → HTTP 200, `server: Kestrel` (real Kavita) |
+
+**Pre-flight plumbing verified (read-only):**
+
+- ✅ Platform pod healthy, image `latest@sha256:8afc64…` (post-ozu main).
+- ✅ Oban `:reconciler` queue firing: **7419 completed jobs** (~5 days of every-minute cron) — ozu.4's AshOban trigger is live.
+- ✅ SFTPGo gateway deployed (`sftpgo-gateway-5b4bddb677-c7wjr`, 42h — vfz.8).
+
+**Crash-loop demote (`:starting → :error`) scenario NOT run.** Has unit-test
+coverage in `.4` (PR #293). Deferring the live reproduction; demote logic
+operates on the same reconciler that the happy path just validated.
+
+### Bugs surfaced during E2E (NOT ozu regressions — filed separately)
+
+Two pre-existing staging misconfigurations surfaced when verifying the
+deployed pod via browser. Both block real user access to staging customer
+apps. Neither was caused by the ozu epic; both are filed separately and are
+out of scope for this PR.
+
+- **`fluxvale-bbt` (P1)** — Staging wildcard cert `*.staging.fluxvale.app`
+  issued by `letsencrypt-staging` ClusterIssuer (untrusted CA
+  `(STAGING) Dastardly Durum YR1`). Source: `infra/kubernetes/cert-manager/certificate-staging.yaml`
+  `issuerRef.name`. Browsers refuse due to `.app` HSTS preload.
+- **`fluxvale-kyd` (P1)** — Staging web deployment `APP_DOMAIN=staging.fluxvale.com`
+  (control plane / `PHX_HOST` value), should be `staging.fluxvale.app` (customer-app
+  domain). Source: `infra/flux/staging/kustomization.yaml:47`. UI shows wrong
+  URL on pod pages (`PodCard.tsx:28`, `[id].tsx:213`, `DomainCard.tsx:36-37`
+  all read `config.domain`).
+
+Both are 1-line source fixes; bbt additionally needs a manual cert re-issue
+after the YAML change (cert-manager doesn't auto-swap issuers on an existing
+Certificate).
+
 ## Completion
 
 - **Status:** Closed
