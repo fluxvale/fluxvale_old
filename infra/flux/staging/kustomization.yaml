@@ -44,7 +44,7 @@ patches:
         path: /spec/template/spec/containers/0/env/-
         value:
           name: APP_DOMAIN
-          value: "staging.fluxvale.com"
+          value: "staging.fluxvale.app"
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-platform:tag"}

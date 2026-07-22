@@ -607,4 +607,55 @@ describe("PodDetailPage", () => {
     // no namespace + no env vars -> those panels/rows absent
     expect(screen.queryByText("Environment Variables")).not.toBeInTheDocument();
   });
+
+  it("renders subdomain as a clickable link when pod is running", async () => {
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: mockPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
+    });
+
+    const link = screen.getByRole("link", { name: /test-pod\.fluxvale\.dev/ });
+    expect(link).toHaveAttribute("href", "https://test-pod.fluxvale.dev");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("renders Not ready placeholder for subdomain when pod is not running", async () => {
+    const notRunningPod = { ...mockPod, status: "starting" as const };
+    vi.mocked(hooks.usePod).mockReturnValue({
+      data: notRunningPod,
+      isLoading: false,
+    } as unknown as ReturnType<typeof hooks.usePod>);
+
+    const { wrapper } = createWrapper();
+    render(
+      <MemoryRouter initialEntries={["/pods/pod-1"]}>
+        <Routes>
+          <Route path="/pods/:id" element={<PodDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Not ready")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /test-pod\.fluxvale\.dev/ })).not.toBeInTheDocument();
+  });
 });

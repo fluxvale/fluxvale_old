@@ -86,10 +86,29 @@ describe("PodCard", () => {
     expect(screen.getByText(/0.5 CPU · 256 MB RAM/)).toBeInTheDocument();
   });
 
-  it("renders subdomain link", () => {
+  it("renders subdomain as a clickable link when running", () => {
     renderWithProviders(mockPod);
 
-    expect(screen.getByText(/test-app.fluxvale.dev/)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /test-app\.fluxvale\.dev/ });
+    expect(link).toHaveAttribute("href", "https://test-app.fluxvale.dev");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("renders Not ready placeholder when subdomain exists but pod is not running", () => {
+    const notRunningPod = { ...mockPod, status: "starting" as const };
+    renderWithProviders(notRunningPod);
+
+    expect(screen.getByText("Not ready")).toBeInTheDocument();
+    expect(screen.queryByText(/test-app\.fluxvale\.dev/)).not.toBeInTheDocument();
+  });
+
+  it("does not render the subdomain line when subdomain is absent", () => {
+    const noSubdomainPod = { ...mockPod, subdomain: "" };
+    renderWithProviders(noSubdomainPod);
+
+    expect(screen.queryByText(/fluxvale\.dev/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Not ready")).not.toBeInTheDocument();
   });
 
   it("links to pod detail page", () => {
