@@ -39,15 +39,23 @@ RepoCloud only solves this via a separate "Platform Apps" tier (Coolify/Dokploy)
 | `.2` | Per-pod SFTPGo sidecar deployment + PVC wiring (`sftp_enabled`) | backend | `.1` |
 | `.7` | Shared SFTPGo gateway (port 22, SFTP-backend routing) + WebClient exposure | backend | `.2` |
 | `.3` | Auth integration: FluxVale identity → gateway SFTP users + WebClient OIDC SSO | backend | `.7` |
-| `.4` | Credential provisioning API (generate/rotate/revoke per-pod SFTP creds) | backend | `.3` |
-| `.5` | Pod Settings → SFTP/WebClient tab UI (enable/disable, display creds, rotate, WebClient link) | frontend | `.4` |
-| `.6` | Closeout: E2E + staging (rclone/FileZilla bulk transfer + WebClient browse) + docs | closeout | `.2`, `.5`, `.7` |
+| ~~`.4`~~ | ~~Credential provisioning API~~ — **superseded 2026-07-22**, split into `.10`/`.11`/`.12` for reviewability | — | — |
+| `.10` | Credential API surface (Ash actions + JSON:API routes + tests) | backend | `.3` |
+| `.11` | Wire SFTP creds into pod deploy/teardown lifecycle | backend | `.10` |
+| `.12` | Sidecar admin-env manifest + Bruno smoke collection | backend | `.10` |
+| `.5` | Pod Settings → SFTP/WebClient tab UI (enable/disable, display creds, rotate, WebClient link) | frontend | `.10` |
+| `.9` | WebClient OIDC multi-pod access design spike | design | `.7` |
+| `.6` | Closeout: E2E + staging (rclone/FileZilla bulk transfer + WebClient browse) + docs | closeout | `.2`, `.5`, `.7`, `.11`, `.12` |
 
 ## Dependency graph
 ```
-.1 ─> .2 ─> .7 ─> .3 ─> .4 ─> .5 ─> .6
+.1 ─> .2 ─> .7 ─> .3 ─> .10 ─> .11 ─┐
+                          └> .12 ───┼─> .6
+                .10 ─> .5 ──────────┘
 ```
-`.2` (sidecar) and `.7` (gateway) form the deployment layer; `.3`–`.5` build auth/credential/UI on top of the gateway; `.6` (closeout) gates on `.2`, `.5`, and `.7`.
+`.2` (sidecar) and `.7` (gateway) form the deployment layer; `.3` ships the SftpGo client; `.10`–`.12` decompose the credential surface (API → lifecycle wiring → manifest+Bruno). `.5` (UI) gates on `.10`'s routes alone. `.6` (closeout) gates on `.5`, `.11`, and `.12` (end-to-end needs all three). `.9` is a parallel WebClient design spike.
+
+> **Split rationale (2026-07-22):** `.4` was a ~1000-line PR spanning API surface, deploy/teardown lifecycle edits, sidecar manifest, and Bruno. Decomposed along the API/lifecycle/manifest seams so each PR is independently reviewable and green (all mock-stubbed; end-to-end only matters at the `.6` staging closeout). `.10` unblocks `.5` (UI) immediately.
 
 ## Scope
 
