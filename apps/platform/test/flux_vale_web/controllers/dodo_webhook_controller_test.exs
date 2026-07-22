@@ -150,12 +150,16 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
 
       # Force the credit post to fail. Idempotent replays of real payments
       # return {:ok, txn}, so this only fires on genuine DB-level failures.
-      expect(FluxVale.Billing, :post, fn _, :credit, _, :purchase, _ ->
+      expect(Billing, :post, fn _wallet, :credit, _credits, :purchase, _opts ->
         {:error, :forced_failure}
       end)
 
       payload =
-        payment_succeeded_payload(user.id, 500, "pay_force_fail_#{System.unique_integer([:positive])}")
+        payment_succeeded_payload(
+          user.id,
+          500,
+          "pay_force_fail_#{System.unique_integer([:positive])}"
+        )
 
       conn = build_webhook_conn(build_conn(), payload)
       result = post(conn, ~p"/api/billing/dodo-webhook", payload)
