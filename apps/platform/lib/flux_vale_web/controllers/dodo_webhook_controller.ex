@@ -2,8 +2,8 @@ defmodule FluxValeWeb.DodoWebhookController do
   @moduledoc """
   Receives Dodo Payments webhooks.
 
-  Route: `POST /api/billing/dodo-webhook` (unauthenticated scope — Dodo calls
-  this from outside; auth is via the Standard Webhooks HMAC signature, not the
+  Route: `POST /api/webhooks/dodo` (unauthenticated scope — Dodo calls this
+  from outside; auth is via the Standard Webhooks HMAC signature, not the
   FluxVale session).
 
   ## Flow

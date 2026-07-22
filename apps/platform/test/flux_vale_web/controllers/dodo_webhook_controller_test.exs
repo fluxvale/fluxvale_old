@@ -37,7 +37,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
     {:ok, user: user, org: org, wallet: wallet}
   end
 
-  describe "POST /api/billing/dodo-webhook" do
+  describe "POST /api/webhooks/dodo" do
     test "credits the wallet on valid payment.succeeded webhook", %{user: user, wallet: wallet} do
       balance_before = Billing.balance(wallet)
 
@@ -47,7 +47,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
       conn =
         build_webhook_conn(build_conn(), payload)
 
-      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
 
       assert json_response(result, 200) == %{"received" => true}
 
@@ -64,12 +64,12 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
 
       # First delivery — credits
       conn1 = build_webhook_conn(build_conn(), payload)
-      first = post(conn1, ~p"/api/billing/dodo-webhook", payload)
+      first = post(conn1, ~p"/api/webhooks/dodo", payload)
       assert json_response(first, 200) == %{"received" => true}
 
       # Second delivery — same payment_id, must NOT credit again
       conn2 = build_webhook_conn(build_conn(), payload)
-      second = post(conn2, ~p"/api/billing/dodo-webhook", payload)
+      second = post(conn2, ~p"/api/webhooks/dodo", payload)
       assert json_response(second, 200) == %{"received" => true}
 
       # Total credited should be exactly once, not twice.
@@ -86,7 +86,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
         |> put_req_header("webhook-timestamp", now_timestamp())
         |> put_req_header("webhook-signature", "v1,totally_invalid_signature==")
 
-      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
 
       assert json_response(result, 401) == %{"error" => "invalid_signature"}
     end
@@ -101,7 +101,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
         })
 
       conn = build_webhook_conn(build_conn(), payload)
-      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
 
       assert json_response(result, 200) == %{"received" => true}
       assert Billing.balance(wallet) == balance_before
@@ -120,7 +120,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
         })
 
       conn = build_webhook_conn(build_conn(), payload)
-      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
 
       assert json_response(result, 200) == %{"received" => true}
       assert Billing.balance(wallet) == balance_before
@@ -139,7 +139,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
         )
 
       conn = build_webhook_conn(build_conn(), payload)
-      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
 
       assert json_response(result, 200) == %{"received" => true}
       assert Billing.balance(wallet) == balance_before
@@ -162,7 +162,7 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
         )
 
       conn = build_webhook_conn(build_conn(), payload)
-      result = post(conn, ~p"/api/billing/dodo-webhook", payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
 
       assert json_response(result, 500) == %{"error" => "internal_error"}
       # Wallet balance must not have changed — no credit was posted.

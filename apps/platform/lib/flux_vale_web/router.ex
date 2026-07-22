@@ -47,13 +47,14 @@ defmodule FluxValeWeb.Router do
     post("/billing/buy-credits", BillingController, :buy_credits)
   end
 
-  # Dodo Payments webhook — unauthenticated (Dodo calls from outside; auth is
-  # via Standard Webhooks HMAC signature, not the FluxVale session). Uses a
-  # minimal pipeline so the Authenticate plug doesn't reject it.
-  scope "/api", FluxValeWeb do
+  # Third-party webhooks — unauthenticated (callers are external services;
+  # auth is via per-provider signature verification in the controller, not the
+  # FluxVale session). Uses a minimal pipeline so the Authenticate plug
+  # doesn't reject them. Add new webhooks under this scope as new controllers.
+  scope "/api/webhooks", FluxValeWeb do
     pipe_through([:fetch_session])
 
-    post("/billing/dodo-webhook", DodoWebhookController, :webhook)
+    post("/dodo", DodoWebhookController, :webhook)
   end
 
   scope "/auth" do
