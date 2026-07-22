@@ -2,6 +2,8 @@
 
 **Type:** task · **Priority:** P2 · **Parent:** `fluxvale-vfz` · **Depends on:** `fluxvale-vfz.3`
 
+> **⚠ SUPERSEDED (2026-07-22):** Decomposed into three smaller PRs for reviewability — `fluxvale-vfz.10` (Credential API surface), `fluxvale-vfz.11` (pod deploy/teardown lifecycle wiring), `fluxvale-vfz.12` (sidecar admin-env manifest + Bruno smoke). The work below is captured across those three tasks; this doc is retained for history. See the epic doc's Sub-task Breakdown for the current state.
+
 ## Goal
 Backend API for the per-pod SFTP credential lifecycle: generate new creds, rotate the password, revoke access. JSON:API routes under `/api/pods/:id/sftp`.
 
@@ -32,7 +34,7 @@ Fourth sub-task of the SFTP Gateway epic. The auth model (`.3`) defines *how* cr
 - K8s Secret client: `apps/platform/lib/flux_vale/clients/k8s/resources/secret.ex`
 
 ## Completion
-- **Status:** Planning
+- **Status:** Closed (superseded)
 - **Claimed at:** —
-- **Closed at:** —
-- **Merged via:** —
+- **Closed at:** 2026-07-22
+- **Merged via:** — (no code; split into `.10`/`.11`/`.12`)
