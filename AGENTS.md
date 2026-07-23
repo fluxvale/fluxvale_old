@@ -187,11 +187,46 @@ When writing HelmRelease manifests in `infra/flux/base/helm/`:
 - **Always set `spec.releaseName`** when adopting an existing manual release (`releaseName: traefik`, not the default `<namespace>-<metadata.name>`).
 - **HelmRepositories live in `flux-system`** so all HelmReleases across namespaces can reference them.
 - **Secrets use `valuesFrom: kind: Secret`** — never inline in `spec.values`.
-- **`infra/flux/base/` is final** — there is no kustomize overlay layer. `staging/` and `production/` are standalone namespace-scoped resources, not patches over `base/`. Put env-spanning config (e.g. Traefik middlewares) directly in `base/`, scoped to the namespace the resource lands in. The Traefik HelmRelease has no global `web`→`websecure` redirect, so a route that omits `redirect-https` ships plaintext.
+- **`infra/flux/base/` is final** — there is no kustomize overlay layer. `staging/` and `production/` are standalone namespace-scoped resources (their `kustomization.yaml` sets `namespace:` directly), NOT patches over `base/`. So a `base/` manifest is the final manifest; it cannot rely on an overlay injecting fields later. Put env-spanning config (e.g. Traefik middlewares) directly in `base/`, scoped to the namespace the resource lands in — see `infra/flux/base/apps/*-middleware.yaml` and `infra/flux/base/sftpgo-gateway/middlewares.yaml`. (The Traefik HelmRelease has no global `web`→`websecure` redirect, so a route that omits `redirect-https` ships plaintext.)
+
+#### Flux sync coverage (what auto-applies vs what doesn't)
+
+Flux's root `GitRepository` only watches `infra/flux/**`. Manifests under other `infra/` paths are **not** reconciled by Flux — a merge is necessary but not sufficient for those, and a separate manual `kubectl apply` (or Ansible run) is required after merge to land the change on the cluster.
+
+| Path | Flux-synced? | Notes |
+|------|--------------|-------|
+| `infra/flux/base/apps/**` | ✅ | Base app manifests (referenced by staging/production overlays) |
+| `infra/flux/base/helm/**` | ✅ | HelmRelease CRs (cert-manager, traefik, reflector, sftpgo, authentik) |
+| `infra/flux/base/sftpgo-gateway/**` | ✅ | Shared SFTP gateway (vfz.7/.8) |
+| `infra/flux/staging/**` | ✅ | Staging overlay (`namespace.yaml`, `ingressroute.yaml`, `certificate.yaml`, kustomize patches) |
+| `infra/flux/production/**` | ✅ | Production overlay |
+| `infra/flux/image-automation/**`, `infra/flux/rbac/**` | ✅ | Image policies + Flux RBAC |
+| `infra/kubernetes/cert-manager/**` | ❌ | **Certificate / Issuer CRDs are NOT Flux-managed.** The Flux HelmRelease at `infra/flux/base/helm/cert-manager-helmrelease.yaml` only installs the cert-manager controller — the Certificate CRDs at `certificate-{staging,production,test}.yaml` and `clusterissuer-*.yaml` require manual `kubectl apply -f infra/kubernetes/cert-manager/`. (Concrete case: PR #316's `letsencrypt-staging → letsencrypt-production` issuer swap in `certificate-staging.yaml` had to be live-applied manually — Flux didn't pick it up post-merge.) |
+| `infra/kubernetes/ingress-routes/**`, `infra/kubernetes/templates/**` | ❌ | Standalone test IngressRoutes + deployer templates (rendered by the Deployer, not Flux) |
+| `infra/helm/**` | ❌ | Reference values for hand-installed releases; the actual Helm releases are managed via HelmRelease CRs in `infra/flux/base/helm/` |
+| `infra/ansible/**` | ❌ | Server-level config (SSH, UFW, packages) — applied via `ansible-playbook`, not Flux |
+
+CI's `lint-k8s` job (`.github/workflows/infra-ci.yml`) validates YAML syntax + `kubectl kustomize` for both Flux-managed and non-managed paths, but CI does NOT apply anything to a cluster — applying is a separate post-merge step (and a live-server operation requiring permission per the Live Server Execution Rule).
 
 #### Server Provisioning with Ansible
 
 See the `ansible-provisioning` skill for the end-to-end workflow (inventory setup, SSH verification, playbook execution) and `docs/infra/server-provisioning.md` for the full guide.
+
+#### Netcup SSH access (post-vfz.8)
+
+The Netcup staging server (`nuremberg-01`, `159.195.151.119`) relocated its SSH daemon off port 22 in `fluxvale-vfz.8` (PR #304) to free `:22` for the SFTPGo gateway. **SSH is on port 22222, not 22.**
+
+- **Port 22 = SFTPGo** (banner `SSH-2.0-SFTPGo_2.7.4`); connecting here as `root` will get an auth prompt from SFTPGo, not the OS.
+- **Port 22222 = OpenSSH** (the real SSH daemon; banner `SSH-2.0-OpenSSH_10.0p2 Debian-...`). This is the port for all admin access.
+- **fail2ban is active on 22222** with `maxretry=3 bantime=3600` (1h). Each failed auth attempt — including `Host key verification failed` from `BatchMode=yes` before the host key is trusted — counts toward the limit. Three strikes → 1h IP block.
+- **Bootstrap the host key BEFORE any auth attempt:**
+  ```bash
+  ssh-keyscan -p 22222 159.195.151.119 >> ~/.ssh/known_hosts
+  ssh -p 22222 root@159.195.151.119
+  ```
+  Do NOT use `BatchMode=yes` for the first connection from a new machine — its failure path is indistinguishable from an auth failure from fail2ban's perspective.
+- **Recovery from a fail2ban lockout:** wait out the 1h bantime, or have the engineer run `fail2ban-client unban <your-ip>` from an existing session. Keep one existing session open at all times during live work (per the `live-server-testing` skill).
+- **Source of truth for future port changes:** `infra/ansible/roles/ssh/defaults/main.yml:ssh_port`, `infra/ansible/roles/fail2ban/defaults/main.yml:fail2ban_ssh_port`, and `infra/ansible/roles/ufw/defaults/main.yml` (the port whitelist). If the port moves again, those defaults move first; check them before assuming the value here is current.
 
 #### Infra live-apply patterns (lessons from vfz.8)
 

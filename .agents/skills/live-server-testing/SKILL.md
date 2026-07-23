@@ -65,6 +65,35 @@ Before running any change against a live server:
 - [ ] **Change is scoped:** You're using `--limit`, `--target`, or equivalent to limit blast radius
 - [ ] **Dry-run done:** Check mode/plan mode executed first (with known limitations)
 
+## Step 0: Verify Access Matches Current Infra State
+
+**The Pre-Test Checklist above assumes access is working. This step verifies that assumption.** Infra changes (port relocations, key rotations, firewall rule changes) silently invalidate documented access paths. Don't trust this skill's own examples or older task docs to be current — verify against the source of truth before attempting a connection.
+
+### 0a: Find the current access parameters
+
+For each server you're about to touch, check the **source of truth** for the current SSH port, IP, user, and key:
+
+- **FluxVale Netcup server (`nuremberg-01`):** see root `AGENTS.md` "Netcup SSH access (post-vfz.8)" section. The source of truth for the port is `infra/ansible/roles/ssh/defaults/main.yml:ssh_port`; for fail2ban, `infra/ansible/roles/fail2ban/defaults/main.yml:fail2ban_ssh_port`; for the UFW whitelist, `infra/ansible/roles/ufw/defaults/main.yml`.
+- **Recent task docs in `docs/beads/fluxvale-vfz/`** (and similar live-infra epics) for port/key relocations that may have landed since this skill was last updated.
+- **`infra/ansible/inventory.yml`** (gitignored; on your local machine) for `ansible_port` / `ansible_host` / `ansible_user`.
+
+If the skill's examples disagree with the source of truth, **the source of truth wins.** Update the skill in the same PR if you discover drift.
+
+### 0b: Bootstrap the host key BEFORE attempting auth
+
+If this is the first connection from a new machine (or the host key changed), `ssh-keyscan` the host into `~/.ssh/known_hosts` first. **Do NOT use `BatchMode=yes` for a first-time connection** — its `Host key verification failed` failure is indistinguishable from an auth failure from fail2ban's perspective, and counts toward brute-force limits. Concrete case (2026-07-22): three `BatchMode=yes` failures tripped fail2ban's `maxretry=3` → 1h IP block on port 22222.
+
+```bash
+# Bootstrap (safe — read-only key fetch)
+ssh-keyscan -p <port> <host> >> ~/.ssh/known_hosts
+# Then attempt auth
+ssh -p <port> <user>@<host>
+```
+
+### 0c: Verify a fresh connection works before relying on it
+
+Open a NEW terminal (not the one driving the test) and connect. This confirms the post-bootstrap state works; don't discover a stale keychain or wrong port only after your main session's change has half-landed.
+
 ## Step 1: Dry-Run / Check Mode
 
 Always start with a dry-run, but understand its limitations.
