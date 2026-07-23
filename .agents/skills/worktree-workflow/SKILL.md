@@ -118,6 +118,26 @@ The quality-gate Rust script works in the worktree — it reads coverage from `a
 > an explicit refspec: `git push -u origin HEAD:<branch>` (this also sets the
 > upstream to the branch's own remote ref). This has bitten multiple sessions.
 
+> **Syncing-with-main gotcha (the flip side of the first-push gotcha):** once
+> `git push -u origin HEAD:<branch>` has set the branch's upstream to its own
+> remote ref (`origin/<branch>`), a bare `git pull --rebase` syncs with that
+> branch's own remote — **NOT with `main`**. If other PRs merged to main during
+> your session, bare `git pull --rebase` will *not* pick them up; the branch
+> stays based on stale main, and `gh pr view` will start showing main's commits
+> (#NNN) as part of your PR diff. To rebase onto the latest main explicitly:
+> ```bash
+> git fetch origin
+> git rebase origin/main      # explicit; do NOT use bare `git pull --rebase`
+> # or equivalently:
+> git pull --rebase origin main
+> ```
+> Concrete case (PR #305, 2026-07-22): a bare `git pull --rebase` after a
+> rejected push rebased against the branch's own remote, leaving the PR diff
+> contaminated with four unrelated main commits (#303/#304/#306/#307). Recovery
+> required `git reset --hard origin/main && git cherry-pick <my-commits>` +
+> force-push. Always use `git rebase origin/main` (or `git pull --rebase origin
+> main`) when you mean "catch up with main."
+
 ```bash
 # Push from the worktree — use HEAD:<branch> because the worktree branch
 # tracks origin/main (see the gotcha above), not its own remote ref.
