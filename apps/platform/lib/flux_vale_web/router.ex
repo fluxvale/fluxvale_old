@@ -44,6 +44,17 @@ defmodule FluxValeWeb.Router do
 
     get("/me", AuthController, :me)
     post("/auth/logout", AuthController, :logout)
+    post("/billing/buy-credits", BillingController, :buy_credits)
+  end
+
+  # Third-party webhooks — unauthenticated (callers are external services;
+  # auth is via per-provider signature verification in the controller, not the
+  # FluxVale session). Uses a minimal pipeline so the Authenticate plug
+  # doesn't reject them. Add new webhooks under this scope as new controllers.
+  scope "/api/webhooks", FluxValeWeb do
+    pipe_through([:fetch_session])
+
+    post("/dodo", DodoWebhookController, :webhook)
   end
 
   scope "/auth" do

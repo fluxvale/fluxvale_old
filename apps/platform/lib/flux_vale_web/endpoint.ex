@@ -57,10 +57,13 @@ defmodule FluxValeWeb.Endpoint do
 
   # Configure parsers with json_decoder at Plug.Parsers level
   # :json parser handles application/json, AshJsonApi handles application/vnd.api+json
+  # body_reader retains the raw body in conn.assigns.raw_body for the Dodo webhook
+  # controller — signature verification needs the exact bytes Dodo sent.
   plug(Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json, AshJsonApi.Plug.Parser],
     pass: ["*/*"],
-    json_decoder: Phoenix.json_library()
+    json_decoder: Phoenix.json_library(),
+    body_reader: {FluxValeWeb.Plugs.RawBody, :read_body, []}
   )
 
   plug(Plug.MethodOverride)

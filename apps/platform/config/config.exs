@@ -92,6 +92,21 @@ config :flux_vale,
   # RS 2000 G12 cost basis — see fluxvale-bzf.11. Revisit when adding larger
   # NetCup tiers, offsite backups, or a business SLA tier.
   usage_rates: [cpu: "0.1", ram: "0.1", storage: "0.01"],
+  # Dodo Payments integration (fluxvale-bzf.3).
+  # Test mode by default; flip DODO_API_BASE_URL via env in runtime.exs to live.
+  # Credit packages map integer credit amounts → Dodo product IDs. The 4
+  # product IDs below are placeholders — replace with real IDs from the Dodo
+  # dashboard after creating each product manually (see
+  # docs/beads/fluxvale-bzf/fluxvale-bzf.3.md).
+  dodo_api_base_url: "https://test.dodopayments.com",
+  dodo_return_url: "http://localhost:3000/billing",
+  dodo_brand_id: nil,
+  dodo_credit_packages: %{
+    500 => "prod_replace_me_5",
+    1000 => "prod_replace_me_10",
+    2500 => "prod_replace_me_25",
+    5000 => "prod_replace_me_50"
+  },
   generators: [timestamp_type: :utc_datetime]
 
 # Configure Elixir's Logger
