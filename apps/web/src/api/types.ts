@@ -1230,219 +1230,6 @@ export interface paths {
         };
         trace?: never;
     };
-    "/pods/{id}/sftp/disable": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** @description Revokes SFTP access: deletes the gateway user and credential Secret. */
-        patch: {
-            parameters: {
-                query?: {
-                    /** @description Relationship paths to include in the response */
-                    include?: string;
-                    /** @description Limits the response fields to only those listed for each type */
-                    fields?: {
-                        /**
-                         * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
-                         */
-                        pod?: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Request body for the /pods/:id/sftp/disable operation on pod resource */
-            requestBody?: {
-                content: {
-                    "application/vnd.api+json": {
-                        data: {
-                            attributes?: Record<string, never>;
-                            id: string;
-                            relationships?: Record<string, never>;
-                            /** @enum {unknown} */
-                            type?: "pod";
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/vnd.api+json": {
-                            data?: components["schemas"]["pod"];
-                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
-                            meta?: {
-                                [key: string]: unknown;
-                            };
-                        };
-                    };
-                };
-                default: components["responses"]["errors"];
-            };
-        };
-        trace?: never;
-    };
-    "/pods/{id}/sftp/enable": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** @description Provisions SFTP credentials on the gateway and enables file access for the pod. */
-        patch: {
-            parameters: {
-                query?: {
-                    /** @description Relationship paths to include in the response */
-                    include?: string;
-                    /** @description Limits the response fields to only those listed for each type */
-                    fields?: {
-                        /**
-                         * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
-                         */
-                        pod?: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Request body for the /pods/:id/sftp/enable operation on pod resource */
-            requestBody?: {
-                content: {
-                    "application/vnd.api+json": {
-                        data: {
-                            attributes?: Record<string, never>;
-                            id: string;
-                            relationships?: Record<string, never>;
-                            /** @enum {unknown} */
-                            type?: "pod";
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/vnd.api+json": {
-                            data?: components["schemas"]["pod"];
-                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
-                            meta?: {
-                                [key: string]: unknown;
-                            };
-                        };
-                    };
-                };
-                default: components["responses"]["errors"];
-            };
-        };
-        trace?: never;
-    };
-    "/pods/{id}/sftp/rotate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** @description Rotates the SFTP password and returns the new credentials. */
-        patch: {
-            parameters: {
-                query?: {
-                    /** @description Relationship paths to include in the response */
-                    include?: string;
-                    /** @description Limits the response fields to only those listed for each type */
-                    fields?: {
-                        /**
-                         * @description Comma separated field names for pod
-                         * @example id,name,slug,namespace,image,port,status,status_message,deployed_at,cpu_cores,memory_mb,storage_gb,sftp_enabled,env_vars,subdomain,inserted_at,updated_at,cluster_id,user_id,app_version_id
-                         */
-                        pod?: string;
-                    } & {
-                        [key: string]: unknown;
-                    };
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            /** @description Request body for the /pods/:id/sftp/rotate operation on pod resource */
-            requestBody?: {
-                content: {
-                    "application/vnd.api+json": {
-                        data: {
-                            attributes?: Record<string, never>;
-                            id: string;
-                            relationships?: Record<string, never>;
-                            /** @enum {unknown} */
-                            type?: "pod";
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description Success */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/vnd.api+json": {
-                            data?: components["schemas"]["pod"];
-                            included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
-                            meta?: {
-                                [key: string]: unknown;
-                            };
-                        };
-                    };
-                };
-                default: components["responses"]["errors"];
-            };
-        };
-        trace?: never;
-    };
     "/pods/{id}/start": {
         parameters: {
             query?: never;
@@ -1574,6 +1361,207 @@ export interface paths {
                         "application/vnd.api+json": {
                             data?: components["schemas"]["pod"];
                             included?: (components["schemas"]["cluster"] | components["schemas"]["app_version"])[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        trace?: never;
+    };
+    "/pods/{pod_id}/sftp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Fetches the SFTP credential for a pod. */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for sftp_credential
+                         * @example id,sftpgo_user_id,inserted_at,updated_at,pod_id
+                         */
+                        sftp_credential?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    pod_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["sftp_credential"];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        put?: never;
+        /** @description Provisions SFTP credentials on the gateway and enables file access for the pod. */
+        post: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for sftp_credential
+                         * @example id,sftpgo_user_id,inserted_at,updated_at,pod_id
+                         */
+                        sftp_credential?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    pod_id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:pod_id/sftp operation on sftp_credential resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "sftp_credential";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["sftp_credential"];
+                            included?: unknown[];
+                            meta?: {
+                                [key: string]: unknown;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        /** @description Revokes SFTP access: deletes the gateway user and credential Secret. */
+        delete: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for sftp_credential
+                         * @example id,sftpgo_user_id,inserted_at,updated_at,pod_id
+                         */
+                        sftp_credential?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    pod_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted successfully */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["errors"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** @description Rotates the SFTP password and returns the new credentials. */
+        patch: {
+            parameters: {
+                query?: {
+                    /** @description Relationship paths to include in the response */
+                    include?: string;
+                    /** @description Limits the response fields to only those listed for each type */
+                    fields?: {
+                        /**
+                         * @description Comma separated field names for sftp_credential
+                         * @example id,sftpgo_user_id,inserted_at,updated_at,pod_id
+                         */
+                        sftp_credential?: string;
+                    } & {
+                        [key: string]: unknown;
+                    };
+                };
+                header?: never;
+                path: {
+                    pod_id: string;
+                };
+                cookie?: never;
+            };
+            /** @description Request body for the /pods/:pod_id/sftp operation on sftp_credential resource */
+            requestBody?: {
+                content: {
+                    "application/vnd.api+json": {
+                        data: {
+                            attributes?: Record<string, never>;
+                            id: string;
+                            relationships?: Record<string, never>;
+                            /** @enum {unknown} */
+                            type?: "sftp_credential";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.api+json": {
+                            data?: components["schemas"]["sftp_credential"];
+                            included?: unknown[];
                             meta?: {
                                 [key: string]: unknown;
                             };
@@ -1754,6 +1742,16 @@ export interface components {
                 };
                 cluster?: {
                     /** @description An identifier for cluster */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+                sftp_credential?: {
+                    /** @description An identifier for sftp_credential */
                     data?: {
                         id: string;
                         meta?: {
@@ -2098,6 +2096,18 @@ export interface components {
             /** Format: uuid */
             not_eq?: string;
         };
+        "sftp_credential-filter-updated_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
+        };
         "app-filter-id": {
             /** Format: uuid */
             eq?: string;
@@ -2166,6 +2176,53 @@ export interface components {
             less_than_or_equal?: string;
             like?: string;
             not_eq?: string;
+        };
+        /**
+         * @description Filters the query to results matching the given filter object
+         * @example
+         */
+        "sftp_credential-filter": {
+            and?: components["schemas"]["sftp_credential-filter"][];
+            id?: components["schemas"]["sftp_credential-filter-id"];
+            inserted_at?: components["schemas"]["sftp_credential-filter-inserted_at"];
+            not?: components["schemas"]["sftp_credential-filter"];
+            or?: components["schemas"]["sftp_credential-filter"][];
+            pod?: components["schemas"]["pod-filter"];
+            pod_id?: components["schemas"]["sftp_credential-filter-pod_id"];
+            sftpgo_user_id?: components["schemas"]["sftp_credential-filter-sftpgo_user_id"];
+            updated_at?: components["schemas"]["sftp_credential-filter-updated_at"];
+        };
+        /** @description A "Resource object" representing a sftp_credential */
+        sftp_credential: {
+            /** @description An attributes object for a sftp_credential */
+            attributes?: {
+                /** @description Field included by default. */
+                inserted_at: unknown;
+                /**
+                 * Format: uuid
+                 * @description Field included by default.
+                 */
+                pod_id: string;
+                /** @description Field included by default. */
+                sftpgo_user_id?: (number | null) | null;
+                /** @description Field included by default. */
+                updated_at: unknown;
+            };
+            id: string;
+            /** @description A relationships object for a sftp_credential */
+            relationships?: {
+                pod?: {
+                    /** @description An identifier for pod */
+                    data?: {
+                        id: string;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        type: string;
+                    } | null;
+                };
+            };
+            type: string;
         };
         "pod-filter-image": {
             contains?: string;
@@ -2354,6 +2411,18 @@ export interface components {
             };
             type: string;
         };
+        "sftp_credential-filter-sftpgo_user_id": {
+            eq?: number;
+            greater_than?: number;
+            greater_than_or_equal?: number;
+            in?: number[];
+            is_distinct_from?: number;
+            is_nil?: boolean;
+            is_not_distinct_from?: number;
+            less_than?: number;
+            less_than_or_equal?: number;
+            not_eq?: number;
+        };
         "cluster-filter-capacity_cpu": {
             eq?: string;
             greater_than?: string;
@@ -2450,6 +2519,26 @@ export interface components {
             is_not_distinct_from?: string;
             less_than?: string;
             less_than_or_equal?: string;
+            not_eq?: string;
+        };
+        "sftp_credential-filter-pod_id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
             not_eq?: string;
         };
         "cluster-filter-region": {
@@ -2638,6 +2727,26 @@ export interface components {
             like?: string;
             not_eq?: string;
         };
+        "sftp_credential-filter-id": {
+            /** Format: uuid */
+            eq?: string;
+            /** Format: uuid */
+            greater_than?: string;
+            /** Format: uuid */
+            greater_than_or_equal?: string;
+            in?: string[];
+            /** Format: uuid */
+            is_distinct_from?: string;
+            is_nil?: boolean;
+            /** Format: uuid */
+            is_not_distinct_from?: string;
+            /** Format: uuid */
+            less_than?: string;
+            /** Format: uuid */
+            less_than_or_equal?: string;
+            /** Format: uuid */
+            not_eq?: string;
+        };
         "app_version-filter-image": {
             contains?: string;
             eq?: string;
@@ -2728,6 +2837,7 @@ export interface components {
             not?: components["schemas"]["pod-filter"];
             or?: components["schemas"]["pod-filter"][];
             port?: components["schemas"]["pod-filter-port"];
+            sftp_credential?: components["schemas"]["sftp_credential-filter"];
             sftp_enabled?: components["schemas"]["pod-filter-sftp_enabled"];
             slug?: components["schemas"]["pod-filter-slug"];
             status?: components["schemas"]["pod-filter-status"];
@@ -2777,6 +2887,18 @@ export interface components {
             less_than?: string;
             less_than_or_equal?: string;
             not_eq?: string;
+        };
+        "sftp_credential-filter-inserted_at": {
+            eq?: unknown;
+            greater_than?: unknown;
+            greater_than_or_equal?: unknown;
+            in?: unknown[];
+            is_distinct_from?: unknown;
+            is_nil?: boolean;
+            is_not_distinct_from?: unknown;
+            less_than?: unknown;
+            less_than_or_equal?: unknown;
+            not_eq?: unknown;
         };
         "app_version-filter-configurable_env_vars": {
             eq?: Record<string, never>;
