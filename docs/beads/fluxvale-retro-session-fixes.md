@@ -155,5 +155,7 @@ retroactively.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-22
+- **Merged via:** PR #318 — https://github.com/fluxvale/fluxvale/pull/318
+- **Outcome:** Shipped four durable process fixes from the 2026-07-22 session retro: (1) AGENTS.md "Netcup SSH access (post-vfz.8)" subsection documenting port 22222 + fail2ban behavior + host-key bootstrap (`maz`); (2) AGENTS.md "Flux sync coverage" table of which `infra/**` paths Flux auto-syncs vs require manual `kubectl apply` (`88c`); (3) worktree-workflow skill "Syncing-with-main gotcha" warning about `git pull --rebase` defaulting to the branch's own remote after first push (`92t`); (4) live-server-testing skill "Step 0: Verify access matches current infra state" before the Pre-Test Checklist (`rhq`). Closes `maz`, `88c`, `92t`, `rhq`.
