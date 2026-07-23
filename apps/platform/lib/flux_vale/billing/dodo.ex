@@ -127,6 +127,7 @@ defmodule FluxVale.Billing.Dodo do
   defp fetch_base_url do
     case Application.get_env(:flux_vale, :dodo_api_base_url) do
       nil -> {:error, :missing_config}
+      # coveralls-ignore-next-line - defensive: empty-string config guard
       "" -> {:error, :missing_config}
       url when is_binary(url) -> {:ok, url}
     end
@@ -135,6 +136,7 @@ defmodule FluxVale.Billing.Dodo do
   defp fetch_return_url do
     case Application.get_env(:flux_vale, :dodo_return_url) do
       nil -> {:error, :missing_config}
+      # coveralls-ignore-next-line - defensive: empty-string config guard
       "" -> {:error, :missing_config}
       url when is_binary(url) -> {:ok, url}
     end

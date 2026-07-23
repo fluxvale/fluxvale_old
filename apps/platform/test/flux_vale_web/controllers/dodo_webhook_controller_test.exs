@@ -126,6 +126,25 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
       assert Billing.balance(wallet) == balance_before
     end
 
+    test "returns 200 and does not credit when metadata map is empty", %{
+      user: user,
+      wallet: wallet
+    } do
+      balance_before = Billing.balance(wallet)
+
+      payload =
+        generic_webhook_payload(%{
+          "type" => "payment.succeeded",
+          "data" => %{"payment_id" => "pay_empty_meta", "metadata" => %{}}
+        })
+
+      conn = build_webhook_conn(build_conn(), payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
+
+      assert json_response(result, 200) == %{"received" => true}
+      assert Billing.balance(wallet) == balance_before
+    end
+
     test "returns 200 and does not credit when user_id metadata doesn't match any user", %{
       wallet: wallet
     } do
@@ -167,6 +186,105 @@ defmodule FluxValeWeb.DodoWebhookControllerTest do
       assert json_response(result, 500) == %{"error" => "internal_error"}
       # Wallet balance must not have changed — no credit was posted.
       assert Billing.balance(wallet) == balance_before
+    end
+
+    test "returns 500 when DODO_WEBHOOK_KEY is not configured", %{user: user} do
+      stub(FluxVale.Secrets, :get, fn _name -> nil end)
+
+      payload = payment_succeeded_payload(user.id, 500, "pay_no_secret")
+      conn = build_webhook_conn(build_conn(), payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
+
+      assert json_response(result, 500) == %{"error" => "misconfigured"}
+    end
+
+    test "returns 200 on invalid JSON payload (no retry for malformed)", %{user: user} do
+      raw_body = "this is not json at all"
+      webhook_id = "msg_#{:rand.uniform(1_000_000)}"
+      timestamp = now_timestamp()
+      signature = sign(webhook_id, timestamp, raw_body)
+
+      conn =
+        build_conn()
+        |> assign(:raw_body, raw_body)
+        |> put_req_header("webhook-id", webhook_id)
+        |> put_req_header("webhook-timestamp", timestamp)
+        |> put_req_header("webhook-signature", signature)
+
+      # Controller reads from conn.assigns.raw_body (set above), not from the
+      # request body — post/3's params just need to be something ConnTest accepts.
+      result = post(conn, ~p"/api/webhooks/dodo", %{})
+
+      assert json_response(result, 200) == %{"received" => true}
+    end
+
+    test "returns 200 when payload is missing the type field", %{user: user, wallet: wallet} do
+      balance_before = Billing.balance(wallet)
+
+      payload = %{"business_id" => "biz_test", "data" => %{}}
+      conn = build_webhook_conn(build_conn(), payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
+
+      assert json_response(result, 200) == %{"received" => true}
+      assert Billing.balance(wallet) == balance_before
+    end
+
+    test "credits and warns when brand_id doesn't match configured value", %{
+      user: user,
+      wallet: wallet
+    } do
+      prev_brand = Application.get_env(:flux_vale, :dodo_brand_id)
+      Application.put_env(:flux_vale, :dodo_brand_id, "brand_expected")
+
+      on_exit(fn ->
+        Application.put_env(:flux_vale, :dodo_brand_id, prev_brand)
+      end)
+
+      balance_before = Billing.balance(wallet)
+
+      payload =
+        user.id
+        |> payment_succeeded_payload(
+          500,
+          "pay_brand_mismatch_#{System.unique_integer([:positive])}"
+        )
+        |> put_in(["data", "brand_id"], "brand_wrong")
+
+      conn = build_webhook_conn(build_conn(), payload)
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
+
+      assert json_response(result, 200) == %{"received" => true}
+      # Should still credit despite the brand mismatch warning.
+      assert Billing.balance(wallet) == balance_before + 500
+    end
+
+    test "returns 401 when webhook headers are missing entirely", %{user: user} do
+      payload = payment_succeeded_payload(user.id, 500, "pay_no_headers")
+
+      conn = assign(build_conn(), :raw_body, encode_payload(payload))
+
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
+
+      assert json_response(result, 401) == %{"error" => "invalid_signature"}
+    end
+
+    test "returns 500 when raw_body is not in conn assigns", %{user: user} do
+      payload = payment_succeeded_payload(user.id, 500, "pay_no_raw")
+      raw_body = encode_payload(payload)
+      webhook_id = "msg_#{:rand.uniform(1_000_000)}"
+      timestamp = now_timestamp()
+      signature = sign(webhook_id, timestamp, raw_body)
+
+      # Intentionally DON'T assign :raw_body — simulates RawBody plug misconfigured.
+      conn =
+        build_conn()
+        |> put_req_header("webhook-id", webhook_id)
+        |> put_req_header("webhook-timestamp", timestamp)
+        |> put_req_header("webhook-signature", signature)
+
+      result = post(conn, ~p"/api/webhooks/dodo", payload)
+
+      assert json_response(result, 500) == %{"error" => "misconfigured"}
     end
   end
 

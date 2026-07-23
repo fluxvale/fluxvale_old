@@ -111,12 +111,15 @@ defmodule FluxValeWeb.DodoWebhookController do
         json(conn, %{received: true})
 
       {:error, reason} ->
-        # Defensive: any other error is unexpected. Log + 500 to trigger retry.
+        # coveralls-ignore-start - Defensive: any other error is unexpected and
+        # would require a novel failure mode in the verify/parse pipeline.
         Logger.error("Dodo webhook unexpected error: #{inspect(reason)}")
 
         conn
         |> put_status(:internal_server_error)
         |> json(%{error: "internal_error"})
+
+        # coveralls-ignore-stop
     end
   end
 

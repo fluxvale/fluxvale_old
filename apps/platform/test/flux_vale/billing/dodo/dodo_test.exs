@@ -118,6 +118,28 @@ defmodule FluxVale.Billing.DodoTest do
 
       assert {:error, :missing_config} == Dodo.create_checkout(user, 500)
     end
+
+    test "returns :missing_config when base URL is not set", %{user: user} do
+      prev = Application.get_env(:flux_vale, :dodo_api_base_url)
+      Application.delete_env(:flux_vale, :dodo_api_base_url)
+
+      on_exit(fn ->
+        Application.put_env(:flux_vale, :dodo_api_base_url, prev)
+      end)
+
+      assert {:error, :missing_config} == Dodo.create_checkout(user, 500)
+    end
+
+    test "returns :missing_config when return URL is not set", %{user: user} do
+      prev = Application.get_env(:flux_vale, :dodo_return_url)
+      Application.delete_env(:flux_vale, :dodo_return_url)
+
+      on_exit(fn ->
+        Application.put_env(:flux_vale, :dodo_return_url, prev)
+      end)
+
+      assert {:error, :missing_config} == Dodo.create_checkout(user, 500)
+    end
   end
 
   describe "get_payment/1" do
@@ -138,6 +160,14 @@ defmodule FluxVale.Billing.DodoTest do
       end)
 
       assert {:error, :api_error} == Dodo.get_payment("pay_missing")
+    end
+
+    test "returns :network_error when get_payment fails to connect" do
+      expect(Req, :get, fn _client, _opts ->
+        {:error, %Req.TransportError{reason: :econnrefused}}
+      end)
+
+      assert {:error, :network_error} == Dodo.get_payment("pay_net_err")
     end
   end
 end
