@@ -19,12 +19,29 @@ describe("TermsPage", () => {
     expect(screen.getByText(/draft — needs lawyer review/i)).toBeInTheDocument();
   });
 
-  it("mentions Dodo Payments as the Merchant of Record for billing", () => {
+  it("uses provider-neutral language for billing (no MoR name)", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<TermsPage />, { wrapper });
 
-    expect(screen.getAllByText(/Dodo Payments/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Merchant of Record/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Dodo Payments/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/payment processor/i).length).toBeGreaterThan(0);
+  });
+
+  it("links to the Acceptable Use Policy", () => {
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<TermsPage />, { wrapper });
+
+    const aupLinks = screen.getAllByRole("link", { name: /Acceptable Use Policy/i });
+    expect(aupLinks.length).toBeGreaterThan(0);
+    expect(aupLinks[0]).toHaveAttribute("href", "/acceptable-use");
+  });
+
+  it("links to the DMCA Policy", () => {
+    const { wrapper } = createWrapper({ withRouter: true });
+    render(<TermsPage />, { wrapper });
+
+    const dmcaLink = screen.getByRole("link", { name: /DMCA Policy/i });
+    expect(dmcaLink).toHaveAttribute("href", "/dmca");
   });
 
   it("links to the Refund Policy from the billing section", () => {

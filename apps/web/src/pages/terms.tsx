@@ -5,10 +5,10 @@ import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 /**
  * Terms of Service — draft template.
  *
- * Tuned for a SaaS PaaS that bills via a Merchant of Record (Dodo Payments)
- * and deploys customer code to self-hosted infrastructure.
+ * Tuned for a SaaS PaaS that processes payments via a payment gateway and
+ * deploys curated open-source applications to self-hosted infrastructure.
  *
- * Needs lawyer review before submission to Dodo Payments.
+ * Needs lawyer review before launch.
  */
 export function TermsPage() {
   return (
@@ -46,7 +46,14 @@ export function TermsPage() {
 
       <section>
         <h2 className="text-xl font-semibold text-content mt-8 mb-3">3. Acceptable use</h2>
-        <p>You agree not to use the Service to:</p>
+        <p>
+          You agree to comply with our{" "}
+          <Link to="/acceptable-use" className="text-primary hover:underline">
+            Acceptable Use Policy
+          </Link>
+          , which is incorporated into these Terms by reference. A summary of prohibited activities
+          includes, but is not limited to:
+        </p>
         <ul className="list-disc pl-6 space-y-1">
           <li>Violate any applicable law or regulation;</li>
           <li>Infringe the intellectual property or privacy rights of others;</li>
@@ -63,7 +70,11 @@ export function TermsPage() {
         </ul>
         <p className="mt-3">
           We may suspend or terminate access for violations, with or without notice, in our
-          reasonable discretion.
+          reasonable discretion. Copyright complaints are handled under our{" "}
+          <Link to="/dmca" className="text-primary hover:underline">
+            DMCA Policy
+          </Link>
+          .
         </p>
       </section>
 
@@ -77,7 +88,11 @@ export function TermsPage() {
         </p>
         <p className="mt-3">
           You represent that you have the rights to submit your Content and that it does not violate
-          these Terms or any third-party rights.
+          these Terms, our{" "}
+          <Link to="/acceptable-use" className="text-primary hover:underline">
+            Acceptable Use Policy
+          </Link>
+          , or any third-party rights.
         </p>
       </section>
 
@@ -85,13 +100,13 @@ export function TermsPage() {
         <h2 className="text-xl font-semibold text-content mt-8 mb-3">5. Billing and credits</h2>
         <p>
           The Service uses a credit-based pay-as-you-go model. Credits are purchased through our
-          Merchant of Record, Dodo Payments, and consumed by running applications. Specific rates
-          are shown on the landing page and may change with notice.
+          payment processor and consumed by running applications. Specific rates are shown on the
+          landing page and may change with notice.
         </p>
         <ul className="list-disc pl-6 space-y-1">
           <li>
-            All purchases are processed by Dodo Payments. Card data is handled by Dodo Payments
-            directly &mdash; we do not store it.
+            All purchases are processed by our payment processor. Card data is handled by the
+            payment processor directly &mdash; we do not store it.
           </li>
           <li>
             Credits have no cash value, are non-transferable, and may expire if your account is
@@ -105,8 +120,8 @@ export function TermsPage() {
             .
           </li>
           <li>
-            Taxes, where applicable, are collected and remitted by Dodo Payments as Merchant of
-            Record.
+            You are responsible for any taxes applicable to your purchases, except where we are
+            legally required to collect and remit them.
           </li>
         </ul>
       </section>
