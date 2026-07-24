@@ -52,5 +52,5 @@ These are standard for every hosting provider (Pikapods, RepoCloud, etc.).
 - **Status:** Closed
 - **Claimed at:** 2026-07-23
 - **Closed at:** 2026-07-23
-- **Merged via:** PR #317
+- **Merged via:** PR #319
 - **Outcome:** Added DMCA Policy (/dmca) and Acceptable Use Policy (/acceptable-use) as new legal pages with full takedown procedure, counter-notice, repeat-infringer, prohibited content/activities, and enforcement sections. De-Dodo'd all three existing legal pages (Terms, Privacy, Refund) — replaced 15+ Dodo Payments / Merchant of Record references with provider-neutral "payment processor" language. Added copyright@fluxvale.com and abuse@fluxvale.com to business-identity. Wired all 5 legal pages into the footer.
