@@ -7,11 +7,11 @@ import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
  *
  * Tuned for a SaaS PaaS that:
  *   - authenticates via OIDC (Authentik) — collects email + name
- *   - stores customer-uploaded app code, env vars, pod configs, deployment logs
- *   - bills via a Merchant of Record (Dodo Payments) — FluxVale never sees card data
- *   - deploys customer code to self-hosted Kubernetes infrastructure
+ *   - stores customer-uploaded app data, env vars, pod configs, deployment logs
+ *   - processes payments via a payment gateway — FluxVale never sees card data
+ *   - deploys curated applications to self-hosted Kubernetes infrastructure
  *
- * Needs lawyer review before submission to Dodo Payments.
+ * Needs lawyer review before launch.
  */
 export function PrivacyPage() {
   return (
@@ -38,8 +38,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Billing information:</strong> when you purchase credits, the transaction is
-            handled by our Merchant of Record, Dodo Payments. We do not collect or store your card
-            number, CVV, or full payment credentials.
+            handled by our payment processor. We do not collect or store your card number, CVV, or
+            full payment credentials.
           </li>
           <li>
             <strong>Communications:</strong> emails or support requests you send to us.
@@ -117,8 +117,8 @@ export function PrivacyPage() {
             <strong>Cloudflare</strong> &mdash; DNS, TLS termination, and edge routing.
           </li>
           <li>
-            <strong>Dodo Payments</strong> &mdash; Merchant of Record for credit purchases; handles
-            payment processing, taxes, and invoicing on our behalf.
+            <strong>Payment processor</strong> &mdash; handles credit purchases and payment
+            processing on our behalf. We never see or store your full card details.
           </li>
           <li>
             <strong>Self-hosted infrastructure</strong> &mdash; the Service runs on infrastructure

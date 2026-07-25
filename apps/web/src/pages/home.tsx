@@ -220,7 +220,7 @@ export function HomePage() {
             </a>
           </Button>
         </div>
-        {/* TODO(bzf.3): add Dodo Payments "powered by" badge here once integration ships */}
+        {/* TODO(bzf.3): add payment processor badge here once integration ships */}
         {/* TODO(06h): advertise "stop and pay only for storage" once fluxvale-06h ships */}
       </section>
     </PublicLayout>

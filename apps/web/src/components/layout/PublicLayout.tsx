@@ -63,6 +63,15 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               >
                 Refund
               </Link>
+              <Link to="/dmca" className="text-content-muted hover:text-content transition-colors">
+                DMCA
+              </Link>
+              <Link
+                to="/acceptable-use"
+                className="text-content-muted hover:text-content transition-colors"
+              >
+                Acceptable Use
+              </Link>
               <a
                 href={`mailto:${BUSINESS_IDENTITY.contactEmail}`}
                 className="text-content-muted hover:text-content transition-colors"

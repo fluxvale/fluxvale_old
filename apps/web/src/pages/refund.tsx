@@ -5,10 +5,8 @@ import { BUSINESS_IDENTITY } from "@/components/layout/business-identity";
 /**
  * Refund Policy — draft template.
  *
- * Critical for Merchant of Record (Dodo Payments) compliance. Tuned for the
- * credit-based model where credits are pre-purchased and consumed by usage.
- *
- * Needs lawyer review before submission to Dodo Payments.
+ * Tuned for the credit-based model where credits are pre-purchased and
+ * consumed by usage. Needs lawyer review before launch.
  */
 export function RefundPage() {
   return (
@@ -16,8 +14,7 @@ export function RefundPage() {
       <p>
         This Refund Policy explains how refunds work for credits purchased on the FluxVale platform
         at {BUSINESS_IDENTITY.websiteUrl} (the &ldquo;Service&rdquo;), operated by{" "}
-        {BUSINESS_IDENTITY.legalName}. All payments are processed by our Merchant of Record, Dodo
-        Payments.
+        {BUSINESS_IDENTITY.legalName}. All payments are processed by our payment processor.
       </p>
 
       <section>
@@ -53,8 +50,8 @@ export function RefundPage() {
           <li>The request is made within 14 days of the original purchase.</li>
         </ul>
         <p className="mt-3">
-          Approved refunds are returned to the original payment method via Dodo Payments and may
-          take 5&ndash;10 business days to appear, depending on your bank.
+          Approved refunds are returned to the original payment method and may take 5&ndash;10
+          business days to appear, depending on your bank.
         </p>
       </section>
 

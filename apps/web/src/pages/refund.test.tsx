@@ -60,10 +60,11 @@ describe("RefundPage", () => {
     });
   });
 
-  it("mentions Dodo Payments as the payment processor", () => {
+  it("uses provider-neutral language for payment processing", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<RefundPage />, { wrapper });
 
-    expect(screen.getAllByText(/Dodo Payments/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Dodo Payments/)).not.toBeInTheDocument();
+    expect(screen.getByText(/payment processor/i)).toBeInTheDocument();
   });
 });

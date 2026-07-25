@@ -26,7 +26,7 @@ describe("PrivacyPage", () => {
     expect(screen.getByText("Authentik")).toBeInTheDocument();
     expect(screen.getByText("Postmark")).toBeInTheDocument();
     expect(screen.getByText("Cloudflare")).toBeInTheDocument();
-    expect(screen.getByText("Dodo Payments")).toBeInTheDocument();
+    expect(screen.getAllByText(/payment processor/i).length).toBeGreaterThan(0);
   });
 
   it("states that only essential session cookies are used", () => {

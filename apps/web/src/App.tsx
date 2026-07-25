@@ -21,6 +21,8 @@ import { CatalogPage } from "./pages/catalog";
 import { PrivacyPage } from "./pages/privacy";
 import { TermsPage } from "./pages/terms";
 import { RefundPage } from "./pages/refund";
+import { DmcaPage } from "./pages/dmca";
+import { AcceptableUsePage } from "./pages/acceptable_use";
 
 /**
  * Wraps a route element with its own error boundary.
@@ -86,7 +88,7 @@ function App() {
               </RouteErrorBoundary>
             }
           />
-          {/* Public legal pages — required for Dodo Payments merchant compliance */}
+          {/* Public legal pages */}
           <Route
             path="/privacy"
             element={
@@ -108,6 +110,22 @@ function App() {
             element={
               <RouteErrorBoundary>
                 <RefundPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/dmca"
+            element={
+              <RouteErrorBoundary>
+                <DmcaPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/acceptable-use"
+            element={
+              <RouteErrorBoundary>
+                <AcceptableUsePage />
               </RouteErrorBoundary>
             }
           />
