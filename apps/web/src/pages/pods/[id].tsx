@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRequireAuth } from "@/features/auth";
 import { usePod, useClusters, queryKeys } from "@/api/hooks";
 import { PodStatusBadge, PodActions, PodActionsProvider, type ActionType } from "@/features/pods";
+import { PodDeployStepper } from "@/features/pods/components/PodDeployStepper";
 import { DomainCard } from "@/features/domains";
 import { AuthenticatedLayout } from "@/components/layout/AuthenticatedLayout";
 import { Spinner } from "@/components/ui/Spinner";
@@ -13,7 +14,6 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import type { PodStatus } from "@/api/pod-types";
-import { TRANSITIONAL_POD_STATUSES } from "@/api/pod-types";
 import { useState, useCallback } from "react";
 import { config } from "@/config";
 
@@ -84,11 +84,6 @@ export function PodDetailPage() {
 
   // Track the target status based on the last lifecycle action
   const [pollTarget, setPollTarget] = useState<PodStatus>("running");
-
-  // Determine if we should be polling based on current pod status
-  // This is computed from the query result below
-  const shouldPoll = (pod: { status: PodStatus } | undefined) =>
-    pod && TRANSITIONAL_POD_STATUSES.includes(pod.status);
 
   // Handle lifecycle actions with appropriate polling targets
   const handleAction = useCallback(
@@ -175,9 +170,6 @@ export function PodDetailPage() {
                 <h1 className="text-2xl font-bold text-content">{pod.name}</h1>
                 <div className="flex items-center gap-3 mt-2">
                   <PodStatusBadge status={pod.status} />
-                  {shouldPoll(pod) && (
-                    <span className="text-sm text-primary">Polling for status updates...</span>
-                  )}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -188,6 +180,11 @@ export function PodDetailPage() {
                   }}
                 />
               </div>
+            </div>
+
+            {/* Deploy progress stepper (transitional + error states only) */}
+            <div className="mb-6">
+              <PodDeployStepper pod={pod} />
             </div>
 
             {/* Status message */}

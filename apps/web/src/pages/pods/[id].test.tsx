@@ -442,7 +442,7 @@ describe("PodDetailPage", () => {
     expect(screen.getByText("••••••••")).toBeInTheDocument();
   });
 
-  it("renders polling indicator when pod is in transitional state", async () => {
+  it("renders deploy stepper when pod is in transitional state", async () => {
     const deployingPod = { ...mockPod, status: "deploying" as const };
     vi.mocked(hooks.usePod).mockReturnValue({
       data: deployingPod,
@@ -460,11 +460,11 @@ describe("PodDetailPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Polling for status updates...")).toBeInTheDocument();
+      expect(screen.getByText(/Deploying Test Pod/)).toBeInTheDocument();
     });
   });
 
-  it("renders polling indicator for pending pods", async () => {
+  it("renders deploy stepper for pending pods", async () => {
     const pendingPod = { ...mockPod, status: "pending" as const };
     vi.mocked(hooks.usePod).mockReturnValue({
       data: pendingPod,
@@ -482,11 +482,11 @@ describe("PodDetailPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Polling for status updates...")).toBeInTheDocument();
+      expect(screen.getByText(/Deploying Test Pod/)).toBeInTheDocument();
     });
   });
 
-  it("does not render polling indicator for stable pods", async () => {
+  it("does not render deploy stepper for stable pods", async () => {
     const stoppedPod = { ...mockPod, status: "stopped" as const };
     vi.mocked(hooks.usePod).mockReturnValue({
       data: stoppedPod,
@@ -507,7 +507,7 @@ describe("PodDetailPage", () => {
       expect(screen.getByRole("heading", { name: "Test Pod" })).toBeInTheDocument();
     });
 
-    expect(screen.queryByText("Polling for status updates...")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Deploying Test Pod/)).not.toBeInTheDocument();
   });
 
   it("handles action mutation errors gracefully", async () => {

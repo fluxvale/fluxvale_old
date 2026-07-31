@@ -194,7 +194,7 @@ export function CreatePodForm({ className, initialAppId }: CreatePodFormProps) {
 
       // Step 3: Wait for cache invalidation before navigating
       await queryClient.invalidateQueries({ queryKey: ["pods"] });
-      navigate("/pods");
+      navigate(`/pods/${createdPodId}`);
     } catch {
       // Deployment failed - pod record is kept in database for retry/debugging
       // Navigate to pod detail where user can see error state and retry deploy
