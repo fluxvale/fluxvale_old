@@ -76,13 +76,17 @@ per-pod observability and convention alignment.
 
 ### Open decisions (to confirm during implementation)
 
+Both confirmed by the engineer:
+
 - **Retry behavior on K8s failure.** Mirror `:deploy` (mark `:error`, user
   retries) vs. bounded Oban auto-retry (rides out transient K8s outages).
-  Recommend **bounded auto-retry** — the bug is specifically about K8s
+  **Confirmed: bounded auto-retry** — the bug is specifically about K8s
   unreachability, and `teardown_k8s_resources` is idempotent so retries are safe.
-  On Oban `max_attempts` exhaustion, leave the pod in `:error` with a message.
-- **Queue.** Reuse `:deployments` (simplest) vs. a dedicated `:teardown` queue.
-  Recommend reuse — teardown is light; a separate queue adds config for little gain.
+  `perform_k8s_teardown` returns `{:error, _}` on K8s failure (Oban retries,
+  status stays `:deleting`); on `max_attempts` exhaustion, `mark_teardown_error`
+  leaves the pod in `:error` with a message.
+- **Queue.** **Confirmed: reuse `:deployments`** rather than a dedicated
+  `:teardown` queue — teardown is light; a separate queue adds config for little gain.
 
 ## References
 
@@ -113,5 +117,7 @@ per-pod observability and convention alignment.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-31
+- **Merged via:** PR #322
+- **Outcome:** Pod deletion moved off the request thread onto an AshOban `:teardown` trigger with a `:deleting` status; deployed pods now delete reliably (teardown retries transient K8s failures via Oban) instead of failing synchronously when the cluster is unreachable.
