@@ -586,6 +586,10 @@ defmodule FluxVale.Infrastructure.Pod do
       allow_nil? true
       public? true
     end
+
+    has_one :sftp_credential, FluxVale.Infrastructure.SftpCredential do
+      public? true
+    end
   end
 
   identities do

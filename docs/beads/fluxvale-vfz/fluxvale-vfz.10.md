@@ -47,7 +47,8 @@ First sub-task of the credential split (replaces `fluxvale-vfz.4`). Builds direc
 - K8s Secret client: `apps/platform/lib/flux_vale/clients/k8s/resources/secret.ex`
 
 ## Completion
-- **Status:** Planning
-- **Claimed at:** —
-- **Closed at:** —
-- **Merged via:** —
+- **Status:** Closed
+- **Claimed at:** 2026-07-22
+- **Closed at:** 2026-07-22
+- **Merged via:** PR #317
+- **Outcome:** Added 3 JSON:API PATCH endpoints (enable/rotate/disable) for per-pod SFTP credential lifecycle on the Pod resource. Credentials returned via action metadata; SFTPGo user-id + passwords stored in K8s `app-sftp-creds` Secret. 10 Mimic unit tests; coverage 96.8%. Unblocks vfz.5 (UI).

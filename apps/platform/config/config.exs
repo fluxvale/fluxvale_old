@@ -75,6 +75,15 @@ config :flux_vale, Oban,
      ]}
   ]
 
+# SFTPGo gateway client config (fluxvale-vfz). base_url is the gateway's
+# in-cluster REST API; admin_password is set via runtime.exs in prod.
+# gateway_host is the public SFTP hostname users enter in FileZilla/rclone.
+config :flux_vale, :sftp_go,
+  base_url: "http://sftpgo-gateway.platform.svc:8080",
+  admin_username: "admin",
+  admin_password: "admin",
+  gateway_host: "sftp.fluxvale.test"
+
 config :flux_vale,
   ecto_repos: [FluxVale.Repo],
   ash_domains: [

@@ -14,5 +14,6 @@ defmodule FluxVale.Infrastructure do
     resource FluxVale.Infrastructure.Cluster
     resource FluxVale.Infrastructure.Pod
     resource FluxVale.Infrastructure.Domain
+    resource FluxVale.Infrastructure.SftpCredential
   end
 end
