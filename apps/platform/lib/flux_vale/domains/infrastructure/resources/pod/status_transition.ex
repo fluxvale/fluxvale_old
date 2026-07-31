@@ -32,7 +32,11 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
     starting: [:running, :error, :pending],
     running: [:stopped, :error, :pending],
     stopped: [:starting, :error, :pending],
-    error: [:deploying, :starting, :pending]
+    error: [:deploying, :starting, :pending],
+    # :deleting is entered from any state (async teardown, fluxvale-h0l); its only
+    # exit on retry exhaustion is :error (via mark_teardown_error, which uses
+    # force_change_attribute). A successful teardown hard-deletes the row instead.
+    deleting: [:error]
   }
 
   @impl Validation

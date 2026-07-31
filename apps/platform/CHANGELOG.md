@@ -10,6 +10,7 @@ and this project uses date-based sections instead of semantic versions.
 ### Fixed
 
 - Pod deletion no longer fails when Kubernetes is unreachable — K8s teardown now runs asynchronously via an AshOban trigger (pod enters a `:deleting` status), so the delete request always returns success and cleanup retries in the background with Oban observability (fluxvale-h0l)
+- Metered pods (those with billing usage records) now delete cleanly — `billing_usage_records.pod_id` is nilified on pod deletion (`on_delete: :nilify`) instead of blocking it, while retaining the accounting history (fluxvale-h0l)
 
 ### Changed
 

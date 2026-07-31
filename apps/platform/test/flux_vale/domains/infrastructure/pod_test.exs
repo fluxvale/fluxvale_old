@@ -3,6 +3,7 @@ defmodule FluxVale.Infrastructure.PodTest do
   use Mimic
 
   alias Ash.Error.Invalid
+  alias FluxVale.Billing.UsageRecord
   alias FluxVale.Catalog.App
   alias FluxVale.Catalog.AppVersion
   alias FluxVale.Catalog.Category
@@ -2086,6 +2087,57 @@ defmodule FluxVale.Infrastructure.PodTest do
         )
 
       assert {:ok, ^pod} = Pod.perform_k8s_teardown(pod)
+    end
+
+    test "perform_k8s_teardown nilifies usage records instead of blocking deletion", %{
+      cluster: cluster,
+      user: user
+    } do
+      # A metered pod has billing_usage_records referencing it (running pods are
+      # settled every 15m). The on_delete: :nilify FK must let the row delete
+      # succeed while retaining the accounting record (fluxvale-h0l).
+      {:ok, org, _created} = FluxVale.Accounts.provision_personal_org(user)
+      {:ok, wallet} = FluxVale.Billing.ensure_wallet(org)
+
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Service, :delete, 2, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+
+      expect(Secret, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(Namespace, :delete, fn _kubeconfig, _name -> :ok end)
+
+      pod = deleting_pod(cluster, user, "Metered Pod", "app-metered")
+
+      usage_record =
+        Ash.Seed.seed!(UsageRecord, %{
+          pod_id: pod.id,
+          wallet_id: wallet.id,
+          period_start: DateTime.add(DateTime.utc_now(), -3600, :second),
+          period_end: DateTime.utc_now(),
+          cpu_hours: Decimal.new("1"),
+          ram_hours: Decimal.new("1"),
+          storage_hours: Decimal.new("0"),
+          credits: 10
+        })
+
+      assert {:ok, _result} = Pod.perform_k8s_teardown(pod)
+
+      # Pod deleted; accounting record retained with a nilified pod_id.
+      assert {:error, _error} = Pod.get_by_id(pod.id, actor: user)
+
+      retained = FluxVale.Repo.get(UsageRecord, usage_record.id)
+      assert retained.pod_id == nil
     end
   end
 

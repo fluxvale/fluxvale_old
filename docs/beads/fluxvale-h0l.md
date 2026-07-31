@@ -88,6 +88,29 @@ Both confirmed by the engineer:
 - **Queue.** **Confirmed: reuse `:deployments`** rather than a dedicated
   `:teardown` queue — teardown is light; a separate queue adds config for little gain.
 
+### Decisions added during implementation (automated review, PR #322)
+
+- **`Ash.destroy` return is now checked** in both `perform_k8s_teardown` and the
+  never-deployed `:delete` path. The first version discarded the result, which
+  would have silently orphaned a pod (K8s gone, row stuck `:deleting`, Oban
+  reporting success) if the row delete failed — a regression vs. the old
+  synchronous destroy which at least surfaced the error. (review-ash-framework.)
+- **`billing_usage_records.pod_id` FK changed to `on_delete: :nilify`** (+
+  nullable column). Running pods are metered every 15m, so any running pod has
+  usage records; the RESTRICT FK would have permanently blocked deletion of
+  metered pods (defeating this PR's goal). Nilify retains the accounting record
+  with a null `pod_id` ("pod deleted"). Migration
+  `20260731084318_nilify_usage_records_on_pod_delete.exs`.
+- **Re-delete guard:** calling `DELETE` on a pod already in `:deleting` no longer
+  enqueues a duplicate `:teardown` job (teardown is idempotent on the K8s side,
+  but the duplicate `Ash.destroy` would spuriously fail).
+- **State machine:** added `deleting: [:error]` to `@valid_transitions` for
+  self-documentation (the exit is driven by `mark_teardown_error`'s
+  `force_change_attribute`).
+- **Two defensive `Ash.destroy` error branches** are marked `coveralls-ignore`
+  with justifications (they became untestable precisely because the nilify fix
+  removed the realistic failure cause). Flagged for engineer confirmation.
+
 ## References
 
 - Bug site: `apps/platform/lib/flux_vale/domains/infrastructure/resources/pod.ex:193-226` (`destroy`)

@@ -26,6 +26,13 @@ defmodule FluxVale.Billing.UsageRecord do
   postgres do
     table "billing_usage_records"
     repo FluxVale.Repo
+
+    # Retain usage/accounting history when a pod is deleted — nilify the
+    # reference rather than blocking deletion (fluxvale-h0l). Without this the
+    # RESTRICT FK orphaned any metered pod (running pods are settled every 15m).
+    references do
+      reference :pod, on_delete: :nilify
+    end
   end
 
   code_interface do
@@ -132,7 +139,10 @@ defmodule FluxVale.Billing.UsageRecord do
 
   relationships do
     belongs_to :pod, FluxVale.Infrastructure.Pod do
-      allow_nil? false
+      # allow_nil? true so retained records survive a pod deletion (the
+      # on_delete: :nilify FK sets this to nil). New records still require a pod
+      # via the `validate present(:pod_id)` on :create. (fluxvale-h0l)
+      allow_nil? true
       public? true
     end
 
