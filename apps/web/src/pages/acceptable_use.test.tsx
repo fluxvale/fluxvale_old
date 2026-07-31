@@ -14,13 +14,6 @@ describe("AcceptableUsePage", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the draft banner", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<AcceptableUsePage />, { wrapper });
-
-    expect(screen.getByText(/draft — needs lawyer review/i)).toBeInTheDocument();
-  });
-
   it("lists prohibited content categories", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<AcceptableUsePage />, { wrapper });

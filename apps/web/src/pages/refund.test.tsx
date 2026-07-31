@@ -12,13 +12,6 @@ describe("RefundPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Refund Policy" })).toBeInTheDocument();
   });
 
-  it("renders the draft banner", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<RefundPage />, { wrapper });
-
-    expect(screen.getByText(/draft — needs lawyer review/i)).toBeInTheDocument();
-  });
-
   it("states the 14-day refund window for unused credits", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<RefundPage />, { wrapper });

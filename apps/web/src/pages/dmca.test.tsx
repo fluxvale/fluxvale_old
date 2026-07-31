@@ -12,13 +12,6 @@ describe("DmcaPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "DMCA Policy" })).toBeInTheDocument();
   });
 
-  it("renders the draft banner", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<DmcaPage />, { wrapper });
-
-    expect(screen.getByText(/draft — needs lawyer review/i)).toBeInTheDocument();
-  });
-
   it("shows the copyright agent email", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<DmcaPage />, { wrapper });

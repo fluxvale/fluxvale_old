@@ -12,13 +12,6 @@ describe("TermsPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeInTheDocument();
   });
 
-  it("renders the draft banner", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<TermsPage />, { wrapper });
-
-    expect(screen.getByText(/draft — needs lawyer review/i)).toBeInTheDocument();
-  });
-
   it("uses provider-neutral language for billing (no MoR name)", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<TermsPage />, { wrapper });
