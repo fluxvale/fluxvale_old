@@ -244,7 +244,7 @@ defmodule FluxVale.Infrastructure.Pod do
                 # Never deployed (no namespace) — hard-delete synchronously.
                 case Ash.destroy(pod, authorize?: false) do
                   :ok -> {:ok, pod}
-                  # coveralls-ignore-next-line - defensive: a never-deployed pod has no FK dependents (no domains; usage records are on_delete: :nilify), so Ash.destroy cannot fail except on a catastrophic DB error.
+                  # coveralls-ignore-next-line - defensive: no FK dependents.
                   {:error, _reason} = error -> error
                 end
             end
@@ -728,7 +728,7 @@ defmodule FluxVale.Infrastructure.Pod do
             {:error, error} ->
               # A dependent row blocks the delete — surface it so Oban retries /
               # on_error makes it visible rather than silently orphaning the pod.
-              # coveralls-ignore-start - defensive: after the on_delete: :nilify FK fix (billing_usage_records) and teardown_custom_domains deleting domain records, Ash.destroy cannot fail except on an unexpected DB/constraint error. The safety net keeps Oban retrying / mark_teardown_error firing if it ever does.
+              # coveralls-ignore-start - defensive: after nilify FK + domain cleanup, Ash.destroy can't fail.
               Logger.warning("Pod #{pod.id} row delete failed: #{inspect(error)}")
               {:error, error}
               # coveralls-ignore-stop
