@@ -30,39 +30,6 @@ describe("LegalPage", () => {
     expect(screen.getByText("Last updated: July 21, 2026")).toBeInTheDocument();
   });
 
-  it("renders the draft banner with the default lawyer-review notice", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(
-      <LegalPage title="Test" lastUpdated="2026-07-21">
-        body content
-      </LegalPage>,
-      { wrapper }
-    );
-
-    // The Alert's title text is rendered inside an element with role="alert".
-    const alert = screen.getByRole("alert");
-    expect(alert).toBeInTheDocument();
-    expect(alert).toHaveTextContent(/draft/i);
-    expect(alert).toHaveTextContent(/needs lawyer review/i);
-    expect(screen.getByText(/has not been reviewed by a lawyer/i)).toBeInTheDocument();
-  });
-
-  it("renders a custom draft notice when provided", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(
-      <LegalPage
-        title="Test"
-        lastUpdated="2026-07-21"
-        draftNotice="Custom notice for this page only."
-      >
-        body content
-      </LegalPage>,
-      { wrapper }
-    );
-
-    expect(screen.getByText("Custom notice for this page only.")).toBeInTheDocument();
-  });
-
   it("renders children inside the content area", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(

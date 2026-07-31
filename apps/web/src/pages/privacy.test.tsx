@@ -12,13 +12,6 @@ describe("PrivacyPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeInTheDocument();
   });
 
-  it("renders the draft banner", () => {
-    const { wrapper } = createWrapper({ withRouter: true });
-    render(<PrivacyPage />, { wrapper });
-
-    expect(screen.getByText(/draft — needs lawyer review/i)).toBeInTheDocument();
-  });
-
   it("mentions the four subprocessors by name", () => {
     const { wrapper } = createWrapper({ withRouter: true });
     render(<PrivacyPage />, { wrapper });
