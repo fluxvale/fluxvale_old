@@ -538,7 +538,7 @@ describe("CreatePodForm", () => {
 
   // --- Navigation flows ---
 
-  it("navigates to pods list on successful create and deploy", async () => {
+  it("navigates to pod detail on successful create and deploy", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-456" } });
     const mockDeployMutateAsync = vi.fn().mockResolvedValue(undefined);
@@ -594,7 +594,7 @@ describe("CreatePodForm", () => {
       expect(mockDeployMutateAsync).toHaveBeenCalledWith("pod-456");
     });
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith("/pods");
+      expect(mockNavigate).toHaveBeenCalledWith("/pods/pod-456");
     });
     await waitFor(() => {
       expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ["pods"] });
