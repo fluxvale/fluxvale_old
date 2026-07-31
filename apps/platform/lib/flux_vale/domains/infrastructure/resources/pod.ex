@@ -80,7 +80,7 @@ defmodule FluxVale.Infrastructure.Pod do
       index :read
       post :create
       patch :update, route: "/:id"
-      delete :destroy
+      delete :delete, route: "/:id"
 
       patch :deploy, route: "/:id/deploy"
       patch :stop, route: "/:id/stop"
@@ -127,6 +127,15 @@ defmodule FluxVale.Infrastructure.Pod do
         worker_module_name __MODULE__.SettleUsage.Worker
         scheduler_module_name __MODULE__.SettleUsage.Scheduler
       end
+
+      trigger :teardown do
+        action :perform_teardown
+        queue :deployments
+        scheduler_cron false
+        on_error :mark_teardown_error
+        worker_module_name __MODULE__.Teardown.Worker
+        scheduler_module_name __MODULE__.Teardown.Scheduler
+      end
     end
   end
 
@@ -137,6 +146,7 @@ defmodule FluxVale.Infrastructure.Pod do
     define :update
     define :update_status
     define :destroy
+    define :delete, args: [:id]
     define :get_by_id, args: [:id]
     define :get_by_slug_and_cluster, args: [:slug, :cluster_id]
     define :deploy
@@ -144,6 +154,8 @@ defmodule FluxVale.Infrastructure.Pod do
     define :start
     define :destroy_k8s
     define :perform_reconcile
+    define :perform_teardown
+    define :mark_teardown_error
   end
 
   actions do
@@ -193,34 +205,52 @@ defmodule FluxVale.Infrastructure.Pod do
     destroy :destroy do
       primary? true
       require_atomic? false
+    end
 
-      change fn changeset, _context ->
-        pod = changeset.data
+    action :delete, :struct do
+      description """
+      Deletes a pod (HTTP DELETE /pods/:id). Never-deployed pods (no namespace)
+      are hard-deleted synchronously. Deployed pods flip to :deleting and enqueue
+      an AshOban :teardown trigger that tears down K8s resources in the background
+      and hard-deletes the row on success (retries transient K8s failures; the
+      trigger's on_error flips to :error once retries are exhausted). Ownership is
+      enforced by the authorized get_by_id read below. (fluxvale-h0l)
+      """
 
-        if pod.status in [:deploying, :starting, :running, :stopped, :error] and pod.namespace do
-          Ash.Changeset.before_action(changeset, fn cs ->
-            case Cluster.get_by_id(pod.cluster_id, authorize?: false) do
-              {:ok, cluster} ->
-                case resolve_kubeconfig_from_cluster(cluster) do
-                  {:ok, kubeconfig} ->
-                    case teardown_k8s_resources(kubeconfig, pod) do
-                      :ok -> cs
-                      {:error, error} -> Ash.Changeset.add_error(cs, error)
-                    end
+      argument :id, :uuid, allow_nil?: false, public?: true
+      constraints instance_of: __MODULE__
 
-                  {:error, error} ->
-                    Ash.Changeset.add_error(cs, error)
+      run fn input, %{actor: actor} ->
+        case get_by_id(input.arguments.id, actor: actor) do
+          {:ok, pod} ->
+            cond do
+              pod.status == :deleting ->
+                # Already mid-teardown — don't enqueue a duplicate :teardown job.
+                {:ok, pod}
+
+              pod.namespace ->
+                with {:ok, deleting_pod} <-
+                       update_pod_status(
+                         pod,
+                         :deleting,
+                         pod.namespace,
+                         "Tearing down K8s resources..."
+                       ) do
+                  AshOban.run_trigger(deleting_pod, :teardown)
+                  {:ok, deleting_pod}
                 end
 
-              # coveralls-ignore-start
-              # defensive: FK constraint ensures cluster exists in practice
-              {:error, error} ->
-                Ash.Changeset.add_error(cs, error)
-                # coveralls-ignore-stop
+              true ->
+                # Never deployed (no namespace) — hard-delete synchronously.
+                case Ash.destroy(pod, authorize?: false) do
+                  :ok -> {:ok, pod}
+                  # coveralls-ignore-next-line - defensive: no FK dependents.
+                  {:error, _reason} = error -> error
+                end
             end
-          end)
-        else
-          changeset
+
+          {:error, _reason} = error ->
+            error
         end
       end
     end
@@ -273,6 +303,20 @@ defmodule FluxVale.Infrastructure.Pod do
       change FluxVale.Infrastructure.Pod.PerformDeploy
     end
 
+    update :perform_teardown do
+      description """
+      Tears down K8s resources and hard-deletes the pod row on success.
+      Run by the AshOban teardown trigger (one-shot). Returns an error on K8s
+      failure so Oban retries transient cluster outages; the trigger's on_error
+      handler (:mark_teardown_error) flips the pod to :error once retries exhaust.
+      """
+
+      require_atomic? false
+      accept []
+
+      change FluxVale.Infrastructure.Pod.PerformTeardown
+    end
+
     update :perform_reconcile do
       description """
       Reconciles pod status against real K8s Deployment state.
@@ -314,6 +358,30 @@ defmodule FluxVale.Infrastructure.Pod do
         changeset
         |> Ash.Changeset.force_change_attribute(:status, :error)
         |> Ash.Changeset.force_change_attribute(:status_message, "Deploy job failed unexpectedly")
+      end
+    end
+
+    update :mark_teardown_error do
+      description """
+      Error handler for the AshOban teardown trigger. Flips pod status to :error
+      after teardown retries are exhausted, so the failed deletion is visible and
+      the user can retry. Keeps the namespace so a retry can find the K8s resources.
+      """
+
+      require_atomic? false
+      accept []
+      argument :error, :map, allow_nil?: true
+
+      change fn changeset, _context ->
+        # The :error argument is the Ash error class from the final failed attempt;
+        # the detailed per-attempt reason lives in the Oban job's errors array
+        # (visible in the Oban dashboard) for observability.
+        changeset
+        |> Ash.Changeset.force_change_attribute(:status, :error)
+        |> Ash.Changeset.force_change_attribute(
+          :status_message,
+          "Pod teardown failed; retry delete to attempt again"
+        )
       end
     end
 
@@ -423,6 +491,12 @@ defmodule FluxVale.Infrastructure.Pod do
 
     policy action_type(:destroy) do
       authorize_if relates_to_actor_via(:user)
+    end
+
+    policy action(:delete) do
+      # Ownership is enforced by the authorized get_by_id read inside the action;
+      # any authenticated actor may invoke it. (fluxvale-h0l)
+      authorize_if actor_present()
     end
   end
 
@@ -629,6 +703,54 @@ defmodule FluxVale.Infrastructure.Pod do
 
   @spec perform_k8s_deploy(%__MODULE__{}) :: {:ok, %__MODULE__{}}
   def perform_k8s_deploy(pod) do
+    {:ok, pod}
+  end
+
+  @doc """
+  Tears down all K8s resources for a deleting pod, then hard-deletes the row.
+
+  Run by the PerformTeardown change (AshOban `:teardown` trigger). Deletes domains,
+  then K8s resources in reverse order (Ingress → Service → Deployment → Secret →
+  PVC → Namespace) via the idempotent `teardown_k8s_resources/2`, then
+  `Ash.destroy/1`s the pod row. Returns `{:ok, pod}` on success (row deleted).
+
+  On K8s failure it logs a warning and returns `{:error, _}` WITHOUT flipping
+  status — the pod stays `:deleting` and Oban retries (teardown is idempotent).
+  The trigger's `on_error` handler flips to `:error` once retries are exhausted.
+  """
+  @spec perform_k8s_teardown(%__MODULE__{status: :deleting}) ::
+          {:ok, %__MODULE__{}} | {:error, term()}
+  def perform_k8s_teardown(%{status: :deleting} = pod) do
+    with {:ok, cluster} <- Cluster.get_by_id(pod.cluster_id, authorize?: false),
+         {:ok, kubeconfig} <- resolve_kubeconfig_from_cluster(cluster) do
+      case teardown_k8s_resources(kubeconfig, pod) do
+        :ok ->
+          case Ash.destroy(pod, authorize?: false) do
+            :ok ->
+              {:ok, pod}
+
+            {:error, error} ->
+              # A dependent row blocks the delete — surface it so Oban retries /
+              # on_error makes it visible rather than silently orphaning the pod.
+              # coveralls-ignore-start - defensive: after nilify FK + domain cleanup, Ash.destroy can't fail.
+              Logger.warning("Pod #{pod.id} row delete failed: #{inspect(error)}")
+              {:error, error}
+              # coveralls-ignore-stop
+          end
+
+        {:error, error} ->
+          Logger.warning("Pod #{pod.id} teardown failed: #{inspect(error)}")
+          {:error, error}
+      end
+    else
+      {:error, error} ->
+        Logger.warning("Pod #{pod.id} teardown failed: #{inspect(error)}")
+        {:error, error}
+    end
+  end
+
+  @spec perform_k8s_teardown(%__MODULE__{}) :: {:ok, %__MODULE__{}}
+  def perform_k8s_teardown(pod) do
     {:ok, pod}
   end
 

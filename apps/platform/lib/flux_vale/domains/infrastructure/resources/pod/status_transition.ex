@@ -16,6 +16,8 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
   and demotes to :error on crash-loop / failed rollout conditions.
 
   Note: :error can be transitioned to from any state (failure recovery).
+  :deleting can be transitioned to from any state (a pod can always be torn down
+  via the async delete flow, fluxvale-h0l).
   :pending transitions support destroy_k8s -> redeploy workflow (including from
   :deploying, so a teardown of an in-flight deploy can reset the pod).
   """
@@ -30,7 +32,11 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
     starting: [:running, :error, :pending],
     running: [:stopped, :error, :pending],
     stopped: [:starting, :error, :pending],
-    error: [:deploying, :starting, :pending]
+    error: [:deploying, :starting, :pending],
+    # :deleting is entered from any state (async teardown, fluxvale-h0l); its only
+    # exit on retry exhaustion is :error (via mark_teardown_error, which uses
+    # force_change_attribute). A successful teardown hard-deletes the row instead.
+    deleting: [:error]
   }
 
   @impl Validation
@@ -42,12 +48,17 @@ defmodule FluxVale.Infrastructure.Pod.StatusTransition do
     new_status = Changeset.get_attribute(changeset, :status)
 
     # Allow setting :error from any state (failure recovery)
+    # Allow :deleting from any state (async teardown entry point — a pod can
+    # always be torn down regardless of its current lifecycle state)
     # Allow nil status (not changing status field)
     cond do
       is_nil(new_status) ->
         :ok
 
       new_status == :error ->
+        :ok
+
+      new_status == :deleting ->
         :ok
 
       new_status in Map.get(@valid_transitions, old_status, []) ->

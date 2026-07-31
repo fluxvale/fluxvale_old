@@ -990,7 +990,14 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        /** @description /pods/:id operation on pod resource */
+        /**
+         * @description Deletes a pod (HTTP DELETE /pods/:id). Never-deployed pods (no namespace)
+         *     are hard-deleted synchronously. Deployed pods flip to :deleting and enqueue
+         *     an AshOban :teardown trigger that tears down K8s resources in the background
+         *     and hard-deletes the row on success (retries transient K8s failures; the
+         *     trigger's on_error flips to :error once retries are exhausted). Ownership is
+         *     enforced by the authorized get_by_id read below. (fluxvale-h0l)
+         */
         delete: {
             parameters: {
                 query?: {
@@ -1643,23 +1650,23 @@ export interface components {
         };
         "pod-filter-status": {
             /** @enum {string} */
-            eq?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            eq?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
             /** @enum {string} */
-            greater_than?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            greater_than?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
             /** @enum {string} */
-            greater_than_or_equal?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
-            in?: ("pending" | "deploying" | "starting" | "running" | "stopped" | "error")[];
+            greater_than_or_equal?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
+            in?: ("pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting")[];
             /** @enum {string} */
-            is_distinct_from?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            is_distinct_from?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
             is_nil?: boolean;
             /** @enum {string} */
-            is_not_distinct_from?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            is_not_distinct_from?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
             /** @enum {string} */
-            less_than?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            less_than?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
             /** @enum {string} */
-            less_than_or_equal?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            less_than_or_equal?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
             /** @enum {string} */
-            not_eq?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+            not_eq?: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
         };
         "domain-filter-status": {
             /** @enum {string} */
@@ -1715,7 +1722,7 @@ export interface components {
                  * @description Field included by default.
                  * @enum {string}
                  */
-                status: "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+                status: "pending" | "deploying" | "starting" | "running" | "stopped" | "error" | "deleting";
                 /** @description Field included by default. */
                 status_message?: (string | null) | null;
                 /** @description Field included by default. */

@@ -11,6 +11,7 @@ describe("PodStatusBadge", () => {
     { status: "running", label: "Running" },
     { status: "stopped", label: "Stopped" },
     { status: "error", label: "Error" },
+    { status: "deleting", label: "Deleting…" },
   ];
 
   it.each(statuses)("renders $status status with correct label", ({ status, label }) => {
