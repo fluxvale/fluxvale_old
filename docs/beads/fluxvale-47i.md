@@ -147,5 +147,7 @@ Three levers, all pure frontend, all small:
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-07-23
+- **Merged via:** PR #321 — https://github.com/fluxvale/fluxvale/pull/321
+- **Outcome:** PodDeployStepper component wraps the existing DeploymentStepper with a `PodStatus` → step-state mapping + elapsed timer (`deployed_at`-based, 1s tick). Wired into pod detail page (replaces "Polling for status updates…" text); shown only for `pending`/`deploying`/`starting`/`error`, hidden for terminal states. CreatePodForm success path now navigates to `/pods/:id` instead of `/pods` so the user lands where they can watch the deploy. 9 new tests + 4 existing tests updated.
