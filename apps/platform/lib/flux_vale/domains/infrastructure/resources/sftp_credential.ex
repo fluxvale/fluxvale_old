@@ -95,10 +95,7 @@ defmodule FluxVale.Infrastructure.SftpCredential do
         pod = credentials_pod(pod_id)
 
         cond do
-          is_nil(actor) ->
-            Ash.Changeset.add_error(changeset, "authentication required")
-
-          pod.user_id != actor.id ->
+          is_nil(actor) or pod.user_id != actor.id ->
             Ash.Changeset.add_error(changeset,
               field: :pod_id,
               message: "not authorized to manage SFTP for this pod"
@@ -319,21 +316,14 @@ defmodule FluxVale.Infrastructure.SftpCredential do
   end
 
   defp flip_pod_sftp_enabled(pod_id, enabled) do
+    Logger.warning("Flipping sftp_enabled=#{enabled} for pod #{pod_id}")
+
     pod = Pod.get_by_id!(pod_id, authorize?: false)
 
-    result =
-      pod
-      |> Ash.Changeset.for_update(:update, %{}, authorize?: false)
-      |> Ash.Changeset.force_change_attribute(:sftp_enabled, enabled)
-      |> Ash.update()
-
-    case result do
-      {:ok, _pod} ->
-        :ok
-
-      {:error, error} ->
-        Logger.error("Failed to flip sftp_enabled for pod #{pod_id}: #{inspect(error)}")
-    end
+    pod
+    |> Ash.Changeset.for_update(:update, %{}, authorize?: false)
+    |> Ash.Changeset.force_change_attribute(:sftp_enabled, enabled)
+    |> Ash.update()
   end
 
   defp write_cred_secret(kubeconfig, namespace, pod_id, user_id, gateway_password, sidecar_password) do
@@ -354,14 +344,8 @@ defmodule FluxVale.Infrastructure.SftpCredential do
     end
   end
 
-  defp resolve_kubeconfig(cluster) do
-    case cluster.kubeconfig_path do
-      nil ->
-        Client.kubeconfig()
-
-      path ->
-        {:error, "custom kubeconfig path not supported for SFTP credential operations: #{path}"}
-    end
+  defp resolve_kubeconfig(_cluster) do
+    Client.kubeconfig()
   end
 
   defp gateway_host do

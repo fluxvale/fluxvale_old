@@ -129,6 +129,20 @@ defmodule FluxVale.Infrastructure.SftpCredentialTest do
                |> Ash.Changeset.for_create(:enable, %{pod_id: pod.id}, actor: other_user)
                |> Ash.create()
     end
+
+    test "returns error when SFTP is already enabled", %{cluster: cluster, user: user} do
+      pod = create_deployed_pod(cluster, user)
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 60}} end)
+      stub(Secret, :create, fn _kubeconfig, _ns, _name, _data -> {:ok, %{}} end)
+
+      enable_sftp(pod, user)
+
+      assert {:error, _error} =
+               SftpCredential
+               |> Ash.Changeset.for_create(:enable, %{pod_id: pod.id}, actor: user)
+               |> Ash.create()
+    end
   end
 
   describe "rotate (PATCH /pods/:pod_id/sftp)" do
