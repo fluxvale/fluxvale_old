@@ -235,6 +235,22 @@ describe("PodActions", () => {
     });
   });
 
+  describe("deleting status", () => {
+    it("shows no action buttons while deleting", () => {
+      renderWithProvider(mockPod("deleting"));
+
+      expect(screen.queryByText("Deploy")).not.toBeInTheDocument();
+      expect(screen.queryByText("Stop")).not.toBeInTheDocument();
+      expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+    });
+
+    it("shows deleting message while teardown is in progress", () => {
+      renderWithProvider(mockPod("deleting"));
+
+      expect(screen.getByText("Deleting...")).toBeInTheDocument();
+    });
+  });
+
   describe("delete action", () => {
     it("shows confirmation dialog before deleting", async () => {
       const user = userEvent.setup();

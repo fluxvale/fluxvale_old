@@ -7,6 +7,10 @@ and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- Pod deletion no longer fails when Kubernetes is unreachable — K8s teardown now runs asynchronously via an AshOban trigger (pod enters a `:deleting` status), so the delete request always returns success and cleanup retries in the background with Oban observability (fluxvale-h0l)
+
 ### Changed
 
 - Logout endpoint now returns JSON with `end_session_url` (OIDC RP-initiated logout with `id_token_hint`) when an ID token is in the session, or empty JSON `{}` in dev mode — previously returned 204 No Content

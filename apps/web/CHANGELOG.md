@@ -7,6 +7,10 @@ and this project uses date-based sections instead of semantic versions.
 
 ## [Unreleased]
 
+### Added
+
+- `deleting` pod status with a "Deleting…" badge and transition message — pods now show this status while their K8s resources are torn down asynchronously after delete (fluxvale-h0l)
+
 ### Changed
 
 - Brand identity migrated from indigo/violet/cyan to the amber "Flux Stream" system — primary color, logo mark, and brand gradients now use the amber ramp anchored at `oklch(72% 0.17 55)`; status colors (green for healthy/running) kept separate so they read distinct from the brand primary

@@ -68,6 +68,8 @@ function getAvailableActions(status: PodStatus): ActionType[] {
       return ["start", "delete"];
     case "error":
       return ["deploy", "destroyK8s", "delete"];
+    case "deleting":
+      return []; // No actions while deleting (async K8s teardown in progress)
     default:
       return [];
   }
@@ -118,12 +120,17 @@ export function PodActions({ pod, size = "md", onAction }: PodActionsProps) {
 
   const pendingConfig = pendingAction ? actionConfigs[pendingAction] : null;
 
-  // Show message when pod is deploying/starting (no actions available mid-transition)
+  // Show message when pod is deploying/starting/deleting (no actions available mid-transition)
   // Note: pending pods have deploy/delete actions, so they don't show this message
   const isTransitioning =
-    (pod.status === "deploying" || pod.status === "starting") && availableActions.length === 0;
+    (pod.status === "deploying" || pod.status === "starting" || pod.status === "deleting") &&
+    availableActions.length === 0;
   const transitionMessage =
-    pod.status === "starting" ? "Waiting for pod to become ready..." : "Deployment in progress...";
+    pod.status === "starting"
+      ? "Waiting for pod to become ready..."
+      : pod.status === "deleting"
+        ? "Deleting..."
+        : "Deployment in progress...";
 
   return (
     <>

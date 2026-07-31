@@ -7,7 +7,14 @@
  * cleaner, component-friendly types.
  */
 
-export type PodStatus = "pending" | "deploying" | "starting" | "running" | "stopped" | "error";
+export type PodStatus =
+  | "pending"
+  | "deploying"
+  | "starting"
+  | "running"
+  | "stopped"
+  | "error"
+  | "deleting";
 
 /**
  * Statuses that represent an in-flight lifecycle transition. While any pod is
@@ -15,7 +22,12 @@ export type PodStatus = "pending" | "deploying" | "starting" | "running" | "stop
  * here as the single source of truth so the list page, detail page, and hooks
  * layer cannot drift (a previous bug had three copies that diverged).
  */
-export const TRANSITIONAL_POD_STATUSES: PodStatus[] = ["pending", "deploying", "starting"];
+export const TRANSITIONAL_POD_STATUSES: PodStatus[] = [
+  "pending",
+  "deploying",
+  "starting",
+  "deleting",
+];
 
 export interface PodAttributes {
   id: string;

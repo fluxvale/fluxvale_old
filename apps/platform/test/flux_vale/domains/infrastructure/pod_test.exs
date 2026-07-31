@@ -1857,7 +1857,7 @@ defmodule FluxVale.Infrastructure.PodTest do
     end
   end
 
-  describe "destroy with K8s cleanup" do
+  describe "async pod teardown (fluxvale-h0l)" do
     setup do
       user = build_user(%{email: "destroy-running@example.com"})
 
@@ -1876,7 +1876,24 @@ defmodule FluxVale.Infrastructure.PodTest do
       {:ok, cluster: cluster, user: user}
     end
 
-    test "destroys running pod with K8s cleanup before DB deletion", %{
+    # Helper: create a pod and transition it to :deleting with a namespace, so it
+    # looks like a deployed pod mid-teardown (the state perform_k8s_teardown runs in).
+    defp deleting_pod(cluster, user, name, namespace) do
+      pod =
+        Pod.create!(
+          %{name: name, cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      # pending -> deploying (sets namespace) -> deleting
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: namespace}, actor: user)
+
+      {:ok, deleting} = Pod.update_status(deploying_pod, %{status: :deleting}, actor: user)
+      deleting
+    end
+
+    test "perform_k8s_teardown deletes K8s resources then hard-deletes the row", %{
       cluster: cluster,
       user: user
     } do
@@ -1912,71 +1929,19 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:error, %Error{reason: :not_found, message: "pvc not found"}}
       end)
 
-      expect(Namespace, :delete, fn _kc, _name ->
-        :ok
-      end)
+      expect(Namespace, :delete, fn _kc, _name -> :ok end)
 
-      pod =
-        Pod.create!(
-          %{
-            name: "Destroy Running Pod",
-            cluster_id: cluster.id,
-            image: "nginx:alpine",
-            port: 80
-          },
-          actor: user
-        )
+      pod = deleting_pod(cluster, user, "Teardown Success", "app-test123")
 
-      # Transition through valid states: pending -> deploying -> running
-      {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
+      assert {:ok, _result} = Pod.perform_k8s_teardown(pod)
 
-      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
-
-      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
-
-      Pod.destroy!(running_pod, actor: user)
-
-      assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!(running_pod.slug, cluster.id, actor: user)
-      end
+      assert {:error, _error} = Pod.get_by_id(pod.id, actor: user)
     end
 
-    test "blocks DB deletion when K8s teardown fails", %{cluster: cluster, user: user} do
-      stub(Client, :kubeconfig, fn ->
-        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
-      end)
-
-      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name ->
-        {:error, %Error{reason: :api_error, message: "ingress delete failed"}}
-      end)
-
-      pod =
-        Pod.create!(
-          %{
-            name: "Destroy Fail Pod",
-            cluster_id: cluster.id,
-            image: "nginx:alpine",
-            port: 80
-          },
-          actor: user
-        )
-
-      # Transition through valid states: pending -> deploying -> running
-      {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-test123"}, actor: user)
-
-      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
-
-      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
-
-      assert {:error, _error} = Pod.destroy(running_pod, actor: user)
-
-      pod_still_exists = Pod.get_by_slug_and_cluster!(running_pod.slug, cluster.id, actor: user)
-      assert pod_still_exists.status == :running
-    end
-
-    test "allows DB deletion when namespace does not exist", %{cluster: cluster, user: user} do
+    test "perform_k8s_teardown treats already-absent K8s resources as success (idempotent)", %{
+      cluster: cluster,
+      user: user
+    } do
       stub(Client, :kubeconfig, fn ->
         {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
       end)
@@ -1993,32 +1958,134 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:error, %Error{reason: :not_found}}
       end)
 
-      expect(Namespace, :delete, fn _kc, _ns -> {:error, %Error{reason: :not_found}} end)
+      expect(Namespace, :delete, fn _kc, _name -> {:error, %Error{reason: :not_found}} end)
+
+      pod = deleting_pod(cluster, user, "Idempotent Teardown", "app-gone")
+
+      assert {:ok, _result} = Pod.perform_k8s_teardown(pod)
+
+      assert {:error, _error} = Pod.get_by_id(pod.id, actor: user)
+    end
+
+    test "perform_k8s_teardown returns error and keeps the row when K8s delete fails (retried later)",
+         %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :api_error, message: "ingress delete failed"}}
+      end)
+
+      pod = deleting_pod(cluster, user, "Teardown Fail", "app-fail123")
+
+      # Transient K8s failure -> error (Oban retries); row survives, still :deleting.
+      assert {:error, _error} = Pod.perform_k8s_teardown(pod)
+
+      survivor = Pod.get_by_id!(pod.id, actor: user)
+      assert survivor.status == :deleting
+    end
+
+    test "perform_teardown action runs K8s teardown and hard-deletes the row", %{
+      cluster: cluster,
+      user: user
+    } do
+      # Exercises the full action path: perform_teardown action -> PerformTeardown
+      # change -> perform_k8s_teardown (the same wiring the AshOban trigger uses).
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Service, :delete, 2, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+
+      expect(Secret, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(Namespace, :delete, fn _kubeconfig, _name -> :ok end)
+
+      pod = deleting_pod(cluster, user, "Action Teardown", "app-action")
+
+      assert {:ok, _result} = Pod.perform_teardown(pod, actor: user)
+
+      assert {:error, _error} = Pod.get_by_id(pod.id, actor: user)
+    end
+
+    test "delete action flips a deployed pod to :deleting and tears it down via the trigger",
+         %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      expect(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Service, :delete, 2, fn _kubeconfig, _namespace, _name -> :ok end)
+      expect(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+
+      expect(Secret, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name ->
+        {:error, %Error{reason: :not_found}}
+      end)
+
+      expect(Namespace, :delete, fn _kubeconfig, _name -> :ok end)
 
       pod =
         Pod.create!(
-          %{
-            name: "Missing Namespace Pod",
-            cluster_id: cluster.id,
-            image: "nginx:alpine",
-            port: 80
-          },
+          %{name: "Delete Via Action", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
           actor: user
         )
 
-      # Transition through valid states: pending -> deploying -> running
-      {:ok, deploying_pod} =
-        Pod.update_status(pod, %{status: :deploying, namespace: "app-nonexistent"}, actor: user)
+      # Give it a namespace so the :delete action takes the deployed (async) path.
+      {:ok, deployed} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-actionflow"}, actor: user)
 
-      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+      # Oban :inline runs the :teardown trigger synchronously inside the action.
+      assert {:ok, _result} = Pod.delete(deployed.id, actor: user)
 
-      {:ok, running_pod} = Pod.update_status(starting_pod, %{status: :running}, actor: user)
+      assert {:error, _error} = Pod.get_by_id(deployed.id, actor: user)
+    end
 
-      Pod.destroy!(running_pod, actor: user)
+    test "mark_teardown_error flips a deleting pod to :error (on Oban retry exhaustion)", %{
+      cluster: cluster,
+      user: user
+    } do
+      pod = deleting_pod(cluster, user, "Exhausted Pod", "app-exhaust")
 
-      assert_raise Invalid, ~r/record not found/, fn ->
-        Pod.get_by_slug_and_cluster!(running_pod.slug, cluster.id, actor: user)
-      end
+      assert {:ok, errored} =
+               pod
+               |> Ash.Changeset.for_update(:mark_teardown_error, %{error: nil}, actor: user)
+               |> Ash.update()
+
+      assert errored.status == :error
+    end
+
+    test "perform_k8s_teardown returns error when kubeconfig resolution fails", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn -> {:error, "kubeconfig unavailable"} end)
+
+      pod = deleting_pod(cluster, user, "No Kc Pod", "app-nokc")
+
+      assert {:error, _error} = Pod.perform_k8s_teardown(pod)
+    end
+
+    test "perform_k8s_teardown is a no-op for non-deleting pods", %{cluster: cluster, user: user} do
+      pod =
+        Pod.create!(
+          %{name: "Fallback Pod", cluster_id: cluster.id, image: "nginx:alpine", port: 80},
+          actor: user
+        )
+
+      assert {:ok, ^pod} = Pod.perform_k8s_teardown(pod)
     end
   end
 
@@ -2696,9 +2763,14 @@ defmodule FluxVale.Infrastructure.PodTest do
       final = Pod.get_by_id!(pod.id, actor: user)
       assert final.status == :starting
 
-      Pod.destroy!(final, actor: user)
+      # Domain records are deleted by the teardown flow (teardown_custom_domains
+      # inside teardown_k8s_resources), satisfying the domains FK RESTRICT before
+      # the pod row is hard-deleted. (fluxvale-h0l: teardown is now async.)
+      deleting = Pod.update_status!(final, %{status: :deleting}, actor: user)
+      assert {:ok, _result} = Pod.perform_teardown(deleting, actor: user)
 
       assert {:error, _not_found} = Domain.get_by_id(domain.id, actor: user)
+      assert {:error, _not_found} = Pod.get_by_id(pod.id, actor: user)
     end
 
     test "domain K8s failure during deploy marks domain error but pod stays running", %{

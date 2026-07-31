@@ -13,6 +13,7 @@ const statusVariant: Record<PodStatus, BadgeVariant> = {
   running: "success",
   stopped: "warning",
   error: "danger",
+  deleting: "neutral",
 };
 
 const statusLabel: Record<PodStatus, string> = {
@@ -22,6 +23,7 @@ const statusLabel: Record<PodStatus, string> = {
   running: "Running",
   stopped: "Stopped",
   error: "Error",
+  deleting: "Deleting…",
 };
 
 export function PodStatusBadge({ status, className }: PodStatusBadgeProps) {
