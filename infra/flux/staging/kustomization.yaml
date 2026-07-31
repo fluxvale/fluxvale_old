@@ -48,7 +48,7 @@ patches:
 images:
   - name: ghcr.io/fluxvale/fluxvale-platform
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-platform:tag"}
-    digest: sha256:161a2f86c72cef2ad43f789ae114985d57bdef901fbe387dd64cbc9030a496c2 # {"$imagepolicy": "flux-system:fluxvale-platform:digest"}
+    digest: sha256:eafcf09a907136e957177c690da24e4153fec5b7485fa3755f9db591e38d4304 # {"$imagepolicy": "flux-system:fluxvale-platform:digest"}
   - name: ghcr.io/fluxvale/fluxvale-web
     newTag: latest # {"$imagepolicy": "flux-system:fluxvale-web:tag"}
     digest: sha256:ff1a2369b85c258dfc377dba9657bdea9f7005b275672f8de38e8227d1aa030b # {"$imagepolicy": "flux-system:fluxvale-web:digest"}
