@@ -23,10 +23,13 @@ share a theme (the 06h session's process friction) but touch different layers.
   Quick Reference. `bd sync` is not a command; the real sync is
   `bd dolt commit && bd dolt push` (refs/dolt/data on the git remote).
 - **ofl (quality-gate skill):** add a "4c-false-positive" escape hatch to Step
-  4c. Conditions to override a BLOCKED total-delta verdict: (1) patch coverage
-  clean, (2) every changed file's per-file coverage ≥ main, (3) best-of-3
-  branch sample ≥ baseline. All three → async noise → READY, documented in the
-  PR body. Does NOT weaken the real gate (codecov/patch).
+  4c. The patch check (added-line coverage) is authoritative — CI's
+  `codecov/patch` enforces it; the total is informational. Override a BLOCKED
+  total-delta verdict **only if** (1) patch coverage clean, (2) no test files
+  deleted / no assertions removed (the sole silent-loss path for unchanged
+  source), and (3) best-of-3 **median** ≥ baseline. Tightened after automated
+  review flagged that the original "1-of-3 + per-file-diff" could admit real
+  regressions via deleted tests or a lucky sample.
 - ⚠️ No live server execution; no compiled code → quality-gate "Documentation /
   skill files only" path (Step 5 + 6).
 
