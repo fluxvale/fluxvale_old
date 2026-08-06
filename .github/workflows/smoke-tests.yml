@@ -219,7 +219,6 @@ jobs:
           '
           gh pr edit "$PR_NUMBER" --body-file /tmp/pr-body-new.md
           echo "PR description updated with inline screenshots."
-          echo "PR description updated with screenshots."
 
       - name: Show logs on failure
         # `failure()` covers the fatal steps; the Bruno + Playwright steps use

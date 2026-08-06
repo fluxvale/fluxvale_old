@@ -1,7 +1,7 @@
 {
   "extends": "../tsconfig.node.json",
   "compilerOptions": {
-    "types": ["node", "../node_modules/@playwright/test"],
+    "types": ["node"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "noEmit": true
   },
