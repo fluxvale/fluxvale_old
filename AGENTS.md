@@ -314,6 +314,8 @@ bd ready              # Find available work
 bd show <id>          # View issue details
 bd update <id> --claim  # Claim work
 bd close <id>         # Complete work
+bd dolt commit        # Commit pending tracker changes locally
+bd dolt push          # Sync to refs/dolt/data on the git remote (others get it on bd dolt pull / bd bootstrap)
 ```
 
 ### Rules
