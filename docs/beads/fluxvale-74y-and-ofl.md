@@ -48,6 +48,8 @@ share a theme (the 06h session's process friction) but touch different layers.
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-06
+- **Merged via:** PR #331
 - **Issues:** fluxvale-74y, fluxvale-ofl
+- **Outcome:** Documented `bd dolt commit && bd dolt push` sync in AGENTS.md; added a strict three-condition escape hatch to the quality-gate skill for async-coverage-noise false-BLOCKED verdicts.
