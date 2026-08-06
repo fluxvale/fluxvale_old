@@ -70,8 +70,9 @@ Verified against the current `origin/main` (post vfz.10 + vfz.12) on 2026-08-06.
 - FK migration: `apps/platform/priv/repo/migrations/20260723005325_add_sftp_credentials.exs:23` (RESTRICT)
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-06
 - **Implementation started:** 2026-08-06
-- **Closed at:** —
-- **Merged via:** —
+- **Closed at:** 2026-08-06
+- **Merged via:** PR #332
+- **Outcome:** Wired SFTP credential provisioning into the pod deploy path (gateway user + `app-sftp-creds` Secret + `SftpCredential` row, idempotent) and teardown path (best-effort deprovision, resilient to gateway outages, RESTRICT FK cleared via `Repo`). Unblocks vfz.14 (sideuser) and vfz.6 (closeout).
