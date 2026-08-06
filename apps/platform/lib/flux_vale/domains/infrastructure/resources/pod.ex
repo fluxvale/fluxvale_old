@@ -890,10 +890,14 @@ defmodule FluxVale.Infrastructure.Pod do
     with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
          {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, pod),
          {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, pod),
+         # Sidecar admin Secret must exist before the Deployment: the sftpgo
+         # container env references it via secretKeyRef, so creating it after
+         # risks a transient CreateContainerConfigError that the reconciler
+         # could read as a ReplicaFailure and demote the pod to :error.
+         {:ok, _sftp_admin_secret} <- maybe_create_sftp_admin_secret(kubeconfig, ns, pod),
          {:ok, _deployment} <- Deployment.create(kubeconfig, ns, "app", deploy_spec(pod)),
          {:ok, _service} <- Service.create(kubeconfig, ns, "app", service_spec(pod)),
          {:ok, _sftp_service} <- maybe_create_sftp_service(kubeconfig, ns, pod),
-         {:ok, _sftp_admin_secret} <- maybe_create_sftp_admin_secret(kubeconfig, ns, pod),
          {:ok, _ingress} <-
            Ingress.create(kubeconfig, ns, "app-ingress", ingress_spec(pod, cluster)) do
       deploy_custom_domains(kubeconfig, ns, pod)
