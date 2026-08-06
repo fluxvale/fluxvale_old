@@ -177,13 +177,9 @@ defmodule FluxVale.Infrastructure.SftpCredentialOperations do
           {:ok, _credential} ->
             {:ok, nil}
 
-          # coveralls-ignore-start - defensive: row insert failing after gateway user was provisioned
+          # coveralls-ignore-start - defensive: row insert failed after gateway user was provisioned
           {:error, error} ->
-            Logger.warning(
-              "SftpCredential row insert failed for pod #{pod.id} after gateway user was " <>
-                "provisioned; the gateway user may be orphaned until pod destroy"
-            )
-
+            rollback_gateway_user(user_id, pod.id)
             {:error, error}
             # coveralls-ignore-stop
         end
@@ -192,6 +188,25 @@ defmodule FluxVale.Infrastructure.SftpCredentialOperations do
         error
     end
   end
+
+  # Best-effort rollback of a gateway user whose SftpCredential row insert failed.
+  # deprovision_on_teardown keys off the row (which never landed), so without this
+  # the user would be orphaned permanently.
+  # coveralls-ignore-start - defensive: only reachable on the insert-failure path above
+  defp rollback_gateway_user(user_id, pod_id) do
+    case SftpGo.delete_user(SftpGo.new(), user_id) do
+      :ok ->
+        Logger.warning("SftpCredential row insert failed for pod #{pod_id}; rolled back gateway user #{user_id}")
+
+      {:error, cleanup_error} ->
+        Logger.warning(
+          "SftpCredential row insert failed for pod #{pod_id}; gateway user #{user_id} " <>
+            "cleanup also failed (#{inspect(cleanup_error)}); requires manual cleanup"
+        )
+    end
+  end
+
+  # coveralls-ignore-stop
 
   defp deprovision_resilient(credential) do
     case deprovision(credential) do
