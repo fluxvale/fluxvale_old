@@ -64,8 +64,8 @@ Both dependencies are merged and proven in CI, so `.8` is purely additive — no
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-06
-- **Closed at:** —
-- **Merged via:** PR #TBD
-- **Outcome:** —
+- **Closed at:** 2026-08-06
+- **Merged via:** PR #329
+- **Outcome:** Added Playwright Chromium smoke suite capturing key routes against the per-PR Compose stack; screenshots upload as a durable artifact and inline into the PR description via GitHub user-attachments. Video deferred to fluxvale-64o.1.
