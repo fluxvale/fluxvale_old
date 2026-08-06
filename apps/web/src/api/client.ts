@@ -12,7 +12,7 @@ const API_BASE = "/api";
 const REQUEST_TIMEOUT_MS = 10000; // 10 seconds - standard for API calls
 const JSON_API_CONTENT_TYPE = "application/vnd.api+json";
 
-type JsonApiPod = JsonApiResource<Omit<PodAttributes, "id">>;
+export type JsonApiPod = JsonApiResource<Omit<PodAttributes, "id">>;
 type JsonApiCluster = JsonApiResource<Omit<ClusterAttributes, "id">>;
 type JsonApiApp = JsonApiResource<Omit<AppAttributes, "id">>;
 type JsonApiCategory = JsonApiResource<Omit<CategoryAttributes, "id">>;

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DomainCard } from "./DomainCard";
 import * as hooks from "@/api/hooks";
 import type { DomainAttributes } from "@/api/domain-types";
-import { createWrapper } from "@/test/utils";
+import { createWrapper, createMockQuery } from "@/test/utils";
 
 vi.mock("@/api/hooks", async () => {
   const actual = await vi.importActual<typeof import("@/api/hooks")>("@/api/hooks");
@@ -33,12 +33,9 @@ describe("DomainCard", () => {
   });
 
   function mockUseDomains(data: DomainAttributes[] | undefined, isLoading = false) {
-    vi.mocked(hooks.useDomains).mockReturnValue({
-      data,
-      isLoading,
-      isError: false,
-      refetch: vi.fn(),
-    } as unknown as ReturnType<typeof hooks.useDomains>);
+    vi.mocked(hooks.useDomains).mockReturnValue(
+      createMockQuery<DomainAttributes[]>({ data, isLoading })
+    );
   }
 
   it("renders the primary app URL", () => {
@@ -97,12 +94,16 @@ describe("DomainCard", () => {
 
   it("renders an error state with retry when the fetch fails", async () => {
     const refetch = vi.fn();
-    vi.mocked(hooks.useDomains).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-      refetch,
-    } as unknown as ReturnType<typeof hooks.useDomains>);
+    vi.mocked(hooks.useDomains).mockReturnValue(
+      createMockQuery<DomainAttributes[]>({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        isSuccess: false,
+        status: "error",
+        refetch,
+      })
+    );
     const user = userEvent.setup();
 
     render(<DomainCard podId="pod-1" subdomain="test-pod" />, {

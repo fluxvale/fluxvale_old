@@ -6,7 +6,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { CreatePodForm } from "./CreatePodForm";
 import * as hooks from "@/api/hooks";
 import type { CatalogApp } from "@/api/catalog-types";
+import type { JsonApiPod } from "@/api/client";
+import type { CreatePodPayload } from "@/api/pod-types";
 import { queryClient } from "@/lib/query-client";
+import { createMockMutation, createMockQuery } from "@/test/utils";
 
 // Mock the hooks
 vi.mock("@/api/hooks", async () => {
@@ -81,18 +84,9 @@ async function pickApp(user: Awaited<ReturnType<typeof userEvent.setup>>, name: 
 }
 
 function mockUseAppsWithCatalog() {
-  vi.mocked(hooks.useApps).mockReturnValue({
-    data: mockCatalogApps,
-    isLoading: false,
-    isPending: false,
-    isError: false,
-    isSuccess: true,
-    isFetching: false,
-    isStale: false,
-    fetchStatus: "idle",
-    refetch: vi.fn(),
-    promise: Promise.resolve(mockCatalogApps),
-  } as unknown as ReturnType<typeof hooks.useApps>);
+  vi.mocked(hooks.useApps).mockReturnValue(
+    createMockQuery<CatalogApp[]>({ data: mockCatalogApps })
+  );
 }
 
 describe("CreatePodForm", () => {
@@ -100,53 +94,18 @@ describe("CreatePodForm", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreatePod,
+      })
+    );
 
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({ mutateAsync: vi.fn() })
+    );
 
     // Default mock for useApps (empty catalog)
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: [],
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve([]),
-    } as unknown as ReturnType<typeof hooks.useApps>);
+    vi.mocked(hooks.useApps).mockReturnValue(createMockQuery<CatalogApp[]>({ data: [] }));
   });
 
   // Helper to render with providers
@@ -212,18 +171,14 @@ describe("CreatePodForm", () => {
   });
 
   it("shows error placeholder when catalog apps fail to load", () => {
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isPending: false,
-      isError: true,
-      isSuccess: false,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(undefined),
-    } as unknown as ReturnType<typeof hooks.useApps>);
+    vi.mocked(hooks.useApps).mockReturnValue(
+      createMockQuery<CatalogApp[]>({
+        data: undefined,
+        isError: true,
+        isSuccess: false,
+        status: "error",
+      })
+    );
 
     renderWithProviders(<CreatePodForm />);
 
@@ -349,22 +304,15 @@ describe("CreatePodForm", () => {
   // --- Error states ---
 
   it("shows loading state while submitting", () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: true,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: false,
-      status: "pending",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreatePod,
+        isPending: true,
+        isIdle: false,
+        status: "pending",
+        submittedAt: Date.now(),
+      })
+    );
 
     renderWithProviders(<CreatePodForm />);
 
@@ -372,22 +320,18 @@ describe("CreatePodForm", () => {
   });
 
   it("shows error message when creation fails", () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: false,
-      isError: true,
-      error: new Error("Creation failed"),
-      isSuccess: false,
-      isIdle: false,
-      status: "error",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 1,
-      failureReason: new Error("Creation failed"),
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreatePod,
+        isError: true,
+        isIdle: false,
+        status: "error",
+        error: new Error("Creation failed"),
+        submittedAt: Date.now(),
+        failureCount: 1,
+        failureReason: new Error("Creation failed"),
+      })
+    );
 
     renderWithProviders(<CreatePodForm />);
 
@@ -396,22 +340,15 @@ describe("CreatePodForm", () => {
 
   it("shows deploy error message when deployPod fails", () => {
     const deployError = new Error("Kubernetes deployment failed: namespace not found");
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      isError: true,
-      error: deployError,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 1,
-      failureReason: deployError,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn(),
+        isError: true,
+        error: deployError,
+        failureCount: 1,
+        failureReason: deployError,
+      })
+    );
 
     renderWithProviders(<CreatePodForm />);
 
@@ -419,22 +356,17 @@ describe("CreatePodForm", () => {
   });
 
   it("shows generic create error when error is not an Error instance", () => {
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreatePod,
-      isPending: false,
-      isError: true,
-      error: "string error",
-      isSuccess: false,
-      isIdle: false,
-      status: "error",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: Date.now(),
-      failureCount: 1,
-      failureReason: "string error",
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreatePod,
+        isError: true,
+        isIdle: false,
+        status: "error",
+        // Deliberately non-Error to exercise the generic-message fallback;
+        // the hook type is `Error`, so this single value needs a cast.
+        error: "string error" as unknown as Error,
+      })
+    );
 
     renderWithProviders(<CreatePodForm />);
 
@@ -442,22 +374,15 @@ describe("CreatePodForm", () => {
   });
 
   it("shows generic deploy error when error is not an Error instance", () => {
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn(),
-      isPending: false,
-      isError: true,
-      error: "deploy error string",
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 1,
-      failureReason: "deploy error string",
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn(),
+        isError: true,
+        // Deliberately non-Error to exercise the generic-message fallback;
+        // the hook type is `Error`, so this single value needs a cast.
+        error: "deploy error string" as unknown as Error,
+      })
+    );
 
     renderWithProviders(<CreatePodForm />);
 
@@ -481,38 +406,16 @@ describe("CreatePodForm", () => {
   it("sends app_version_id and region (not image/port/cluster_id) in the payload", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-789" } });
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue(undefined),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn().mockResolvedValue(undefined),
+      })
+    );
     mockUseAppsWithCatalog();
 
     renderWithProviders(<CreatePodForm />);
@@ -547,38 +450,16 @@ describe("CreatePodForm", () => {
     mockInvalidateQueries.mockClear();
     mockNavigate.mockClear();
 
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: mockDeployMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: mockDeployMutateAsync,
+      })
+    );
     mockUseAppsWithCatalog();
 
     renderWithProviders(<CreatePodForm />);
@@ -612,38 +493,16 @@ describe("CreatePodForm", () => {
     mockInvalidateQueries.mockClear();
     mockNavigate.mockClear();
 
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: mockDeployMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: mockDeployMutateAsync,
+      })
+    );
     mockUseAppsWithCatalog();
 
     renderWithProviders(<CreatePodForm />);
@@ -707,18 +566,7 @@ describe("CreatePodForm", () => {
   };
 
   function mockUseAppsWith(apps: CatalogApp[]) {
-    vi.mocked(hooks.useApps).mockReturnValue({
-      data: apps,
-      isLoading: false,
-      isPending: false,
-      isError: false,
-      isSuccess: true,
-      isFetching: false,
-      isStale: false,
-      fetchStatus: "idle",
-      refetch: vi.fn(),
-      promise: Promise.resolve(apps),
-    } as unknown as ReturnType<typeof hooks.useApps>);
+    vi.mocked(hooks.useApps).mockReturnValue(createMockQuery<CatalogApp[]>({ data: apps }));
   }
 
   it("renders the Configuration section when the selected app exposes a schema", async () => {
@@ -769,38 +617,16 @@ describe("CreatePodForm", () => {
   it("blocks submit when a required schema field is empty", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-x" } });
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue(undefined),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn().mockResolvedValue(undefined),
+      })
+    );
     mockUseAppsWith([schemaApp]);
     renderWithProviders(<CreatePodForm />);
 
@@ -818,38 +644,16 @@ describe("CreatePodForm", () => {
   it("includes schema field values (and default_env_vars) in the create payload", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-y" } });
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue(undefined),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn().mockResolvedValue(undefined),
+      })
+    );
     mockUseAppsWith([schemaApp]);
     renderWithProviders(<CreatePodForm />);
 
@@ -878,38 +682,16 @@ describe("CreatePodForm", () => {
   it("keeps free-form extras alongside schema values in the payload", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-z" } });
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue(undefined),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn().mockResolvedValue(undefined),
+      })
+    );
     mockUseAppsWith([schemaApp]);
     renderWithProviders(<CreatePodForm />);
 
@@ -942,38 +724,16 @@ describe("CreatePodForm", () => {
   it("blocks submit when an extras key collides with a schema field", async () => {
     const user = userEvent.setup();
     const mockCreateMutateAsync = vi.fn().mockResolvedValue({ data: { id: "pod-z" } });
-    vi.mocked(hooks.useCreatePod).mockReturnValue({
-      mutateAsync: mockCreateMutateAsync,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useCreatePod>);
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: vi.fn().mockResolvedValue(undefined),
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as unknown as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useCreatePod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, CreatePodPayload>({
+        mutateAsync: mockCreateMutateAsync,
+      })
+    );
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({
+        mutateAsync: vi.fn().mockResolvedValue(undefined),
+      })
+    );
     mockUseAppsWith([schemaApp]);
     renderWithProviders(<CreatePodForm />);
 
