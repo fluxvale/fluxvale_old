@@ -5,6 +5,8 @@ import { PodActions } from "./PodActions";
 import { PodActionsProvider } from "../PodActionsContext";
 import * as hooks from "@/api/hooks";
 import type { PodWithRelationships, PodStatus } from "@/api/pod-types";
+import type { JsonApiPod } from "@/api/client";
+import { createMockMutation } from "@/test/utils";
 
 // Mock the hooks
 vi.mock("@/api/hooks", async () => {
@@ -59,42 +61,25 @@ describe("PodActions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    vi.mocked(hooks.useDeployPod).mockReturnValue({
-      mutateAsync: mockDeploy,
-      isPending: false,
-      isError: false,
-      error: null,
-      isSuccess: false,
-      isIdle: true,
-      status: "idle",
-      data: undefined,
-      mutate: vi.fn(),
-      reset: vi.fn(),
-      submittedAt: 0,
-      failureCount: 0,
-      failureReason: null,
-      variables: undefined,
-    } as ReturnType<typeof hooks.useDeployPod>);
+    vi.mocked(hooks.useDeployPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({ mutateAsync: mockDeploy })
+    );
 
-    vi.mocked(hooks.useStopPod).mockReturnValue({
-      mutateAsync: mockStop,
-      isPending: false,
-    } as ReturnType<typeof hooks.useStopPod>);
+    vi.mocked(hooks.useStopPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({ mutateAsync: mockStop })
+    );
 
-    vi.mocked(hooks.useStartPod).mockReturnValue({
-      mutateAsync: mockStart,
-      isPending: false,
-    } as ReturnType<typeof hooks.useStartPod>);
+    vi.mocked(hooks.useStartPod).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({ mutateAsync: mockStart })
+    );
 
-    vi.mocked(hooks.useDeletePod).mockReturnValue({
-      mutateAsync: mockDelete,
-      isPending: false,
-    } as ReturnType<typeof hooks.useDeletePod>);
+    vi.mocked(hooks.useDeletePod).mockReturnValue(
+      createMockMutation<void, Error, string>({ mutateAsync: mockDelete })
+    );
 
-    vi.mocked(hooks.useDestroyK8s).mockReturnValue({
-      mutateAsync: mockDestroyK8s,
-      isPending: false,
-    } as ReturnType<typeof hooks.useDestroyK8s>);
+    vi.mocked(hooks.useDestroyK8s).mockReturnValue(
+      createMockMutation<{ data: JsonApiPod }, Error, string>({ mutateAsync: mockDestroyK8s })
+    );
   });
 
   describe("pending status", () => {
@@ -319,22 +304,16 @@ describe("PodActions", () => {
       mockDeploy.mockReturnValue(deployPromise);
 
       // Set up the mutation to be in pending state (isAnyPodPending will be true)
-      vi.mocked(hooks.useDeployPod).mockReturnValue({
-        mutateAsync: mockDeploy,
-        isPending: true, // This controls isAnyPodPending in the context
-        isError: false,
-        error: null,
-        isSuccess: false,
-        isIdle: false,
-        status: "pending",
-        data: undefined,
-        mutate: vi.fn(),
-        reset: vi.fn(),
-        submittedAt: Date.now(),
-        failureCount: 0,
-        failureReason: null,
-        variables: "pod-1", // Indicates this mutation is for pod-1
-      } as ReturnType<typeof hooks.useDeployPod>);
+      vi.mocked(hooks.useDeployPod).mockReturnValue(
+        createMockMutation<{ data: JsonApiPod }, Error, string>({
+          mutateAsync: mockDeploy,
+          isPending: true, // This controls isAnyPodPending in the context
+          isIdle: false,
+          status: "pending",
+          submittedAt: Date.now(),
+          variables: "pod-1", // Indicates this mutation is for pod-1
+        })
+      );
 
       renderWithProvider(mockPod("pending"));
 
@@ -365,12 +344,15 @@ describe("PodActions", () => {
       const user = userEvent.setup();
       const error = new Error("Failed to stop pod: service unavailable");
 
-      vi.mocked(hooks.useStopPod).mockReturnValue({
-        mutateAsync: vi.fn().mockRejectedValue(error),
-        isPending: false,
-        isError: true,
-        error,
-      } as unknown as ReturnType<typeof hooks.useStopPod>);
+      vi.mocked(hooks.useStopPod).mockReturnValue(
+        createMockMutation<{ data: JsonApiPod }, Error, string>({
+          mutateAsync: vi.fn().mockRejectedValue(error),
+          isError: true,
+          isIdle: false,
+          status: "error",
+          error,
+        })
+      );
 
       renderWithProvider(mockPod("running"));
 
@@ -394,12 +376,15 @@ describe("PodActions", () => {
       const user = userEvent.setup();
       const error = new Error("Failed to delete pod");
 
-      vi.mocked(hooks.useDeletePod).mockReturnValue({
-        mutateAsync: vi.fn().mockRejectedValue(error),
-        isPending: false,
-        isError: true,
-        error,
-      } as unknown as ReturnType<typeof hooks.useDeletePod>);
+      vi.mocked(hooks.useDeletePod).mockReturnValue(
+        createMockMutation<void, Error, string>({
+          mutateAsync: vi.fn().mockRejectedValue(error),
+          isError: true,
+          isIdle: false,
+          status: "error",
+          error,
+        })
+      );
 
       renderWithProvider(mockPod("pending"));
 

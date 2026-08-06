@@ -77,8 +77,8 @@ describe("AuthenticatedLayout", () => {
       user: {
         id: "u1",
         email: "user@example.com",
-        inserted_at: "",
-        updated_at: "",
+        confirmed_at: "2026-04-10T00:00:00Z",
+        last_sign_in_at: "2026-04-10T10:00:00Z",
       },
       isBlocked: false,
       isAuthenticated: true,
@@ -109,8 +109,8 @@ describe("AuthenticatedLayout", () => {
       user: {
         id: "u1",
         email: "user@example.com",
-        inserted_at: "",
-        updated_at: "",
+        confirmed_at: "2026-04-10T00:00:00Z",
+        last_sign_in_at: "2026-04-10T10:00:00Z",
       },
       isBlocked: false,
       isAuthenticated: true,
