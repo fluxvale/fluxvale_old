@@ -893,6 +893,7 @@ defmodule FluxVale.Infrastructure.Pod do
          {:ok, _deployment} <- Deployment.create(kubeconfig, ns, "app", deploy_spec(pod)),
          {:ok, _service} <- Service.create(kubeconfig, ns, "app", service_spec(pod)),
          {:ok, _sftp_service} <- maybe_create_sftp_service(kubeconfig, ns, pod),
+         {:ok, _sftp_admin_secret} <- maybe_create_sftp_admin_secret(kubeconfig, ns, pod),
          {:ok, _ingress} <-
            Ingress.create(kubeconfig, ns, "app-ingress", ingress_spec(pod, cluster)) do
       deploy_custom_domains(kubeconfig, ns, pod)
@@ -1031,6 +1032,22 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp maybe_create_sftp_service(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  @sftp_admin_secret "sftpgo-sidecar-admin"
+  @default_admin_password "admin"
+
+  defp maybe_create_sftp_admin_secret(kubeconfig, namespace, %{sftp_enabled: true, storage_gb: gb}) when gb > 0 do
+    Secret.create(kubeconfig, namespace, @sftp_admin_secret, %{
+      "SFTPGO_DEFAULT_ADMIN_PASSWORD" => sidecar_admin_password()
+    })
+  end
+
+  defp maybe_create_sftp_admin_secret(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  defp sidecar_admin_password do
+    config = Application.get_env(:flux_vale, :sftp_go, [])
+    Keyword.get(config, :admin_password, @default_admin_password)
+  end
 
   # Creates per-domain IngressRoute + Certificate for verified/active domains.
   # Non-fatal: a failing domain is marked :error but the pod still reaches :running.
