@@ -104,5 +104,7 @@ coupling, gated on "once shipped").
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-06
+- **Merged via:** PR #327
+- **Outcome:** Added `storage_metering_since` anchor + two-anchor metering split + stopped-pod `:settle_usage` trigger so storage keeps billing while a pod is stopped. `operations.ex` at 100% coverage; landing-page copy deferred to a follow-up.
