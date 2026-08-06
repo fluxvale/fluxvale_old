@@ -12,6 +12,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "jsdom",
+    // Unit/component tests live in src/ (co-located). Browser E2E (Playwright)
+    // lives in e2e/ and runs under @playwright/test — scope Vitest to src so
+    // the two never collide.
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
     setupFiles: ["./src/test/setup.ts"],
     coverage: {
       reporter: ["text", "json", "html"],

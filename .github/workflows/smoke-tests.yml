@@ -7,6 +7,11 @@ on:
         description: 'Git ref to checkout'
         required: true
         type: string
+      pr-number:
+        description: 'Pull request number (used to inline screenshots into the PR description); empty on non-PR runs'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   validate-stack:
@@ -15,6 +20,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      # pull-requests: write lets the default GITHUB_TOKEN edit the PR body to
+      # inline the auto-generated screenshots (fluxvale-64o.8).
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -92,11 +100,119 @@ jobs:
         working-directory: bruno
         run: bru run -r --env-file environments/ci.bru --env-var clusterId="${CLUSTER_ID}" --env-var podId="${POD_ID}"
 
+      # ── Playwright browser smoke + per-PR screenshots (fluxvale-64o.8) ──
+      # Runs against the same Compose stack Bruno just exercised (web :3000,
+      # platform :4000, seeded data). Captures full-page screenshots of key
+      # routes, uploads them as a durable artifact, and inlines them into the PR
+      # description via GitHub user-attachments for visual review.
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Install Playwright browser
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke screenshots
+        # Non-fatal initially (mirrors Bruno's continue-on-error); drop once the
+        # suite is reliably green across representative PRs.
+        id: playwright-smoke
+        continue-on-error: true
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+        run: npm run e2e
+
+      - name: Upload screenshots artifact
+        # Durable record (raw PNGs + any failure traces). Always upload so a
+        # reviewer can inspect even when the suite is non-fatal/red.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots
+          path: apps/web/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Inline screenshots into PR description
+        # Upload each PNG via GitHub's user-attachments endpoint (the browser
+        # drag-and-drop path), then rewrite the PR body to embed them between
+        # idempotent markers. continue-on-error: the artifact upload above is
+        # the source of truth, so a failure here must never fail the job. Skipped
+        # when there is no PR (non-PR run) or no screenshots were produced.
+        id: inline-screenshots
+        if: ${{ inputs.pr-number != '' && steps.playwright-smoke.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr-number }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          shots=(apps/web/screenshots/*.png)
+          if [ ${#shots[@]} -eq 0 ]; then
+            echo "No screenshots produced; skipping PR body update."
+            exit 0
+          fi
+
+          REPO_ID=$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.id')
+
+          # Upload each PNG and collect markdown image lines.
+          images_md=""
+          for f in "${shots[@]}"; do
+            name=$(basename "$f")
+            echo "Uploading $name ..."
+            resp=$(curl -fsSL "https://uploads.github.com/user-attachments/assets?name=${name}&content_type=image/png&repository_id=${REPO_ID}" \
+              -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/json" --data-binary "@${f}" || true)
+            url=$(printf '%s' "$resp" | jq -r '.url // .browser_download_url // empty' 2>/dev/null || true)
+            if [ -z "$url" ]; then
+              echo "  WARN: no asset URL returned for $name; skipping inline."
+              continue
+            fi
+            label="${name%.png}"; label="${label#*-}"
+            images_md+="![${label}](${url})"$'\n'
+          done
+
+          if [ -z "$images_md" ]; then
+            echo "No screenshots uploaded successfully; skipping PR body update."
+            exit 0
+          fi
+
+          # Assemble the marked block to splice into the PR body.
+          BLOCK=$(printf '<!-- fluxvale-screenshots-start -->\n## 📸 UI Screenshots (auto-generated)\n\nAuto-captured against the full-stack Compose build for this PR. Full-resolution PNGs are in the **pr-screenshots** artifact.\n\n%s<!-- fluxvale-screenshots-end -->\n' "$images_md")
+
+          # Splice: replace an existing marked block, or append. Done in node to
+          # avoid fragile sed/awk across multi-line markdown.
+          gh pr view "$PR_NUMBER" --json body --jq '.body' > /tmp/pr-body.md 2>/dev/null || printf '' > /tmp/pr-body.md
+          BLOCK="$BLOCK" node -e '
+            const fs = require("fs");
+            const block = process.env.BLOCK;
+            const orig = fs.readFileSync("/tmp/pr-body.md", "utf8");
+            const start = "<!-- fluxvale-screenshots-start -->";
+            const end = "<!-- fluxvale-screenshots-end -->";
+            const s = orig.indexOf(start);
+            const e = orig.indexOf(end);
+            const out = (s !== -1 && e !== -1)
+              ? orig.slice(0, s) + block + orig.slice(e + end.length)
+              : (orig.trimEnd() ? orig.trimEnd() + "\n\n" : "") + block;
+            fs.writeFileSync("/tmp/pr-body-new.md", out);
+          '
+          gh pr edit "$PR_NUMBER" --body-file /tmp/pr-body-new.md
+          echo "PR description updated with screenshots."
+
       - name: Show logs on failure
-        # `failure()` covers the fatal steps; the Bruno step uses
-        # continue-on-error, so check its `outcome` explicitly to dump logs
-        # when the non-fatal suite is red.
-        if: ${{ failure() || steps.bruno-smoke.outcome == 'failure' }}
+        # `failure()` covers the fatal steps; the Bruno + Playwright steps use
+        # continue-on-error, so check their `outcome` explicitly to dump logs
+        # when a non-fatal suite is red.
+        if: ${{ failure() || steps.bruno-smoke.outcome == 'failure' || steps.playwright-smoke.outcome == 'failure' }}
         run: docker compose -f docker-compose.ci.yml logs
 
       - name: Tear down
