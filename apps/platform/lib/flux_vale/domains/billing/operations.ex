@@ -120,27 +120,39 @@ defmodule FluxVale.Billing.Operations do
   ## Usage metering
 
   @doc """
-  Settles usage for a single running Pod.
+  Settles usage for a single Pod.
 
-  Computes the billable hours across the three allocation dimensions
-  (cpu/ram/storage) for the interval `[pod.running_since, now]`, converts them
-  to an integer credit spend via the configured rate table, posts a `:usage`
-  `:uncredit` against the owning org's `Wallet`, and writes a `UsageRecord`
-  linking the resulting `CreditTransaction`.
+  Computes the billable hours across the three allocation dimensions for the
+  interval since the pod's metering anchors and converts them to an integer
+  credit spend via the configured rate table, posts a `:usage` `:uncredit`
+  against the owning org's `Wallet`, and writes a `UsageRecord` linking the
+  resulting `CreditTransaction`.
+
+  Two anchors drive metering (fluxvale-06h):
+    - `running_since` — CPU/RAM accrue over `[running_since, now]`. Nil while the
+      pod is stopped (CPU/RAM billing stops on stop).
+    - `storage_metering_since` — storage accrues over `[storage_metering_since,
+      now]`. Persists across stop/start because the PVC still exists.
+
+  While running the two anchors are equal, so a settlement covers one interval;
+  while stopped only the storage anchor is active (storage-only charge).
 
   This function does **not** mutate the Pod. The caller — the Pod's
   `:settle_usage` action change (periodic) or the stop-transition change — is
-  responsible for advancing `:running_since` to the returned `:period_end` (or
-  clearing it on stop). The deduction and the caller's `running_since` advance
-  commit atomically together: `settle_pod/1`'s `Ash.create` calls run inside
-  the calling action's transaction, so a failed commit rolls back both the
-  deduction and (by leaving `running_since` un-advanced) prevents a re-charge
+  responsible for advancing each settled anchor to the returned `:period_end`
+  (or clearing `running_since` on stop). The deduction and the caller's anchor
+  advances commit atomically together: `settle_pod/1`'s `Ash.create` calls run
+  inside the calling action's transaction, so a failed commit rolls back both
+  the deduction and (by leaving the anchors un-advanced) prevents a re-charge
   on the next tick.
 
   Returns:
-    - `{:ok, %{period_end: dt, usage_record: rec}}` on a successful settlement
-    - `{:ok, :noop}` when the pod is not billable this period (no
-      `running_since`, non-positive elapsed, or zero computed credits)
+    - `{:ok, %{period_end: dt, usage_record: rec, settled_anchors: [...]}}` on a
+      successful settlement. `settled_anchors` lists which anchors were used
+      (`:running_since` and/or `:storage_metering_since`) so the caller advances
+      exactly those.
+    - `{:ok, :noop}` when the pod is not billable this period (no active anchor,
+      non-positive elapsed, or zero computed credits)
     - `{:error, term()}` on failure
 
   System operation — runs with `authorize?: false`.
@@ -148,33 +160,103 @@ defmodule FluxVale.Billing.Operations do
   @spec settle_pod(Pod.t()) :: {:ok, map()} | {:ok, :noop} | {:error, term()}
   def settle_pod(%Pod{id: pod_id}) do
     # Acquire the transaction-scoped advisory lock FIRST, then RE-READ
-    # running_since from the DB. Without the re-read, two concurrent settlers
-    # (the periodic :settle_usage trigger vs a stop/error transition) could both
-    # hold a stale running_since captured before the lock and settle overlapping
-    # intervals — double-charging. The lock serializes them; the re-read ensures
-    # the second sees the first's committed advance. Held until the calling
-    # action's transaction commits (or the ExUnit sandbox txn, in tests).
+    # both metering anchors from the DB. Without the re-read, two concurrent
+    # settlers (the periodic :settle_usage trigger vs a stop/error transition)
+    # could both hold stale anchors captured before the lock and settle
+    # overlapping intervals — double-charging. The lock serializes them; the
+    # re-read ensures the second sees the first's committed advance. Held until
+    # the calling action's transaction commits (or the ExUnit sandbox txn, in
+    # tests).
     FluxVale.Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [pod_id])
 
     case FluxVale.Repo.get(Pod, pod_id) do
       # coveralls-ignore-next-line - defensive: pod deleted between trigger load and settle
       nil -> {:ok, :noop}
-      %Pod{running_since: nil} -> {:ok, :noop}
+      %Pod{running_since: nil, storage_metering_since: nil} -> {:ok, :noop}
       %Pod{} = fresh_pod -> settle_window(fresh_pod)
     end
   end
 
-  defp settle_window(%Pod{running_since: running_since} = pod) do
+  defp settle_window(%Pod{} = pod) do
     period_end = DateTime.utc_now()
 
-    if DateTime.after?(period_end, running_since) do
-      usage = usage_for(pod, running_since, period_end)
+    run_hours = interval_hours(pod.running_since, period_end)
+    storage_hours = interval_hours(pod.storage_metering_since, period_end)
 
-      if usage.credits > 0,
-        do: settle_interval(pod, running_since, period_end, usage),
-        else: {:ok, :noop}
-    else
+    if zero?(run_hours) and zero?(storage_hours) do
       {:ok, :noop}
+    else
+      settle_billable_window(pod, period_end, run_hours, storage_hours)
+    end
+  end
+
+  defp settle_billable_window(pod, period_end, run_hours, storage_hours) do
+    hours = hours_for(pod, run_hours, storage_hours)
+    credits = compute_credits(hours)
+
+    if credits > 0,
+      do: settle_with_anchors(pod, hours, period_end, credits, run_hours, storage_hours),
+      else: {:ok, :noop}
+  end
+
+  defp settle_with_anchors(pod, hours, period_end, credits, run_hours, storage_hours) do
+    settled_anchors = settled_anchors(run_hours, storage_hours)
+    # period_start bounds the CPU/RAM interval (the dominant dimension) when the
+    # pod is running, so credits recompute exactly via usage_for/3. When only
+    # storage is settled (stopped/error pod) it bounds the storage interval. In
+    # the narrow post-restart window where the two anchors diverge (≤ one settle
+    # tick, since the periodic trigger keeps them ~aligned), CPU/RAM recomputes
+    # exactly and storage_hours reflects its own slightly-earlier anchor — a
+    # known approximation to revisit when bzf.6 (invoices) lands. See fluxvale-06h.
+    period_start = period_start_for(pod, settled_anchors)
+
+    settle_interval(pod, period_start, period_end, hours, credits, settled_anchors)
+  end
+
+  # settled_anchors lists :running_since first when present, so this matches the
+  # CPU/RAM window when running and the storage window otherwise.
+  defp period_start_for(pod, [:running_since | _rest]), do: pod.running_since
+  defp period_start_for(pod, [:storage_metering_since | _rest]), do: pod.storage_metering_since
+
+  defp hours_for(pod, run_hours, storage_hours) do
+    %{
+      cpu_hours: Decimal.mult(pod.cpu_cores, run_hours),
+      ram_hours:
+        pod.memory_mb
+        |> Decimal.new()
+        |> Decimal.div(Decimal.new(1024))
+        |> Decimal.mult(run_hours),
+      storage_hours:
+        pod.storage_gb
+        |> Decimal.new()
+        |> Decimal.mult(storage_hours)
+    }
+  end
+
+  # Lists which anchors actually drove a positive interval this settlement, so
+  # the caller advances exactly those.
+  defp settled_anchors(run_hours, storage_hours) do
+    [:running_since, :storage_metering_since]
+    |> Enum.zip([run_hours, storage_hours])
+    |> Enum.filter(fn {_anchor, hours} -> not zero?(hours) end)
+    |> Enum.map(&elem(&1, 0))
+  end
+
+  defp zero?(decimal), do: Decimal.eq?(decimal, Decimal.new(0))
+
+  # Elapsed hours over [anchor, period_end]. Returns 0 for a nil anchor or a
+  # non-positive interval, so a stopped pod (running_since nil) contributes zero
+  # CPU/RAM while storage still accrues from its own anchor.
+  defp interval_hours(nil, _period_end), do: Decimal.new(0)
+
+  defp interval_hours(anchor, period_end) do
+    if DateTime.after?(period_end, anchor) do
+      period_end
+      |> DateTime.diff(anchor, :second)
+      |> Decimal.new()
+      |> Decimal.div(Decimal.new(3600))
+    else
+      Decimal.new(0)
     end
   end
 
@@ -272,19 +354,28 @@ defmodule FluxVale.Billing.Operations do
   # caller's running_since advance atomic together. In tests the ExUnit sandbox
   # provides the same. A failure rolls back all three, so a retried job re-settles
   # the same interval without double-charging.
-  defp settle_interval(pod, period_start, period_end, usage) do
+  defp settle_interval(pod, period_start, period_end, usage, credits, settled_anchors) do
     idempotency_key = "pod:#{pod.id}:#{DateTime.to_iso8601(period_end)}"
 
     with {:ok, wallet} <- pod_wallet(pod),
          {:ok, txn} <-
-           post(wallet, :uncredit, usage.credits, :usage, idempotency_key: idempotency_key),
+           post(wallet, :uncredit, credits, :usage, idempotency_key: idempotency_key),
          {:ok, usage_record} <-
-           create_usage_record(pod, wallet, txn, period_start, period_end, usage, idempotency_key) do
-      {:ok, %{period_end: period_end, usage_record: usage_record}}
+           create_usage_record(
+             pod,
+             wallet,
+             txn,
+             period_start,
+             period_end,
+             usage,
+             credits,
+             idempotency_key
+           ) do
+      {:ok, %{period_end: period_end, usage_record: usage_record, settled_anchors: settled_anchors}}
     end
   end
 
-  defp create_usage_record(pod, wallet, txn, period_start, period_end, usage, idempotency_key) do
+  defp create_usage_record(pod, wallet, txn, period_start, period_end, usage, credits, idempotency_key) do
     UsageRecord
     |> Ash.Changeset.for_create(:create, %{
       pod_id: pod.id,
@@ -294,7 +385,7 @@ defmodule FluxVale.Billing.Operations do
       cpu_hours: usage.cpu_hours,
       ram_hours: usage.ram_hours,
       storage_hours: usage.storage_hours,
-      credits: usage.credits,
+      credits: credits,
       credit_transaction_id: txn.id,
       idempotency_key: idempotency_key
     })

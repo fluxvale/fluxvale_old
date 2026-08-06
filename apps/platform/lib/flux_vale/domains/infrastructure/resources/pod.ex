@@ -123,7 +123,15 @@ defmodule FluxVale.Infrastructure.Pod do
         action :settle_usage
         queue :metering
         scheduler_cron "*/15 * * * *"
-        where expr(status == :running and not is_nil(running_since))
+        # Fires for running pods (CPU/RAM + storage via running_since) AND
+        # stopped/error pods (storage-only via storage_metering_since — the PVC
+        # persists and keeps accruing cost while the pod is not serving traffic).
+        # See fluxvale-06h.
+        where expr(
+                status in [:running, :stopped, :error] and
+                  (not is_nil(running_since) or not is_nil(storage_metering_since))
+              )
+
         worker_module_name __MODULE__.SettleUsage.Worker
         scheduler_module_name __MODULE__.SettleUsage.Scheduler
       end
@@ -591,12 +599,22 @@ defmodule FluxVale.Infrastructure.Pod do
     end
 
     # Metering anchor: the start of the Pod's current running interval. Read by
-    # FluxVale.Billing.settle_pod/1 to compute usage over [running_since, now].
-    # Populated/cleared by the metering wiring (a follow-up to this PR sets it on
-    # transition to :running and clears it on leaving). Internal — not
-    # JSON:API-exposed (public? false), so it produces no types.ts churn.
-    # See fluxvale-bzf.4.
+    # FluxVale.Billing.settle_pod/1 to compute CPU/RAM usage over
+    # [running_since, now]. Populated on entering :running and cleared on leaving
+    # it (CPU/RAM billing stops on stop). Internal — not JSON:API-exposed
+    # (public? false), so it produces no types.ts churn. See fluxvale-bzf.4.
     attribute :running_since, :utc_datetime_usec do
+      allow_nil? true
+      public? false
+    end
+
+    # Metering anchor: the start of the Pod's current STORAGE billing interval.
+    # Unlike running_since, this PERSISTS across stop/start — the PVC still
+    # exists and accrues storage cost while the pod is stopped. Set on first
+    # entry to :running (only if nil), advanced by each settlement, and cleared
+    # only on teardown (which hard-deletes the row). Read by settle_pod/1 to
+    # compute storage usage over [storage_metering_since, now]. See fluxvale-06h.
+    attribute :storage_metering_since, :utc_datetime_usec do
       allow_nil? true
       public? false
     end
