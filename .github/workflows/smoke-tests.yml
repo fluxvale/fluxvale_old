@@ -92,11 +92,53 @@ jobs:
         working-directory: bruno
         run: bru run -r --env-file environments/ci.bru --env-var clusterId="${CLUSTER_ID}" --env-var podId="${POD_ID}"
 
+      # ── Playwright browser smoke + per-PR screenshots (fluxvale-64o.8) ──
+      # Runs against the same Compose stack Bruno just exercised (web :3000,
+      # platform :4000, seeded data). Captures full-page screenshots of key
+      # routes, uploads them as a durable artifact, and inlines them into the PR
+      # description via GitHub user-attachments for visual review.
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Install Playwright browser
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright smoke screenshots
+        # Non-fatal initially (mirrors Bruno's continue-on-error); drop once the
+        # suite is reliably green across representative PRs.
+        id: playwright-smoke
+        continue-on-error: true
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+        run: npm run e2e
+
+      - name: Upload screenshots artifact
+        # Durable record (raw PNGs + any failure traces). Always upload so a
+        # reviewer can inspect even when the suite is non-fatal/red.
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots
+          path: apps/web/screenshots/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Show logs on failure
-        # `failure()` covers the fatal steps; the Bruno step uses
-        # continue-on-error, so check its `outcome` explicitly to dump logs
-        # when the non-fatal suite is red.
-        if: ${{ failure() || steps.bruno-smoke.outcome == 'failure' }}
+        # `failure()` covers the fatal steps; the Bruno + Playwright steps use
+        # continue-on-error, so check their `outcome` explicitly to dump logs
+        # when a non-fatal suite is red.
+        if: ${{ failure() || steps.bruno-smoke.outcome == 'failure' || steps.playwright-smoke.outcome == 'failure' }}
         run: docker compose -f docker-compose.ci.yml logs
 
       - name: Tear down

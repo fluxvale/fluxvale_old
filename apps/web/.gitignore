@@ -26,3 +26,9 @@ coverage
 
 *storybook.log
 storybook-static
+
+# Playwright (browser E2E — fluxvale-64o.8)
+playwright-report
+test-results
+screenshots
+/playwright/.cache

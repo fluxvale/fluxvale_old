@@ -20,7 +20,10 @@
     "ci:check": "npm run lint && npm run format:check && npm run typecheck && npm run typecheck:tests && npm run test:run",
     "generate-types": "(cd ../platform && mix run --no-start priv/scripts/dump_openapi.exs) > /tmp/fluxvale-openapi.json && openapi-typescript /tmp/fluxvale-openapi.json -o src/api/types.ts",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install --with-deps chromium",
+    "typecheck:e2e": "tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
@@ -57,6 +60,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
+    "@playwright/test": "^1.62.1",
     "@storybook/addon-docs": "^10.4.6",
     "@storybook/addon-themes": "^10.4.6",
     "@storybook/react-vite": "^10.4.6",
