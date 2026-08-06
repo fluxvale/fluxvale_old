@@ -221,7 +221,7 @@ export function createMockMutation<TData = unknown, TError = Error, TVariables =
  * Pre-built mock for useMe hook (returns User | null).
  */
 export function createMockMe(
-  overrides: Partial<UseQueryResult<User | null, Error>> = {}
+  overrides: QueryResultOverrides<User | null> = {}
 ): UseQueryResult<User | null, Error> {
   return createMockQuery<User | null>({
     data: null,
