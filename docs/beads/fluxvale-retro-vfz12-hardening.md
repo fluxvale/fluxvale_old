@@ -17,5 +17,5 @@ beads issue; this doc tracks the batch.
 ## Completion
 - **Status:** Closed
 - **Closed at:** 2026-08-06
-- **Merged via:** (PR# TBD at push)
+- **Merged via:** PR #328
 - **Outcome:** Three retro-spawned process fixes shipped: two AGENTS.md notes + one CI timeout semantics change.
