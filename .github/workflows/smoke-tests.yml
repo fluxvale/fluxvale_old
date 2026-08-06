@@ -169,12 +169,14 @@ jobs:
           images_md=""
           for f in "${shots[@]}"; do
             name=$(basename "$f")
-            echo "Uploading $name ..."
-            resp=$(curl -fsSL "https://uploads.github.com/user-attachments/assets?name=${name}&content_type=image/png&repository_id=${REPO_ID}" \
-              -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/json" --data-binary "@${f}" || true)
-            url=$(printf '%s' "$resp" | jq -r '.url // .browser_download_url // empty' 2>/dev/null || true)
+            tmp=$(mktemp)
+            http_code=$(curl -s -o "$tmp" -w "%{http_code}" "https://uploads.github.com/user-attachments/assets?name=${name}&content_type=image/png&repository_id=${REPO_ID}" \
+              -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/json" --data-binary "@${f}")
+            body=$(cat "$tmp"); rm -f "$tmp"
+            url=$(printf '%s' "$body" | jq -r '.url // empty' 2>/dev/null || true)
+            echo "Upload ${name}: HTTP ${http_code}; url=${url:-<none>}; body=${body:0:200}"
             if [ -z "$url" ]; then
-              echo "  WARN: no asset URL returned for $name; skipping inline."
+              echo "  no .url found; skipping inline for this one."
               continue
             fi
             label="${name%.png}"; label="${label#*-}"
