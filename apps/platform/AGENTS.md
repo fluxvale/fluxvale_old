@@ -162,6 +162,7 @@ This repo uses **`:mimic`** (already a dependency) for all test mocking — neve
 - **Register once in `test/test_helper.exs`** via `Mimic.copy/1` (e.g. `Mimic.copy(Req)`, `Mimic.copy(Kubereq)`), then `use Mimic` in the test module and stub with `stub/3` / `expect/3`. See `test/flux_vale/clients/k8s/resources/service_test.exs` for the canonical pattern.
 - **Mocking third-party modules is expected here.** Modules the repo doesn't own (`Kubereq`, `Req`, `File`, `Kubereq.Kubeconfig`) are mocked freely — this is the established pattern, not a smell. Do NOT recommend "dependency injection" or "never mock modules you don't own" for this codebase.
 - **Mimic test modules use `async: true`.** Reserve `async: false` for GenServer / `Application`-env tests that mutate global state (e.g. `test/flux_vale/clients/k8s/client_test.exs`). `async: false` **breaks Mimic's per-process stub ownership** — under `async: false`, stubs raise `** (ArgumentError) Stub cannot be called by the current process. Only the global owner is allowed.` The `async: false` K8s Client test is *not* a Mimic test and is not a general convention.
+- **Mocked K8s deploy-path tests validate shape, not ordering.** The pod deploy tests (`pod_test.exs`) stub every K8s call via Mimic, so they assert each resource's manifest SHAPE and call ARGUMENTS but NOT cross-resource dependencies or creation order. When adding a Secret/ConfigMap that a container references via `env.secretKeyRef`/`envFrom`, it MUST be created BEFORE `Deployment.create` in `deploy_k8s_resources`'s `with` chain — K8s does not defer env resolution, and a missing Secret produces a transient `CreateContainerConfigError` whose `ReplicaFailure` condition the status reconciler can demote to `:error`. Reason about ordering explicitly; the mocks will not catch a misorder. (Concrete miss: vfz.12 originally placed `maybe_create_sftp_admin_secret` after `Deployment.create`; only the automated review caught it — PR #325.)
 
 ### Local Test Database
 
@@ -173,6 +174,12 @@ The platform test suite needs PostgreSQL on `localhost:5432` with user/password 
 docker run -d --restart unless-stopped --name fluxvale-test-pg \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=flux_vale_test -p 5432:5432 postgres:16-alpine
+```
+
+The `--restart unless-stopped` flag means the container survives host reboots, so on a machine that has run tests before it usually already exists (stopped). If `docker run` errors with "name already in use", start the existing container instead of recreating:
+
+```bash
+docker start fluxvale-test-pg
 ```
 
 #### Never debug with `mix run -e` against `MIX_ENV=test`
