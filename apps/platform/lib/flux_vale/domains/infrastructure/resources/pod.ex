@@ -890,6 +890,11 @@ defmodule FluxVale.Infrastructure.Pod do
     with {:ok, _namespace} <- Namespace.create(kubeconfig, ns, %{}),
          {:ok, _pvc} <- maybe_create_pvc(kubeconfig, ns, pod),
          {:ok, _secret} <- maybe_create_secret(kubeconfig, ns, pod),
+         # Sidecar admin Secret must exist before the Deployment: the sftpgo
+         # container env references it via secretKeyRef, so creating it after
+         # risks a transient CreateContainerConfigError that the reconciler
+         # could read as a ReplicaFailure and demote the pod to :error.
+         {:ok, _sftp_admin_secret} <- maybe_create_sftp_admin_secret(kubeconfig, ns, pod),
          {:ok, _deployment} <- Deployment.create(kubeconfig, ns, "app", deploy_spec(pod)),
          {:ok, _service} <- Service.create(kubeconfig, ns, "app", service_spec(pod)),
          {:ok, _sftp_service} <- maybe_create_sftp_service(kubeconfig, ns, pod),
@@ -1031,6 +1036,22 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp maybe_create_sftp_service(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  @sftp_admin_secret "sftpgo-sidecar-admin"
+  @default_admin_password "admin"
+
+  defp maybe_create_sftp_admin_secret(kubeconfig, namespace, %{sftp_enabled: true, storage_gb: gb}) when gb > 0 do
+    Secret.create(kubeconfig, namespace, @sftp_admin_secret, %{
+      "SFTPGO_DEFAULT_ADMIN_PASSWORD" => sidecar_admin_password()
+    })
+  end
+
+  defp maybe_create_sftp_admin_secret(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  defp sidecar_admin_password do
+    config = Application.get_env(:flux_vale, :sftp_go, [])
+    Keyword.get(config, :admin_password, @default_admin_password)
+  end
 
   # Creates per-domain IngressRoute + Certificate for verified/active domains.
   # Non-fatal: a failing domain is marked :error but the pod still reaches :running.

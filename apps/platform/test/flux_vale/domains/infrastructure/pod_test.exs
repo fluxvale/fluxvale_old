@@ -1407,6 +1407,11 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
+      expect(Secret, :create, fn _kube, _ns, "sftpgo-sidecar-admin", data ->
+        assert data["SFTPGO_DEFAULT_ADMIN_PASSWORD"] == "admin"
+        {:ok, %{}}
+      end)
+
       pod =
         Pod.create!(
           %{

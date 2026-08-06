@@ -150,6 +150,21 @@ defmodule FluxVale.Clients.K8s.Resources.DeploymentTest do
         assert sftpgo["volumeMounts"] == [%{"name" => "storage", "mountPath" => "/data"}]
         assert app["volumeMounts"] == [%{"name" => "storage", "mountPath" => "/data"}]
 
+        env_names = Enum.map(sftpgo["env"], & &1["name"])
+
+        assert "SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN" in env_names
+        assert "SFTPGO_DEFAULT_ADMIN_USERNAME" in env_names
+        assert "SFTPGO_DEFAULT_ADMIN_PASSWORD" in env_names
+
+        create_admin =
+          Enum.find(sftpgo["env"], &(&1["name"] == "SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN"))
+
+        assert create_admin["value"] == "true"
+
+        password_env = Enum.find(sftpgo["env"], &(&1["name"] == "SFTPGO_DEFAULT_ADMIN_PASSWORD"))
+        assert password_env["valueFrom"]["secretKeyRef"]["name"] == "sftpgo-sidecar-admin"
+        assert password_env["valueFrom"]["secretKeyRef"]["key"] == "SFTPGO_DEFAULT_ADMIN_PASSWORD"
+
         {:ok, %{status: 201, body: manifest}}
       end)
 

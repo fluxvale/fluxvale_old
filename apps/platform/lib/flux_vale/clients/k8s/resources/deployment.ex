@@ -66,6 +66,8 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
                   "ghcr.io/drakkan/sftpgo:v2.7.4-alpine"
                 )
 
+  @sftp_admin_secret "sftpgo-sidecar-admin"
+
   @doc """
   Creates a Deployment from a simplified FluxVale spec.
 
@@ -469,7 +471,24 @@ defmodule FluxVale.Clients.K8s.Resources.Deployment do
         "requests" => %{"cpu" => "50m", "memory" => "64Mi"},
         "limits" => %{"cpu" => "200m", "memory" => "256Mi"}
       },
+      "env" => build_sftpgo_admin_env(),
       "volumeMounts" => [mount]
     }
+  end
+
+  defp build_sftpgo_admin_env do
+    [
+      %{"name" => "SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN", "value" => "true"},
+      %{"name" => "SFTPGO_DEFAULT_ADMIN_USERNAME", "value" => "admin"},
+      %{
+        "name" => "SFTPGO_DEFAULT_ADMIN_PASSWORD",
+        "valueFrom" => %{
+          "secretKeyRef" => %{
+            "name" => @sftp_admin_secret,
+            "key" => "SFTPGO_DEFAULT_ADMIN_PASSWORD"
+          }
+        }
+      }
+    ]
   end
 end
