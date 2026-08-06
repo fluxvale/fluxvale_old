@@ -201,17 +201,22 @@ defmodule FluxVale.Billing.Operations do
 
   defp settle_with_anchors(pod, hours, period_end, credits, run_hours, storage_hours) do
     settled_anchors = settled_anchors(run_hours, storage_hours)
-
-    # The audit record's period_start is the earliest settled anchor. While
-    # running the anchors are equal (one interval); while stopped only storage
-    # is active — so this always reflects the real settlement window.
-    period_start =
-      settled_anchors
-      |> Enum.map(&anchor_value(pod, &1))
-      |> Enum.min(DateTime)
+    # period_start bounds the CPU/RAM interval (the dominant dimension) when the
+    # pod is running, so credits recompute exactly via usage_for/3. When only
+    # storage is settled (stopped/error pod) it bounds the storage interval. In
+    # the narrow post-restart window where the two anchors diverge (≤ one settle
+    # tick, since the periodic trigger keeps them ~aligned), CPU/RAM recomputes
+    # exactly and storage_hours reflects its own slightly-earlier anchor — a
+    # known approximation to revisit when bzf.6 (invoices) lands. See fluxvale-06h.
+    period_start = period_start_for(pod, settled_anchors)
 
     settle_interval(pod, period_start, period_end, hours, credits, settled_anchors)
   end
+
+  # settled_anchors lists :running_since first when present, so this matches the
+  # CPU/RAM window when running and the storage window otherwise.
+  defp period_start_for(pod, [:running_since | _rest]), do: pod.running_since
+  defp period_start_for(pod, [:storage_metering_since | _rest]), do: pod.storage_metering_since
 
   defp hours_for(pod, run_hours, storage_hours) do
     %{
@@ -236,9 +241,6 @@ defmodule FluxVale.Billing.Operations do
     |> Enum.filter(fn {_anchor, hours} -> not zero?(hours) end)
     |> Enum.map(&elem(&1, 0))
   end
-
-  defp anchor_value(pod, :running_since), do: pod.running_since
-  defp anchor_value(pod, :storage_metering_since), do: pod.storage_metering_since
 
   defp zero?(decimal), do: Decimal.eq?(decimal, Decimal.new(0))
 

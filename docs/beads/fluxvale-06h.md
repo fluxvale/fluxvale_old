@@ -30,7 +30,6 @@ coupling, gated on "once shipped").
   nullable). Persisted across stop/start; cleared only on teardown (which
   hard-deletes the row). Migration + snapshot via `mix ash.codegen`. Follow the
   AGENTS.md `pods` nullable-drift rules when reviewing codegen output.
-
 - **Two-anchor metering split** in `Operations`:
   - CPU/RAM hours from `[running_since, period_end]` (unchanged while running;
     zero while stopped since `running_since` is nil).
@@ -70,6 +69,26 @@ coupling, gated on "once shipped").
 
 - ⚠️ **No live server execution** — all local/test. Oban runs in `:inline` test
   mode, so the widened trigger executes synchronously in tests.
+
+## Automated review (PR #327) — findings & decisions
+
+- **`:error` pods bill storage (applied):** the reviewer noted the widened
+  trigger originally covered only `:running`/`:stopped`, so an errored pod's PVC
+  accrued unbilled. Trigger `where` now includes `:error` — consistent with the
+  rationale that storage accrues while the PVC exists, regardless of pod health.
+  A pod that errors without ever running has `storage_metering_since == nil`, so
+  the trigger guard excludes it anyway.
+- **`period_start` recomputability (applied + documented limitation):** after a
+  restart the two anchors diverge (`running_since` resets, `storage_metering_since`
+  persists), so a single `period_start` can't bound both intervals for the
+  `usage_for/3` recompute invariant. The **deducted credits are always correct**;
+  only the audit-record recompute-ability is affected, and only in the ≤15-min
+  post-restart window, for the unbuilt `bzf.6`. `period_start` now bounds the
+  CPU/RAM interval (dominant dimension) when running → CPU/RAM recomputes
+  exactly; storage recomputes exactly for the stopped case; the narrow
+  divergent post-restart window leaves storage_hours slightly under-recomputed.
+  Revisit (e.g. a `storage_period_start` column or per-interval rows) when
+  `bzf.6` invoices land.
 
 ## References
 

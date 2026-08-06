@@ -123,11 +123,12 @@ defmodule FluxVale.Infrastructure.Pod do
         action :settle_usage
         queue :metering
         scheduler_cron "*/15 * * * *"
-        # Fires for running pods (CPU/RAM + storage via running_since) AND stopped
-        # pods (storage-only via storage_metering_since — the PVC persists and
-        # keeps accruing cost while stopped). See fluxvale-06h.
+        # Fires for running pods (CPU/RAM + storage via running_since) AND
+        # stopped/error pods (storage-only via storage_metering_since — the PVC
+        # persists and keeps accruing cost while the pod is not serving traffic).
+        # See fluxvale-06h.
         where expr(
-                status in [:running, :stopped] and
+                status in [:running, :stopped, :error] and
                   (not is_nil(running_since) or not is_nil(storage_metering_since))
               )
 
