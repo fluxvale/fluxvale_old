@@ -42,5 +42,5 @@ This is a **skill-layer fix** — `.agents/skills/pr-approval/SKILL.md` only.
 
 - **Status:** Closed
 - **Closed at:** 2026-08-06
-- **Merged via:** PR #N (recorded at PR creation)
+- **Merged via:** PR #324
 - **Outcome:** Rewrote `pr-approval` Step 6 into a two-path merge — Path A: direct `gh pr merge --squash --delete-branch=false` when Step 5 pushed no commit (CI still green); Path B: `gh pr merge --squash --delete-branch=false --auto` + a bounded poll loop (~20×30 s) when a Step 5 doc-commit re-triggered CI, replacing the `BLOCKED` improvisation seen on PRs #246/#251. Quick Decision Tree updated to match. Also documents the post-merge fast-follow alternative.
