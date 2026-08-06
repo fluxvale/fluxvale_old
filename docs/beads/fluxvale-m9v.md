@@ -62,6 +62,7 @@ Low. These are type-only errors; runtime test behavior is unchanged. The stale-f
 
 ## Completion
 
-- **Status:** Implemented; ready for quality-gate (commit/push/PR)
+- **Status:** Closed (PR open, awaiting review/merge)
 - **Claimed at:** 2026-08-06
+- **Merged via:** PR #326 — https://github.com/fluxvale/fluxvale/pull/326
 - **Files touched (13):** `src/test/utils.tsx`, `src/api/hooks.test.ts`, `src/api/client.test.ts`, `src/features/pods/components/CreatePodForm.test.tsx`, `src/features/pods/components/PodActions.test.tsx`, `src/features/pods/components/PodEnvVarEditor.test.tsx`, `src/features/domains/components/DomainCard.test.tsx`, `src/pages/dashboard.test.tsx`, `src/pages/catalog/adapter.test.ts`, `src/pages/catalog/index.test.tsx`, `src/components/layout/AppShell.test.tsx`, `src/components/layout/AuthenticatedLayout.test.tsx`, `apps/web/package.json`, `.github/workflows/web-ci.yml`
