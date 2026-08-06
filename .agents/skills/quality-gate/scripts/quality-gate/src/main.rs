@@ -246,7 +246,11 @@ fn web_report_stale() -> Option<String> {
     let report_mtime = fs::metadata(report_path).ok()?.modified().ok()?;
 
     let mut newest_source: Option<SystemTime> = None;
-    newest_source_mtime(Path::new("apps/web/src"), &["ts", "tsx"], &mut newest_source);
+    newest_source_mtime(
+        Path::new("apps/web/src"),
+        &["ts", "tsx"],
+        &mut newest_source,
+    );
 
     match newest_source {
         Some(src) if src > report_mtime => Some(
@@ -481,41 +485,45 @@ fn generate_report(
     println!("\n=== Precommit Guard Report ===\n");
 
     if let Some(p) = platform {
-        let baseline_str = match baseline.platform {
-            Some(b) => format!("{:.2}%", b),
-            None => "no baseline".to_string(),
-        };
-
-        let delta = match baseline.platform {
-            Some(b) => p - b,
-            None => 0.0,
-        };
-
-        let status = if delta < -0.01 { "❌" } else { "✅" };
-
-        println!(
-            "{} Platform: {:.2}% (main: {}, delta: {:+.2}%)",
-            status, p, baseline_str, delta
-        );
+        // When no baseline exists we CAN'T compare against main, so a green
+        // delta would be a lie. Print ℹ️ (not ✅) with a bootstrap hint. The
+        // verdict below stays non-blocking in this case — can't compare →
+        // don't block — it just no longer fakes a passed check.
+        match baseline.platform {
+            Some(b) => {
+                let delta = p - b;
+                let status = if delta < -0.01 { "❌" } else { "✅" };
+                println!(
+                    "{} Platform: {:.2}% (main: {:.2}%, delta: {:+.2}%)",
+                    status, p, b, delta
+                );
+            }
+            None => {
+                println!(
+                    "ℹ️  Platform: {:.2}% (no baseline — run with --save-baseline against main to enable delta comparison; not blocking)",
+                    p
+                );
+            }
+        }
     }
 
     if let Some(w) = web {
-        let baseline_str = match baseline.web {
-            Some(b) => format!("{:.2}%", b),
-            None => "no baseline".to_string(),
-        };
-
-        let delta = match baseline.web {
-            Some(b) => w - b,
-            None => 0.0,
-        };
-
-        let status = if delta < -0.01 { "❌" } else { "✅" };
-
-        println!(
-            "{} Web: {:.2}% (main: {}, delta: {:+.2}%)",
-            status, w, baseline_str, delta
-        );
+        match baseline.web {
+            Some(b) => {
+                let delta = w - b;
+                let status = if delta < -0.01 { "❌" } else { "✅" };
+                println!(
+                    "{} Web: {:.2}% (main: {:.2}%, delta: {:+.2}%)",
+                    status, w, b, delta
+                );
+            }
+            None => {
+                println!(
+                    "ℹ️  Web: {:.2}% (no baseline — run with --save-baseline against main to enable delta comparison; not blocking)",
+                    w
+                );
+            }
+        }
     }
 
     let platform_ok = match (platform, baseline.platform) {

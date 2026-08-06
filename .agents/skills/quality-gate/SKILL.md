@@ -363,6 +363,8 @@ Check for a stored baseline first:
 cat .coverage-baseline.json 2>/dev/null || echo "No local baseline"
 ```
 
+> **"No baseline" is expected on a fresh checkout — the delta is intentionally non-blocking.** If no baseline exists, the report prints `ℹ️ … (no baseline — …; not blocking)` and the verdict stays READY (the patch-coverage check still works independently). The delta only becomes meaningful once you bootstrap a baseline against main (below). Don't auto-save the branch's coverage as a baseline — it must be **main's** coverage, or the delta is wrong on any code PR.
+
 If no baseline exists, **create one by running coverage on main**:
 
 ```bash
@@ -807,6 +809,8 @@ Check all items in the Review Checklist from the skill.
 Provide fix suggestions for any issues found.
 If no issues found, respond with exactly: CODE_REVIEW_APPROVED
 ```
+
+> **Mock-cast smell (web reviews):** when the diff is mostly test files, watch for wholesale `as unknown as ReturnType<typeof hooks.useX>` / `as ReturnType<typeof …>` casts on mock objects — these silence the type checker and make `typecheck:tests` green without the mock actually matching the real hook type. The `review-typescript-react-vite` skill's Testing → Mocking section covers the preferred typed-factory pattern. Flag it rather than returning CODE_REVIEW_APPROVED; this is exactly the gap that slipped through on PR #326.
 
 ### 10c: Apply Review Feedback (If Any)
 
