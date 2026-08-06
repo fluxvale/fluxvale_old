@@ -44,6 +44,7 @@ Instead, the fix is to make "no baseline" **honest**:
 - `cargo build` + `cargo fmt --check` both clean. (Also picked up one pre-existing unrelated fmt wrap in `main.rs:246`.)
 
 ## Completion
-- **Status:** Implemented; ready for quality-gate (commit/push/PR)
+- **Status:** Closed (PR open, awaiting review/merge)
 - **Claimed at:** 2026-08-06
+- **Merged via:** PR #330 — https://github.com/fluxvale/fluxvale/pull/330
 - **Closes:** fluxvale-7dp and fluxvale-cgr8
