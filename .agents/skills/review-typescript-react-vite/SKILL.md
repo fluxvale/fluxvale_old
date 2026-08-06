@@ -242,6 +242,20 @@ This skill guides a focused, one-shot code review of TypeScript, React, and Vite
    - Mock API calls at the `apiFetch` level, not global `fetch`
    - Use MSW (Mock Service Worker) if installed, otherwise mock the client module
    - Reset mocks between tests
+   - **Don't silence the type checker to make a mock compile.** A wholesale cast like `… as ReturnType<typeof hooks.useX>` (or `as unknown as ReturnType<…>`) on a mock object tells TypeScript nothing and hides real drift between the mock and the real hook's return type — making `typecheck`/`typecheck:tests` green without the mock actually being verified. This defeats the purpose of the gate.
+     - Prefer the **typed mock factories** `createMockQuery` / `createMockMutation` in `src/test/utils.tsx`. They hold the single legitimate internal `as` escape hatch for TanStack Query's discriminated-union result types, and their `overrides` parameter IS type-checked — typos and wrong-shaped values get caught at the call site.
+     - A **narrow value cast** (e.g. `someString as unknown as Error` to exercise a defensive fallback branch the type system considers unreachable) is acceptable when justified by a comment. The smell is specifically *wholesale object casts that bypass typing the whole mock*.
+     ```typescript
+     // BAD — silences the checker; nothing verifies the mock matches useDeployPod's return type
+     vi.mocked(hooks.useDeployPod).mockReturnValue({
+       mutateAsync: mockDeploy, isPending: false, /* …hand-rolled… */
+     } as unknown as ReturnType<typeof hooks.useDeployPod>);
+
+     // GOOD — factory return type matches the hook; override is type-checked
+     vi.mocked(hooks.useDeployPod).mockReturnValue(
+       createMockMutation<{ data: JsonApiPod }, Error, string>({ mutateAsync: mockDeploy })
+     );
+     ```
 
 3. **Coverage**
    - Test utilities and complex logic thoroughly
