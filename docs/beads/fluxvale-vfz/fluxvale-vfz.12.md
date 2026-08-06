@@ -89,8 +89,8 @@ The sidecar manifest injection was deferred from `fluxvale-vfz.3` (doc line 64).
 - SFTPGo runbook (admin bootstrap §3): `docs/infra/sftpgo-operator.md`
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-06
-- **Closed at:** —
-- **Merged via:** —
-- **Outcome:** —
+- **Closed at:** 2026-08-06
+- **Merged via:** PR #325
+- **Outcome:** Sidecar boots with a reachable admin API (3 env vars + `secretKeyRef`); deploy path creates the `sftpgo-sidecar-admin` Secret in the app namespace. Split off vfz.13 (Bruno) and vfz.14 (sideuser) during this PR.
