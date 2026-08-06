@@ -201,7 +201,6 @@ jobs:
     uses: ./.github/workflows/smoke-tests.yml
     with:
       ref: ${{ github.sha }}
-      pr-number: ${{ github.event.pull_request.number }}
 
   wait-for-codecov:
     name: Wait for Codecov
