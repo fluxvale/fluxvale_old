@@ -142,57 +142,67 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Inline screenshots into PR description
-        # Upload each PNG via GitHub's user-attachments endpoint (the browser
-        # drag-and-drop path), then rewrite the PR body to embed them between
-        # idempotent markers. continue-on-error: the artifact upload above is
-        # the source of truth, so a failure here must never fail the job. Skipped
-        # when there is no PR (non-PR run) or no screenshots were produced.
-        id: inline-screenshots
+      - name: Publish screenshots to PR
+        # Inline the PNGs into the PR description via GitHub's user-attachments
+        # endpoint (the browser drag-and-drop path). CAVEAT (discovered in CI on
+        # this PR): that undocumented endpoint REJECTS the default Actions
+        # GITHUB_TOKEN (installation token → HTTP 404) — it requires a
+        # user-scoped token. So this step only inlines when the SCREENSHOTS_TOKEN
+        # secret is set; otherwise it no-ops (the durable pr-screenshots artifact
+        # above is always uploaded and visible on the check run, so review still
+        # works). Adding a SCREENSHOTS_TOKEN secret (a classic PAT with `repo`
+        # scope, or fine-grained with contents:write + pull-requests:write for
+        # this repo) lights up inline images with no further code change.
+        # continue-on-error: the artifact is the source of truth.
+        id: publish-screenshots
         if: ${{ inputs.pr-number != '' && steps.playwright-smoke.outcome == 'success' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCREENSHOTS_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
           PR_NUMBER: ${{ inputs.pr-number }}
         run: |
           set -euo pipefail
           shopt -s nullglob
           shots=(apps/web/screenshots/*.png)
           if [ ${#shots[@]} -eq 0 ]; then
-            echo "No screenshots produced; skipping PR body update."
+            echo "No screenshots produced; nothing to publish."
             exit 0
           fi
 
-          REPO_ID=$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.id')
+          if [ -z "${SCREENSHOTS_TOKEN}" ]; then
+            echo "SCREENSHOTS_TOKEN secret not set — skipping inline (the default"
+            echo "GITHUB_TOKEN is rejected by the user-attachments endpoint)."
+            echo "Screenshots are available in the pr-screenshots artifact on this check run."
+            echo "Add a SCREENSHOTS_TOKEN secret to enable inlining into the PR description."
+            exit 0
+          fi
 
-          # Upload each PNG and collect markdown image lines.
+          # Inline path: upload each PNG via user-attachments using the PAT.
+          REPO_ID=$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.id')
           images_md=""
           for f in "${shots[@]}"; do
             name=$(basename "$f")
             tmp=$(mktemp)
             http_code=$(curl -s -o "$tmp" -w "%{http_code}" "https://uploads.github.com/user-attachments/assets?name=${name}&content_type=image/png&repository_id=${REPO_ID}" \
-              -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/json" --data-binary "@${f}")
+              -X POST -H "Authorization: Bearer ${SCREENSHOTS_TOKEN}" -H "Accept: application/json" --data-binary "@${f}")
             body=$(cat "$tmp"); rm -f "$tmp"
             url=$(printf '%s' "$body" | jq -r '.url // empty' 2>/dev/null || true)
-            echo "Upload ${name}: HTTP ${http_code}; url=${url:-<none>}; body=${body:0:200}"
-            if [ -z "$url" ]; then
-              echo "  no .url found; skipping inline for this one."
-              continue
-            fi
+            echo "Upload ${name}: HTTP ${http_code}; url=${url:-<none>}"
+            [ -z "$url" ] && continue
             label="${name%.png}"; label="${label#*-}"
             images_md+="![${label}](${url})"$'\n'
           done
 
           if [ -z "$images_md" ]; then
-            echo "No screenshots uploaded successfully; skipping PR body update."
+            echo "No screenshots uploaded successfully; leaving PR body unchanged."
             exit 0
           fi
 
-          # Assemble the marked block to splice into the PR body.
+          # Assemble the marked block and splice it into the PR body (idempotent:
+          # replaces any existing marked block, else appends). Splice done in
+          # node to avoid fragile sed/awk across multi-line markdown.
           BLOCK=$(printf '<!-- fluxvale-screenshots-start -->\n## 📸 UI Screenshots (auto-generated)\n\nAuto-captured against the full-stack Compose build for this PR. Full-resolution PNGs are in the **pr-screenshots** artifact.\n\n%s<!-- fluxvale-screenshots-end -->\n' "$images_md")
-
-          # Splice: replace an existing marked block, or append. Done in node to
-          # avoid fragile sed/awk across multi-line markdown.
           gh pr view "$PR_NUMBER" --json body --jq '.body' > /tmp/pr-body.md 2>/dev/null || printf '' > /tmp/pr-body.md
           BLOCK="$BLOCK" node -e '
             const fs = require("fs");
@@ -208,6 +218,7 @@ jobs:
             fs.writeFileSync("/tmp/pr-body-new.md", out);
           '
           gh pr edit "$PR_NUMBER" --body-file /tmp/pr-body-new.md
+          echo "PR description updated with inline screenshots."
           echo "PR description updated with screenshots."
 
       - name: Show logs on failure
