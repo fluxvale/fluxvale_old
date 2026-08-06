@@ -143,6 +143,17 @@ defmodule FluxVale.Billing.UsageMeteringTest do
       assert {:ok, :noop} = Billing.settle_pod(pod)
     end
 
+    test "is a no-op when a metering anchor is in the future (non-positive interval)", %{
+      user: user,
+      cluster: cluster
+    } do
+      # settle_pod re-reads anchors from the DB; a future anchor yields zero
+      # elapsed (interval_hours else branch) so the settlement no-ops.
+      future = DateTime.add(DateTime.utc_now(), 3600, :second)
+      pod = seed_pod(user, cluster, running_since: future, storage_metering_since: future)
+      assert {:ok, :noop} = Billing.settle_pod(pod)
+    end
+
     test "re-reads running_since from the DB after the lock (ignores a stale in-memory struct)",
          %{
            user: user,
@@ -244,7 +255,8 @@ defmodule FluxVale.Billing.UsageMeteringTest do
       cluster_id: cluster.id,
       image: "nginx:alpine",
       port: 80,
-      running_since: running_since
+      running_since: running_since,
+      storage_metering_since: Keyword.get(overrides, :storage_metering_since)
     })
   end
 end

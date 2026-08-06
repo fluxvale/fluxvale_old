@@ -2,14 +2,19 @@ defmodule FluxVale.Infrastructure.PodMeteringTest do
   @moduledoc """
   Tests for the Pod metering wiring (fluxvale-bzf.4 PR 2): the `running_since`
   anchor is set/cleared on status transitions, and the AshOban-triggered
-  `:settle_usage` action deducts usage and advances the anchor.
+  `:settle_usage` action deducts usage and advances the anchor. fluxvale-06h
+  adds a second anchor `storage_metering_since` that persists across stop/start
+  so storage keeps billing while a pod is stopped.
   """
   use FluxVale.DataCase, async: true
 
   alias FluxVale.Accounts
   alias FluxVale.Billing
+  alias FluxVale.Billing.UsageRecord
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Pod
+
+  require Ash.Query
 
   setup do
     user = build_user()
@@ -156,6 +161,140 @@ defmodule FluxVale.Infrastructure.PodMeteringTest do
     end
   end
 
+  describe "storage_metering_since anchor (fluxvale-06h)" do
+    test "is seeded on first entry to :running and equals running_since", %{pod: pod} do
+      {:ok, running} = run_to_running(pod)
+
+      assert running.storage_metering_since
+      # Seeded together on the first deploy.
+      assert running.storage_metering_since == running.running_since
+    end
+
+    test "storage is billed while running (three-dimension regression)", %{
+      user: user,
+      wallet: wallet,
+      cluster: cluster
+    } do
+      hour_ago = DateTime.add(DateTime.utc_now(), -3600, :second)
+
+      pod =
+        running_pod(user, cluster,
+          since: hour_ago,
+          storage_metering_since: hour_ago,
+          storage_gb: 10
+        )
+
+      balance_before = Billing.balance(wallet)
+      {:ok, _settled} = settle(pod)
+
+      assert Billing.balance(wallet) < balance_before
+
+      assert record = latest_usage_record(pod)
+      # CPU/RAM and storage all accrue while running.
+      assert Decimal.positive?(record.cpu_hours)
+      assert Decimal.positive?(record.storage_hours)
+    end
+
+    test "stop clears running_since but ADVANCES storage_metering_since", %{
+      user: user,
+      cluster: cluster
+    } do
+      hour_ago = DateTime.add(DateTime.utc_now(), -3600, :second)
+
+      pod =
+        running_pod(user, cluster,
+          since: hour_ago,
+          storage_metering_since: hour_ago,
+          storage_gb: 10
+        )
+
+      {:ok, stopped} = transition(pod, :stopped)
+
+      # CPU/RAM billing stops (anchor cleared); storage anchor advances to the
+      # settled period end so storage keeps billing while stopped.
+      assert is_nil(stopped.running_since)
+      assert DateTime.after?(stopped.storage_metering_since, hour_ago)
+    end
+
+    test "periodic settle while STOPPED posts a storage-only charge (no CPU/RAM)", %{
+      user: user,
+      wallet: wallet,
+      cluster: cluster
+    } do
+      hour_ago = DateTime.add(DateTime.utc_now(), -3600, :second)
+
+      pod =
+        running_pod(user, cluster,
+          status: :stopped,
+          since: nil,
+          storage_metering_since: hour_ago,
+          storage_gb: 10
+        )
+
+      balance_before = Billing.balance(wallet)
+      anchor_before = pod.storage_metering_since
+
+      {:ok, settled} = settle(pod)
+
+      assert Billing.balance(wallet) < balance_before
+      assert DateTime.after?(settled.storage_metering_since, anchor_before)
+
+      assert record = latest_usage_record(pod)
+      # CPU/RAM zero (running_since nil); storage positive.
+      assert Decimal.eq?(record.cpu_hours, 0)
+      assert Decimal.eq?(record.ram_hours, 0)
+      assert Decimal.positive?(record.storage_hours)
+    end
+
+    test "a stopped settle is a no-op when storage_gb is zero", %{
+      user: user,
+      wallet: wallet,
+      cluster: cluster
+    } do
+      hour_ago = DateTime.add(DateTime.utc_now(), -3600, :second)
+
+      pod =
+        running_pod(user, cluster,
+          status: :stopped,
+          since: nil,
+          storage_metering_since: hour_ago,
+          storage_gb: 0
+        )
+
+      balance_before = Billing.balance(wallet)
+      {:ok, settled} = settle(pod)
+
+      assert Billing.balance(wallet) == balance_before
+      # Anchor not advanced when nothing was settled.
+      assert settled.storage_metering_since == hour_ago
+    end
+
+    test "restart does NOT reset storage_metering_since (billing spans the stop)", %{
+      user: user,
+      cluster: cluster
+    } do
+      hour_ago = DateTime.add(DateTime.utc_now(), -3600, :second)
+
+      pod =
+        running_pod(user, cluster,
+          since: hour_ago,
+          storage_metering_since: hour_ago,
+          storage_gb: 10
+        )
+
+      {:ok, stopped} = transition(pod, :stopped)
+      storage_after_stop = stopped.storage_metering_since
+
+      # stopped -> starting -> running: running_since resets to now, but the
+      # storage anchor persists unbroken across the stop.
+      {:ok, starting} = transition(stopped, :starting)
+      {:ok, restarted} = transition(starting, :running)
+
+      assert DateTime.after?(restarted.running_since, hour_ago)
+      assert restarted.storage_metering_since == storage_after_stop
+    end
+  end
+
   # Helpers
 
   defp personal_org(user) do
@@ -186,17 +325,28 @@ defmodule FluxVale.Infrastructure.PodMeteringTest do
       name: "metered",
       slug: "metered-#{System.unique_integer([:positive])}",
       subdomain: "metered",
-      status: :running,
-      cpu_cores: Decimal.new("0.5"),
-      memory_mb: 256,
-      storage_gb: 0,
+      status: Keyword.get(opts, :status, :running),
+      cpu_cores: Decimal.new(Keyword.get(opts, :cpu_cores, "0.5")),
+      memory_mb: Keyword.get(opts, :memory_mb, 256),
+      storage_gb: Keyword.get(opts, :storage_gb, 0),
       sftp_enabled: false,
       env_vars: %{},
       user_id: user.id,
       cluster_id: cluster.id,
       image: "nginx:alpine",
       port: 80,
-      running_since: Keyword.get(opts, :since, DateTime.utc_now())
+      running_since: Keyword.get(opts, :since),
+      storage_metering_since: Keyword.get(opts, :storage_metering_since)
     })
+  end
+
+  defp latest_usage_record(pod) do
+    UsageRecord
+    |> Ash.Query.for_read(:read, %{})
+    |> Ash.Query.filter(pod_id == ^pod.id)
+    |> Ash.Query.sort(inserted_at: :desc)
+    |> Ash.Query.limit(1)
+    |> Ash.read!(authorize?: false)
+    |> List.first()
   end
 end
