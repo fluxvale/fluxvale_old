@@ -50,7 +50,8 @@ Engineer approves a PR
 │   └── git add -A && git commit && git push
 │
 ├── Merge the PR
-│   └── gh pr merge --squash or --merge (use squash by default)
+│   ├── Step 5 pushed a commit (CI re-triggered)? → gh pr merge --squash --auto + poll until MERGED
+│   └── No commit pushed (CI still green)?        → gh pr merge --squash --delete-branch=false
 │
 └── Clean up
     ├── Switch to main
@@ -216,19 +217,42 @@ If you did push a commit here, **wait for CI to go green again before Step 6** (
 
 ## Step 6: Merge the PR
 
-Use the GitHub CLI to merge. Default to **squash merge** unless the PR has multiple logically distinct commits that should be preserved:
+Merge behavior branches on **whether Step 5 pushed a commit** — i.e., whether CI was re-triggered after the green run the engineer approved. Default to **squash merge** unless the PR has multiple logically distinct commits worth preserving. **Always use `--delete-branch=false`** — branch deletion is handled explicitly in Step 7 to ensure proper cleanup order.
+
+### Path A: No commit pushed in Step 5 (the common case)
+
+The Completion block was finalized at handoff, so Step 5 was a no-op and the "CI Complete" check is still green. Merge directly:
 
 ```bash
-# Squash merge (default for single-purpose PRs)
 gh pr merge --squash --delete-branch=false
-
-# Or standard merge (if the PR has multiple independent commits worth preserving)
-gh pr merge --merge --delete-branch=false
 ```
 
-**Always use `--delete-branch=false`** because the branch deletion step is handled explicitly in Step 7 to ensure proper cleanup order.
+### Path B: A commit was pushed in Step 5 (CI re-triggered)
 
-If `gh pr merge` fails because the PR has unreviewed changes or branch protection rules, report the error and ask the engineer to merge manually or adjust settings.
+A fresh commit was just pushed, so the PR's status checks are re-running and a direct `gh pr merge` will return `BLOCKED` (`mergeStateStatus: BLOCKED`) until the new CI run passes. Do **not** wait-then-merge manually — that races "CI green" against the merge attempt. Instead **queue an auto-merge** and poll until it lands:
+
+```bash
+# Queue the merge — GitHub fires it the moment CI passes.
+gh pr merge --squash --delete-branch=false --auto
+
+# Poll until MERGED. Bounded: ~20 attempts × 30 s = 10 min ceiling.
+N=<PR number>
+for i in $(seq 1 20); do
+  [ "$(gh pr view "$N" --json state --jq '.state')" = "MERGED" ] && break
+  sleep 30
+done
+```
+
+- If `--auto` is rejected (auto-merge disabled for the repo, or the PR isn't eligible), fall back to `gh pr checks "$N" --watch` then a direct `gh pr merge --squash --delete-branch=false`.
+- If the poll loop exhausts 20 attempts without `MERGED`, **do not loop forever** — report the current state (`gh pr view "$N" --json state,mergeStateStatus`) and hand off to the engineer.
+
+**Why `--auto` over wait-then-merge:** GitHub fires the merge the instant CI goes green, eliminating the race between "CI complete" and "merge attempt." The poll only confirms the merge landed; it does not gate it.
+
+> **Alternative that avoids re-triggering entirely:** move the doc-update commit to a post-merge fast-follow on `main` instead of a Step 5 push. The preferred path stays Path A — finalize the Completion block at quality-gate handoff so Step 5 is a no-op. The fast-follow is a fallback when the doc genuinely couldn't be finalized earlier.
+
+### Other merge failures
+
+If `gh pr merge` fails because of unreviewed changes or genuine branch-protection rules (not the `BLOCKED`-from-CI case above), report the error and ask the engineer to merge manually or adjust settings.
 
 ## Step 7: Clean Up
 
