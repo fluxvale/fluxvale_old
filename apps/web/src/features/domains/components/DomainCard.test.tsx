@@ -38,7 +38,7 @@ describe("DomainCard", () => {
       isLoading,
       isError: false,
       refetch: vi.fn(),
-    } as ReturnType<typeof hooks.useDomains>);
+    } as unknown as ReturnType<typeof hooks.useDomains>);
   }
 
   it("renders the primary app URL", () => {
@@ -102,7 +102,7 @@ describe("DomainCard", () => {
       isLoading: false,
       isError: true,
       refetch,
-    } as ReturnType<typeof hooks.useDomains>);
+    } as unknown as ReturnType<typeof hooks.useDomains>);
     const user = userEvent.setup();
 
     render(<DomainCard podId="pod-1" subdomain="test-pod" />, {

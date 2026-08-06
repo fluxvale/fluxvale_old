@@ -446,12 +446,11 @@ describe("api.pods", () => {
 
     await api.pods.create({
       name: "Test Pod",
-      image: "nginx:alpine",
-      port: 80,
       cpu_cores: 0.5,
       memory_mb: 256,
       storage_gb: 0,
-      cluster_id: "cluster-1",
+      region: "eu",
+      app_version_id: "v-1",
     });
 
     expect(mockFetch).toHaveBeenCalledWith(
@@ -484,11 +483,6 @@ describe("api.pods", () => {
 
     await api.pods.update("pod-1", {
       name: "Updated Pod",
-      image: "nginx:alpine",
-      port: 80,
-      cpu_cores: 0.5,
-      memory_mb: 256,
-      storage_gb: 0,
     });
 
     expect(mockFetch).toHaveBeenCalledWith(

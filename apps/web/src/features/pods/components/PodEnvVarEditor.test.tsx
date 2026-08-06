@@ -159,7 +159,7 @@ describe("PodEnvVarEditor", () => {
 
     render(
       <PodEnvVarEditor
-        value={{ KEY1: "value1", KEY1: "value2" }}
+        value={{ KEY1: "value2" }}
         onChange={mockOnChange}
         onErrorChange={mockOnErrorChange}
       />

@@ -206,7 +206,7 @@ describe("useMe", () => {
 });
 
 describe("useLogout", () => {
-  let locationAssign: ReturnType<typeof vi.fn>;
+  let locationAssign: (url: string) => void;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -364,38 +364,14 @@ describe("Pod hooks", () => {
   describe("usePods polling timeout", () => {
     it("stops polling after 2 minutes to prevent indefinite polling", async () => {
       // Create pod in deploying state to trigger polling
-      const deployingPod = { ...mockPod("1"), status: "deploying" };
+      const deployingPod: PodWithRelationships = { ...mockPod("1"), status: "deploying" };
 
       // Mock that initially returns deploying, then eventually returns running
       let callCount = 0;
       vi.mocked(api.pods.list).mockImplementation(() => {
         callCount++;
         return Promise.resolve({
-          data: [
-            {
-              id: deployingPod.id,
-              type: "pod",
-              attributes: {
-                name: deployingPod.name,
-                slug: deployingPod.slug,
-                image: deployingPod.image,
-                port: deployingPod.port,
-                subdomain: deployingPod.subdomain,
-                status: "deploying",
-                status_message: null,
-                cpu_cores: deployingPod.cpu_cores,
-                memory_mb: deployingPod.memory_mb,
-                storage_gb: deployingPod.storage_gb,
-                env_vars: deployingPod.env_vars,
-                namespace: deployingPod.namespace,
-                inserted_at: deployingPod.inserted_at,
-                updated_at: deployingPod.updated_at,
-              },
-              relationships: {
-                cluster: { data: { id: deployingPod.clusterId, type: "cluster" } },
-              },
-            },
-          ],
+          data: [mockJsonApiPodResponse(deployingPod)],
         });
       });
 
@@ -432,36 +408,18 @@ describe("Pod hooks", () => {
     });
 
     it("continues polling before 2 minutes timeout for transitional pods", async () => {
-      const deployingPod = { ...mockPod("1"), status: "deploying" };
+      const deployingPod: PodWithRelationships = { ...mockPod("1"), status: "deploying" };
 
       let callCount = 0;
       vi.mocked(api.pods.list).mockImplementation(() => {
         callCount++;
         return Promise.resolve({
           data: [
-            {
-              id: deployingPod.id,
-              type: "pod",
-              attributes: {
-                name: deployingPod.name,
-                slug: deployingPod.slug,
-                image: deployingPod.image,
-                port: deployingPod.port,
-                subdomain: deployingPod.subdomain,
-                status: callCount > 1 ? "running" : "deploying",
-                status_message: null,
-                cpu_cores: deployingPod.cpu_cores,
-                memory_mb: deployingPod.memory_mb,
-                storage_gb: deployingPod.storage_gb,
-                env_vars: deployingPod.env_vars,
-                namespace: "app-namespace",
-                inserted_at: deployingPod.inserted_at,
-                updated_at: deployingPod.updated_at,
-              },
-              relationships: {
-                cluster: { data: { id: deployingPod.clusterId, type: "cluster" } },
-              },
-            },
+            mockJsonApiPodResponse({
+              ...deployingPod,
+              namespace: "app-namespace",
+              status: callCount > 1 ? "running" : "deploying",
+            } as PodWithRelationships),
           ],
         });
       });
@@ -479,36 +437,18 @@ describe("Pod hooks", () => {
     });
 
     it("stops polling when pod reaches target status", async () => {
-      const deployingPod = { ...mockPod("1"), status: "deploying" };
+      const deployingPod: PodWithRelationships = { ...mockPod("1"), status: "deploying" };
 
       let callCount = 0;
       vi.mocked(api.pods.list).mockImplementation(() => {
         callCount++;
         return Promise.resolve({
           data: [
-            {
-              id: deployingPod.id,
-              type: "pod",
-              attributes: {
-                name: deployingPod.name,
-                slug: deployingPod.slug,
-                image: deployingPod.image,
-                port: deployingPod.port,
-                subdomain: deployingPod.subdomain,
-                status: callCount > 1 ? "running" : "deploying",
-                status_message: null,
-                cpu_cores: deployingPod.cpu_cores,
-                memory_mb: deployingPod.memory_mb,
-                storage_gb: deployingPod.storage_gb,
-                env_vars: deployingPod.env_vars,
-                namespace: "app-namespace",
-                inserted_at: deployingPod.inserted_at,
-                updated_at: deployingPod.updated_at,
-              },
-              relationships: {
-                cluster: { data: { id: deployingPod.clusterId, type: "cluster" } },
-              },
-            },
+            mockJsonApiPodResponse({
+              ...deployingPod,
+              namespace: "app-namespace",
+              status: callCount > 1 ? "running" : "deploying",
+            } as PodWithRelationships),
           ],
         });
       });
@@ -1106,12 +1046,11 @@ describe("Pod hooks", () => {
       // Note: slug and subdomain are auto-generated by backend, not sent by frontend
       await result.current.mutateAsync({
         name: "New Pod",
-        image: "nginx:alpine",
-        port: 80,
         cpu_cores: 0.5,
         memory_mb: 256,
         storage_gb: 0,
-        cluster_id: "cluster-1",
+        region: "eu",
+        app_version_id: "v-1",
       });
 
       expect(api.pods.create).toHaveBeenCalledWith(expect.any(Object));
@@ -1157,11 +1096,6 @@ describe("Pod hooks", () => {
         id: "pod-1",
         attrs: {
           name: "Updated Pod Name",
-          image: "nginx:alpine",
-          port: 8080,
-          cpu_cores: 0.5,
-          memory_mb: 512,
-          storage_gb: 0,
           env_vars: { KEY: "value" },
         },
       });
@@ -1328,7 +1262,7 @@ describe("Pod hooks", () => {
   describe("polling edge cases", () => {
     it("usePods stops polling after timeout exceeded", async () => {
       // Mock pod in deploying state
-      const deployingPod = { ...mockPod("1"), status: "deploying" };
+      const deployingPod: PodWithRelationships = { ...mockPod("1"), status: "deploying" };
 
       vi.mocked(api.pods.list).mockResolvedValue({
         data: [
@@ -1464,7 +1398,7 @@ describe("Pod hooks", () => {
     });
 
     it("usePod stops polling after timeout exceeded", async () => {
-      const deployingPod = { ...mockPod("1"), status: "deploying" };
+      const deployingPod: PodWithRelationships = { ...mockPod("1"), status: "deploying" };
 
       vi.mocked(api.pods.get).mockResolvedValue({
         data: {
@@ -1639,7 +1573,7 @@ describe("domain hooks", () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-      const callsBeforeTimeout = api.domains.list.mock.calls.length;
+      const callsBeforeTimeout = vi.mocked(api.domains.list).mock.calls.length;
       mockedNow = startTime + 10 * 60 * 1000 + 1;
 
       // Wait one real poll cycle for the refetchInterval callback to re-evaluate
@@ -1649,7 +1583,9 @@ describe("domain hooks", () => {
       dateNowSpy.mockRestore();
 
       // Polling ran at least once more, then halted at the timeout — no unbounded growth.
-      expect(api.domains.list.mock.calls.length).toBeGreaterThanOrEqual(callsBeforeTimeout);
+      expect(vi.mocked(api.domains.list).mock.calls.length).toBeGreaterThanOrEqual(
+        callsBeforeTimeout
+      );
       expect(result.current.data?.[0].status).toBe("pending");
     }, 10000);
   });

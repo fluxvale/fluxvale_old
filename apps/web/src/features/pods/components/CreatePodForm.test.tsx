@@ -64,6 +64,7 @@ const mockCatalogApps: CatalogApp[] = [
         default_memory_mb: 512,
         default_storage_gb: 5,
         default_env_vars: { WORDPRESS_DB_HOST: "db" },
+        configurable_env_vars: {},
         release_notes: null,
         published_at: "2026-01-01T00:00:00Z",
         inserted_at: "2026-01-01T00:00:00Z",
@@ -114,7 +115,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
 
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn(),
@@ -363,7 +364,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
 
     renderWithProviders(<CreatePodForm />);
 
@@ -386,7 +387,7 @@ describe("CreatePodForm", () => {
       failureCount: 1,
       failureReason: new Error("Creation failed"),
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
 
     renderWithProviders(<CreatePodForm />);
 
@@ -433,7 +434,7 @@ describe("CreatePodForm", () => {
       failureCount: 1,
       failureReason: "string error",
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
 
     renderWithProviders(<CreatePodForm />);
 
@@ -495,7 +496,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn().mockResolvedValue(undefined),
       isPending: false,
@@ -561,7 +562,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: mockDeployMutateAsync,
       isPending: false,
@@ -626,7 +627,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: mockDeployMutateAsync,
       isPending: false,
@@ -783,7 +784,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn().mockResolvedValue(undefined),
       isPending: false,
@@ -832,7 +833,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn().mockResolvedValue(undefined),
       isPending: false,
@@ -892,7 +893,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn().mockResolvedValue(undefined),
       isPending: false,
@@ -956,7 +957,7 @@ describe("CreatePodForm", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useCreatePod>);
+    } as unknown as ReturnType<typeof hooks.useCreatePod>);
     vi.mocked(hooks.useDeployPod).mockReturnValue({
       mutateAsync: vi.fn().mockResolvedValue(undefined),
       isPending: false,

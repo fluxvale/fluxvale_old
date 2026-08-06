@@ -49,6 +49,8 @@ describe("DashboardPage", () => {
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
+      isError: false,
+      error: null,
     });
 
     const { wrapper } = createWrapper({ withRouter: true });
@@ -64,6 +66,8 @@ describe("DashboardPage", () => {
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
+      isError: false,
+      error: null,
     });
 
     const { wrapper } = createWrapper({ withRouter: true });
@@ -78,6 +82,8 @@ describe("DashboardPage", () => {
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
+      isError: false,
+      error: null,
     });
 
     const { wrapper } = createWrapper({ withRouter: true });
@@ -99,6 +105,8 @@ describe("DashboardPage", () => {
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
+      isError: false,
+      error: null,
     });
 
     const { wrapper } = createWrapper({ withRouter: true });
@@ -114,6 +122,8 @@ describe("DashboardPage", () => {
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
+      isError: false,
+      error: null,
     });
     // Mock empty pods array to show "Deploy Your First App" button
     vi.mocked(hooks.usePods).mockReturnValue({
@@ -135,6 +145,8 @@ describe("DashboardPage", () => {
       user: mockUser,
       isBlocked: false,
       isAuthenticated: true,
+      isError: false,
+      error: null,
     });
 
     const { wrapper } = createWrapper({ withRouter: true });

@@ -116,14 +116,40 @@ export function createTestQueryClient(): QueryClient {
 // reducing boilerplate in test files and making tests more maintainable.
 // Uses type assertions because TanStack Query's discriminated union types
 // are too strict for simple mock objects.
+//
+// The `overrides` parameters use a flat mapped type over the result union
+// (rather than `Partial<Union>`, which distributes into a union of partials
+// and re-imposes the literal discriminants). This lets callers freely set any
+// status flag (e.g. `isSuccess: true`) without the union rejecting a `boolean`
+// where one branch wants `false`.
 // =============================================================================
+
+/**
+ * Flat optional view of a query result: every field optional, typed as the
+ * union-wide value (so discriminants widen to `boolean`, not literal unions).
+ */
+type QueryResultOverrides<T> = {
+  [K in keyof UseQueryResult<T, Error>]?: UseQueryResult<T, Error>[K];
+};
+
+/**
+ * Flat optional view of a mutation result (see QueryResultOverrides).
+ */
+type MutationResultOverrides<TData, TError, TVariables> = {
+  [K in keyof UseMutationResult<TData, TError, TVariables, unknown>]?: UseMutationResult<
+    TData,
+    TError,
+    TVariables,
+    unknown
+  >[K];
+};
 
 /**
  * Creates a mock UseQueryResult with sensible defaults.
  * Override specific fields as needed for your test case.
  */
 export function createMockQuery<T>(
-  overrides: Partial<UseQueryResult<T, Error>> = {}
+  overrides: QueryResultOverrides<T> = {}
 ): UseQueryResult<T, Error> {
   const defaultQuery = {
     data: undefined as T,
@@ -160,7 +186,7 @@ export function createMockQuery<T>(
  * Override specific fields as needed for your test case.
  */
 export function createMockMutation<TData = unknown, TError = Error, TVariables = string>(
-  overrides: Partial<UseMutationResult<TData, TError, TVariables, unknown>> = {}
+  overrides: MutationResultOverrides<TData, TError, TVariables> = {}
 ): UseMutationResult<TData, TError, TVariables, unknown> {
   const defaultMutation = {
     data: undefined,
@@ -206,12 +232,13 @@ export function createMockMe(
 }
 
 /**
- * Pre-built mock for useLogout hook.
+ * Pre-built mock for useLogout hook (returns `{ end_session_url?: string }`,
+ * matching the real mutation's TData).
  */
 export function createMockLogout(
-  overrides: Partial<UseMutationResult<void, Error, void, unknown>> = {}
-): UseMutationResult<void, Error, void, unknown> {
-  return createMockMutation({
+  overrides: MutationResultOverrides<{ end_session_url?: string }, Error, void> = {}
+): UseMutationResult<{ end_session_url?: string }, Error, void, unknown> {
+  return createMockMutation<{ end_session_url?: string }, Error, void>({
     isIdle: true,
     isPending: false,
     isSuccess: false,

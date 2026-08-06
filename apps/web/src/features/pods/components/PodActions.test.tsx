@@ -74,27 +74,27 @@ describe("PodActions", () => {
       failureCount: 0,
       failureReason: null,
       variables: undefined,
-    } as ReturnType<typeof hooks.useDeployPod>);
+    } as unknown as ReturnType<typeof hooks.useDeployPod>);
 
     vi.mocked(hooks.useStopPod).mockReturnValue({
       mutateAsync: mockStop,
       isPending: false,
-    } as ReturnType<typeof hooks.useStopPod>);
+    } as unknown as ReturnType<typeof hooks.useStopPod>);
 
     vi.mocked(hooks.useStartPod).mockReturnValue({
       mutateAsync: mockStart,
       isPending: false,
-    } as ReturnType<typeof hooks.useStartPod>);
+    } as unknown as ReturnType<typeof hooks.useStartPod>);
 
     vi.mocked(hooks.useDeletePod).mockReturnValue({
       mutateAsync: mockDelete,
       isPending: false,
-    } as ReturnType<typeof hooks.useDeletePod>);
+    } as unknown as ReturnType<typeof hooks.useDeletePod>);
 
     vi.mocked(hooks.useDestroyK8s).mockReturnValue({
       mutateAsync: mockDestroyK8s,
       isPending: false,
-    } as ReturnType<typeof hooks.useDestroyK8s>);
+    } as unknown as ReturnType<typeof hooks.useDestroyK8s>);
   });
 
   describe("pending status", () => {
@@ -334,7 +334,7 @@ describe("PodActions", () => {
         failureCount: 0,
         failureReason: null,
         variables: "pod-1", // Indicates this mutation is for pod-1
-      } as ReturnType<typeof hooks.useDeployPod>);
+      } as unknown as ReturnType<typeof hooks.useDeployPod>);
 
       renderWithProvider(mockPod("pending"));
 

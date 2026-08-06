@@ -8,14 +8,14 @@ import type { User } from "@/api/hooks";
 const mockUser: User = {
   id: "user-1",
   email: "test@example.com",
-  inserted_at: "",
-  updated_at: "",
+  confirmed_at: "2026-04-10T00:00:00Z",
+  last_sign_in_at: "2026-04-10T10:00:00Z",
 };
 
 function renderShell({
   pathname = "/",
   onLogout = vi.fn(),
-}: { pathname?: string; onLogout?: ReturnType<typeof vi.fn> } = {}) {
+}: { pathname?: string; onLogout?: () => void } = {}) {
   return render(
     <MemoryRouter initialEntries={[pathname]}>
       <AppShell user={mockUser} isLoggingOut={false} onLogout={onLogout}>
