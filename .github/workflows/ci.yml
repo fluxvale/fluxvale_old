@@ -276,7 +276,15 @@ jobs:
               await new Promise(r => setTimeout(r, delayMs));
             }
 
-            core.setFailed('Timeout waiting for Codecov');
+            // Non-fatal on timeout: if Codecov hasn't reported within the window it
+            // is slow or absent — not failed. The authoritative gate is the
+            // codecov/patch (and codecov/project) status Codecov posts independently,
+            // plus the local quality-gate's pre-push patch check. main has no
+            // branch-protection required check on this job, so a hard timeout here
+            // only produced a false red check that delayed the "all green" merge
+            // signal on slow first-push PRs (vfz.12, PR #325). A real Codecov
+            // *failure* is still caught above (setFailed on conclusion !== success).
+            core.warning('Timeout waiting for Codecov — treating as non-fatal (see comment above)');
 
   ci-complete:
     name: CI Complete
