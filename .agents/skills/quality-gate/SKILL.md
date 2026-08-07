@@ -340,10 +340,10 @@ mise install  # Installs rust from mise.toml if not already present
 
 Run the quality gate to generate a report.
 
-> ⚠️ **Run from the workspace root, not the script directory.** The script reads its coverage reports and baseline via **workspace-root-relative** paths (`apps/platform/cover/excoveralls.json`, `.coverage-baseline.json`), so it must be invoked from the repo root. Run coveralls (Step 3) from `apps/platform`, then return to the root to run the script:
+> ⚠️ **Run from the worktree root, not the script directory.** The script reads its coverage reports and baseline via **worktree-root-relative** paths (`apps/platform/cover/excoveralls.json`, `.coverage-baseline.json`), so it must be invoked from the directory whose `apps/platform/cover/` holds the report you just generated. Run coveralls (Step 3) from `apps/platform`, then return to the **worktree root** (not the main repo) to run the script. In a worktree this is the worktree directory (e.g. `~/Work/FluxVale/fluxvale-<id>`), **not** the main repo (`~/Work/FluxVale/fluxvale`) — the main repo has its own (stale) reports, so running there produces silent no-output.
 
 ```bash
-# from the repo root
+# from the worktree root (e.g. ~/Work/FluxVale/fluxvale-<id>), NOT the main repo
 cargo run --manifest-path .agents/skills/quality-gate/scripts/quality-gate/Cargo.toml
 ```
 
