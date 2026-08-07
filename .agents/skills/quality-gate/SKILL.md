@@ -746,6 +746,8 @@ Immediately after creating the PR, **finalize and mark Closed** the beads task d
 
 After creating the PR, **wait for all GitHub Actions checks to pass** before declaring the work complete. This is the ultimate signal that the code is truly ready.
 
+> **A green job can hide a failed `continue-on-error` step.** This repo deliberately runs some steps non-fatal (`continue-on-error: true` — e.g. Bruno, Playwright) so a red suite doesn't gate CI. But that means the **job conclusion can be `success` while a non-fatal step actually failed**. When your diff adds or ships a feature that relies on a `continue-on-error` step, the green job is necessary but not sufficient — verify that step's **real outcome** in the run logs, not just the job conclusion, before declaring the feature works. Concrete check: `gh run view <run-id> --log | grep -E "<step name>|outcome|HTTP"` for the step's actual result (e.g. an upload step's HTTP status, a `No screenshots uploaded` message). (Concrete case: PR #329's Smoke Tests job was green while the inline-screenshot step silently failed behind `continue-on-error` — caught only by manually inspecting the PR body.)
+
 ### 9a: Check PR Status
 
 Use the GitHub CLI to poll for check status:
