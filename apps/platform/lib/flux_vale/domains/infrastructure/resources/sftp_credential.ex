@@ -77,6 +77,29 @@ defmodule FluxVale.Infrastructure.SftpCredential do
       filter expr(pod_id == ^arg(:pod_id))
     end
 
+    create :create_on_deploy do
+      description """
+      Internal: persists the SftpCredential row after deploy-path provisioning.
+
+      Not actor-gated (called from the pod deploy pipeline with `authorize?: false`);
+      has no JSON:API route. The gateway user + cred Secret are provisioned by
+      `SftpCredentialOperations.provision_on_deploy/1` before this action runs.
+      """
+
+      accept []
+      argument :pod_id, :uuid, allow_nil?: false
+      argument :sftpgo_user_id, :integer, allow_nil?: false
+
+      change fn changeset, _context ->
+        changeset
+        |> Ash.Changeset.change_attribute(:pod_id, Ash.Changeset.get_argument(changeset, :pod_id))
+        |> Ash.Changeset.change_attribute(
+          :sftpgo_user_id,
+          Ash.Changeset.get_argument(changeset, :sftpgo_user_id)
+        )
+      end
+    end
+
     create :enable do
       description "Provisions SFTP credentials on the gateway and enables file access for the pod."
       accept []

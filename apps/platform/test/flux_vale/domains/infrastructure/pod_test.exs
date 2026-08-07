@@ -16,10 +16,12 @@ defmodule FluxVale.Infrastructure.PodTest do
   alias FluxVale.Clients.K8s.Resources.PersistentVolumeClaim
   alias FluxVale.Clients.K8s.Resources.Secret
   alias FluxVale.Clients.K8s.Resources.Service
+  alias FluxVale.Clients.SftpGo
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Domain
   alias FluxVale.Infrastructure.Pod
+  alias FluxVale.Infrastructure.SftpCredential
 
   setup_all do
     Mimic.copy(Client)
@@ -30,6 +32,7 @@ defmodule FluxVale.Infrastructure.PodTest do
     Mimic.copy(PersistentVolumeClaim)
     Mimic.copy(Secret)
     Mimic.copy(Certificate)
+    Mimic.copy(SftpGo)
     :ok
   end
 
@@ -1407,8 +1410,17 @@ defmodule FluxVale.Infrastructure.PodTest do
         {:ok, %{}}
       end)
 
+      # sftpgo-sidecar-admin Secret (vfz.12) is created before the Deployment;
+      # app-sftp-creds Secret (vfz.11) is created by provision_on_deploy after
+      # the sftpgo Service. Two Secret.create calls, in that order.
       expect(Secret, :create, fn _kube, _ns, "sftpgo-sidecar-admin", data ->
         assert data["SFTPGO_DEFAULT_ADMIN_PASSWORD"] == "admin"
+        {:ok, %{}}
+      end)
+
+      stub(SftpGo, :create_user, fn _client, _payload -> {:ok, %{"id" => 99}} end)
+
+      expect(Secret, :create, fn _kube, _ns, "app-sftp-creds", _data ->
         {:ok, %{}}
       end)
 
@@ -1430,6 +1442,132 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       final = Pod.get_by_id!(pod.id, actor: user)
       assert final.status == :starting
+    end
+
+    test "deploy with sftp_enabled provisions SFTP gateway user + cred Secret + row", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(PersistentVolumeClaim, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Secret, :create, fn _kube, _ns, _name, _data -> {:ok, %{}} end)
+
+      expect(SftpGo, :create_user, fn _client, payload ->
+        assert String.starts_with?(payload["username"], "p")
+        {:ok, %{"id" => 777}}
+      end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "SFTP Provision Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5,
+            sftp_enabled: true
+          },
+          actor: user
+        )
+
+      Pod.deploy!(pod, actor: user)
+
+      # The deploy path should have created an SftpCredential row carrying the
+      # gateway user id returned by SftpGo.create_user.
+      assert {:ok, credential} = SftpCredential.by_pod(pod.id, actor: user)
+      assert credential.sftpgo_user_id == 777
+    end
+
+    test "re-deploy of an already-enabled pod does not double-provision (idempotent)", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(PersistentVolumeClaim, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Secret, :create, fn _kube, _ns, _name, _data -> {:ok, %{}} end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "Idempotent Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5,
+            sftp_enabled: true
+          },
+          actor: user
+        )
+
+      # Simulate the pod having already been enabled via the API (row exists).
+      SftpCredential
+      |> Ash.Changeset.for_create(:create_on_deploy, %{pod_id: pod.id, sftpgo_user_id: 123}, authorize?: false)
+      |> Ash.create!()
+
+      # provision_on_deploy must see the existing row and skip provisioning, so
+      # SftpGo.create_user should NEVER be called.
+      reject(SftpGo, :create_user, 2)
+
+      Pod.deploy!(pod, actor: user)
+
+      assert {:ok, credential} = SftpCredential.by_pod(pod.id, actor: user)
+      assert credential.sftpgo_user_id == 123
+    end
+
+    test "deploy fails when SFTP gateway user creation fails", %{cluster: cluster, user: user} do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Namespace, :create, fn _kube, _ns, _opts -> {:ok, %{}} end)
+      stub(PersistentVolumeClaim, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Deployment, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Service, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Ingress, :create, fn _kube, _ns, _name, _spec -> {:ok, %{}} end)
+      stub(Secret, :create, fn _kube, _ns, _name, _data -> {:ok, %{}} end)
+
+      gateway_error = %FluxVale.Clients.SftpGo.Error{
+        status: 500,
+        message: "gateway down",
+        body: nil
+      }
+
+      expect(SftpGo, :create_user, fn _client, _payload -> {:error, gateway_error} end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "SFTP Fail Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5,
+            sftp_enabled: true
+          },
+          actor: user
+        )
+
+      result = Pod.deploy!(pod, actor: user)
+      assert result.status == :deploying
+
+      final = Pod.get_by_id!(pod.id, actor: user)
+      assert final.status == :error
+      # No credential row should exist after a failed provision.
+      assert {:error, _error} = SftpCredential.by_pod(pod.id, actor: user)
     end
 
     test "deploy fails on K8s error and sets status to :error", %{cluster: cluster, user: user} do
@@ -1769,6 +1907,119 @@ defmodule FluxVale.Infrastructure.PodTest do
 
       result = Pod.destroy_k8s!(running_pod, actor: user)
       assert result.id == pod.id
+    end
+
+    test "teardown deprovisions SFTP credentials (gateway user + cred row deleted)", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Service, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Secret, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Namespace, :delete, fn _kubeconfig, _name -> :ok end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "SFTP Destroy Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5,
+            sftp_enabled: true
+          },
+          actor: user
+        )
+
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-sftp-destroy"}, actor: user)
+
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+      running_pod = Pod.update_status!(starting_pod, %{status: :running}, actor: user)
+
+      # Seed a credential row as if the deploy path had provisioned it.
+      SftpCredential
+      |> Ash.Changeset.for_create(
+        :create_on_deploy,
+        %{pod_id: pod.id, sftpgo_user_id: 42},
+        authorize?: false
+      )
+      |> Ash.create!()
+
+      expect(SftpGo, :delete_user, fn _client, 42 -> :ok end)
+
+      Pod.destroy_k8s!(running_pod, actor: user)
+
+      # The SftpCredential row must be cleared (RESTRICT FK) so the pod row can
+      # later be hard-deleted.
+      assert {:error, _error} = SftpCredential.by_pod(pod.id, actor: user)
+    end
+
+    test "teardown tolerates SFTP gateway unavailability (best-effort; row still deleted)", %{
+      cluster: cluster,
+      user: user
+    } do
+      stub(Client, :kubeconfig, fn ->
+        {:ok, %{current_context: "test", clusters: [%{name: "test"}], users: [], contexts: []}}
+      end)
+
+      stub(Ingress, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Service, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Deployment, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Secret, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(PersistentVolumeClaim, :delete, fn _kubeconfig, _namespace, _name -> :ok end)
+      stub(Namespace, :delete, fn _kubeconfig, _name -> :ok end)
+
+      pod =
+        Pod.create!(
+          %{
+            name: "SFTP Resilient Pod",
+            cluster_id: cluster.id,
+            image: "nginx:alpine",
+            port: 80,
+            storage_gb: 5,
+            sftp_enabled: true
+          },
+          actor: user
+        )
+
+      {:ok, deploying_pod} =
+        Pod.update_status(pod, %{status: :deploying, namespace: "app-sftp-resilient"}, actor: user)
+
+      {:ok, starting_pod} = Pod.update_status(deploying_pod, %{status: :starting}, actor: user)
+      running_pod = Pod.update_status!(starting_pod, %{status: :running}, actor: user)
+
+      SftpCredential
+      |> Ash.Changeset.for_create(
+        :create_on_deploy,
+        %{pod_id: pod.id, sftpgo_user_id: 88},
+        authorize?: false
+      )
+      |> Ash.create!()
+
+      gateway_error = %FluxVale.Clients.SftpGo.Error{
+        status: 500,
+        message: "gateway down",
+        body: nil
+      }
+
+      expect(SftpGo, :delete_user, fn _client, 88 -> {:error, gateway_error} end)
+
+      result = Pod.destroy_k8s!(running_pod, actor: user)
+
+      # Teardown must not be blocked by the gateway outage.
+      final = Pod.get_by_id!(pod.id, authorize?: false)
+      assert final.status == :pending
+
+      # And the row is still deleted so the RESTRICT FK clears.
+      assert result.id == pod.id
+      assert {:error, _error} = SftpCredential.by_pod(pod.id, actor: user)
     end
 
     test "tears down K8s resources from :starting and resets to :pending (fluxvale-ozu.4)", %{

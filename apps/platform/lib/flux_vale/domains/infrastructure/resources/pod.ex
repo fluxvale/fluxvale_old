@@ -66,6 +66,7 @@ defmodule FluxVale.Infrastructure.Pod do
   alias FluxVale.Identity.User
   alias FluxVale.Infrastructure.Cluster
   alias FluxVale.Infrastructure.Domain
+  alias FluxVale.Infrastructure.SftpCredentialOperations
   alias Kubereq.Kubeconfig
 
   require Logger
@@ -916,6 +917,7 @@ defmodule FluxVale.Infrastructure.Pod do
          {:ok, _deployment} <- Deployment.create(kubeconfig, ns, "app", deploy_spec(pod)),
          {:ok, _service} <- Service.create(kubeconfig, ns, "app", service_spec(pod)),
          {:ok, _sftp_service} <- maybe_create_sftp_service(kubeconfig, ns, pod),
+         {:ok, _sftp_creds} <- maybe_provision_sftp_creds(pod),
          {:ok, _ingress} <-
            Ingress.create(kubeconfig, ns, "app-ingress", ingress_spec(pod, cluster)) do
       deploy_custom_domains(kubeconfig, ns, pod)
@@ -963,6 +965,12 @@ defmodule FluxVale.Infrastructure.Pod do
     # resources (IngressRoute + Certificate) live in the pod's namespace and
     # are garbage-collected when the namespace is deleted below.
     teardown_custom_domains(pod)
+
+    # Deprovision SFTP creds before tearing down K8s resources: the gateway
+    # user is a global SFTPGo resource (namespace GC won't touch it), and the
+    # sftp_credentials FK is RESTRICT so the row must clear before pod destroy.
+    # Best-effort — a transient gateway outage must not block teardown.
+    SftpCredentialOperations.deprovision_on_teardown(pod)
 
     with {:ok, _ingress} <- safe_delete(Ingress, kubeconfig, namespace, "app-ingress"),
          {:ok, _sftp_service} <- safe_delete(Service, kubeconfig, namespace, "sftpgo"),
@@ -1054,6 +1062,12 @@ defmodule FluxVale.Infrastructure.Pod do
   end
 
   defp maybe_create_sftp_service(_kubeconfig, _namespace, _pod), do: {:ok, nil}
+
+  defp maybe_provision_sftp_creds(%{sftp_enabled: true, storage_gb: gb} = pod) when gb > 0 do
+    SftpCredentialOperations.provision_on_deploy(pod)
+  end
+
+  defp maybe_provision_sftp_creds(_pod), do: {:ok, nil}
 
   @sftp_admin_secret "sftpgo-sidecar-admin"
   @default_admin_password "admin"

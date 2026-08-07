@@ -8,12 +8,14 @@ defmodule FluxVale.Infrastructure.SftpCredentialOperations do
   """
 
   alias Ash.Error.Changes.InvalidAttribute
+  alias Ash.Error.Query.NotFound
   alias FluxVale.Clients.K8s.Client
   alias FluxVale.Clients.K8s.Error
   alias FluxVale.Clients.K8s.Resources.Secret
   alias FluxVale.Clients.SftpGo
   alias FluxVale.Infrastructure.Pod
   alias FluxVale.Infrastructure.SftpCredential
+  alias FluxVale.Repo
 
   require Logger
 
@@ -106,6 +108,129 @@ defmodule FluxVale.Infrastructure.SftpCredentialOperations do
          {:ok, kubeconfig} <- resolve_kubeconfig(),
          :ok <- SftpGo.delete_user(client, credential.sftpgo_user_id) do
       safe_delete_secret(kubeconfig, pod.namespace)
+    end
+  end
+
+  @doc """
+  Provisions SFTP credentials when a pod deploys (idempotent).
+
+  Creates the gateway user + cred Secret + `SftpCredential` row for a
+  `sftp_enabled` pod, unless already provisioned (e.g. via the `:enable` API
+  action before a re-deploy). Returns `{:ok, nil}` on success or idempotent
+  skip, `{:error, _}` on failure (a deploy failure short-circuits the pipeline
+  so credentials exist before the pod reaches `:ready`). Called from the pod
+  deploy pipeline with no actor (`authorize?: false`).
+  """
+  @spec provision_on_deploy(Pod.t()) :: {:ok, nil} | {:error, term()}
+  def provision_on_deploy(pod) do
+    case SftpCredential.by_pod(pod.id, authorize?: false) do
+      {:ok, _credential} ->
+        {:ok, nil}
+
+      # Ash `get? true` reads wrap NotFound inside %Ash.Error.Invalid{errors: [...]}.
+      {:error, %Ash.Error.Invalid{errors: [%NotFound{} | _rest]}} ->
+        create_credential_for_pod(pod)
+
+      # coveralls-ignore-start - defensive: a non-NotFound by_pod error (DB outage) is rare
+      {:error, _error} = error ->
+        error
+        # coveralls-ignore-stop
+    end
+  end
+
+  @doc """
+  Deprovisions SFTP credentials when a pod is torn down (best-effort).
+
+  Deletes the gateway user + cred Secret + `SftpCredential` row, tolerating
+  already-missing resources and transient SFTPGo outages so teardown is never
+  blocked. The `SftpCredential` row is deleted directly via `Repo` (bypassing
+  the `:disable` action, which would re-attempt deprovision) so the RESTRICT FK
+  clears before the pod row is destroyed. Always returns `:ok`.
+  """
+  @spec deprovision_on_teardown(Pod.t()) :: :ok
+  def deprovision_on_teardown(pod) do
+    case SftpCredential.by_pod(pod.id, authorize?: false) do
+      {:ok, credential} ->
+        deprovision_resilient(credential)
+        delete_credential_row(credential)
+
+      # No credential row (non-SFTP pod) or a transient read error — nothing to
+      # deprovision. Tolerated so teardown never blocks pod destruction.
+      {:error, _error} ->
+        :ok
+    end
+  end
+
+  defp create_credential_for_pod(pod) do
+    case provision(pod) do
+      {:ok, %{sftpgo_user_id: user_id}} ->
+        result =
+          SftpCredential
+          |> Ash.Changeset.for_create(
+            :create_on_deploy,
+            %{pod_id: pod.id, sftpgo_user_id: user_id},
+            authorize?: false
+          )
+          |> Ash.create()
+
+        case result do
+          {:ok, _credential} ->
+            {:ok, nil}
+
+          # coveralls-ignore-start - defensive: row insert failed after gateway user was provisioned
+          {:error, error} ->
+            rollback_gateway_user(user_id, pod.id)
+            {:error, error}
+            # coveralls-ignore-stop
+        end
+
+      {:error, _error} = error ->
+        error
+    end
+  end
+
+  # Best-effort rollback of a gateway user whose SftpCredential row insert failed.
+  # deprovision_on_teardown keys off the row (which never landed), so without this
+  # the user would be orphaned permanently.
+  # coveralls-ignore-start - defensive: only reachable on the insert-failure path above
+  defp rollback_gateway_user(user_id, pod_id) do
+    case SftpGo.delete_user(SftpGo.new(), user_id) do
+      :ok ->
+        Logger.warning("SftpCredential row insert failed for pod #{pod_id}; rolled back gateway user #{user_id}")
+
+      {:error, cleanup_error} ->
+        Logger.warning(
+          "SftpCredential row insert failed for pod #{pod_id}; gateway user #{user_id} " <>
+            "cleanup also failed (#{inspect(cleanup_error)}); requires manual cleanup"
+        )
+    end
+  end
+
+  # coveralls-ignore-stop
+
+  defp deprovision_resilient(credential) do
+    case deprovision(credential) do
+      :ok ->
+        :ok
+
+      {:error, error} ->
+        Logger.warning(
+          "SFTP deprovision failed for pod #{credential.pod_id}: #{inspect(error)}; " <>
+            "the gateway user may need manual cleanup"
+        )
+
+        :ok
+    end
+  end
+
+  defp delete_credential_row(credential) do
+    case Repo.delete(credential) do
+      {:ok, _credential} ->
+        :ok
+
+      # coveralls-ignore-next-line - defensive: Repo.delete failure on a valid struct is unlikely
+      {:error, _error} ->
+        :ok
     end
   end
 
