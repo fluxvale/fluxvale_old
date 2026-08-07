@@ -15,7 +15,8 @@ Filed by the `session-retrospective` after vfz.11. Running the script from the m
 - Next worktree session runs the script once from the worktree root and gets the report immediately.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-07
-- **Closed at:** —
-- **Merged via:** —
+- **Closed at:** 2026-08-07
+- **Merged via:** PR #334
+- **Outcome:** Clarified quality-gate skill Step 4a that the coverage script runs from the worktree root, not the main repo.

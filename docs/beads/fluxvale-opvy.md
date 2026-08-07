@@ -19,7 +19,8 @@ Filed by the `session-retrospective` after vfz.11 merged. All four cost real deb
 - An agent reading the updated sections would not repeat the 4 cycles.
 
 ## Completion
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-07
-- **Closed at:** —
-- **Merged via:** —
+- **Closed at:** 2026-08-07
+- **Merged via:** PR #334
+- **Outcome:** Added four Ash/coverage gotcha subsections to apps/platform/AGENTS.md (get? NotFound wrapping, struct patterns in resource-module helpers, for_create module-arg, coveralls-ignore multi-line clause bodies).
