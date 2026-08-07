@@ -37,5 +37,8 @@ These were filed by the `session-retrospective` run after PR #329 merged. Each c
 
 ## Completion
 
-- **Status:** In Progress
+- **Status:** Closed
 - **Claimed at:** 2026-08-06
+- **Closed at:** 2026-08-06
+- **Merged via:** PR #333
+- **Outcome:** Documented the three 64o.8 retro fixes — AGENTS.md "GitHub Actions automation gotchas" (workflow-scope self-merge limit + user-attachments PAT requirement), pr-approval Step 6 workflow-scope note, quality-gate Step 9 continue-on-error outcome-verification note. Closes fluxvale-say1, fluxvale-rirs, fluxvale-mu57.
