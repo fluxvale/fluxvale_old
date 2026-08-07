@@ -117,6 +117,13 @@ The CI uses a hierarchical workflow pattern:
 - **Conditional Jobs**: CI only runs for apps with changes
 - **CodeCov Integration**: Both apps upload coverage with flags (`platform`, `web`)
 
+### GitHub Actions automation gotchas
+
+Two GitHub-token scoping behaviors that have bitten sessions and are not obvious from the docs:
+
+- **Workflow-file PRs can't be self-merged without the `workflow` scope.** The default agent `gh` token is an OAuth token scoped `admin:public_key, gist, read:org, repo` — **no `workflow`**. Any PR that modifies `.github/workflows/**` cannot be merged by that token: `gh pr merge` fails with *"base branch policy prohibits the merge"* and `--auto` fails with *"... without workflow scope"*. `gh auth status` confirms the missing scope. **Remedy:** refresh the token (`gh auth refresh -h github.com -s workflow`) and retry, or hand off to the engineer for a UI merge (their browser session has full scope). Don't poll `--auto` — it can't be enabled. (Concrete case: PR #329, fluxvale-64o.8.)
+- **Inlining images/video into PR bodies needs a PAT, not `GITHUB_TOKEN`.** The undocumented `POST https://uploads.github.com/user-attachments/assets` endpoint (the browser drag-and-drop path for issue/PR attachments) **rejects installation tokens** — the default `secrets.GITHUB_TOKEN` gets `HTTP 404 "Not Found"`. It requires a **user-scoped token** (PAT or OAuth) and returns `201 {"url": ...}`. So any automation that inlines screenshots/videos into PR descriptions/bodies needs a PAT secret (e.g. `SCREENSHOTS_TOKEN`), not the default token. Artifact upload (`actions/upload-artifact`) is unaffected and works with `GITHUB_TOKEN`. (Concrete case: PR #329, fluxvale-64o.8, shipped artifact-only because of this.)
+
 ## Common Cross-App Patterns
 
 ### Adding a New API Endpoint

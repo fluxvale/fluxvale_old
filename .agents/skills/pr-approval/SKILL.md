@@ -219,6 +219,8 @@ If you did push a commit here, **wait for CI to go green again before Step 6** (
 
 Merge behavior branches on **whether Step 5 pushed a commit** — i.e., whether CI was re-triggered after the green run the engineer approved. Default to **squash merge** unless the PR has multiple logically distinct commits worth preserving. **Always use `--delete-branch=false`** — branch deletion is handled explicitly in Step 7 to ensure proper cleanup order.
 
+> **Workflow-file PRs need the `workflow` scope.** If the PR modifies `.github/workflows/**`, `gh pr merge` requires the token's `workflow` scope. The default agent token lacks it (`gh auth status` → `repo, gist, read:org, admin:public_key`, no `workflow`), and both `gh pr merge` (*"base branch policy prohibits"*) and `--auto` (*"... without workflow scope"*) fail — **don't poll `--auto`, it can't be enabled.** Either refresh the token (`gh auth refresh -h github.com -s workflow`) and retry, or hand off to the engineer for a UI merge (their browser session has full scope). See root AGENTS.md "GitHub Actions automation gotchas". (Concrete case: PR #329.)
+
 ### Path A: No commit pushed in Step 5 (the common case)
 
 The Completion block was finalized at handoff, so Step 5 was a no-op and the "CI Complete" check is still green. Merge directly:
