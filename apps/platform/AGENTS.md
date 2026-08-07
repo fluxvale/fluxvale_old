@@ -145,6 +145,19 @@ For defensive error handling that is difficult to trigger in tests, use `coveral
 
 Use `coveralls-ignore-next-line` for single-line ignores. Note that it ignores the **literal next line** — if you wrap it in a multi-line comment block, it ignores a comment line, not the code, leaving the target line uncovered. Either keep the directive on the line immediately above the code, or use `coveralls-ignore-start`/`coveralls-ignore-stop` around a multi-line comment.
 
+**For multi-line case-clause bodies, always use `coveralls-ignore-start`/`stop`.** A clause like `{:error, _} = e -> e` collapses to one line in your editor, but `mix format` (styler) **re-expands** it to `->` on one line and the body on the next — so `coveralls-ignore-next-line` lands on the clause *head*, leaving the body line flagged as uncovered. You will not notice locally until the quality-gate script runs, then iterate. Use `start`/`stop` to cover the whole clause:
+
+```elixir
+# coveralls-ignore-start - defensive: a non-NotFound by_pod error (DB outage) is rare
+{:error, _error} = error ->
+  error
+# coveralls-ignore-stop
+```
+
+(Concrete case: `fluxvale-vfz.11`, PR #332 — three quality-gate iterations lost to
+`coveralls-ignore-next-line` landing on the clause head while the formatter kept
+re-expanding the body.)
+
 #### Codecov/patch does NOT respect `coveralls-ignore`
 
 The local quality-gate Rust script respects `coveralls-ignore` annotations and will report "no uncovered added lines" even for ignored code. But **CI's `codecov/patch` check reads raw LCOV hit counts** and does NOT recognize Elixir's `coveralls-ignore` comments — every line marked with them shows as uncovered and fails the gate.
@@ -538,10 +551,12 @@ inline `def`.
 
 ## Ash Resource Module Quirks
 
-Three friction points that recur when authoring functions on an Ash **resource**
-module (a `use Ash.Resource` file). They are the *mechanical* reason business
-logic must live on a sibling `Operations` module — see "Ash Domain Conventions"
-above for the convention itself.
+Friction points that recur when authoring functions on or consuming Ash
+resources. The first three are the *mechanical* reason business logic must live
+on a sibling `Operations` module — see "Ash Domain Conventions" above for the
+convention itself. The rest are consuming-side gotchas (struct patterns,
+`for_create`, and `get? true` read errors) that cost real debug cycles when
+forgotten.
 
 ### `Ash.Query.filter/1` does not expand inside resource modules
 
@@ -616,6 +631,90 @@ refute FluxVale.Repo.exists?(from t in "tokens", where: t.jti == ^jti)
 
 For non-test code that needs to fetch a specific token, use
 `Ash.Query.for_read(:get_token, %{token: token_string})` instead of `Ash.get!/2`.
+
+### Struct patterns fail inside a resource module's own helpers
+
+**Symptom.** A private helper on a `use Ash.Resource` module that pattern-matches
+its argument on the struct — `%__MODULE__{sftp_enabled: true}` or
+`%FluxVale.Infrastructure.Pod{...}` — fails to compile with
+`__struct__/1 is undefined, cannot expand struct` / "cyclic module usage".
+
+**Cause.** Struct expansion in an Ash resource module's function heads runs
+before Spark has finished defining the struct (the DSL compilation order
+conflicts with the struct reference), even using `%__MODULE__{}`. The error is
+identical whether you name the module or use `__MODULE__`.
+
+**Fix.** Pattern-match helper arguments on a **plain map** `%{attr: val}`, never
+on the struct. Every existing `maybe_*` deploy helper follows this — see
+`maybe_create_sftp_service/3` and `maybe_provision_sftp_creds/1` in `pod.ex`:
+
+```elixir
+# WRONG — fails with cyclic-module / struct-undefined at compile:
+defp maybe_provision_sftp_creds(%Pod{sftp_enabled: true, storage_gb: gb} = pod) when gb > 0 do
+  ...
+end
+
+# RIGHT — plain-map pattern, matches the existing helper convention:
+defp maybe_provision_sftp_creds(%{sftp_enabled: true, storage_gb: gb} = pod) when gb > 0 do
+  ...
+end
+```
+
+(Concrete case: `fluxvale-vfz.11`, PR #332 — hit twice, first `%Pod{}` then
+`%__MODULE__{}`, before falling back to the map pattern.)
+
+### `Ash.Changeset.for_create/4` takes a resource **module**, not a struct
+
+**Symptom.** `ArgumentError: The first argument of Ash.Changeset.for_create/2-4
+must be a resource module. Got: %MyResource{...}`.
+
+**Cause.** `for_create/4`'s first argument is the resource **module**
+(e.g. `FluxVale.Infrastructure.SftpCredential`), not an instance struct. This is
+the opposite instinct from Ecto (`%Ecto.Schema{} |> cast(...)`) and easy to get
+backwards when building a create changeset.
+
+**Fix.** Pipe the module, not a struct:
+
+```elixir
+# WRONG:
+%SftpCredential{} |> Ash.Changeset.for_create(:action, attrs, authorize?: false) |> Ash.create()
+
+# RIGHT:
+SftpCredential |> Ash.Changeset.for_create(:action, attrs, authorize?: false) |> Ash.create()
+```
+
+### `get? true` reads wrap `NotFound` inside `Ash.Error.Invalid`
+
+**Symptom.** Matching `{:error, %Ash.Error.Query.NotFound{}}` on the result of a
+`get? true` code_interface read (e.g. `SftpCredential.by_pod/1`) never matches —
+the "not found" case falls through to a generic error handler and the lookup is
+mistaken for a real failure.
+
+**Cause.** Ash `get? true` reads return the NotFound error **nested** inside an
+`Ash.Error.Invalid` wrapper: `{:error, %Ash.Error.Invalid{errors:
+[%Ash.Error.Query.NotFound{}]}}`, not a bare `%NotFound{}`.
+
+**Fix.** Match on the **wrapped** shape, or treat any `{:error, _}` uniformly
+when the distinction doesn't matter:
+
+```elixir
+# Match the wrapped NotFound explicitly (when you must distinguish not-found
+# from a real error):
+case SftpCredential.by_pod(pod.id, authorize?: false) do
+  {:ok, credential} -> ...
+  {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Query.NotFound{} | _rest]}} -> create!(...)
+  {:error, _other} = error -> error   # a real error (DB outage, etc.)
+end
+
+# Or, when not-found and real-error should behave the same, don't distinguish:
+case SftpCredential.by_pod(pod.id, authorize?: false) do
+  {:ok, credential} -> ...
+  {:error, _error} -> :ok   # not-found OR transient error — nothing to do
+end
+```
+
+(Concrete case: `fluxvale-vfz.11`, PR #332 — the bare-`%NotFound{}` match caused
+3 test failures before the wrapped shape was recognized.)
 
 ## Migration Best Practices
 
