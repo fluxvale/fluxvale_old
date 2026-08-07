@@ -421,7 +421,21 @@ Example failure:
 ❌ VERDICT: BLOCKED — coverage regression (platform)
 ```
 
-If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 3-4.
+If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 3-4. If you suspect the drop is async-coverage noise rather than a real regression, see §4c-false-positive before adding tests.
+
+### 4c-false-positive: async-coverage noise escape hatch
+
+The total percentage is **non-deterministic** by ~±0.3% run-to-run: async tests non-deterministically hit `coveralls-ignore`-marked defensive branches (e.g. "record deleted between trigger load and settle") in *unrelated* files, and a single coveralls sample can land below the baseline even though no real coverage was lost. (fluxvale-06h / PR #327: branch re-runs 96.4/96.9/96.8 vs main 96.8/97.0/97.0 — overlapping bands, codecov/patch clean.)
+
+When the Rust script reports `BLOCKED — coverage regression` but you suspect async noise, note that **the patch check (Step 4c+) is authoritative** — it covers every added line, which is what CI's `codecov/patch` actually enforces; the total is informational. With a clean patch, the *only* way to silently lose real coverage is by removing tests that covered **unchanged** source. So override the BLOCKED verdict **only if all three** conditions hold:
+
+1. **Patch coverage (Step 4c+) is clean** — every added line is covered.
+2. **No coverage was removed from unchanged code** — `git diff --name-only --diff-filter=D origin/main...HEAD` shows no deleted test files (`test/**`, `**/*.test.{ts,tsx}`, `**/*.spec.*`), AND a scan of modified test-file diffs shows no removed `assert`/`test`/`it`/`expect` calls. Deleted or weakened tests are the sole path to silent coverage loss on untouched source.
+3. **Best-of-3 median ≥ baseline** — re-run `MIX_ENV=test mix coveralls.json` (platform) / `npm run test:coverage` (web) three times on the branch; the **median** (not one lucky sample) must be ≥ baseline, so a small genuine regression isn't masked by noise.
+
+When all three hold, treat the total-delta negative as async noise, mark the verdict **READY TO COMMIT**, and note the noise characterization in the PR body (e.g. "total fluctuates X–Y% from async non-determinism on a defensive branch; patch clean, no test deletions, median of 3 ≥ baseline"). Re-run coveralls once more to refresh the report before the patch check, then proceed to Step 8.
+
+**If any condition fails**, the drop is real — add tests until coverage is ≥ main. Do not use this hatch to excuse genuinely uncovered code.
 
 ### 4c+: Patch coverage (added-line coverage)
 
