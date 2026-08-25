@@ -74,7 +74,7 @@ Before running any change against a live server:
 For each server you're about to touch, check the **source of truth** for the current SSH port, IP, user, and key:
 
 - **FluxVale Netcup server (`nuremberg-01`):** see root `AGENTS.md` "Netcup SSH access (post-vfz.8)" section. The source of truth for the port is `infra/ansible/roles/ssh/defaults/main.yml:ssh_port`; for fail2ban, `infra/ansible/roles/fail2ban/defaults/main.yml:fail2ban_ssh_port`; for the UFW whitelist, `infra/ansible/roles/ufw/defaults/main.yml`.
-- **Recent task docs in `docs/beads/fluxvale-vfz/`** (and similar live-infra epics) for port/key relocations that may have landed since this skill was last updated.
+- **Recent task docs in `docs/archive/beads/fluxvale-vfz/`** (and similar live-infra epics — archived pre-GitHub-migration records) for port/key relocations that may have landed since this skill was last updated.
 - **`infra/ansible/inventory.yml`** (gitignored; on your local machine) for `ansible_port` / `ansible_host` / `ansible_user`.
 
 If the skill's examples disagree with the source of truth, **the source of truth wins.** Update the skill in the same PR if you discover drift.

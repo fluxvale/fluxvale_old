@@ -376,28 +376,26 @@ export const Primary: Story = {
 - `.storybook/main.ts` — framework, story glob, addons (`@storybook/addon-docs`, `@storybook/addon-themes`)
 - `.storybook/preview.ts` — imports `@/index.css` (Tailwind + tokens apply to all stories), configures light/dark theme toggle via class strategy
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:ccf33ec3 -->
+## Issue Tracking — GitHub Issues + Projects
 
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+This project uses **GitHub Issues** for task tracking and the **FluxVale Projects board** (https://github.com/orgs/fluxvale/projects/1) as the at-a-glance view. See the root `AGENTS.md` for the full workflow; the essentials:
 
 ### Quick Reference
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
+gh issue list --repo fluxvale/fluxvale --state open    # find available work
+gh issue view <N>                                      # issue details + plan thread
+gh issue create --title "..." --body-file <file>       # file new work
+gh issue comment <N> --body "..."                      # update the thread
+gh issue close <N>                                     # complete work (or "Fixes #N" in the PR)
 ```
 
 ### Rules
 
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
-
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
+- **Every unit of work MUST have a GitHub issue** — create it before writing code; the PR closes it via `Fixes #N`
+- Plans live in a **plan comment on the issue**, not in repo files (`docs/` is durable knowledge only)
+- Do NOT use TodoWrite, TaskCreate, or markdown TODO lists for tracking
+- Persistent knowledge belongs in `docs/` or `AGENTS.md`, not MEMORY.md files
 
 ## Session Completion
 
@@ -411,7 +409,6 @@ bd close <id>         # Complete work
 4. **PUSH TO REMOTE** - This is MANDATORY:
    ```bash
    git pull --rebase
-   bd dolt push
    git push
    git status  # MUST show "up to date with origin"
    ```
@@ -425,4 +422,3 @@ bd close <id>         # Complete work
 - NEVER stop before pushing - that leaves work stranded locally
 - NEVER say "ready to push when you are" - YOU must push
 - If push fails, resolve and retry until it succeeds
-<!-- END BEADS INTEGRATION -->

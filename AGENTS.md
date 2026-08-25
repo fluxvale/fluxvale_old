@@ -245,9 +245,9 @@ Non-obvious behaviors that cost real time during the vfz.8 staging apply (PR #30
 - **The `ssh` role's `restart sshd` handler hangs when the role changes the SSH port.** Ansible's connection drops when sshd restarts on the new port, and it can't reconnect on the now-dead old port. For a port-relocation run: (a) manually add a UFW `allow` rule for the NEW port first (otherwise the restart locks you out); (b) run the ssh role (the config task lands; the handler will hang/fail — accept it); (c) manually `systemctl restart sshd` from the interactive session; (d) test SSH on the new port from a fresh terminal; (e) update `inventory.yml` `ansible_port`. The live-server-testing skill's safety rules (keep an existing session open, test a NEW connection, console access on standby) all apply.
 - **Before building an initContainer around a CLI subcommand, verify the command exists in upstream source.** The vfz.8 session shipped a CrashLoopBackOff because vfz.7's doc aspirationally recommended `sftpgo gen host_keys` — a command that doesn't exist (`internal/cmd/gen.go` registers no subcommands). For third-party CLIs, grep the upstream source's command-registration files (e.g. `internal/cmd/*.go` for Go/cobra CLIs) before writing an initContainer that invokes a subcommand.
 
-## Architecture Decision Records
+## Architecture & Decision Records
 
-Key architectural decisions live in `.agent_notes/docs/` — notably `02_k8s_integration.md` (K8s epic), `04_job_queue.md` (background jobs), plus `00_scratchpad.md`, `01_ticket_overview.md`, and `03_deployment.md`.
+Key architectural decisions live in `docs/infra/architecture.md` (system overview) and the per-topic runbooks alongside it (`docs/infra/*.md`). Historical task-level records from the beads era are archived read-only under `docs/archive/beads/` — context for old work, not living docs.
 
 ## Quick Reference
 
@@ -275,16 +275,16 @@ Platform tests need a local PostgreSQL — see `apps/platform/AGENTS.md` (`Local
 
 ## Agent State Discipline
 
-**Never assert the existence or absence of a PR, branch, or beads issue from memory** — in a long session, earlier turns fall out of context. Verify first and trust the tooling:
+**Never assert the existence or absence of a PR, branch, or issue from memory** — in a long session, earlier turns fall out of context. Verify first and trust the tooling:
 
 ```bash
 gh pr list --state all --head <branch>     # or: gh pr list --author @me
 git worktree list                          # active worktrees/branches
 git branch -a                              # all branches
-bd show <id>                               # beads issue + see its task doc
+gh issue view <N>                          # issue state + plan thread
 ```
 
-- **Record PR state durably.** The moment a PR is created, write its number/URL into the beads task doc's `Completion` block (`docs/beads/fluxvale-<id>.md`) and mark it `Status: Closed` immediately — this survives context truncation and avoids a post-approval doc edit that re-triggers CI and blocks merge (the fluxvale-422 friction). Correct the doc later if the PR is rejected.
+- **Record PR state durably.** The moment a PR is created, comment its URL on the issue and move the board card to **In Review** — this survives context truncation and keeps the board truthful. The PR body's closing keyword (`Fixes #N`) closes the issue on merge; for a multi-PR issue, link the PR in a comment instead (no closing keyword) and keep the issue open.
 - **Drive to a merged PR, not green local gates.** After every fix-and-push, re-state the PR's state (pending CI / failing / green / merged) and the next step. Never end a turn on a raw CI-log dump. Work is not done until the PR is merged (or explicitly handed off for the engineer's merge).
 
 ## Live Server Execution Rule (Hard / Mandatory)
@@ -297,7 +297,7 @@ The `live-server-testing` skill covers _how_ to execute safely (check mode, back
 
 | Situation                                     | Required Skill        | Triggers On                                                       |
 | --------------------------------------------- | --------------------- | ----------------------------------------------------------------- |
-| Starting any code/config task                 | `worktree-workflow` + `task-planning` | "start X", "work on Y", claiming a beads issue           |
+| Starting any code/config task                 | `worktree-workflow` + `task-planning` | "start X", "work on Y", claiming a GitHub issue           |
 | Task looks multi-layer / multi-PR             | `create-epic`         | Task spans >1 app or >3 separable layers; "break this up"         |
 | Planning any work                             | `task-planning`       | After scope assessment; before implementation                     |
 | Executing against a live server               | `live-server-testing` | Any remote state-changing command                                 |
@@ -308,48 +308,48 @@ The `live-server-testing` skill covers _how_ to execute safely (check mode, back
 
 If a task involves live server execution, `task-planning` should note it in the Decisions, and `live-server-testing` must be loaded before execution.
 
-<!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:7510c1e2 -->
+## Issue Tracking — GitHub Issues + Projects
 
-## Beads Issue Tracker
-
-This project uses **bd (beads)** for issue tracking. Run `bd prime` to see full workflow context and commands.
+This project uses **GitHub Issues** for all task tracking and the **FluxVale Projects board** (https://github.com/orgs/fluxvale/projects/1) as the at-a-glance view. Everything runs through `gh`, which is already installed and authenticated.
 
 ### Quick Reference
 
 ```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work
-bd close <id>         # Complete work
-bd dolt commit        # Commit pending tracker changes locally
-bd dolt push          # Sync to refs/dolt/data on the git remote (others get it on bd dolt pull / bd bootstrap)
+gh issue list --repo fluxvale/fluxvale --state open    # find available work (add --label p1)
+gh issue view <N>                                      # issue details + plan comment thread
+gh issue create --title "..." --body-file <file>       # file new work (add --label p0..p3)
+gh issue comment <N> --body "..."                      # update the thread
+gh issue close <N>                                     # complete work (usually automatic — see below)
+gh project item-list 1 --owner fluxvale                # board state
+gh project item-edit --id <item> --project-id <proj> \
+  --field-id <field> --single-select-option-id <opt>   # move a card
 ```
 
 ### Rules
 
-- **Every unit of work MUST have a beads issue.** No exceptions. Create an issue before writing code.
-- Use `bd` for ALL task tracking — do NOT use TodoWrite, TaskCreate, or markdown TODO lists
-- Run `bd prime` for detailed command reference and session close protocol
-- Use `bd remember` for persistent knowledge — do NOT use MEMORY.md files
+- **Every unit of work MUST have a GitHub issue.** No exceptions. Create the issue before writing code.
+- **PRs close their issue automatically** — put `Fixes #N` in the PR body. For a multi-PR issue, link the PR in a comment instead (no closing keyword) and close manually when the final PR lands.
+- **Plans live on the issue thread** (a plan comment), not in repo files — see the `task-planning` skill. `docs/` holds durable knowledge only; historical beads-era task records are archived at `docs/archive/beads/`.
+- Do NOT use TodoWrite, TaskCreate, or markdown TODO lists for project tracking — the issue thread is the single source.
+- Persistent knowledge (things true regardless of task) belongs in `docs/` or the relevant `AGENTS.md`, not in issue threads or MEMORY.md files.
 
-**Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote. The `.beads/issues.jsonl` and `.beads/interactions.jsonl` files are auto-generated passive exports and are **gitignored** to prevent merge conflicts. See https://github.com/gastownhall/beads/blob/main/docs/SYNC_CONCEPTS.md for details and anti-patterns.
+### Board workflow (https://github.com/orgs/fluxvale/projects/1)
 
-### New Engineer / Agent Onboarding
+Columns: **Backlog → In Progress → In Review → Done**.
 
-If you are joining this project for the first time, set up Beads before claiming any work:
+| Card move | When |
+| --- | --- |
+| → In Progress | An agent claims the issue and starts work |
+| → In Review | PR is open with CI green — this column is the engineer's merge queue |
+| → Done | PR merged (issue auto-closed via `Fixes #N`) |
 
-```bash
-# 1. Install the Beads CLI (one-time, system-wide)
-curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash
+**No deploy column:** merges auto-deploy to staging + production via Flux image automation; deployment is not a human-gated state.
 
-# 2. Bootstrap the database from the git remote
-# (Auto-clones issues, dependencies, and memories from refs/dolt/data)
-bd bootstrap
-```
+### Labels
 
-After `bd bootstrap`, run `bd prime` to load project context, then `bd ready` to find available tasks.
-
-**Note:** Dolt sync uses the same SSH transport as git. If you can `git push`, you can sync beads.
+- `p0`–`p3` — priority, descending
+- `epic` — tracking issue spanning multiple sub-tasks
+- `process` — workflow/tooling change
 
 ## Agent Skills
 
@@ -371,14 +371,15 @@ Skills are **code-reviewed, versioned, and shared** just like any other project 
 **Before writing any code**, ensure the work is properly tracked and isolated.
 The detailed playbook lives in the skills; this is the short version:
 
-1. **Find or create a beads issue** — `bd ready`, `bd update <id> --claim`, or `bd create`.
+1. **Find or create a GitHub issue** — `gh issue list`, `gh issue edit <N> --add-assignee @me`,
+   or `gh issue create`. Move the board card to **In Progress**.
 2. **Assess scope** — if the work spans multiple independent deliverables, each
    shippable as its own PR, use the `create-epic` skill and **stop for confirmation**
    before planning further.
 3. **Create a worktree off `origin/main`** — see the `worktree-workflow` skill.
    The only exception is a truly trivial one-line edit.
-4. **Create the beads task doc** in `docs/beads/` inside the worktree, before
-   implementation. See the `task-planning` skill for the doc structure.
+4. **Post the plan as a comment on the issue** before implementation — see the
+   `task-planning` skill for the plan-comment structure.
 5. **Get an explicit go-signal before coding** — showing the plan is not approval.
    See `task-planning` Step 4.
 6. **Start coding** — in the worktree.
@@ -387,10 +388,9 @@ The detailed playbook lives in the skills; this is the short version:
 
 **When ending a work session**, run the `quality-gate` skill — it enforces the
 full pre-commit/pre-PR workflow (branch safety, quality gates, coverage
-comparison, beads sync, docs sync, push, PR, wait for CI, automated review,
+comparison, issue state sync, docs sync, push, PR, wait for CI, automated review,
 engineer handoff).
 
 Work is **not done until CI passes on the PR and the engineer has reviewed it**.
 At the end of the session, offer to run the `session-retrospective` skill to
 capture friction while it's fresh.
-<!-- END BEADS INTEGRATION -->

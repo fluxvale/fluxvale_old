@@ -32,28 +32,28 @@ The ONLY exception: a truly trivial edit (one line) that you're already making o
 **Before creating, check for an existing worktree/branch for this task** — don't duplicate work from memory:
 
 ```bash
-git worktree list                                       # is there already a fluxvale-<id> worktree?
-git branch -a | grep -F "<id>"                          # does the branch already exist?
-gh pr list --state all --head "<id>-<short-description>" # is there already an open/merged PR?
+git worktree list                                       # is there already a fluxvale-<N> worktree?
+git branch -a | grep -F "<N>-"                          # does the branch already exist?
+gh pr list --state all --head "<N>-<short-slug>"        # is there already an open/merged PR?
 ```
 
 If any exist, resume that worktree/PR instead of creating a new one.
 
-When starting a task with beads ID `<id>` and a short description:
+When starting a task with GitHub issue number `<N>` and a short description:
 
 ```bash
 # From the main repo (e.g. ~/Work/FluxVale/fluxvale):
 git fetch origin
-git worktree add ../fluxvale-<id> -b <id>-<short-description> origin/main
-cd ../fluxvale-<id>
+git worktree add ../fluxvale-<N> -b <N>-<short-slug> origin/main
+cd ../fluxvale-<N>
 ```
 
 This creates a new directory (sibling to the main repo) on a fresh branch off `origin/main`. The worktree shares the same `.git` object store (commits, refs) — only the working tree is separate.
 
 **Naming convention:**
 
-- Directory: `../fluxvale-<id>` (e.g. `../fluxvale-ma6.3`)
-- Branch: `<id>-<short-description>` (e.g. `ma6.3-adopt-design-system-home-page`)
+- Directory: `../fluxvale-<N>` (e.g. `../fluxvale-335`)
+- Branch: `<N>-<short-slug>` (e.g. `335-github-issues-migration`)
 
 ## Step 2: Set Up Dependencies
 
@@ -164,9 +164,9 @@ git worktree add ../fluxvale-taskB -b taskB-description origin/main
 
 Each worktree is fully independent — work on them in separate terminals/sessions without conflicts. The shared `.git` store means commits in one worktree are immediately visible in others (for `git log`, etc.).
 
-### Beads DB sharing
+### No shared local tracker state
 
-The beads Dolt DB is shared across all worktrees (it's at a fixed location, not per-working-tree). Concurrent `bd` operations from different worktrees hit the same DB. This is generally safe (Dolt handles concurrent reads; writes are serialized by the single-writer nature of most operations). If you encounter a lock conflict, serialize the `bd` operations.
+Since the tracker moved to GitHub Issues (#335), worktrees share no local task state — issue and board updates go through `gh` and are immediately visible to every worktree and machine. `gh` operations from parallel worktrees are safe.
 
 ## Quick Reference
 
@@ -175,10 +175,10 @@ The beads Dolt DB is shared across all worktrees (it's at a fixed location, not 
 git worktree list
 
 # Create
-git worktree add ../fluxvale-<id> -b <id>-<desc> origin/main
+git worktree add ../fluxvale-<N> -b <N>-<slug> origin/main
 
 # Remove (after merge)
-git worktree remove ../fluxvale-<id>
+git worktree remove ../fluxvale-<N>
 
 # Prune stale worktree metadata
 git worktree prune

@@ -15,10 +15,8 @@
 /infra/ansible/vault.yml
 /infra/ansible/*.retry
 
-# Beads / Dolt files (added by bd init)
-.dolt/
-*.db
-.beads-credential-key
+# Retired beads tracker — local Dolt DB leftover, delete when no longer needed
+/.beads/
 
 # Claude Code local directory
 .claude/

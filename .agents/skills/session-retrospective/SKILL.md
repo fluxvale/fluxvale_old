@@ -1,6 +1,6 @@
 ---
 name: session-retrospective
-description: Guides a post-session friction review — scans the just-finished session for process/tooling gaps (CI flakes, missing runbooks, skills that assumed the wrong shape, PR-state amnesia), buckets each by fix-layer, files beads issues, and ships durable fixes. The process-quality companion to quality-gate.
+description: Guides a post-session friction review — scans the just-finished session for process/tooling gaps (CI flakes, missing runbooks, skills that assumed the wrong shape, PR-state amnesia), buckets each by fix-layer, files GitHub issues, and ships durable fixes. The process-quality companion to quality-gate.
 when_to_use: Activate after a PR merges or a session wraps, or when the user says "review the session for gaps", "let's do a retro", "what friction did we hit", "what should we have caught", "what did we learn from this session".
 ---
 
@@ -65,27 +65,27 @@ Route each recurring gap to the layer where the fix lives:
 | **CI** | `.github/workflows/*` | A cache key, a missing validation, a gate that didn't fire, automation that flaked on a real config mismatch |
 | **Code** | `apps/*/lib`, `apps/*/src`, `infra/*` | An actual bug, missing feature, or missing test that the session exposed |
 
-A single friction can map to multiple layers (e.g. a CI flake + the runbook note that explains why). File each layer's fix as its own concern within the same beads issue if they must land together, or separate issues if they're independent.
+A single friction can map to multiple layers (e.g. a CI flake + the runbook note that explains why). File each layer's fix as its own concern within the same GitHub issue if they must land together, or separate issues if they're independent.
 
-## Step 4: Scope and File Beads Issues
+## Step 4: Scope and File GitHub Issues
 
-**One beads issue per coherent batch of related gaps.** Gaps that share a theme (e.g. "the CI cache keys were all wrong in the same way") are one issue; gaps that are independent (e.g. "CI cache key" vs "missing test-DB quickstart" vs "skill multi-PR handling") are separate issues even if discovered together.
+**One issue per coherent batch of related gaps.** Gaps that share a theme (e.g. "the CI cache keys were all wrong in the same way") are one issue; gaps that are independent (e.g. "CI cache key" vs "missing test-DB quickstart" vs "skill multi-PR handling") are separate issues even if discovered together.
 
 **Epic threshold:** if the retro surfaces **5+ independent gaps** spanning many layers, propose an epic via `create-epic` before filing individual issues — and **stop for confirmation** on the breakdown. A sprawling retro is a sign the session hit systemic friction worth tracking as a unit.
 
-For each issue, the description must carry the four-part output contract (below). Create them with `bd create`, then present the list to the engineer before starting implementation — the retro *produces* the work list; it does not auto-execute it.
+For each issue, the description must carry the four-part output contract (below). Create them with `gh issue create`, then present the list to the engineer before starting implementation — the retro *produces* the work list; it does not auto-execute it.
 
 ## Step 5: Ship the Fixes
 
 Each filed issue follows the normal workflow — there is nothing special about retro-spawned work:
 
 1. `worktree-workflow` — branch off `origin/main`
-2. `task-planning` — planning doc (which may be brief for a one-line fix)
+2. `task-planning` — plan comment on the issue (which may be brief for a one-line fix)
 3. Implement
 4. `quality-gate` — validate, push, PR
 5. Wait for CI, merge
 
-Work them in priority order. If the engineer wants to defer some to another session or another agent, leave them as `open` beads issues — they'll surface in `bd ready`.
+Work them in priority order. If the engineer wants to defer some to another session or another agent, leave them open on the board's Backlog — they'll surface in `gh issue list`.
 
 ## Step 6: Validate the Fix Would Have Prevented the Friction
 
@@ -99,18 +99,18 @@ Every retro produces:
 
 1. **A friction log** — each gap with its concrete evidence (the moment it happened).
 2. **A classification** — recurring vs one-off, with one-offs noted and dropped.
-3. **Zero or more beads issues**, each containing:
+3. **Zero or more GitHub issues**, each containing:
    - **Evidence:** the specific moment the friction occurred
    - **Fix-layer:** skill / AGENTS.md / CI / code
    - **Proposed fix:** concrete and targeted
    - **Validation:** how to confirm the fix would have prevented the friction
-4. **A one-line retro summary** delivered to the engineer: "N friction points found; M recurring → filed as beads issues X, Y, Z; K one-offs noted."
+4. **A one-line retro summary** delivered to the engineer: "N friction points found; M recurring → filed as issues #X, #Y, #Z; K one-offs noted."
 
 If the retro finds **zero** recurring friction, say so explicitly — a clean session is valuable information too.
 
 ## Canonical Example: fluxvale-0ol
 
-The reference retro is fluxvale-0ol (PR #247), which distilled six gaps from the i2q.4 session (PR #242) into durable fixes. They map cleanly onto the fix-layer taxonomy:
+The reference retro is fluxvale-0ol (PR #247; beads-era ID — the archived record lives in `docs/archive/beads/`), which distilled six gaps from the i2q.4 session (PR #242) into durable fixes. They map cleanly onto the fix-layer taxonomy:
 
 | Gap | Fix-layer | Fix |
 | --- | --------- | --- |
@@ -128,7 +128,7 @@ fluxvale-0ol was performed ad-hoc because no skill existed. This skill exists pr
 - **Vague friction.** "Tests are slow" is not actionable. "The platform test suite ran 2 min longer than main because the pods factory creates 12 records where 2 suffice" is.
 - **Gold-plating.** Building a new skill, a CI gate, and an AGENTS.md section around a one-time network blip. Default to one-off.
 - **Bundling unrelated gaps.** Five independent gaps crammed into one mega-PR because they were "all from the same retro." Relatedness is a reason to *sequence* PRs, not bundle them — see `task-planning` Step 0a.
-- **Filing issues without evidence.** A beads issue whose description is "improve the dev loop" will rot in the backlog. Cite the moment.
+- **Filing issues without evidence.** An issue whose description is "improve the dev loop" will rot in the backlog. Cite the moment.
 - **Skipping validation.** Shipping a fix without confirming it would have prevented the original friction. A fix that doesn't address the root cause is wasted work.
 
 ## One-Line Usage
