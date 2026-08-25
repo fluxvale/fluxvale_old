@@ -1,6 +1,6 @@
 ---
 name: quality-gate
-description: Enforces beads task tracking, branch safety, quality gates, coverage checks, beads updates, automated code review, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
+description: Enforces GitHub issue tracking, branch safety, quality gates, coverage checks, issue/board updates, automated code review, and documentation sync before git commit/push in the FluxVale monorepo. Automatically pushes branch and creates PR when all gates pass.
 when_to_use: Activate when the user asks to commit, push, create a PR, make a PR, or finish work, or at the end of any session with code changes.
 ---
 
@@ -30,24 +30,24 @@ Are you on main?
 
 What kind of changes are these?
 ├── Code changes (Elixir lib/, TypeScript src/, infra, etc.)
-│   ├── Need a beads issue? (Step 0b)
-│   │   ├── Yes → Use it as the branch name (Step 0c)
-│   │   └── No  → Create and claim one NOW (Step 0b)
+│   ├── Need a GitHub issue? (Step 0b)
+│   │   ├── Yes → Use its number as the branch name (Step 0c)
+│   │   └── No  → Create and assign one NOW (Step 0b)
 │   └── Run full checklist (Steps 1-7)
 │   └── All green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
 │       └── Any red?   → Fix first, then retry
 │
 ├── CI / infra / utility changes (.github/workflows/**, priv/scripts/**, Dockerfile*, Makefile, etc.)
 │   │   These trigger app paths-filter gates in CI but don't affect compiled/tested lib/ or src/ code.
-│   ├── Need a beads issue? (Step 0b)
+│   ├── Need a GitHub issue? (Step 0b)
 │   └── Run compile + format only (no dialyzer, no coverage, no Postgres needed)
 │       └── Verify: `mix compile --warnings-as-errors` + `mix format --check-formatted` (platform)
 │           or `npm run typecheck` + `npm run lint` (web) — whichever app's paths-filter is triggered
 │       └── Green? → Commit, push, create PR (Step 8), wait for CI (Step 9), handoff (Step 11)
 │
 ├── Documentation / skill files only (AGENTS.md, README, `*.md`, `.agents/skills/**`, `docs/**`)
-│   ├── Need a beads issue?
-│   │   ├── Yes → Use it as the branch name (Step 0c)
+│   ├── Need a GitHub issue?
+│   │   ├── Yes → Use its number as the branch name (Step 0c)
 │   │   └── No  → Create one or use pm/ branch (Step 0c)
 │   └── Run Step 5 + Step 6 only
 │       └── Green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
@@ -67,68 +67,67 @@ git branch --show-current
 - **If on `main`:** A worktree should have been created at task start (see `task-planning` Step 0b). If you find yourself on `main` with uncommitted task work, move it into a worktree now:
 
   ```bash
-  git worktree add ../fluxvale-<id> -b <id>-<short-description> origin/main
-  cd ../fluxvale-<id>
+  git worktree add ../fluxvale-<N> -b <N>-<short-slug> origin/main
+  cd ../fluxvale-<N>
   ```
 
 - **If on a feature branch inside the main working copy (not a worktree):** Allowed only for a truly trivial one-line edit. For real work, prefer a worktree so another agent can work in parallel. Load the `branch-hygiene` skill for the naming rules that still apply.
 - **Never create a branch from another feature branch** — always branch off `origin/main`.
 
-### 0b: Beads Task Requirement — All Work Must Be Tracked
+### 0b: GitHub Issue Requirement — All Work Must Be Tracked
 
-**Every unit of work MUST have a corresponding beads issue.** No exceptions.
+**Every unit of work MUST have a corresponding GitHub issue.** No exceptions.
 
-Before creating a branch, verify you have a beads issue:
+Before creating a branch, verify you have an issue:
 
 ```bash
-bd ready          # See available work
-bd show <id>      # View issue details
+gh issue list --repo fluxvale/fluxvale --state open    # see available work
+gh issue view <N>                                      # view issue details
 ```
 
-If you already claimed an issue for this work, use its ID as the branch name.
+If you already have an issue for this work, assign it and use its number as the branch name:
 
-If there is **no beads issue** for the current work:
+```bash
+gh issue edit <N> --add-assignee @me
+```
+
+If there is **no issue** for the current work:
 
 1. **Create one immediately:**
 
    ```bash
-   bd create --title "<short description>" --priority <P0|P1|P2>
+   gh issue create --repo fluxvale/fluxvale \
+     --title "<short description>" --label <p0|p1|p2|p3> \
+     --body "<one-paragraph context>"
    ```
 
-2. **Claim it:**
-
-   ```bash
-   bd update <new-id> --claim
-   ```
+2. **Assign it and move its board card to In Progress** (`gh project item-add 1 --owner fluxvale --url <issue-url>`, then `gh project item-edit … --single-select-option-id <in-progress>`).
 
 3. **Then proceed to create the branch.**
 
-**Do not write a single line of code until the work is tracked in beads.** This rule exists so that:
+**Do not write a single line of code until the work is tracked in a GitHub issue.** This rule exists so that:
 
-- Work history is searchable and auditable
+- Work history is searchable and auditable (by humans and agents)
 - Context is preserved for future engineers
-- The roadmap reflects reality
-- Pull requests can reference the issue that motivated them
+- The roadmap (board) reflects reality
+- Pull requests can reference and close the issue that motivated them (`Fixes #N`)
 
 ### 0c: Branch Naming
 
-**Use the beads issue ID plus a short description as the branch name.** Branches are created with `git worktree add` (see Step 0a / `worktree-workflow`); the naming rules below still apply.
+**Use the GitHub issue number plus a short description as the branch name.** Branches are created with `git worktree add` (see Step 0a / `worktree-workflow`); the naming rules below still apply.
 
-Drop the `fluxvale-` prefix (it's redundant — this is the FluxVale repo). Use the numeric ID followed by a short kebab-case description:
+Use the issue number followed by a short kebab-case slug:
 
 ```bash
 git worktree add ../fluxvale-435 -b 435-add-quality-gate-agent-skill origin/main
-git worktree add ../fluxvale-22 -b 22-pod-management-ui origin/main
-git worktree add ../fluxvale-14 -b 14-fix-magic-link-auth origin/main
+git worktree add ../fluxvale-335 -b 335-github-issues-migration origin/main
 ```
 
-This makes branches readable in `git branch` listings while still tracing directly back to the beads issue.
-
-**Never** use the full `fluxvale-` prefix in branch names.
+This makes branches readable in `git branch` listings while still tracing directly back to the GitHub issue (`435-foo` → issue #435).
 
 ### Code Branch Naming
 
-For code work with a beads issue, prefer the `<id>-<description>` format above. You may also use conventional prefixes for the type of change:
+For code work with an issue, prefer the `<N>-<description>` format above. You may also use conventional prefixes for the type of change:
 
 ```bash
 git worktree add ../fluxvale-435 -b feat/435-add-quality-gate-agent-skill origin/main
@@ -185,7 +184,7 @@ git worktree list                                            # active worktrees
 git branch -a                                                # all branches
 ```
 
-If a PR already exists for this branch, **use it** (push follow-up commits to it) — do not open a duplicate. Record the PR # into the beads task doc's `Completion` block the moment a PR is created, so the state is durable across context truncation.
+If a PR already exists for this branch, **use it** (push follow-up commits to it) — do not open a duplicate. Comment the PR URL on the issue and move the board card to **In Review** the moment a PR is created (Step 8c), so the state is durable across context truncation.
 
 ## Step 1: Detect Changed Apps
 
@@ -212,7 +211,6 @@ Categorize every changed path:
 | `infra/kubernetes/templates/**`                   | Infra (K8s)               |
 | `AGENTS.md`, `apps/**/AGENTS.md`                  | Agent docs                |
 | `README.md`, `docs/**`                            | Human docs                |
-| `.beads/**`                                       | Beads metadata            |
 
 ## Step 2: Review Generated Migrations
 
@@ -499,41 +497,33 @@ If you encounter such code:
 
 **Rule:** Never silently skip tests. Always ask, justify, and document.
 
-## Step 5: Verify Beads Status
+## Step 5: Verify Issue & Board Status
 
-FluxVale uses `bd` (beads) for issue tracking. Before committing, ensure work tracking is accurate.
+FluxVale uses GitHub Issues + the Projects board for tracking. Before committing, ensure tracking is accurate.
 
-### 5a: Check Claimed Work
-
-```bash
-bd ready
-```
-
-Look for issues with `◐ in_progress` status claimed by you.
-
-### 5b: Update Completed Work
-
-If you finished a task:
+### 5a: Check Assigned Work
 
 ```bash
-# If the issue is complete
-bd close <issue-id>
-
-# If partially done, update status
-bd update <issue-id> --status <status>
+gh issue list --repo fluxvale/fluxvale --assignee @me --state open
 ```
 
-**Multi-PR tasks:** if this PR is a partial delivery (e.g. PR 1 of 2), do **not** `bd close`. Keep the issue `in_progress`, update the task doc's `Completion` block with the merged PR #, and list the remaining PR(s). Only close when the final PR lands.
+Everything you claimed should either be in progress with a PR coming, or explicitly still planned.
 
-### 5c: Ensure Linked Epics/Tasks
+### 5b: Closure Plan
 
-If your changes relate to an open epic or task, verify the parent issue reflects progress. Add a comment if needed:
+The PR body carries `Fixes #N` so the issue closes automatically on merge — verify the keyword is present in the PR body you'll create (Step 8).
+
+**Multi-PR tasks:** if this PR is a partial delivery (e.g. PR 1 of 2), do **NOT** include a closing keyword. Link the PR in an issue comment instead, and close the issue manually when the final PR lands.
+
+### 5c: Ensure Linked Epics
+
+If your changes relate to an open epic, its task list will reflect progress automatically when a child closes. Add a comment on the epic if context helps:
 
 ```bash
-bd comment <issue-id> "Implemented X in commit <sha>"
+gh issue comment <epic-N> --body "Delivered X via PR #<M>."
 ```
 
-**Do not commit if beads is out of sync with reality.** Close or update issues first.
+**Do not commit if the tracker is out of sync with reality.** Fix the issue/board state first.
 
 ## Step 6: Documentation Sync
 
@@ -601,34 +591,22 @@ Check if code changes require documentation updates. **If docs are stale, update
 - "Fix yq syntax in deploy script"
 - "Add Kubernetes ConfigMap for feature flags"
 
-### 6c: Beads Task Documentation
+### 6c: Issue Plan Comment
 
-**Every beads issue MUST have a corresponding document in `docs/beads/`.** This ensures the work, decisions, and context are captured alongside the code.
+**Every worked issue MUST have a plan comment on its thread** (posted per the `task-planning` skill). This ensures the work, decisions, and context are captured where the next engineer will look.
 
-Before committing, verify the doc exists for your current beads issue:
+Before committing, verify the plan comment exists for your current issue:
 
 ```bash
-# Check for a doc matching the current branch (beads issue ID)
-ls docs/beads/$(git branch --show-current).md 2>/dev/null || \
-  ls docs/beads/*/$(git branch --show-current).md 2>/dev/null || \
-  echo "No beads task doc found"
+# <N> is the issue number — the branch is <N>-<slug>
+gh issue view <N> --comments | grep -A2 "## Plan"
 ```
 
-**If no doc exists, create one before committing.** The doc should live at:
+**If no plan comment exists, post one before committing** (Goal, Context, Decisions, References, Validation — see `task-planning` Step 2b). If the plan changed during implementation, add a follow-up comment noting the deltas.
 
-- `docs/beads/fluxvale-xxx.md` — for standalone tasks (no epic)
-- `docs/beads/fluxvale-epic/fluxvale-xxx.md` — for tasks within an epic
+**If validation ran, post the results** (what was run, outcome) so the thread reflects the final state, not just the plan.
 
-**Minimum content for a new beads task doc:**
-
-- **Goal** — What this task achieves in one sentence
-- **Context** — Why this task exists, what problem it solves
-- **Decisions** — Any architectural or design decisions made during implementation
-- **Reference** — Links to relevant code, PRs, or other docs
-
-**If a doc exists but is incomplete or stale, update it.** The doc should reflect the final state of the implementation, not just the plan.
-
-**Do not commit if the beads task doc is missing or stale.** Create or update it first.
+**Do not commit if the issue thread is missing its plan or final validation results.** Update the thread first.
 
 ## Step 7: Final Report & Go/No-Go
 
@@ -648,15 +626,13 @@ Coverage:
   ✅ Platform: 87.12% (main: 87.12%, delta: 0.00%)
   ✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
 
-Beads:
-  ✅ No claimed in-progress issues
-  (or: ⚠️  Issue fluxvale-123 still in_progress — closed it)
+Issue:
+  ✅ Plan comment current on issue #N; PR body will carry Fixes #N
+  (or: ⚠️  Plan comment missing — posted before commit)
 
 Documentation:
   ✅ AGENTS.md up to date
-  ✅ Beads task doc exists and is current: docs/beads/fluxvale-435.md
   (or: ⚠️  Updated apps/web/AGENTS.md with new query pattern)
-  (or: ⚠️  Created docs/beads/fluxvale-435.md)
 
 VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for CI)
 ```
@@ -667,9 +643,9 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 - **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
 - **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
   - _Exception:_ Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
-- **Missing beads task** → Create and claim a beads issue before proceeding (Step 0b)
-- **Beads out of sync** → Update beads first
-- **Missing beads task doc** → Create or update `docs/beads/<issue-id>.md` before committing (Step 6c)
+- **Missing issue** → Create and assign a GitHub issue before proceeding (Step 0b)
+- **Tracker out of sync** → Fix issue/board state first
+- **Missing plan comment** → Post it on the issue before committing (Step 6c)
 - **Docs stale** → Update docs first
 
 ### Commit Message Guidance
@@ -689,13 +665,13 @@ When committing, follow the project's style — **normal descriptive messages**,
 - Write a short, descriptive sentence that explains what the commit does
 - **Do NOT** use prefixes like `feat:`, `fix:`, `docs:`, `chore:`, etc.
 - **Do NOT** use scope parentheses like `feat(pods):`
-- If a beads issue is relevant, reference it naturally in the message body, not as a prefix:
+- Reference the motivating issue naturally in the message body, not as a prefix (the PR body carries `Fixes #N` for auto-close):
 
   ```
   Add Pod Management UI
 
   Implements the pods list, detail, and creation pages.
-  Related to fluxvale-435.
+  Related to #435.
   ```
 
 - Keep the "why" in the message body if it helps reviewers understand the change
@@ -718,7 +694,7 @@ git push -u origin HEAD:$(git branch --show-current)
 gh pr create --title "<descriptive title>" --body-file - <<'EOF'
 ## Summary
 - What changed and why
-- Link to related beads issue if applicable: fluxvale-XXX
+- Closes #N (the motivating GitHub issue — omit the closing keyword for partial deliveries)
 - Any notes for reviewers
 EOF
 ```
@@ -740,7 +716,20 @@ EOF
 
 ### 8c: Record the PR and drive to merge
 
-Immediately after creating the PR, **finalize and mark Closed** the beads task doc's `Completion` block — the PR number is now known, so write it as `Status: Closed`, `Merged via: PR #N`, plus a one-line outcome. This is the **final commit before the initial CI run / handoff** — that commit rides the normal pre-approval CI (which is running anyway), so `pr-approval` later needs **no post-approval doc push** (a post-approval push re-triggers CI and blocks the immediate merge — the fluxvale-422 friction). Marking `Closed` pre-merge is mildly presumptuous, but the PR# is known and merge is the expected outcome; if the PR is rejected or changed, correct the doc then. The goal of this whole skill is a **merged** PR — not merely green local gates. After every later fix-and-push, restate the PR's state (pending CI / failing / green) and the next action; never end a turn on a raw CI-log dump without commentary and a plan.
+Immediately after creating the PR:
+
+1. **Comment the PR URL on the issue** — the thread is the durable record; this survives context truncation.
+2. **Move the board card to In Review** — In Review means "PR open, CI green, awaiting engineer" and is the engineer's merge queue.
+
+```bash
+gh issue comment <N> --body "PR open: <PR-URL> — CI running."
+gh project item-edit --id <item-id> --project-id <project-id> \
+  --field-id <status-field-id> --single-select-option-id <in-review-option-id>
+```
+
+(Item/field/option IDs come from `gh project item-list` / `field-list` — see root AGENTS.md "Issue Tracking".)
+
+The goal of this whole skill is a **merged** PR — not merely green local gates. After every later fix-and-push, restate the PR's state (pending CI / failing / green) and the next action; never end a turn on a raw CI-log dump without commentary and a plan.
 
 ## Step 9: Wait for CI Checks to Pass
 
@@ -881,7 +870,7 @@ Use this template (includes an explicit question):
 >
 > **PR:** https://github.com/fluxvale/fluxvale/pull/XXX
 > **Branch:** $(git branch --show-current)
-> **Beads:** fluxvale-XXX (closed)
+> **Issue:** #XXX — plan thread current, card In Review (closes via `Fixes #XXX` on merge)
 > [If automated review found issues that were fixed, add:]
 > **Automated review found and fixed:** <brief list of issues>
 > [If automated review found issues not yet fixed, add:]
@@ -931,7 +920,7 @@ If push fails, resolve and retry until it succeeds. **Work is NOT complete until
 | `mix dialyzer` takes too long         | It caches PLTs; subsequent runs are faster. Do not skip.                               |
 | `npm ci` fails                        | Ensure you're in `apps/web/`, not monorepo root                                        |
 | Coverage baseline creation is slow    | It's a one-time cost. After `.coverage-baseline.json` exists, comparisons are instant. |
-| Can't find `bd` command               | Run `bd bootstrap` first (see root `AGENTS.md`)                                        |
+| `gh` not authenticated               | `gh auth login` (needs `repo`, `project`, `workflow` scopes — see root `AGENTS.md`)   |
 | `git stash` conflicts during baseline | Use `git stash push -m "quality-gate"` and carefully resolve after popping             |
 
 ## One-Line Usage
