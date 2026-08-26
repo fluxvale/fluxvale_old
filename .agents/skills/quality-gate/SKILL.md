@@ -163,28 +163,11 @@ git status
 git log --oneline -1 $(git merge-base HEAD origin/main)
 ```
 
-If the merge-base is behind `origin/main`, rebase before running quality gates (otherwise the diff and coverage comparison are against a stale main):
-
-```bash
-git stash push -u -m "quality-gate-stash"
-git reset --hard origin/main
-git stash pop
-# If conflicts: resolve, then recompile/retest before proceeding
-```
-
-For worktrees created off `origin/main` (the normal case), `git reset --hard origin/main` is safe because the worktree has no commits of its own — only uncommitted working-tree changes.
+If the merge-base is behind `origin/main`, catch up before running gates (a stale base makes the diff and coverage comparison wrong). **Use `git rebase origin/main`, never a bare `git pull --rebase`** — after the first explicit push, the branch tracks its own remote ref, not main (worktree-workflow Step 4, "Syncing-with-main gotcha"). For uncommitted changes: `git stash push -u`, rebase, `git stash pop` — resolve conflicts, then recompile/retest.
 
 ### 0e: Verify PR/Branch State From Tooling, Never Memory
 
-**Never assert the existence or absence of a PR or branch from memory.** Long sessions lose earlier turns. Before claiming "we haven't opened a PR" / "let's start the PR" / "is there already a branch?", verify first and trust the tooling:
-
-```bash
-gh pr list --state all --head $(git branch --show-current)   # or: --author @me
-git worktree list                                            # active worktrees
-git branch -a                                                # all branches
-```
-
-If a PR already exists for this branch, **use it** (push follow-up commits to it) — do not open a duplicate. Comment the PR URL on the issue and move the board card to **In Review** the moment a PR is created (Step 8c), so the state is durable across context truncation.
+**Never assert PR/branch state from memory** — long sessions lose earlier turns. Canonical rule + verification commands: root `AGENTS.md`, "Agent State Discipline". Operationally: if a PR already exists for this branch, **use it** (push follow-ups, never a duplicate) and record state per Step 8c the moment a PR exists.
 
 ## Step 1: Detect Changed Apps
 
@@ -699,7 +682,7 @@ gh pr create --title "<descriptive title>" --body-file - <<'EOF'
 EOF
 ```
 
-**Never pass the body as a double-quoted `--body "..."` string** — bash interprets backticks in the body as command substitution, silently stripping content like `` `readinessProbe` `` and producing error noise. The heredoc with a single-quoted delimiter (`<<'EOF'`) prevents all bash expansion.
+**Never pass a body as a double-quoted `--body "..."` string — on ANY `gh` command** (`pr create`, `issue create`, `issue comment`, …). Bash interprets backticks inside double quotes as command substitution, silently mangling the body (PR bodies: PR #329; issue comments: the #378 retro, 2026-08-07 — deleted and reposted). Always use `--body-file` with a single-quoted heredoc (`<<'EOF'`) or a written temp file.
 
 **PR title style:** Use the same normal descriptive style as commit messages:
 
@@ -851,13 +834,7 @@ Your role in quality-gate ends here. The `pr-approval` skill will handle merging
 
 ### Step 11b: Self-Check (Mandatory Before Any Action)
 
-Before typing any command or message after the handoff, ask yourself:
-
-- Did the engineer say "approve", "ship it", "merge it", or "I'm happy with this" in their LAST message?
-- If NO → **STOP. Do not merge. Wait for a response.**
-- If YES → Load the `pr-approval` skill and let it handle the merge.
-
-**If you catch yourself about to run `gh pr merge` or any merge command without the engineer explicitly approving in their most recent message, STOP immediately and ask: "Do you approve merging this PR?"**
+The approval standard — what counts, what doesn't, per-PR non-carryover — is canonical in **`branch-hygiene` Rule 2**. After the handoff: if the engineer's last message is not explicit approval → **STOP, wait**. If it is → load `pr-approval` (the only skill that merges). If you catch yourself about to run a merge command on any other basis, stop and ask: "Do you approve merging this PR?"**
 
 ### Step 11c: Send Handoff Message
 
@@ -892,9 +869,7 @@ When the engineer responds with explicit approval (e.g., "I approve", "ship it",
 2. Let it guide you through the merge
 3. Do NOT attempt to merge directly from within quality-gate
 
-**After any merge, re-arm the approval gate.** If the user said "do all of these one by one" or "continue to the next," that authorizes _starting_ the next task — NOT merging it. Each subsequent PR needs its own explicit "merge it" / "approve" before loading `pr-approval`. Do not carry approval from one PR to the next.
-
-**This applies even during E2E debugging loops.** If you discover a bug during live-server-testing and push a fix PR, you MUST still get explicit merge approval before merging — even if the fix is blocking the validation, even if it's a one-line change, and even if CI is green. See the `live-server-testing` skill's "Code Fixes Discovered During Validation" section. Permission to test on a live server does NOT extend to merging code changes.
+After any merge, **re-arm the approval gate** — approval is per-PR and never carries over; batch instructions authorize starting work, not merging it; E2E-debugging fix PRs are not exempt (branch-hygiene Rule 2, "Approval Is Per-PR").
 
 If the engineer provides feedback instead of approval:
 

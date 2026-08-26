@@ -195,7 +195,7 @@ During E2E validation or live debugging, you will often discover bugs that block
 
 ### The Rule
 
-Every PR — including emergency fixes discovered during validation — requires **explicit engineer approval** before merging. Permission to test on a live server does NOT extend to merging code changes, even if those changes are blocking the validation.
+Every PR — including emergency fixes discovered during validation — requires **explicit engineer approval** before merging. The approval standard (what counts, what doesn't, per-PR non-carryover, why debugging urgency is not approval) is canonical in **`branch-hygiene` Rule 2**; the points below are the validation-context restatements.
 
 ### The Workflow
 
@@ -210,11 +210,7 @@ When you discover a bug during validation:
 
 ### What Does NOT Count as Merge Approval
 
-- Permission to test on the live server ("yes, deploy a test pod")
-- A previous merge approval for a different PR
-- The urgency of the debugging loop
-- CI passing
-- The fix being "obviously correct" or a one-line change
+Permission to test on the live server; a previous approval for a different PR; the urgency of the debugging loop; CI passing; the fix being "obviously correct" or a one-line change. (Full list: `branch-hygiene` Rule 2.)
 
 ### Why This Matters
 
