@@ -10,49 +10,19 @@ This skill guides you through a complete quality gate checklist for the FluxVale
 
 ## When to Use
 
-Activate this skill whenever:
+Load it before any git mutation (commit, push, PR creation) and when ending any session with changes — the frontmatter's `when_to_use` lists trigger phrases. **Proactive loading:** if you are about to perform a git mutation and this skill has not loaded, load it yourself; do not wait for the exact trigger words.
 
-- The user asks to commit, push, "make the PR", "create a PR", "open a PR", or "finish up"
-- The user says "I'm done", "wrap up", "let's ship this", or "PR is ready"
-- Before any `git commit`, `git add`, `git push`, `gh pr create`, or PR-related operation
-- At the end of any work session that involved code changes
-- When the user asks "are we ready to commit?", "are we ready to push?", or "are we ready for PR?"
+## Quick Routing
 
-**Proactive loading:** If you are about to perform any git mutation (commit, push, PR creation) and this skill has not loaded, load it yourself. Do not wait for the user to say the exact trigger words.
+On `main`? Create a worktree first (Step 0a) — the Rust gate script also enforces this. Every change type needs an issue (Step 0b). Then route by change type:
 
-## Quick Decision Tree
+| Change type | Gates to run | Then |
+|---|---|---|
+| Code (`lib/`, `src/`, infra as code) | Full checklist, Steps 1–7 | 8 → 9 → 10 → 11 |
+| CI/infra/utility (`.github/workflows/**`, `priv/scripts/**`, `Dockerfile*`, `Makefile`) — triggers CI's paths-filter but not compiled/tested code | Compile + format only (no dialyzer, coverage, Postgres): `mix compile --warnings-as-errors` + `mix format --check-formatted` (platform) and/or `npm run typecheck` + `npm run lint` (web), per the paths-filter that fired | 8 → 9 → 11 |
+| Docs/skills only (`AGENTS.md`, `README`, `*.md`, `.agents/skills/**`, `docs/**`) | Steps 5 + 6 only | 8 → 9 → 10 → 11 |
 
-```
-Are you on main?
-├── Yes → Create a feature branch in a worktree (Step 0), then continue
-│         (the quality-gate Rust script also enforces this — it exits non-zero if on main)
-└── No  → Continue
-
-What kind of changes are these?
-├── Code changes (Elixir lib/, TypeScript src/, infra, etc.)
-│   ├── Need a GitHub issue? (Step 0b)
-│   │   ├── Yes → Use its number as the branch name (Step 0c)
-│   │   └── No  → Create and assign one NOW (Step 0b)
-│   └── Run full checklist (Steps 1-7)
-│   └── All green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
-│       └── Any red?   → Fix first, then retry
-│
-├── CI / infra / utility changes (.github/workflows/**, priv/scripts/**, Dockerfile*, Makefile, etc.)
-│   │   These trigger app paths-filter gates in CI but don't affect compiled/tested lib/ or src/ code.
-│   ├── Need a GitHub issue? (Step 0b)
-│   └── Run compile + format only (no dialyzer, no coverage, no Postgres needed)
-│       └── Verify: `mix compile --warnings-as-errors` + `mix format --check-formatted` (platform)
-│           or `npm run typecheck` + `npm run lint` (web) — whichever app's paths-filter is triggered
-│       └── Green? → Commit, push, create PR (Step 8), wait for CI (Step 9), handoff (Step 11)
-│
-├── Documentation / skill files only (AGENTS.md, README, `*.md`, `.agents/skills/**`, `docs/**`)
-│   ├── Need a GitHub issue?
-│   │   ├── Yes → Use its number as the branch name (Step 0c)
-│   │   └── No  → Create one or use pm/ branch (Step 0c)
-│   └── Run Step 5 + Step 6 only
-│       └── Green? → Commit, push, create PR (Step 8), wait for CI (Step 9), automated review (Step 10), handoff (Step 11)
-
-```
+Any red anywhere → fix first, then retry from the failing step.
 
 ## Step 0: Branch Safety Check
 
@@ -116,38 +86,15 @@ If there is **no issue** for the current work:
 
 **Use the GitHub issue number plus a short description as the branch name.** Branches are created with `git worktree add` (see Step 0a / `worktree-workflow`); the naming rules below still apply.
 
-Use the issue number followed by a short kebab-case slug:
+Use the issue number followed by a short kebab-case slug (`435-foo` → issue #435):
 
 ```bash
 git worktree add ../fluxvale-435 -b 435-add-quality-gate-agent-skill origin/main
-git worktree add ../fluxvale-335 -b 335-github-issues-migration origin/main
+git worktree add ../fluxvale-14   -b fix/14-magic-link-auth origin/main   # optional type prefix
+git worktree add ../fluxvale-pm-x -b pm/update-roadmap origin/main        # PM-only work (no code)
 ```
 
-This makes branches readable in `git branch` listings while still tracing directly back to the GitHub issue (`435-foo` → issue #435).
-
-### Code Branch Naming
-
-For code work with an issue, prefer the `<N>-<description>` format above. You may also use conventional prefixes for the type of change:
-
-```bash
-git worktree add ../fluxvale-435 -b feat/435-add-quality-gate-agent-skill origin/main
-git worktree add ../fluxvale-14 -b fix/14-magic-link-auth origin/main
-git worktree add ../fluxvale-deps -b chore/update-dependencies origin/main
-```
-
-Allowed prefixes for code branches: `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/`
-
-### PM-Only Branch Naming
-
-For **project management work** (reorganizing task docs, updating roadmaps, restructuring epics — no code changes), use the `pm/` prefix with a descriptive kebab-case name:
-
-```bash
-git worktree add ../fluxvale-pm-m71 -b pm/restructure-server-provisioning-epic origin/main
-git worktree add ../fluxvale-pm-supersede -b pm/close-superseded-issues-k7d-v5n origin/main
-git worktree add ../fluxvale-pm-deps -b pm/update-m71-dependencies origin/main
-```
-
-This makes PM branches immediately recognizable in `git branch` listings and groups them together.
+Allowed code-branch prefixes: `feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `infra/`. PM-only branches (roadmaps, epic restructures — no code) use `pm/`.
 
 ### 0d: Verify Branch is Up to Date
 
@@ -333,7 +280,7 @@ This will:
 - Extract Platform coverage from `apps/platform/cover/excoveralls.json`
 - Extract Web coverage from `apps/web/coverage/coverage-final.json` (weighted: 50% statements, 30% functions, 20% branches)
 - Compare against the baseline in `.coverage-baseline.json`
-- **Refuse to trust a stale platform report** — if `excoveralls.json` predates the newest `.ex`/`.exs` under `apps/platform/{lib,test}` (e.g. you forgot to re-run coveralls after editing source, or a chained `mix format && coveralls` short-circuited), the patch check reports `⚠️ stale coverage report` and the verdict is BLOCKED. Re-run `MIX_ENV=test mix coveralls.json` from `apps/platform` and retry. The same guard applies to the **web** report: if `coverage-final.json` predates the newest `.ts`/`.tsx` under `apps/web/src`, re-run `npm run test:coverage` from `apps/web`. Both guards only trigger when the diff contains source files for that app.
+- **Refuse to trust stale reports** (details in 4c+): a coverage report older than the newest source file → `⚠️ stale coverage report` → BLOCKED; re-run that app's coverage and retry
 - Print a pass/fail report
 
 ### 4b: Fetch Main Branch Baseline
@@ -383,23 +330,12 @@ fi
 
 The Rust script enforces the rule automatically: **Coverage must stay the same or improve — any drop, even 0.01%, blocks the commit.**
 
-Example output:
-
 ```
-✅ Platform: 87.12% (main: 87.12%, delta: 0.00%)
+✅ Platform: 87.12% (main: 87.12%, delta: 0.00%)      ← any negative delta: BLOCKED
 ✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
 ✅ Patch: no uncovered added lines
 
 ✅ VERDICT: READY TO COMMIT
-```
-
-Example failure:
-
-```
-❌ Platform: 85.64% (main: 87.12%, delta: -1.48%)
-✅ Web: 91.20% (main: 90.80%, delta: +0.40%)
-
-❌ VERDICT: BLOCKED — coverage regression (platform)
 ```
 
 If coverage dropped: **add tests to cover the new/updated code until coverage is equal to or greater than main**, then re-run Step 3-4. If you suspect the drop is async-coverage noise rather than a real regression, see §4c-false-positive before adding tests.
@@ -422,10 +358,11 @@ When all three hold, treat the total-delta negative as async noise, mark the ver
 
 The script **also** checks **patch coverage** — that every line _added_ on the branch (vs `origin/main`) is covered, for **both apps**. This pre-empts the CI `codecov/patch` gate locally (so you fix uncovered added lines _before_ pushing, not after a failed CI run):
 
-- **Web:** uncovered statement/branch lines from `apps/web/coverage/coverage-final.json`, intersected with web added-line paths (matched as suffixes). If the web report predates the newest `.ts`/`.tsx` under `apps/web/src`, the script refuses to trust it (`⚠️ stale coverage report` → BLOCKED) — re-run `npm run test:coverage` from `apps/web` and retry.
-- **Platform:** uncovered lines (`Some(0)` hit) from `apps/platform/cover/excoveralls.json`, intersected with platform (`.ex`/`.exs`) added-line paths (matched as suffixes). If the platform report predates the newest source file under `apps/platform/{lib,test}`, the script refuses to trust it (`⚠️ stale coverage report` → BLOCKED) — re-run coveralls and retry.
+- **Web:** uncovered statement/branch lines from `apps/web/coverage/coverage-final.json`, intersected with web added-line paths (suffix-matched).
+- **Platform:** uncovered lines (`Some(0)` hit) from `apps/platform/cover/excoveralls.json`, intersected with platform (`.ex`/`.exs`) added-line paths (suffix-matched).
+- Infra/docs are ignored.
 
-Infra/docs are ignored.
+**Stale-report guard:** if a report predates the newest source file for its app (`.ts`/`.tsx` under `apps/web/src`; `.ex`/`.exs` under `apps/platform/{lib,test}`), the script prints `⚠️ stale coverage report` and BLOCKs rather than trusting it — re-run that app's coverage and retry. Guards fire only when the diff contains that app's source files.
 
 - `✅ Patch: no uncovered added lines` — good.
 - `⏭️ Patch: skipped (…)` — no diff vs `origin/main`, or no coverage reports found at all. Not blocking.
@@ -438,16 +375,7 @@ Infra/docs are ignored.
 ❌ VERDICT: BLOCKED — uncovered patch lines
 ```
 
-If the local patch check is green, CI's `codecov/patch` will be green too. **Refresh both coverage reports before running the script** — it reads those files, not live test runs:
-
-```bash
-# web (from apps/web)
-npm run test:coverage
-# platform (from apps/platform) — required whenever platform lib/test changed
-MIX_ENV=test mix coveralls.json
-```
-
-The platform patch check is only meaningful when `excoveralls.json` is fresh; if it isn't, the script blocks on a stale report rather than printing a false "Patch: clean".
+If the local patch check is green, CI's `codecov/patch` will be green too. The script reads the report files, not live test runs — refresh them (Step 3's coverage commands) after any source edit, or the stale-report guard above blocks.
 
 ### 4d: Coverage Exceptions — Defensive / Unreachable Code
 
@@ -526,53 +454,11 @@ Check if code changes require documentation updates. **If docs are stale, update
 
 ### 6b: Changelog Updates
 
-**Changelogs are for users and operators.** They answer "what changed and why?" Only user-facing, significant changes belong in the changelog. Infrastructure changes (CI/CD, K8s manifests, deploy scripts) do NOT.
+**Changelogs are for users and operators** — only user-facing, significant changes belong there. Internal refactors, tests, tooling, and infrastructure (CI/CD, K8s manifests, deploy scripts) do NOT.
 
-**Rules:**
-
-| If you changed...                              | Changelog needed? | Notes                           |
-| ---------------------------------------------- | ----------------- | ------------------------------- |
-| `apps/platform/**` (user-facing code)          | Ask engineer      | Offer your recommendation       |
-| `apps/web/**` (user-facing code)               | Ask engineer      | Offer your recommendation       |
-| `apps/**` (internal refactor, tests, tooling)  | No                | Unless it affects user behavior |
-| Infrastructure (`infra/`, `.github/workflows`) | No                | Users don't care                |
-| Both apps                                      | Ask per app       | Each app has its own CHANGELOG  |
-
-**Process:**
-
-1. **Before committing, evaluate the changes:**
-   - Does this change user-facing behavior (UI, API, auth flow, features)?
-   - Is it significant enough that users or operators would want to know?
-   - Would you mention it in a "what's new" update?
-
-2. **If unsure, ask the engineer:**
-   - "This PR changes [X]. Do you think this is worth adding to the CHANGELOG?"
-   - Offer your recommendation: "My recommendation: [Yes/No] because [reason]"
-
-3. **If yes, add under the current date section `[YYYY-MM-DD]`:**
-   - New features under `### Added`
-   - Behavioral changes under `### Changed`
-   - Bug fixes under `### Fixed`
-   - Removed features under `### Removed`
-   - Security fixes under `### Security`
-
-4. **Date sections are created on merge:**
-   - When a PR is merged, add the entry under `[YYYY-MM-DD]` using today's date
-   - If the section doesn't exist yet, create it
-   - No "cutting" or version releases needed
-
-**Examples of what to include:**
-
-- "Add magic link authentication flow"
-- "Fix dashboard loading state on slow connections"
-- "Change API response format for user profiles"
-
-**Examples of what to exclude:**
-
-- "Update GitHub Actions workflow"
-- "Refactor test setup"
-- "Fix yq syntax in deploy script"
-- "Add Kubernetes ConfigMap for feature flags"
+- User-facing change in either app → **ask the engineer** with a recommendation ("worth a CHANGELOG entry? My lean: Yes/No because …"). Each app has its own CHANGELOG; ask per app.
+- If yes: entry under a `[YYYY-MM-DD]` heading (created on merge, today's date), categorized `### Added` / `### Changed` / `### Fixed` / `### Removed` / `### Security`. No version cutting.
+- Calibration: "Add magic link authentication" = include. "Update GitHub Actions workflow" / "Refactor test setup" = exclude.
 
 ### 6c: Issue Plan Comment
 
@@ -622,14 +508,8 @@ VERDICT: READY TO COMMIT — Proceed to Step 7 (Push & PR) and Step 8 (Wait for 
 
 ### Go/No-Go Rules
 
-- **All green (✅)** → Automatically push branch, create PR (Step 8), then **wait for CI checks to pass (Step 9) and automated code review to complete (Step 10) before declaring done**. Local gates passing does NOT mean the work is ready for review.
-- **Any red (❌)** → Fix the issue, re-run the failing steps, then re-evaluate
-- **Coverage dropped > 0%** → Add tests until coverage is equal to or exceeds main
-  - _Exception:_ Defensive/unreachable code may be skipped with `coveralls-ignore` / `istanbul ignore` **only after explicit engineer approval** (see Step 3d)
-- **Missing issue** → Create and assign a GitHub issue before proceeding (Step 0b)
-- **Tracker out of sync** → Fix issue/board state first
-- **Missing plan comment** → Post it on the issue before committing (Step 6c)
-- **Docs stale** → Update docs first
+- **All green (✅)** → Automatically push branch, create PR (Step 8), then **wait for CI (Step 9) and automated code review (Step 10) before declaring done**. Local green ≠ ready for review.
+- **Any red (❌)** → Fix, re-run the failing step, re-evaluate. Each red maps to its step's own remediation: coverage drop → Step 4 (exception: `coveralls-ignore` / `istanbul ignore` only after explicit engineer approval, Step 4d); missing issue → Step 0b; tracker out of sync → Step 5; missing plan comment → Step 6c; docs stale → Step 6.
 
 ### Commit Message Guidance
 
@@ -684,18 +564,7 @@ EOF
 
 **Never pass a body as a double-quoted `--body "..."` string — on ANY `gh` command** (`pr create`, `issue create`, `issue comment`, …). Bash interprets backticks inside double quotes as command substitution, silently mangling the body (PR bodies: PR #329; issue comments: the #378 retro, 2026-08-07 — deleted and reposted). Always use `--body-file` with a single-quoted heredoc (`<<'EOF'`) or a written temp file.
 
-**PR title style:** Use the same normal descriptive style as commit messages:
-
-```
-gh pr create --title "Add Pod Management UI" --body-file - <<'EOF'
-...
-EOF
-gh pr create --title "Fix magic link authentication" --body-file - <<'EOF'
-...
-EOF
-```
-
-**Any follow-up changes** can be added as new commits on the same branch and will be reflected in the same PR automatically.
+**PR title style:** same normal descriptive style as commit messages ("Add Pod Management UI", not `feat: …`). **Follow-up changes** ride the same branch/PR automatically as new commits.
 
 ### 8c: Record the PR and drive to merge
 
@@ -722,24 +591,9 @@ After creating the PR, **wait for all GitHub Actions checks to pass** before dec
 
 ### 9a: Check PR Status
 
-Use the GitHub CLI to poll for check status:
-
 ```bash
-# Get the PR number first
-PR_NUMBER=$(gh pr view --json number --jq '.number')
-
-# Watch checks until they complete
-gh pr checks $PR_NUMBER --watch
-```
-
-Or check workflow runs directly:
-
-```bash
-# List runs for this branch
-gh run list --branch $(git branch --show-current) --limit 5
-
-# Watch the most recent run
-gh run watch $(gh run list --branch $(git branch --show-current) --limit 1 --json databaseId --jq '.[0].databaseId')
+gh pr checks <PR> --watch                                           # primary: watch to completion
+gh run list --branch $(git branch --show-current) --limit 5          # alt: inspect runs directly
 ```
 
 ### 9b: What to Do If Checks Fail
@@ -816,9 +670,7 @@ If no issues found, respond with exactly: CODE_REVIEW_APPROVED
 
 ### 10d: Cost and Context Management
 
-- The subagent runs in its own context window — the review results return as a summary, keeping the main conversation clean
-- Use `explore` (Haiku) to minimize cost; the review is a single pass, not a conversation
-- If the PR diff is very large (>500 lines), ask the subagent to focus on the most critical files rather than every line
+The subagent runs in its own context window (results return as a summary, keeping the main conversation clean). Use `explore` (Haiku) — a single pass, not a conversation. For diffs >500 lines, point it at the most critical files.
 
 ## Step 11: Hand Off for Engineer Review
 
@@ -855,11 +707,7 @@ Use this template (includes an explicit question):
 >
 > **Please review the PR and let me know if you approve the merge.**"
 
-**The engineer will review the code and explicitly tell you when the task is accomplished.** "Done" in this context means "ready for your review" — the final call on whether the work is complete belongs to the engineer.
-
-**Do not merge the PR yourself.** Wait for the engineer to give explicit approval, then load the `pr-approval` skill to handle the merge. See the `branch-hygiene` skill for the merge approval policy.
-
-**Do not hand off until automated code review is complete.** Automated gates catch syntax and test issues; the subagent review catches logic and design issues. Both must pass before the engineer sees the PR.
+"Done" here means "ready for your review" — the final call belongs to the engineer. Do not merge (Step 11b / `branch-hygiene` Rule 2). Do not hand off before automated review completes: automated gates catch syntax/test issues, the subagent catches logic/design — both must pass before the engineer sees the PR.
 
 ### Step 11d: Transition to PR-Approval
 
