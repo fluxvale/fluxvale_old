@@ -28,7 +28,7 @@ git branch --show-current
 ```
 
 ### 1b: If NOT on main — Switch First
-If the current branch is anything other than `main` (e.g., `m71.4-ssh-hardening`, `feat/435-...`, etc.):
+If the current branch is anything other than `main` (e.g., `335-github-issues-migration`, `feat/435-add-quality-gate-agent-skill`):
 
 ```bash
 # ALWAYS switch to main first
@@ -78,6 +78,12 @@ Do NOT treat any of the following as approval:
 - "CI passed" (technical status, not human approval)
 - Silence or lack of response
 - Any statement from you (the AI) about the PR being ready
+
+### Approval Is Per-PR — It Never Carries Over
+
+- Batch/sequential work ("do all of these one by one", "continue to the next") authorizes **starting** the next task — never merging the current PR. After every merge, re-arm the gate: the next PR needs its own explicit approval.
+- Approval for PR #1 does not carry to PR #2. If you find yourself running `gh pr merge` without fresh explicit approval for _that_ PR in the engineer's _most recent_ message, stop and ask.
+- **Debugging urgency is not approval.** Fix PRs discovered during E2E/live validation require approval like any other — even one-liners, even when the fix blocks the validation, even with green CI. Permission to test on a live server does not extend to merging code changes (see `live-server-testing`, "Code Fixes Discovered During Validation").
 
 ### Merge Workflow
 When the engineer gives explicit approval:

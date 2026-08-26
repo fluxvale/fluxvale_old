@@ -152,7 +152,7 @@ After posting, **show the user a summary of the plan** — not the full comment 
 
 **Do NOT proceed to implementation until the engineer gives an explicit go-signal.** This is a separate, deliberate gate — it is NOT satisfied by the engineer answering a design question or reacting positively to the plan. The most common mistake is treating an answer to a Decisions question as approval to start coding. It is not.
 
-Acceptable go-signals (mirror the `pr-approval` skill's standard):
+Acceptable go-signals (canonical for the planning gate; the merge-approval gate is defined separately in `branch-hygiene` Rule 2):
 - "begin", "start coding", "proceed", "plan approved", "go ahead and start", "yes please get started"
 
 What does **NOT** count as approval:

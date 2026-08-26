@@ -62,14 +62,9 @@ Before doing anything else, confirm the engineer's **most recent message** conta
 
 **Never infer approval from context.** Only the engineer can approve their own PR.
 
-### Batch / Sequential Work (CRITICAL)
+### Batch / Sequential Work
 
-When the user asks to work through a list of tasks ("do all of these one by one", "let's continue to the next"):
-
-- Each task is authorized to **START** (implement, test, create PR).
-- **Each PR merge still requires its own explicit approval.** "Continue to the next" means implement the next task — do **NOT** merge the current PR without asking.
-- Approval for PR #1 does **NOT** carry over to PR #2. After each merge, re-load this skill and re-verify explicit approval before the next merge.
-- If you find yourself running `gh pr merge` without the engineer having explicitly approved _that specific PR_ in their _most recent message_, **STOP immediately** and ask.
+Approval is **per-PR and never carries over**: batch instructions ("do all of these one by one", "continue to the next") authorize starting the next task, not merging the current PR. Full policy — including the debugging-urgency clause: **`branch-hygiene` Rule 2, "Approval Is Per-PR"**. After each merge, re-load this skill and re-verify fresh approval before the next merge.
 
 ### Self-Check: Did You Skip the Handoff?
 
