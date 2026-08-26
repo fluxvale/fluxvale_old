@@ -8,16 +8,20 @@ This is a monorepo containing the FluxVale platform — a PaaS (Platform as a Se
 fluxvale/
 ├── apps/
 │   ├── platform/          # Phoenix backend API (Elixir/Ash)
-│   └── web/              # React frontend SPA (TypeScript/Vite)
-├── infra/                 # Infrastructure (OpenTofu, Kubernetes, Helm)
-│   ├── clusters/         # K8s cluster configs (kind, DigitalOcean)
-│   ├── platform/         # Platform services (Traefik, cert-manager, FluxCD)
-│   └── apps/             # App manifest templates for Deployer
+│   └── web/               # React frontend SPA (TypeScript/Vite)
+├── infra/                 # Infrastructure (OpenTofu, Ansible, FluxCD, Helm)
+│   ├── ansible/           # Server provisioning (roles, inventory, playbooks)
+│   ├── authentik/         # Authentik branding/config (Terraform)
+│   ├── flux/              # FluxCD GitOps (base/, staging/, production/)
+│   ├── helm/              # Reference values for hand-installed releases
+│   ├── kubernetes/        # K8s manifests (certs, identity) + Deployer templates
+│   ├── opentofu/          # IaC (local kind dev cluster, authentik, modules)
+│   └── secrets/           # fnox/Bitwarden secret mappings
+├── docs/                  # Durable knowledge (infra runbooks; archived beads records)
+├── bruno/                 # API smoke-test collections
 ├── .agents/skills/        # Agent skills shared across the team
-│   └── quality-gate/      # Quality gate skill
 ├── .github/workflows/     # CI/CD configurations
-├── .agent_notes/          # Project planning docs (symlinked)
-├── CLAUDE.local.md        # Claude-specific notes (symlinked)
+└── AGENTS.md              # This file — AI navigation guide
 └── AGENTS.md              # This file — AI navigation guide
 ```
 
@@ -29,7 +33,8 @@ fluxvale/
 - **Language**: Elixir
 - **Purpose**: JSON API backend, authentication, database, business logic
 - **Key Directories**:
-  - `lib/flux_vale/` — Domain logic (Users, Tokens, Apps, etc.)
+  - `lib/flux_vale/domains/` — Ash domains: `accounts`, `billing`, `catalog`, `identity`, `infrastructure`
+  - `lib/flux_vale/clients/` — External clients: `k8s` (Kubernetes), `sftp_go` (SFTPGo REST)
   - `lib/flux_vale_web/` — Web layer (controllers, LiveView, routers)
   - `priv/` — Database migrations, static assets, resource snapshots
 - **Entry Point**: `mix phx.server` (port 4000)
@@ -50,13 +55,14 @@ fluxvale/
 
 ### `infra/` — Infrastructure Layer
 
-- **Tools**: OpenTofu, kubectl, Helm, FluxCD
+- **Tools**: OpenTofu, kubectl, Helm, FluxCD, Ansible
 - **Purpose**: K8s cluster provisioning, platform services, app deployment templates
-- **Key Directories**:
-  - `clusters/` — Cluster configs: `modules/` (reusable), `control-plane/`, `customer-apps/`
-  - `helm/` — Helm values files (Traefik, cert-manager)
-  - `flux/` — FluxCD GitOps configuration
-  - `kubernetes/templates/` — K8s manifest templates (Deployment, Service, Ingress, etc.)
+- **Key Directories** (under `infra/`):
+  - `ansible/` — Server provisioning (roles, inventory, playbooks)
+  - `opentofu/` — IaC: `local/` (kind dev cluster), `authentik/`, `modules/`
+  - `helm/` — Reference values for hand-installed releases (Traefik, cert-manager)
+  - `flux/` — FluxCD GitOps configuration — the only Flux-synced path (see sync-coverage table below)
+  - `kubernetes/templates/` — K8s manifest templates the Deployer parameterizes (Deployment, Service, Ingress, etc.)
 - **Entry Points**:
   - `make dev-cluster` — Create local kind cluster
   - `make destroy-cluster` — Tear down local cluster
@@ -320,7 +326,7 @@ gh issue view <N>                                      # issue details + plan co
 gh issue create --title "..." --body-file <file>       # file new work (add --label p0..p3)
 gh issue comment <N> --body "..."                      # update the thread
 gh issue close <N>                                     # complete work (usually automatic — see below)
-gh project item-list 1 --owner fluxvale                # board state
+gh project item-list 1 --owner fluxvale --limit 100    # board state (default limit is 30!)
 gh project item-edit --id <item> --project-id <proj> \
   --field-id <field> --single-select-option-id <opt>   # move a card
 ```
@@ -344,6 +350,22 @@ Columns: **Backlog → In Progress → In Review → Done**.
 | → Done | PR merged (issue auto-closed via `Fixes #N`) |
 
 **No deploy column:** merges auto-deploy to staging + production via Flux image automation; deployment is not a human-gated state.
+
+### Projects API gotchas (hard-won — #378)
+
+- **`gh project item-list` paginates at 30** — pass `--limit 100` for a full board read; a bare call silently truncates.
+- **Read-after-write lag:** `item-add` / `item-edit` return success before `item-list` reflects it (~seconds). Don't "verify" a write with an immediate count read.
+- **Board administration has no `gh` subcommands** — creating views, renaming field options, linking the repo to the project require raw GraphQL. Reference snippets (introspect payload types before use; `color` and `description` are **required** on single-select option inputs; pass **all** options on rename — omitted ones are dropped):
+  ```graphql
+  mutation { updateProjectV2Field(input: {fieldId: "PVTSSF_…", singleSelectOptions: [
+    {id: "opt1", name: "Backlog", color: GRAY, description: ""},
+    {name: "In Review", color: YELLOW, description: "PR open — awaiting engineer"}]})
+    { projectV2Field { ... on ProjectV2SingleSelectField { options { id name } } } } }
+
+  mutation { createProjectV2View(input: {projectId: "PVT_…", name: "Board", layout: BOARD_LAYOUT})
+    { projectV2View { id name } } }
+  ```
+- **Never pass bodies inline to `gh` commands** — always `--body-file` with a quoted heredoc (full rule + evidence: `quality-gate` Step 8b).
 
 ### Labels
 
