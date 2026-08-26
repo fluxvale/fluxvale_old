@@ -31,7 +31,9 @@ defmodule FluxValeWeb.Router do
   scope "/", FluxValeWeb do
     pipe_through(:browser)
 
-    get("/", PageController, :home)
+    live_session :public, layout: {FluxValeWeb.Layouts, :public} do
+      live("/", HomeLive, :index)
+    end
   end
 
   # Public health check — no auth required (used by K8s probes)

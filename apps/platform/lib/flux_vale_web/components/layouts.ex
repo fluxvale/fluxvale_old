@@ -73,6 +73,88 @@ defmodule FluxValeWeb.Layouts do
   end
 
   @doc """
+  Public (unauthenticated) layout — port of the SPA's `PublicLayout` (#387).
+
+  Header (wordmark + sign-in) and footer (legal nav, contact, business
+  identity) around the page content. Marketing landing and legal pages use
+  this; authenticated pages use the app shell (ported in the #387 auth PR).
+
+  Invoked as a `live_session` layout, which passes the LiveView's rendered
+  content as `@inner_content` (LiveView Renderer contract — NOT an
+  `inner_block` slot; attr/slot declarations don't apply to layout calls).
+  """
+  def public(assigns) do
+    ~H"""
+    <div class="min-h-screen bg-surface flex flex-col">
+      <header class="border-b border-border">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <a href="/" aria-label="FluxVale home" class="flex items-center gap-2">
+            <span class="text-xl font-semibold text-content">
+              Flux<span class="text-primary">Vale</span>
+            </span>
+          </a>
+          <a
+            href="/login"
+            class="inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-content-muted transition-colors hover:bg-surface-raised hover:text-content"
+          >
+            Sign in
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1">{@inner_content}</main>
+
+      <footer class="border-t border-border bg-surface">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <a href="/" aria-label="FluxVale home" class="flex items-center gap-2">
+              <span class="text-xl font-semibold text-content">
+                Flux<span class="text-primary">Vale</span>
+              </span>
+            </a>
+            <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <a href="/privacy" class="text-content-muted transition-colors hover:text-content">
+                Privacy
+              </a>
+              <a href="/terms" class="text-content-muted transition-colors hover:text-content">
+                Terms
+              </a>
+              <a href="/refund" class="text-content-muted transition-colors hover:text-content">
+                Refund
+              </a>
+              <a href="/dmca" class="text-content-muted transition-colors hover:text-content">DMCA</a>
+              <a
+                href="/acceptable-use"
+                class="text-content-muted transition-colors hover:text-content"
+              >
+                Acceptable Use
+              </a>
+              <a
+                href="mailto:hello@fluxvale.com"
+                class="text-content-muted transition-colors hover:text-content"
+              >
+                hello@fluxvale.com
+              </a>
+              <a
+                href="https://github.com/FluxVale/fluxvale"
+                class="text-content-muted transition-colors hover:text-content"
+                target="_blank"
+                rel="noreferrer"
+              >
+                GitHub
+              </a>
+            </nav>
+          </div>
+          <p class="text-sm text-content-muted">
+            &copy; {Date.utc_today().year} FluxVale &middot; Operated by Terence Ponce, Philippines
+          </p>
+        </div>
+      </footer>
+    </div>
+    """
+  end
+
+  @doc """
   Shows the flash group with standard titles and content.
 
   ## Examples
