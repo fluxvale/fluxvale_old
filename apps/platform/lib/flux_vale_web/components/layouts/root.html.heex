@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
-    <.live_title default="FluxVale" suffix=" · Phoenix Framework">
+    <.live_title default="FluxVale" suffix=" · FluxVale">
       {assigns[:page_title]}
     </.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
@@ -12,21 +12,26 @@
     </script>
     <script>
       (() => {
-        const setTheme = (theme) => {
-          if (theme === "system") {
-            localStorage.removeItem("phx:theme");
-            document.documentElement.removeAttribute("data-theme");
-          } else {
-            localStorage.setItem("phx:theme", theme);
-            document.documentElement.setAttribute("data-theme", theme);
-          }
+        // Class-based dark mode (SPA convention): toggle .dark on <html>.
+        // Stored preference in localStorage "phx:theme" (light | dark | system).
+        const apply = (theme) => {
+          const dark =
+            theme === "dark" ||
+            (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
         };
-        if (!document.documentElement.hasAttribute("data-theme")) {
-          setTheme(localStorage.getItem("phx:theme") || "system");
-        }
-        window.addEventListener("storage", (e) => e.key === "phx:theme" && setTheme(e.newValue || "system"));
-        
-        window.addEventListener("phx:set-theme", (e) => setTheme(e.target.dataset.phxTheme));
+        apply(localStorage.getItem("phx:theme") || "system");
+        window
+          .matchMedia("(prefers-color-scheme: dark)")
+          .addEventListener("change", () => {
+            if (!localStorage.getItem("phx:theme")) apply("system");
+          });
+        window.addEventListener("phx:set-theme", (e) => {
+          const theme = e.target.dataset.phxTheme || "system";
+          if (theme === "system") localStorage.removeItem("phx:theme");
+          else localStorage.setItem("phx:theme", theme);
+          apply(theme);
+        });
       })();
     </script>
   </head>

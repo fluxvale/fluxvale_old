@@ -18,6 +18,19 @@ The Pod `status` enum is the single source of truth for readiness: `:pending | :
 
 The state machine (`pod/status_transition.ex`) permits `:error` and `:deleting` from any state; `:running → :starting` is intentionally **not** allowed (would churn on transient blips). `deploy`/`start` both land in `:starting` — never `:running` — so the reconciler is the gate that confirms real readiness. Frontend polling (`apps/web/src/api/hooks.ts`) treats `:starting` and `:deleting` as transitional and keeps polling past apply-ack until `:running` (or the row vanishes for `:deleting`).
 
+### LiveView layout contract (#387 era)
+
+Live pages live in `lib/flux_vale_web/live/`. A `live_session` layout
+(`layout: {FluxValeWeb.Layouts, :public}`) is **called directly by LiveView's
+Renderer with the view's content as `@inner_content`** — it is NOT a HEEx
+component call, so `slot :inner_block` / `attr` declarations do not apply
+(no defaults, no validation): read `@inner_content` (and note `@flash` is
+present only because `fetch_live_flash` assigns it). The phx.new scaffold's
+`Layouts.app` uses `render_slot(@inner_block)` — that form works when
+invoked from HEEx (`<Layouts.app>`), but was never exercised as a live
+layout in this repo and KeyErrors if you copy it for a `live_session`
+layout. (Found porting the public layout, #387 PR 1.)
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
